@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatDateLong } from "@/lib/dates";
 import { type DailyCount, heatmapWeeks, monthStarts, yearsWithData } from "@/lib/stats";
@@ -25,27 +25,22 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
   const [year, setYear] = useState(years[0]);
   const weeks = useMemo(() => heatmapWeeks(year, daily), [year, daily]);
   const months = useMemo(() => monthStarts(weeks), [weeks]);
-  const total = daily
-    .filter((entry) => entry.day.startsWith(`${year}-`))
-    .reduce((sum, entry) => sum + entry.count, 0);
-  const { containerRef, show, hide, node } = useChartTooltip();
+  const { show, hide, node } = useChartTooltip();
+  const containerRef = useRef<HTMLDivElement>(null);
   const width = LEFT + weeks.length * (CELL + GAP);
+  const height = TOP + 7 * (CELL + GAP);
 
   // On narrow screens the year scrolls horizontally: start at the recent end.
   useEffect(() => {
     const element = containerRef.current;
     if (element && year === years[0]) element.scrollLeft = element.scrollWidth;
-  }, [containerRef, year, years]);
-  const height = TOP + 7 * (CELL + GAP);
+  }, [year, years]);
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-13 text-gray-11 tabular-nums">
-          {total} attempt{total === 1 ? "" : "s"} in {year}
-        </p>
-        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to a view toggle */}
-        <div className="flex gap-1" role="group" aria-label="Year">
+      {years.length > 1 ? (
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to a view toggle
+        <div className="flex justify-end gap-1" role="group" aria-label="Year">
           {years.map((option) => (
             <Button
               key={option}
@@ -58,8 +53,8 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
             </Button>
           ))}
         </div>
-      </div>
-      <div ref={containerRef} className="relative overflow-x-auto">
+      ) : null}
+      <div ref={containerRef} className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="block h-auto w-full min-w-sheet"

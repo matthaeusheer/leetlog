@@ -1,24 +1,23 @@
 "use client";
 
-import { CalendarCheck, Lightbulb, Table2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Markdown } from "@/components/ui/markdown";
+import { ProblemName } from "@/components/ui/problem-name";
 import { useToast } from "@/components/ui/toast";
 import { reviewPattern } from "@/features/patterns/actions";
 import { daysBetween, formatDate } from "@/lib/dates";
-import { difficultyHue } from "@/lib/enums";
+import { difficultyTint } from "@/lib/enums";
 import type { DueItem } from "./queries";
 
 type PatternBody = { id: string; title: string; rule: string; why: string | null };
 
-function overdueLabel(dueOn: string, today: string) {
+function overdue(dueOn: string, today: string) {
   const days = daysBetween(dueOn, today);
-  return days <= 0 ? "Today" : days === 1 ? "1 day overdue" : `${days} days overdue`;
+  return days <= 0 ? "today" : `+${days}d`;
 }
 
 /** Problems to redo/review (handover §4.5) and patterns due for recall. */
@@ -33,93 +32,59 @@ export function DuePanel({
 }) {
   const [remaining, setRemaining] = useState(items);
   const [reviewing, setReviewing] = useState<string | null>(null);
-  // Snapshot of the recall session, so "2 of 3" stays stable as cards are answered.
   const [session, setSession] = useState<string[]>([]);
   const problems = remaining.filter((item) => item.kind === "problem");
   const patterns = remaining.filter((item) => item.kind === "pattern");
-
-  if (!remaining.length) {
-    return (
-      <EmptyState
-        icon={CalendarCheck}
-        title="Nothing due"
-        description="Set a Redo or Review date in the tracker to schedule a problem."
-        className="py-6"
-      />
-    );
-  }
-
-  const queue = patterns.map((item) => item.id);
-  const start = (ids: string[]) => {
-    setSession(ids);
-    setReviewing(ids[0] ?? null);
-  };
   const current = reviewing ? patternBodies[reviewing] : null;
 
-  return (
-    <div className="flex flex-col gap-4">
-      {problems.length ? (
-        <div className="flex flex-col gap-1">
-          <h3 className="flex items-center gap-1 font-medium text-12 text-gray-11">
-            <Table2 className="size-3" strokeWidth={1.5} /> Problems · {problems.length}
-          </h3>
-          <ul className="flex flex-col divide-y divide-gray-6">
-            {problems.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-2 py-2">
-                <Link
-                  href={`/tracker?problem=${item.problemId}`}
-                  className="min-w-0 flex-1 truncate text-13 hover:underline"
-                >
-                  {item.title}
-                </Link>
-                {item.difficulty ? (
-                  <Chip hue={difficultyHue[item.difficulty]}>{item.difficulty}</Chip>
-                ) : null}
-                <Chip hue="orange">{item.reason === "redo" ? "Redo" : "Review"}</Chip>
-                <span
-                  className="w-col-xs text-right text-12 text-gray-11 tabular-nums"
-                  title={formatDate(item.dueOn)}
-                >
-                  {overdueLabel(item.dueOn, today)}
-                </span>
-                <Button size="sm" asChild>
-                  <Link href={`/tracker?log=${item.problemId}`}>Log attempt</Link>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+  if (!remaining.length) return <p className="text-13 text-gray-11">Nothing due.</p>;
 
-      {patterns.length ? (
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-1 font-medium text-12 text-gray-11">
-              <Lightbulb className="size-3" strokeWidth={1.5} /> Patterns to recall ·{" "}
-              {patterns.length}
-            </h3>
-            <Button size="sm" variant="primary" onClick={() => start(queue)}>
-              Review all
+  return (
+    <div className="flex flex-col">
+      <ul className="flex flex-col divide-y divide-gray-4">
+        {patterns.length ? (
+          <li className="flex h-12 items-center gap-3">
+            <span className="flex-1 text-13">
+              {patterns.length} pattern{patterns.length === 1 ? "" : "s"} to recall
+            </span>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                const ids = patterns.map((item) => item.id);
+                setSession(ids);
+                setReviewing(ids[0]);
+              }}
+            >
+              Review
             </Button>
-          </div>
-          <ul className="flex flex-col divide-y divide-gray-6">
-            {patterns.slice(0, 6).map((item) => (
-              <li key={item.id} className="flex items-center gap-2 py-2">
-                <span className="min-w-0 flex-1 truncate text-13">{item.title}</span>
-                <span className="text-12 text-gray-11 tabular-nums">
-                  {overdueLabel(item.dueOn, today)}
-                </span>
-                <Button size="sm" onClick={() => start([item.id])}>
-                  Review
-                </Button>
-              </li>
-            ))}
-          </ul>
-          {patterns.length > 6 ? (
-            <p className="text-12 text-gray-10">+{patterns.length - 6} more in the review queue</p>
-          ) : null}
-        </div>
-      ) : null}
+          </li>
+        ) : null}
+        {problems.map((item) => (
+          <li key={item.id} className="flex h-12 items-center gap-3 text-13">
+            <Link
+              href={`/tracker?problem=${item.problemId}`}
+              className="min-w-0 flex-1 hover:underline"
+            >
+              <ProblemName name={item.title} number={item.number} />
+            </Link>
+            {item.difficulty ? (
+              <Chip appearance="text" tint={difficultyTint[item.difficulty]}>
+                {item.difficulty}
+              </Chip>
+            ) : null}
+            <span
+              className="shrink-0 whitespace-nowrap text-right text-12 text-gray-11 tabular-nums"
+              title={`${item.reason === "redo" ? "Redo" : "Review"} due ${formatDate(item.dueOn)}`}
+            >
+              {item.reason === "redo" ? "Redo" : "Review"} {overdue(item.dueOn, today)}
+            </span>
+            <Button size="sm" asChild>
+              <Link href={`/tracker?log=${item.problemId}`}>Log</Link>
+            </Button>
+          </li>
+        ))}
+      </ul>
 
       <Dialog open={current !== null} onOpenChange={(open) => !open && setReviewing(null)}>
         {current ? (
@@ -143,7 +108,7 @@ export function DuePanel({
   );
 }
 
-/** Active recall: title first, rule hidden until revealed; Got it / Again. */
+/** Active recall: title first, rule hidden until revealed; Again / Got it. */
 function RecallCard({
   pattern,
   position,
@@ -165,13 +130,11 @@ function RecallCard({
     startTransition(async () => {
       const result = await reviewPattern(pattern.id, gotIt, today);
       if (!result.ok) return notify(result.error, "danger");
-      notify(
-        gotIt ? `Next recall in ${result.data.review_interval_days} days` : "Back to tomorrow",
-      );
+      notify(gotIt ? `Next in ${result.data.review_interval_days} days` : "Again tomorrow");
       onDone();
     });
 
-  // Shortcuts: Space/Enter reveals, 1 = Again, 2 = Got it.
+  // Space/Enter reveals, 1 = Again, 2 = Got it.
   const answerRef = useRef(answer);
   answerRef.current = answer;
   useEffect(() => {
@@ -189,37 +152,34 @@ function RecallCard({
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <p className="text-12 text-gray-11 tabular-nums">
-        {position} of {total}
-      </p>
+      <span className="text-12 text-gray-11 tabular-nums">
+        {position}/{total}
+      </span>
       <h2 className="font-semibold text-20 tracking-tight">{pattern.title}</h2>
       {revealed ? (
         <div className="flex animate-fade-in flex-col gap-3">
-          <div className="rounded-card border border-gray-6 bg-gray-2 p-3">
+          <div className="rounded-card bg-gray-2 p-3">
             <Markdown>{pattern.rule}</Markdown>
           </div>
           {pattern.why ? <Markdown className="text-13 text-gray-11">{pattern.why}</Markdown> : null}
           <div className="flex justify-end gap-2">
             <Button disabled={pending} onClick={() => answer(false)}>
-              Again <span className="text-12 text-gray-10">1</span>
+              Again
             </Button>
             <Button variant="primary" disabled={pending} onClick={() => answer(true)}>
-              Got it <span className="text-12 opacity-60">2</span>
+              Got it
             </Button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          <p className="text-13 text-gray-11">Say the rule out loud, then reveal it.</p>
-          <Button
-            variant="primary"
-            className="self-start"
-            autoFocus
-            onClick={() => setRevealed(true)}
-          >
-            Show rule
-          </Button>
-        </div>
+        <Button
+          variant="primary"
+          className="self-start"
+          autoFocus
+          onClick={() => setRevealed(true)}
+        >
+          Show rule
+        </Button>
       )}
     </div>
   );

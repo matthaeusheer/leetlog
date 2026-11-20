@@ -1,8 +1,8 @@
 import "server-only";
 import type { Difficulty } from "@/lib/enums";
-import { type Hue, toHue } from "@/lib/hues";
 import type { DailyCount } from "@/lib/stats";
 import type { ServerClient } from "@/lib/supabase/server";
+import { type Tint, toTint } from "@/lib/tints";
 
 export type SolvedByDifficulty = {
   difficulty: Difficulty;
@@ -13,7 +13,7 @@ export type SolvedByDifficulty = {
 export type TopicCoverage = {
   id: string;
   name: string;
-  hue: Hue;
+  hue: Tint;
   position: number;
   clean: number;
   assisted: number;
@@ -27,11 +27,13 @@ export type DueItem = {
   reason: "redo" | "review" | "recall";
   dueOn: string;
   difficulty: Difficulty | null;
+  number: number | null;
 };
 export type RecentAttempt = {
   id: string;
   problemId: string;
   name: string;
+  number: number | null;
   date: string;
   solved: string | null;
   minutes: number | null;
@@ -45,7 +47,7 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
     supabase
       .from("attempts")
       .select(
-        "id, problem_id, attempted_on, solved, time_taken_min, created_at, problems(name, difficulty)",
+        "id, problem_id, attempted_on, solved, time_taken_min, created_at, problems(name, difficulty, leetcode_number)",
       )
       .order("attempted_on", { ascending: false })
       .order("created_at", { ascending: false })
@@ -56,6 +58,11 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
       .not("time_taken_min", "is", null),
     supabase.from("patterns").select("id, title, rule, why"),
   ]);
+  const { data: numbered } = await supabase
+    .from("problems")
+    .select("id, leetcode_number")
+    .not("leetcode_number", "is", null);
+  const numbers = new Map((numbered ?? []).map((row) => [row.id, row.leetcode_number]));
   if (stats.error) throw stats.error;
   if (due.error) throw due.error;
   if (recent.error) throw recent.error;
@@ -63,8 +70,9 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
   const raw = stats.data as {
     daily: DailyCount[];
     solved: SolvedByDifficulty[];
-    topics: (Omit<TopicCoverage, "hue"> & { hue: string })[];
+    topics: (Omit<TopicCoverage, "hue"> & { hue: number | null })[];
     total_attempts: number;
+    catalog: boolean;
   };
 
   const minutesByDifficulty: Record<Difficulty, number[]> = { Easy: [], Medium: [], Hard: [] };
@@ -77,8 +85,9 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
   return {
     daily: raw.daily,
     solved: raw.solved,
-    topics: raw.topics.map((topic) => ({ ...topic, hue: toHue(topic.hue) })),
+    topics: raw.topics.map((topic) => ({ ...topic, hue: toTint(topic.hue) })),
     totalAttempts: raw.total_attempts,
+    catalog: raw.catalog,
     due: due.data.map(
       (row): DueItem => ({
         kind: row.kind as DueItem["kind"],
@@ -88,6 +97,7 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
         reason: row.reason as DueItem["reason"],
         dueOn: row.due_on,
         difficulty: row.difficulty,
+        number: row.problem_id ? (numbers.get(row.problem_id) ?? null) : null,
       }),
     ),
     patternBodies: Object.fromEntries((rules.data ?? []).map((row) => [row.id, row])),
@@ -96,6 +106,7 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
         id: row.id,
         problemId: row.problem_id,
         name: row.problems?.name ?? "",
+        number: row.problems?.leetcode_number ?? null,
         date: row.attempted_on,
         solved: row.solved,
         minutes: row.time_taken_min,
