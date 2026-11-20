@@ -1,2 +1,41 @@
 *.env.local
 *.env
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# devbox
+/.devbox
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+/build
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+.pnpm-debug.log*
+
+# env files (examples are committed)
+.env*
+!.env.example
+supabase/.env
+!supabase/.env.example
+
+# supabase local
+supabase/.branches
+supabase/.temp
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
