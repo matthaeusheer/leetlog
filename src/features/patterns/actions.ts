@@ -39,19 +39,22 @@ export async function savePattern(id: string, fields: PatternFields): Promise<Ac
   return { ok: true, data: null };
 }
 
-export async function createPattern(title: string): Promise<ActionResult<{ id: string }>> {
+/** Creates "Untitled pattern" (or "… 2", …) to be filled in on its edit page. */
+export async function createPattern(): Promise<ActionResult<{ id: string }>> {
   const { supabase } = await requireUser();
+  const { data: existing } = await supabase
+    .from("patterns")
+    .select("title")
+    .ilike("title", "Untitled pattern%");
+  const taken = new Set((existing ?? []).map((row) => row.title));
+  let title = "Untitled pattern";
+  for (let index = 2; taken.has(title); index++) title = `Untitled pattern ${index}`;
   const { data, error } = await supabase
     .from("patterns")
-    .insert({ title: title.trim(), rule: "If … → do …" })
+    .insert({ title, rule: "If … → do …" })
     .select("id")
     .single();
-  if (error) {
-    return {
-      ok: false,
-      error: error.code === "23505" ? "A pattern with that title already exists." : error.message,
-    };
-  }
+  if (error) return { ok: false, error: error.message };
   revalidatePath("/patterns");
   return { ok: true, data: { id: data.id } };
 }

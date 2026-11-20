@@ -282,6 +282,8 @@ function TemplateEditor({
           <Label htmlFor="template-name">Name</Label>
           <Input
             id="template-name"
+            autoFocus={template.name.startsWith("Untitled template")}
+            onFocus={(event) => event.target.select()}
             value={fields.name}
             onChange={(event) => set("name", event.target.value)}
           />

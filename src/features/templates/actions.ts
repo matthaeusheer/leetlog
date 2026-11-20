@@ -72,19 +72,18 @@ export async function saveTemplate(
   return { ok: true, data: { slug: data.slug ?? "" } };
 }
 
-export async function createTemplate(name: string): Promise<ActionResult<{ slug: string }>> {
+/** Creates "Untitled template" (or "… 2", "… 3") to be named on its edit page. */
+export async function createTemplate(): Promise<ActionResult<{ slug: string }>> {
   const { supabase } = await requireUser();
-  const { data, error } = await supabase
+  const { data: existing } = await supabase
     .from("templates")
-    .insert({ name: name.trim() })
-    .select("slug")
-    .single();
-  if (error) {
-    return {
-      ok: false,
-      error: error.code === "23505" ? "A template with that name already exists." : error.message,
-    };
-  }
+    .select("name")
+    .ilike("name", "Untitled template%");
+  const taken = new Set((existing ?? []).map((row) => row.name));
+  let name = "Untitled template";
+  for (let index = 2; taken.has(name); index++) name = `Untitled template ${index}`;
+  const { data, error } = await supabase.from("templates").insert({ name }).select("slug").single();
+  if (error) return { ok: false, error: error.message };
   revalidatePath("/templates");
   return { ok: true, data: { slug: data.slug ?? "" } };
 }

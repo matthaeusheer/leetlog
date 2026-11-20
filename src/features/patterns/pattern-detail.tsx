@@ -66,6 +66,8 @@ export function PatternDetail({
             <Label htmlFor="pattern-title">Title</Label>
             <Input
               id="pattern-title"
+              autoFocus={pattern.title.startsWith("Untitled pattern")}
+              onFocus={(event) => event.target.select()}
               value={fields.title}
               onChange={(event) => set("title", event.target.value)}
             />

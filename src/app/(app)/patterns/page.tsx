@@ -36,7 +36,7 @@ export default async function PatternsPage({
   }
 
   return (
-    <PageColumn>
+    <PageColumn className="max-w-none">
       <PageHeader
         title="Patterns"
         actions={
@@ -62,7 +62,7 @@ export default async function PatternsPage({
           {[...sections.entries()].map(([section, entries]) => (
             <section key={section} className="flex flex-col gap-3">
               <h2 className="font-medium text-12 text-gray-11">{section}</h2>
-              <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
+              <div className="gap-4 lg:columns-2 2xl:columns-3">
                 {entries.map(({ pattern, links }) => (
                   <PatternCard key={pattern.id} pattern={pattern} links={links} />
                 ))}

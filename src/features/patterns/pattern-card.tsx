@@ -1,41 +1,25 @@
-"use client";
-
-import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { Markdown } from "@/components/ui/markdown";
-import { LinksPanel } from "@/features/links/links-panel";
 import type { LinkedEntity } from "@/features/links/queries";
-import { cn } from "@/lib/cn";
 import type { Pattern } from "@/lib/types";
 
-/** Title + rule; expands to Why / Example / Trap / Links. */
+/** A pattern at full length: rule up front, then why, example, trap and links. */
 export function PatternCard({ pattern, links }: { pattern: Pattern; links: LinkedEntity[] }) {
-  const [open, setOpen] = useState(false);
   const topics = links.filter((link) => link.kind === "topic");
-  const bodyId = `pattern-${pattern.id}`;
+  const templates = links.filter((link) => link.kind === "template");
+  const problems = links
+    .filter((link) => link.kind === "problem")
+    .sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9));
 
   return (
-    <article className="flex flex-col rounded-card border border-gray-6 bg-gray-1">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={bodyId}
-        onClick={() => setOpen((value) => !value)}
-        className="flex flex-col gap-2 p-4 text-left"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="font-medium text-14">{pattern.title}</h2>
-          <ChevronDown
-            className={cn(
-              "size-4 shrink-0 text-gray-9 transition-transform duration-150 ease-out",
-              open && "rotate-180",
-            )}
-            strokeWidth={1.5}
-          />
-        </div>
-        <Markdown className="text-13 text-gray-11">{pattern.rule}</Markdown>
+    <article className="mb-4 flex break-inside-avoid flex-col gap-3 rounded-card border border-gray-6 p-4">
+      <header className="flex flex-col gap-2">
+        <h3 className="font-semibold text-16 tracking-tight">
+          <Link href={`/patterns/${pattern.id}`} className="hover:underline">
+            {pattern.title}
+          </Link>
+        </h3>
         {topics.length ? (
           <div className="flex flex-wrap gap-1">
             {topics.map((topic) => (
@@ -45,35 +29,55 @@ export function PatternCard({ pattern, links }: { pattern: Pattern; links: Linke
             ))}
           </div>
         ) : null}
-      </button>
-      {open ? (
-        <div id={bodyId} className="flex animate-fade-in flex-col gap-4 border-gray-6 border-t p-4">
-          {(
-            [
-              ["Why", pattern.why],
-              ["Example", pattern.example],
-              ["Trap", pattern.trap],
-            ] as const
-          ).map(([label, body]) =>
-            body ? (
-              <div key={label} className="flex flex-col gap-1">
-                <h3 className="font-medium text-12 text-gray-11">{label}</h3>
-                <Markdown className="text-13">{body}</Markdown>
-              </div>
-            ) : null,
-          )}
-          <LinksPanel
-            self={{ kind: "pattern", id: pattern.id }}
-            links={links.filter((link) => link.kind !== "topic")}
-            title="Links"
-          />
-          <Link
-            href={`/patterns/${pattern.id}`}
-            className="text-13 text-accent-text hover:underline"
-          >
-            Open pattern
-          </Link>
-        </div>
+      </header>
+
+      <div className="rounded-control bg-gray-2 px-3 py-2">
+        <Markdown className="text-14">{pattern.rule}</Markdown>
+      </div>
+
+      {(
+        [
+          ["Why", pattern.why],
+          ["Example", pattern.example],
+          ["Trap", pattern.trap],
+        ] as const
+      ).map(([label, body]) =>
+        body ? (
+          <div key={label} className="flex flex-col gap-1">
+            <span className="font-medium text-12 text-gray-11">{label}</span>
+            <Markdown className="text-13">{body}</Markdown>
+          </div>
+        ) : null,
+      )}
+
+      {templates.length || problems.length ? (
+        <ul className="flex flex-wrap gap-x-3 gap-y-1 border-gray-4 border-t pt-3 text-13">
+          {templates.map((template) => (
+            <li key={template.id}>
+              <Link
+                href={`/templates/${template.slug ?? template.id}`}
+                className="text-gray-12 hover:underline"
+              >
+                {template.title}
+              </Link>
+            </li>
+          ))}
+          {problems.map((problem) => (
+            <li key={problem.id}>
+              <Link
+                href={`/tracker?problem=${problem.id}`}
+                className="text-gray-12 hover:underline"
+              >
+                {problem.number ? (
+                  <span className="mr-1 font-mono text-12 text-gray-10 tabular-nums">
+                    {problem.number}
+                  </span>
+                ) : null}
+                {problem.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </article>
   );
