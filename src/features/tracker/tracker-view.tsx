@@ -31,7 +31,11 @@ export function TrackerView({
   attempts: Attempt[];
 }) {
   const store = useTrackerStore({ problems, attempts });
-  const [filters, setFilters] = useState<TrackerFilters>(EMPTY_FILTERS);
+  const initialSearch = useSearchParams();
+  const [filters, setFilters] = useState<TrackerFilters>(() => ({
+    ...EMPTY_FILTERS,
+    topicId: initialSearch.get("topic"),
+  }));
   const [sorting, setSorting] = useState<SortingState>([{ id: "date", desc: true }]);
   const router = useRouter();
   const pathname = usePathname();
