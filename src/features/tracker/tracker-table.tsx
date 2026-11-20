@@ -17,7 +17,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { Fragment, useMemo } from "react";
+import { useMemo } from "react";
 import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
@@ -69,10 +69,10 @@ type ColumnDef = {
   filter?: FilterField;
 };
 
-/** Column order from the sheet: Name · Date · Topic · Difficulty · Time · Redo · Solved before? · Solved? · Reflection */
+/** Problem columns left of the divider, attempt columns right of it. */
 export const COLUMNS: ColumnDef[] = [
+  // The problem (once per group) …
   { id: "name", header: "Name", width: "w-col-name", scope: "problem" },
-  { id: "date", header: "Date", width: "w-col-date", scope: "attempt", filter: "date" },
   { id: "topic", header: "Topic", width: "w-col-topic", scope: "problem", filter: "topics" },
   {
     id: "difficulty",
@@ -81,8 +81,6 @@ export const COLUMNS: ColumnDef[] = [
     scope: "problem",
     filter: "difficulties",
   },
-  { id: "time", header: "Min", title: "Time taken [min]", width: "w-col-time", scope: "attempt" },
-  { id: "redo", header: "Redo", width: "w-col-date", scope: "attempt" },
   {
     id: "solvedBefore",
     header: "Before",
@@ -91,6 +89,10 @@ export const COLUMNS: ColumnDef[] = [
     scope: "problem",
     filter: "solvedBefore",
   },
+  // … then each attempt.
+  { id: "date", header: "Date", width: "w-col-date", scope: "attempt", filter: "date" },
+  { id: "time", header: "Min", title: "Time taken [min]", width: "w-col-time", scope: "attempt" },
+  { id: "redo", header: "Redo", width: "w-col-date", scope: "attempt" },
   { id: "solved", header: "Solved?", width: "w-col-solved", scope: "attempt", filter: "solved" },
   // Takes the remaining width.
   { id: "reflection", header: "Reflection", width: null, scope: "attempt" },
@@ -208,7 +210,8 @@ export function TrackerTable({
                   }
                   className={cn(
                     "h-8 border-gray-6 border-b bg-gray-2 px-2 text-left font-medium text-12 text-gray-11",
-                    header.column.id === "name" && "sticky left-0 z-10 border-r",
+                    header.column.id === "name" && "sticky left-0 z-10",
+                    header.column.id === "solvedBefore" && "border-r",
                   )}
                 >
                   {canSort ? (
@@ -262,28 +265,33 @@ export function TrackerTable({
           </tr>
         ))}
       </thead>
-      <tbody onKeyDown={onKeyDown}>
-        {table.getRowModel().rows.map((row) => {
-          const { problem, attempts } = row.original;
-          const start = rowIndex;
-          rowIndex += attempts.length;
-          const span = attempts.length;
-          const problemCell = "border-gray-6 border-b align-top h-8 p-0";
-          return (
-            <Fragment key={problem.id}>
-              {attempts.map((attempt, offset) => {
-                const r = start + offset;
-                const last = offset === span - 1;
-                const attemptCell = cn(
-                  "h-8 p-0 group-hover/row:bg-gray-2",
-                  last ? "border-gray-6 border-b" : "border-gray-4 border-b",
-                );
-                return (
-                  <tr key={attempt.id} className="group/row" data-problem={problem.id}>
-                    {offset === 0 ? (
+      {table.getRowModel().rows.map((row) => {
+        const { problem, attempts } = row.original;
+        const start = rowIndex;
+        rowIndex += attempts.length;
+        const span = attempts.length;
+        const problemCell =
+          "border-gray-6 border-b align-top h-8 p-0 group-hover/problem:bg-gray-2";
+        return (
+          // One tbody per problem: the whole block (merged cells included) highlights on hover.
+          <tbody key={problem.id} className="group/problem" onKeyDown={onKeyDown}>
+            {attempts.map((attempt, offset) => {
+              const r = start + offset;
+              const last = offset === span - 1;
+              const attemptCell = cn(
+                "h-8 p-0 group-hover/problem:bg-gray-2",
+                last ? "border-gray-6 border-b" : "border-gray-4 border-b",
+              );
+              return (
+                <tr key={attempt.id} className="group/row" data-problem={problem.id}>
+                  {offset === 0 ? (
+                    <>
                       <td
                         rowSpan={span}
-                        className={cn(problemCell, "sticky left-0 z-1 border-r bg-gray-1")}
+                        className={cn(
+                          problemCell,
+                          "sticky left-0 z-1 bg-gray-1 group-hover/problem:bg-gray-2",
+                        )}
                       >
                         <div className="group/name flex h-8 items-center">
                           <InlineInputCell
@@ -325,85 +333,40 @@ export function TrackerTable({
                           </div>
                         </div>
                       </td>
-                    ) : null}
-                    <td className={attemptCell}>
-                      <DatePicker
-                        variant="cell"
-                        ariaLabel="Date"
-                        className={cellTriggerClass}
-                        value={attempt.attempted_on}
-                        format={formatDateCompact}
-                        onChange={(value) =>
-                          value && store.patchAttempt(attempt.id, { attempted_on: value })
-                        }
-                        cell={`${r}:1`}
-                      />
-                    </td>
-                    {offset === 0 ? (
-                      <>
-                        <td rowSpan={span} className={problemCell}>
-                          <div className="h-8">
-                            <ChipSelect
-                              variant="cell"
-                              ariaLabel="Topic"
-                              className={cellTriggerClass}
-                              value={problem.topic_id}
-                              options={topicOptions}
-                              placeholder=""
-                              onChange={(value) =>
-                                store.patchProblem(problem.id, { topic_id: value })
-                              }
-                              cell={`${r}:2`}
-                            />
-                          </div>
-                        </td>
-                        <td rowSpan={span} className={problemCell}>
-                          <div className="h-8">
-                            <ChipSelect
-                              variant="cell"
-                              ariaLabel="Difficulty"
-                              className={cellTriggerClass}
-                              value={problem.difficulty}
-                              appearance="text"
-                              options={DIFFICULTY_OPTIONS}
-                              placeholder=""
-                              onChange={(value) =>
-                                store.patchProblem(problem.id, { difficulty: value })
-                              }
-                              cell={`${r}:3`}
-                            />
-                          </div>
-                        </td>
-                      </>
-                    ) : null}
-                    <td className={attemptCell}>
-                      <InlineInputCell
-                        cell={`${r}:4`}
-                        type="number"
-                        ariaLabel="Time taken in minutes"
-                        value={attempt.time_taken_min?.toString() ?? ""}
-                        onSave={(value) => {
-                          const minutes = value.trim() === "" ? null : Number.parseInt(value, 10);
-                          if (minutes === null || (Number.isFinite(minutes) && minutes >= 0)) {
-                            store.patchAttempt(attempt.id, { time_taken_min: minutes });
-                          }
-                        }}
-                      />
-                    </td>
-                    <td className={attemptCell}>
-                      <DatePicker
-                        variant="cell"
-                        ariaLabel="Redo date"
-                        dueHighlight={last}
-                        className={cellTriggerClass}
-                        value={attempt.redo_on}
-                        format={formatDateCompact}
-                        onChange={(value) => store.patchAttempt(attempt.id, { redo_on: value })}
-                        cell={`${r}:5`}
-                      />
-                    </td>
-                    {offset === 0 ? (
                       <td rowSpan={span} className={problemCell}>
+                        <div className="h-8">
+                          <ChipSelect
+                            variant="cell"
+                            ariaLabel="Topic"
+                            className={cellTriggerClass}
+                            value={problem.topic_id}
+                            options={topicOptions}
+                            placeholder=""
+                            onChange={(value) =>
+                              store.patchProblem(problem.id, { topic_id: value })
+                            }
+                            cell={`${r}:1`}
+                          />
+                        </div>
+                      </td>
+                      <td rowSpan={span} className={problemCell}>
+                        <div className="h-8">
+                          <ChipSelect
+                            variant="cell"
+                            ariaLabel="Difficulty"
+                            className={cellTriggerClass}
+                            value={problem.difficulty}
+                            appearance="text"
+                            options={DIFFICULTY_OPTIONS}
+                            placeholder=""
+                            onChange={(value) =>
+                              store.patchProblem(problem.id, { difficulty: value })
+                            }
+                            cell={`${r}:2`}
+                          />
+                        </div>
+                      </td>
+                      <td rowSpan={span} className={cn(problemCell, "border-r")}>
                         <div className="h-8">
                           <ChipSelect
                             variant="cell"
@@ -424,75 +387,114 @@ export function TrackerTable({
                                 solved_before: value === null ? null : value === "Yes",
                               })
                             }
-                            cell={`${r}:6`}
+                            cell={`${r}:3`}
                           />
                         </div>
                       </td>
-                    ) : null}
-                    <td className={attemptCell}>
-                      <ChipSelect
-                        variant="cell"
-                        ariaLabel="Solved"
-                        className={cellTriggerClass}
-                        value={attempt.solved}
-                        appearance="dot"
-                        options={SOLVED_OPTIONS}
-                        placeholder=""
-                        onChange={(value) => store.patchAttempt(attempt.id, { solved: value })}
-                        cell={`${r}:7`}
-                      />
-                    </td>
-                    <td className={attemptCell}>
-                      <ReflectionCell
-                        cell={`${r}:8`}
-                        value={attempt.reflection}
-                        onSave={(reflection) => store.patchAttempt(attempt.id, { reflection })}
-                      />
-                    </td>
-                    <td className={cn(attemptCell, "px-1")}>
-                      <div className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100">
-                        {last ? (
-                          <Tooltip content="Log another attempt">
-                            <button
-                              type="button"
-                              onClick={() => store.addAttempt(problem.id)}
-                              className="inline-flex size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12"
-                              aria-label={`Log another attempt of ${problem.name}`}
-                            >
-                              <Plus className="size-4" strokeWidth={1.5} />
-                            </button>
-                          </Tooltip>
-                        ) : null}
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
+                    </>
+                  ) : null}
+                  <td className={attemptCell}>
+                    <DatePicker
+                      variant="cell"
+                      ariaLabel="Date"
+                      className={cellTriggerClass}
+                      value={attempt.attempted_on}
+                      format={formatDateCompact}
+                      onChange={(value) =>
+                        value && store.patchAttempt(attempt.id, { attempted_on: value })
+                      }
+                      cell={`${r}:4`}
+                    />
+                  </td>
+                  <td className={attemptCell}>
+                    <InlineInputCell
+                      cell={`${r}:5`}
+                      type="number"
+                      ariaLabel="Time taken in minutes"
+                      value={attempt.time_taken_min?.toString() ?? ""}
+                      onSave={(value) => {
+                        const minutes = value.trim() === "" ? null : Number.parseInt(value, 10);
+                        if (minutes === null || (Number.isFinite(minutes) && minutes >= 0)) {
+                          store.patchAttempt(attempt.id, { time_taken_min: minutes });
+                        }
+                      }}
+                    />
+                  </td>
+                  <td className={attemptCell}>
+                    <DatePicker
+                      variant="cell"
+                      ariaLabel="Redo date"
+                      dueHighlight={last}
+                      className={cellTriggerClass}
+                      value={attempt.redo_on}
+                      format={formatDateCompact}
+                      onChange={(value) => store.patchAttempt(attempt.id, { redo_on: value })}
+                      cell={`${r}:6`}
+                    />
+                  </td>
+                  <td className={attemptCell}>
+                    <ChipSelect
+                      variant="cell"
+                      ariaLabel="Solved"
+                      className={cellTriggerClass}
+                      value={attempt.solved}
+                      appearance="dot"
+                      options={SOLVED_OPTIONS}
+                      placeholder=""
+                      onChange={(value) => store.patchAttempt(attempt.id, { solved: value })}
+                      cell={`${r}:7`}
+                    />
+                  </td>
+                  <td className={attemptCell}>
+                    <ReflectionCell
+                      cell={`${r}:8`}
+                      value={attempt.reflection}
+                      onSave={(reflection) => store.patchAttempt(attempt.id, { reflection })}
+                    />
+                  </td>
+                  <td className={cn(attemptCell, "px-1")}>
+                    <div className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100">
+                      {last ? (
+                        <Tooltip content="Log another attempt">
+                          <button
+                            type="button"
+                            onClick={() => store.addAttempt(problem.id)}
                             className="inline-flex size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12"
-                            aria-label="Attempt actions"
+                            aria-label={`Log another attempt of ${problem.name}`}
                           >
-                            <MoreHorizontal className="size-4" strokeWidth={1.5} />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => onOpenProblem(problem.id)}>
-                              <PanelRight strokeWidth={1.5} />
-                              Problem details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="text-danger"
-                              onSelect={() => store.removeAttempt(attempt.id)}
-                            >
-                              <Trash2 strokeWidth={1.5} />
-                              Delete attempt
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </Fragment>
-          );
-        })}
-      </tbody>
+                            <Plus className="size-4" strokeWidth={1.5} />
+                          </button>
+                        </Tooltip>
+                      ) : null}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          className="inline-flex size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12"
+                          aria-label="Attempt actions"
+                        >
+                          <MoreHorizontal className="size-4" strokeWidth={1.5} />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => onOpenProblem(problem.id)}>
+                            <PanelRight strokeWidth={1.5} />
+                            Problem details
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-danger"
+                            onSelect={() => store.removeAttempt(attempt.id)}
+                          >
+                            <Trash2 strokeWidth={1.5} />
+                            Delete attempt
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        );
+      })}
     </table>
   );
 }
