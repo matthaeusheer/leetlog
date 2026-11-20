@@ -1,0 +1,123 @@
+"use client";
+
+import { Check, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { cn } from "@/lib/cn";
+import type { Hue } from "@/lib/hues";
+import { Chip } from "./chip";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "./command";
+import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+
+export type ChipOption<V extends string = string> = { value: V; label: string; hue: Hue };
+
+type ChipSelectProps<V extends string> = {
+  value: V | null;
+  options: ChipOption<V>[];
+  onChange: (value: V | null) => void;
+  placeholder?: string;
+  /** Allow clearing the value. */
+  clearable?: boolean;
+  /** Render as a bare table cell trigger (no border). */
+  variant?: "cell" | "field";
+  className?: string;
+  ariaLabel?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
+
+/**
+ * Searchable popover of colored chips with a check on the selected one,
+ * modelled on the Google Sheets dropdown chip.
+ */
+export function ChipSelect<V extends string>({
+  value,
+  options,
+  onChange,
+  placeholder = "Select",
+  clearable = true,
+  variant = "field",
+  className,
+  ariaLabel,
+  open: openProp,
+  onOpenChange,
+}: ChipSelectProps<V>) {
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
+  const selected = options.find((option) => option.value === value) ?? null;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        aria-label={ariaLabel}
+        className={cn(
+          "group flex min-w-0 items-center gap-1 text-left outline-none",
+          variant === "field" &&
+            "h-8 w-full rounded-control border border-gray-6 bg-gray-1 px-2 hover:border-gray-7 focus-visible:border-accent",
+          variant === "cell" && "h-full w-full px-2",
+          className,
+        )}
+      >
+        {selected ? (
+          <Chip hue={selected.hue}>{selected.label}</Chip>
+        ) : (
+          <span className="truncate text-13 text-gray-9">{placeholder}</span>
+        )}
+        <ChevronDown
+          className={cn(
+            "ml-auto size-4 shrink-0 text-gray-9",
+            variant === "cell" && "opacity-0 group-hover:opacity-100",
+          )}
+          strokeWidth={1.5}
+        />
+      </PopoverTrigger>
+      <PopoverContent className="w-popover p-0" onOpenAutoFocus={(event) => event.preventDefault()}>
+        <Command loop>
+          <CommandInput placeholder="Search" autoFocus />
+          <CommandList>
+            <CommandEmpty>No match</CommandEmpty>
+            <CommandGroup>
+              {options.map((option) => (
+                <CommandItem
+                  key={option.value}
+                  value={option.label}
+                  onSelect={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                  }}
+                >
+                  <Chip hue={option.hue}>{option.label}</Chip>
+                  {option.value === value ? (
+                    <Check className="ml-auto text-gray-12" strokeWidth={1.5} />
+                  ) : null}
+                </CommandItem>
+              ))}
+              {clearable && value !== null ? (
+                <CommandItem
+                  value="__clear"
+                  keywords={["clear", "none"]}
+                  onSelect={() => {
+                    onChange(null);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="text-gray-11">Clear</span>
+                </CommandItem>
+              ) : null}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}

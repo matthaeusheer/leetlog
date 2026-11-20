@@ -17,7 +17,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec biome ci
-      - run: ./scripts/check-arbitrary.sh
+      - run: node scripts/check-arbitrary.mjs
       - run: pnpm exec tsc --noEmit
       - run: pnpm test
       - run: pnpm build

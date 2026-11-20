@@ -1,0 +1,39 @@
+/** Dates are stored as ISO `YYYY-MM-DD` strings (Postgres `date`) and handled in UTC. */
+
+export function toIsoDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/** Today in the user's local timezone, as ISO. */
+export function todayIso(now: Date = new Date()): string {
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+}
+
+export function parseIsoDate(iso: string): Date {
+  return new Date(`${iso}T00:00:00Z`);
+}
+
+export function addDays(iso: string, days: number): string {
+  return toIsoDate(new Date(parseIsoDate(iso).getTime() + days * 86_400_000));
+}
+
+export function daysBetween(fromIso: string, toIso: string): number {
+  return Math.round((parseIsoDate(toIso).getTime() - parseIsoDate(fromIso).getTime()) / 86_400_000);
+}
+
+/** `DD.MM.YYYY`, as in the original sheet. */
+export function formatDate(iso: string): string {
+  const [year, month, day] = iso.split("-");
+  return `${day}.${month}.${year}`;
+}
+
+export function formatDateLong(iso: string): string {
+  return parseIsoDate(iso).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}

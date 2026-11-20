@@ -1,0 +1,47 @@
+"use client";
+
+import { DropdownMenu as M } from "radix-ui";
+import type * as React from "react";
+import { cn } from "@/lib/cn";
+
+export const DropdownMenu = M.Root;
+export const DropdownMenuTrigger = M.Trigger;
+
+export function DropdownMenuContent({
+  className,
+  sideOffset = 4,
+  ...props
+}: React.ComponentProps<typeof M.Content>) {
+  return (
+    <M.Portal>
+      <M.Content
+        sideOffset={sideOffset}
+        className={cn(
+          "z-50 min-w-col-md animate-pop-in rounded-card bg-gray-1 p-1 shadow-popover",
+          className,
+        )}
+        {...props}
+      />
+    </M.Portal>
+  );
+}
+
+export function DropdownMenuItem({ className, ...props }: React.ComponentProps<typeof M.Item>) {
+  return (
+    <M.Item
+      className={cn(
+        "flex h-8 cursor-default select-none items-center gap-2 rounded-control px-2 text-14 text-gray-12 outline-none data-highlighted:bg-gray-4 [&_svg]:size-4 [&_svg]:text-gray-11",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function DropdownMenuLabel({ className, ...props }: React.ComponentProps<typeof M.Label>) {
+  return <M.Label className={cn("px-2 py-1 text-12 text-gray-11", className)} {...props} />;
+}
+
+export function DropdownMenuSeparator() {
+  return <M.Separator className="-mx-1 my-1 h-px bg-gray-6" />;
+}
