@@ -3,23 +3,42 @@ import type { Attempt, Problem, Topic } from "@/lib/types";
 
 export type ProblemGroup = { problem: Problem; attempts: Attempt[] };
 
+export type SolvedFilter = SolveStatus | "none";
+export type BeforeFilter = "yes" | "no" | "unset";
+
+/**
+ * Multi-value filters, combined with AND across fields and OR within a field
+ * ("Topic is Trees or Graphs" and "Difficulty is Medium").
+ */
 export type TrackerFilters = {
-  topicId: string | null;
-  difficulty: Difficulty | null;
-  solved: SolveStatus | "none" | null;
+  query: string;
+  topics: string[];
+  difficulties: Difficulty[];
+  solved: SolvedFilter[];
+  solvedBefore: BeforeFilter[];
   from: string | null;
   to: string | null;
-  query: string;
 };
 
 export const EMPTY_FILTERS: TrackerFilters = {
-  topicId: null,
-  difficulty: null,
-  solved: null,
+  query: "",
+  topics: [],
+  difficulties: [],
+  solved: [],
+  solvedBefore: [],
   from: null,
   to: null,
-  query: "",
 };
+
+export function activeFilterCount(filters: TrackerFilters) {
+  return (
+    (filters.topics.length ? 1 : 0) +
+    (filters.difficulties.length ? 1 : 0) +
+    (filters.solved.length ? 1 : 0) +
+    (filters.solvedBefore.length ? 1 : 0) +
+    (filters.from || filters.to ? 1 : 0)
+  );
+}
 
 export type SortKey =
   | "name"
@@ -55,29 +74,43 @@ export function groupAttempts(problems: Problem[], attempts: Attempt[]): Problem
 }
 
 function attemptMatches(attempt: Attempt, filters: TrackerFilters) {
-  if (filters.solved === "none" && attempt.solved !== null) return false;
-  if (filters.solved && filters.solved !== "none" && attempt.solved !== filters.solved)
-    return false;
+  if (filters.solved.length && !filters.solved.includes(attempt.solved ?? "none")) return false;
   if (filters.from && attempt.attempted_on < filters.from) return false;
   if (filters.to && attempt.attempted_on > filters.to) return false;
   return true;
 }
 
+function beforeKey(value: boolean | null): BeforeFilter {
+  return value === null ? "unset" : value ? "yes" : "no";
+}
+
 /**
  * Problem-level filters drop whole groups; attempt-level filters (status,
  * date range) keep only matching attempts and drop groups left empty.
+ * The name query also matches the LeetCode number ("112" or "#112").
  */
 export function filterGroups(groups: ProblemGroup[], filters: TrackerFilters): ProblemGroup[] {
-  const query = filters.query.trim().toLowerCase();
-  const attemptFiltered = Boolean(filters.solved || filters.from || filters.to);
+  const query = filters.query.trim().toLowerCase().replace(/^#/, "");
+  const attemptFiltered = Boolean(filters.solved.length || filters.from || filters.to);
   return groups.flatMap((group) => {
     const { problem } = group;
-    if (filters.topicId && problem.topic_id !== filters.topicId) return [];
-    if (filters.difficulty && problem.difficulty !== filters.difficulty) return [];
+    if (filters.topics.length && !filters.topics.includes(problem.topic_id ?? "")) return [];
+    if (
+      filters.difficulties.length &&
+      !filters.difficulties.includes(problem.difficulty as Difficulty)
+    ) {
+      return [];
+    }
+    if (
+      filters.solvedBefore.length &&
+      !filters.solvedBefore.includes(beforeKey(problem.solved_before))
+    ) {
+      return [];
+    }
     if (
       query &&
       !problem.name.toLowerCase().includes(query) &&
-      String(problem.leetcode_number ?? "") !== query
+      !String(problem.leetcode_number ?? "").startsWith(query)
     ) {
       return [];
     }

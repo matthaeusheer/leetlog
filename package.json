@@ -19,7 +19,8 @@
     "import:sheet": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/import-sheet.ts",
     "seed:knowledge": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/seed-knowledge.ts",
     "seed:neetcode": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/seed-neetcode.ts",
-    "prepare": "husky"
+    "prepare": "husky",
+    "catalog:build": "tsx scripts/build-leetcode-catalog.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

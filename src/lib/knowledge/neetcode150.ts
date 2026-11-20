@@ -231,7 +231,12 @@ export function catalogProblem(number: number): CatalogProblem | undefined {
   return BY_NUMBER.get(number);
 }
 
-export function neetcodeUrl(problem: Pick<CatalogProblem, "name">) {
+// LeetCode slugs that don't follow the "lowercase, dashes" rule.
+const SLUG_OVERRIDES: Record<number, string> = { 50: "powx-n" };
+
+export function neetcodeUrl(problem: Pick<CatalogProblem, "name"> & { number?: number }) {
+  const override = problem.number ? SLUG_OVERRIDES[problem.number] : undefined;
+  if (override) return `https://leetcode.com/problems/${override}/`;
   const slug = problem.name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

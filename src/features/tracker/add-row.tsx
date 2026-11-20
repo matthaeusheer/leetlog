@@ -2,61 +2,114 @@
 
 import { Command as C } from "cmdk";
 import { Plus } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { fieldClass } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { ProblemName } from "@/components/ui/problem-name";
 import { cn } from "@/lib/cn";
-import { difficultyHue } from "@/lib/enums";
-import type { Problem, Topic } from "@/lib/types";
+import { difficultyTint } from "@/lib/enums";
+import { fuzzyFilter } from "@/lib/fuzzy";
+import { type LeetcodeProblem, loadLeetcodeCatalog } from "@/lib/knowledge/leetcode-catalog";
+import type { Problem } from "@/lib/types";
+
+type Hit =
+  | { kind: "mine"; key: string; title: string; number: number | null; problem: Problem }
+  | { kind: "catalog"; key: string; title: string; number: number; entry: LeetcodeProblem };
 
 /**
- * "Log attempt" typeahead. Picking an existing problem (including unattempted
- * catalog entries) adds an attempt to it; a new name creates the problem too.
+ * "Log an attempt". Fuzzy-matches your problems and the LeetCode catalog
+ * (name or number). Your problem → new attempt; catalog problem → created
+ * with number, difficulty, URL and topic; anything else → custom problem.
  */
 export function AddRow({
   problems,
-  topics,
   attemptCounts,
   onPickExisting,
-  onCreate,
+  onPickCatalog,
+  onCreateCustom,
 }: {
   problems: Problem[];
-  topics: Map<string, Topic>;
   attemptCounts: Map<string, number>;
   onPickExisting: (problem: Problem) => void;
-  onCreate: (name: string) => void;
+  onPickCatalog: (entry: LeetcodeProblem) => void;
+  onCreateCustom: (name: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [catalog, setCatalog] = useState<LeetcodeProblem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const matches = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return [];
-    return problems
-      .filter(
-        (problem) =>
-          problem.name.toLowerCase().includes(needle) ||
-          String(problem.leetcode_number ?? "") === needle,
-      )
-      .sort((a, b) => {
-        const aStarts = a.name.toLowerCase().startsWith(needle) ? 0 : 1;
-        const bStarts = b.name.toLowerCase().startsWith(needle) ? 0 : 1;
-        return aStarts - bStarts || a.name.localeCompare(b.name);
-      })
-      .slice(0, 8);
-  }, [problems, query]);
+  useEffect(() => {
+    loadLeetcodeCatalog().then(setCatalog);
+  }, []);
 
-  const exact = matches.some(
-    (problem) => problem.name.toLowerCase() === query.trim().toLowerCase(),
-  );
+  const hits = useMemo<Hit[]>(() => {
+    if (!query.trim()) return [];
+    const mineNumbers = new Set(problems.map((problem) => problem.leetcode_number).filter(Boolean));
+    const mineNames = new Set(problems.map((problem) => problem.name.toLowerCase()));
+    const pool: Hit[] = [
+      ...problems.map(
+        (problem): Hit => ({
+          kind: "mine",
+          key: `mine:${problem.id}`,
+          title: problem.name,
+          number: problem.leetcode_number,
+          problem,
+        }),
+      ),
+      ...catalog
+        .filter(
+          (entry) => !mineNumbers.has(entry.number) && !mineNames.has(entry.title.toLowerCase()),
+        )
+        .map(
+          (entry): Hit => ({
+            kind: "catalog",
+            key: `lc:${entry.number}`,
+            title: entry.title,
+            number: entry.number,
+            entry,
+          }),
+        ),
+    ];
+    return fuzzyFilter(query, pool, 10);
+  }, [query, problems, catalog]);
+
+  const mine = hits.filter((hit) => hit.kind === "mine");
+  const fromCatalog = hits.filter((hit) => hit.kind === "catalog");
+  const exact = hits.some((hit) => hit.title.toLowerCase() === query.trim().toLowerCase());
 
   const reset = () => {
     setQuery("");
     setOpen(false);
+  };
+
+  const row = (hit: Hit) => {
+    const difficulty = hit.kind === "mine" ? hit.problem.difficulty : hit.entry.difficulty;
+    const count = hit.kind === "mine" ? (attemptCounts.get(hit.problem.id) ?? 0) : 0;
+    return (
+      <CommandItem
+        key={hit.key}
+        value={hit.key}
+        onSelect={() => {
+          if (hit.kind === "mine") onPickExisting(hit.problem);
+          else onPickCatalog(hit.entry);
+          reset();
+        }}
+      >
+        <ProblemName name={hit.title} number={hit.number} className="flex-1" />
+        {difficulty ? (
+          <Chip appearance="text" tint={difficultyTint[difficulty]}>
+            {difficulty}
+          </Chip>
+        ) : null}
+        <span className="w-16 text-right text-12 text-gray-10 tabular-nums">
+          {count ? `${count}×` : ""}
+        </span>
+      </CommandItem>
+    );
   };
 
   return (
@@ -79,9 +132,9 @@ export function AddRow({
                 if (event.key === "Escape") reset();
               }}
               onFocus={() => setOpen(true)}
-              placeholder="Log an attempt: type a problem name"
+              placeholder="Log an attempt"
               aria-label="Log an attempt"
-              className={cn(fieldClass, "h-8 pl-8")}
+              className={cn(fieldClass, "h-8 pr-8 pl-8")}
             />
             <span className="pointer-events-none absolute top-2 right-2 hidden sm:flex">
               <Kbd>/</Kbd>
@@ -90,57 +143,30 @@ export function AddRow({
         </PopoverAnchor>
         <PopoverContent
           className="w-sheet p-0"
+          align="end"
           onOpenAutoFocus={(event) => event.preventDefault()}
           onInteractOutside={(event) => {
             if (event.target === inputRef.current) event.preventDefault();
           }}
         >
           <CommandList>
-            {matches.length ? (
-              <CommandGroup heading="Existing problems">
-                {matches.map((problem) => {
-                  const topic = problem.topic_id ? topics.get(problem.topic_id) : null;
-                  const count = attemptCounts.get(problem.id) ?? 0;
-                  return (
-                    <CommandItem
-                      key={problem.id}
-                      value={problem.id}
-                      onSelect={() => {
-                        onPickExisting(problem);
-                        reset();
-                      }}
-                    >
-                      <span className="truncate">{problem.name}</span>
-                      {problem.leetcode_number ? (
-                        <span className="text-gray-10 tabular-nums">
-                          #{problem.leetcode_number}
-                        </span>
-                      ) : null}
-                      <span className="ml-auto flex items-center gap-1">
-                        {topic ? <Chip hue={topic.hue}>{topic.name}</Chip> : null}
-                        {problem.difficulty ? (
-                          <Chip hue={difficultyHue[problem.difficulty]}>{problem.difficulty}</Chip>
-                        ) : null}
-                        <span className="w-16 text-right text-12 text-gray-10">
-                          {count ? `${count} attempt${count > 1 ? "s" : ""}` : "new"}
-                        </span>
-                      </span>
-                    </CommandItem>
-                  );
-                })}
-              </CommandGroup>
+            {mine.length ? (
+              <CommandGroup heading="Your problems">{mine.map(row)}</CommandGroup>
+            ) : null}
+            {fromCatalog.length ? (
+              <CommandGroup heading="LeetCode">{fromCatalog.map(row)}</CommandGroup>
             ) : null}
             {!exact && query.trim() ? (
-              <CommandGroup heading="New problem">
+              <CommandGroup heading={hits.length ? undefined : "No match"}>
                 <CommandItem
-                  value="__create"
+                  value="__custom"
                   onSelect={() => {
-                    onCreate(query.trim());
+                    onCreateCustom(query.trim());
                     reset();
                   }}
                 >
                   <Plus strokeWidth={1.5} />
-                  Create “{query.trim()}”
+                  <span className="truncate">Add “{query.trim()}” as a custom problem</span>
                 </CommandItem>
               </CommandGroup>
             ) : null}

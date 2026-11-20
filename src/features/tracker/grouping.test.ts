@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Attempt, Problem } from "@/lib/types";
-import { EMPTY_FILTERS, filterGroups, groupAttempts, sortGroups } from "./grouping";
+import {
+  activeFilterCount,
+  EMPTY_FILTERS,
+  filterGroups,
+  groupAttempts,
+  sortGroups,
+} from "./grouping";
 
 const problem = (id: string, name: string, extra: Partial<Problem> = {}): Problem => ({
   id,
@@ -56,7 +62,7 @@ describe("tracker grouping", () => {
   it("keeps only matching attempts for attempt-level filters", () => {
     const groups = filterGroups(groupAttempts(problems, attempts), {
       ...EMPTY_FILTERS,
-      solved: "No",
+      solved: ["No"],
     });
     expect(groups).toHaveLength(1);
     expect(groups[0].attempts.map((item) => item.id)).toEqual(["a1"]);
@@ -64,8 +70,35 @@ describe("tracker grouping", () => {
 
   it("filters by problem fields and name query", () => {
     const groups = groupAttempts(problems, attempts);
-    expect(filterGroups(groups, { ...EMPTY_FILTERS, difficulty: "Medium" })).toHaveLength(1);
+    expect(filterGroups(groups, { ...EMPTY_FILTERS, difficulties: ["Medium"] })).toHaveLength(1);
+    expect(
+      filterGroups(groups, { ...EMPTY_FILTERS, difficulties: ["Easy", "Medium"] }),
+    ).toHaveLength(2);
     expect(filterGroups(groups, { ...EMPTY_FILTERS, query: "dupl" })[0].problem.id).toBe("p1");
+  });
+
+  it("matches the LeetCode number in the query, with or without #", () => {
+    const numbered = groupAttempts(
+      [problem("p1", "Contains Duplicate", { leetcode_number: 217 }), problems[1]],
+      attempts,
+    );
+    expect(filterGroups(numbered, { ...EMPTY_FILTERS, query: "#217" })[0].problem.id).toBe("p1");
+    expect(filterGroups(numbered, { ...EMPTY_FILTERS, query: "21" })).toHaveLength(1);
+  });
+
+  it("combines fields with AND and values with OR, incl. unset values", () => {
+    const groups = groupAttempts(problems, attempts);
+    expect(filterGroups(groups, { ...EMPTY_FILTERS, solvedBefore: ["unset"] })).toHaveLength(2);
+    expect(filterGroups(groups, { ...EMPTY_FILTERS, solvedBefore: ["yes"] })).toHaveLength(0);
+    const both = filterGroups(groups, {
+      ...EMPTY_FILTERS,
+      difficulties: ["Easy"],
+      solved: ["Yes", "No"],
+    });
+    expect(both[0].attempts).toHaveLength(2);
+    expect(
+      activeFilterCount({ ...EMPTY_FILTERS, difficulties: ["Easy"], from: "2026-01-01" }),
+    ).toBe(2);
   });
 
   it("sorts by the latest attempt date", () => {

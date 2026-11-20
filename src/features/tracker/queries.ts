@@ -1,6 +1,6 @@
 import "server-only";
-import { toHue } from "@/lib/hues";
 import type { ServerClient } from "@/lib/supabase/server";
+import { toTint } from "@/lib/tints";
 import {
   ATTEMPT_COLUMNS,
   type Attempt,
@@ -13,7 +13,7 @@ import {
 export async function loadTopics(supabase: ServerClient): Promise<Topic[]> {
   const { data, error } = await supabase.from("topics").select(TOPIC_COLUMNS).order("position");
   if (error) throw error;
-  return data.map((topic) => ({ ...topic, hue: toHue(topic.hue) }));
+  return data.map((topic) => ({ ...topic, hue: toTint(topic.hue) }));
 }
 
 export async function loadTrackerData(supabase: ServerClient) {

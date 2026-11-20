@@ -10,7 +10,7 @@ import { Input, Label } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
 import { EditableLinks } from "@/features/links/editable-links";
 import { formatDate } from "@/lib/dates";
-import { solveHue } from "@/lib/enums";
+import { solveTint } from "@/lib/enums";
 import { type Attempt, leetcodeUrl, type Problem } from "@/lib/types";
 import { DIFFICULTY_OPTIONS } from "./tracker-table";
 import type { TrackerStore } from "./use-tracker-store";
@@ -32,7 +32,12 @@ export function ProblemSheet({
   return (
     <Dialog open={problem !== null} onOpenChange={(open) => !open && onClose()}>
       {problem ? (
-        <DialogContent side="right" title={problem.name}>
+        <DialogContent
+          side="right"
+          title={
+            problem.leetcode_number ? `${problem.leetcode_number}. ${problem.name}` : problem.name
+          }
+        >
           <SheetBody
             key={problem.id}
             problem={problem}
@@ -148,7 +153,9 @@ function SheetBody({
                 <div className="flex items-center gap-2 text-13 tabular-nums">
                   <span className="font-medium">{formatDate(attempt.attempted_on)}</span>
                   {attempt.solved ? (
-                    <Chip hue={solveHue[attempt.solved]}>{attempt.solved}</Chip>
+                    <Chip appearance="dot" tint={solveTint[attempt.solved]}>
+                      {attempt.solved}
+                    </Chip>
                   ) : null}
                   {attempt.time_taken_min !== null ? (
                     <span className="text-gray-11">{attempt.time_taken_min} min</span>

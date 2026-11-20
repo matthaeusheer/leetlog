@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { todayIso } from "@/lib/dates";
+import type { Difficulty } from "@/lib/enums";
 import type { ActionResult, Attempt, Problem } from "@/lib/types";
 import {
   createAttempt,
@@ -98,8 +99,13 @@ export function useTrackerStore(initial: State) {
     [run],
   );
 
+  /** New problem + first attempt; `catalog` fills LeetCode fields (see createProblemWithAttempt). */
   const addProblem = useCallback(
-    (name: string) => {
+    (
+      name: string,
+      catalog?: { number: number; difficulty: Difficulty; url: string; topic: string | null },
+      topicId: string | null = null,
+    ) => {
       const problemId = crypto.randomUUID();
       const attemptId = crypto.randomUUID();
       const date = todayIso();
@@ -107,10 +113,10 @@ export function useTrackerStore(initial: State) {
       const problem: Problem = {
         id: problemId,
         name: name.trim(),
-        leetcode_number: null,
-        url: null,
-        topic_id: null,
-        difficulty: null,
+        leetcode_number: catalog?.number ?? null,
+        url: catalog?.url ?? null,
+        topic_id: topicId,
+        difficulty: catalog?.difficulty ?? null,
         solved_before: null,
         catalog_position: null,
         created_at: now,
@@ -121,7 +127,7 @@ export function useTrackerStore(initial: State) {
           problems: [...current.problems, problem],
           attempts: [...current.attempts, blankAttempt(attemptId, problemId, date)],
         }),
-        () => createProblemWithAttempt({ problemId, attemptId, name, attemptedOn: date }),
+        () => createProblemWithAttempt({ problemId, attemptId, name, attemptedOn: date, catalog }),
       ).then((result) => {
         if (result.ok) {
           setState((current) => ({

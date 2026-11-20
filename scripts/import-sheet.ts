@@ -7,8 +7,10 @@
  * attempts that already exist (same problem, date, time and result) are skipped.
  */
 import { readFileSync } from "node:fs";
+import catalogData from "../src/data/leetcode-problems.json" with { type: "json" };
 import { parseSheet } from "../src/lib/csv";
-import { EXTRA_PROBLEMS, NEETCODE_150 } from "../src/lib/knowledge/neetcode150";
+import { closestTitle } from "../src/lib/fuzzy";
+import { catalogProblem } from "../src/lib/knowledge/neetcode150";
 import { adminClient, argValue, describeTarget, resolveUser } from "./lib";
 
 const path = process.argv.slice(2).find((arg) => !arg.startsWith("--") && arg !== argValue("user"));
@@ -35,9 +37,39 @@ const supabase = adminClient();
 const user = await resolveUser(supabase);
 console.log(`Importing for ${user.email} (${describeTarget()})…`);
 
-const catalogByName = new Map(
-  [...NEETCODE_150, ...EXTRA_PROBLEMS].map((entry) => [entry.name.toLowerCase(), entry]),
-);
+type CatalogEntry = {
+  number: number;
+  title: string;
+  url: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  topic: string | null;
+};
+const DIFFICULTY = { E: "Easy", M: "Medium", H: "Hard" } as const;
+const catalog: CatalogEntry[] = (
+  catalogData as { n: number; t: string; s: string; d: "E" | "M" | "H" }[]
+).map((entry) => ({
+  number: entry.n,
+  title: entry.t,
+  url: `https://leetcode.com/problems/${entry.s}/`,
+  difficulty: DIFFICULTY[entry.d],
+  topic: catalogProblem(entry.n)?.topic ?? null,
+}));
+const byTitle = new Map(catalog.map((entry) => [entry.title.toLowerCase(), entry]));
+const byNumber = new Map(catalog.map((entry) => [entry.number, entry]));
+// NeetCode's site renames some problems.
+const NEETCODE_ALIASES: Record<string, number> = {
+  "two integer sum": 1,
+  "two integer sum ii": 167,
+};
+
+/** Exact title → NeetCode alias → close title (typos, ≤ 2 edits). */
+function resolve(name: string): CatalogEntry | null {
+  const key = name.toLowerCase();
+  const alias = NEETCODE_ALIASES[key];
+  if (byTitle.has(key)) return byTitle.get(key) ?? null;
+  if (alias && byNumber.has(alias)) return byNumber.get(alias) ?? null;
+  return name.length >= 8 ? closestTitle(name, catalog) : null;
+}
 
 const { data: topics, error: topicsError } = await supabase
   .from("topics")
@@ -52,7 +84,7 @@ async function topicId(name: string | null) {
   if (existing) return existing;
   const { data, error } = await supabase
     .from("topics")
-    .insert({ user_id: user.id, name, hue: "gray", position: 100 + topicIds.size })
+    .insert({ user_id: user.id, name, hue: null, position: 100 + topicIds.size })
     .select("id")
     .single();
   if (error) throw error;
@@ -66,20 +98,40 @@ let createdAttempts = 0;
 let skippedAttempts = 0;
 
 for (const sheetProblem of problems) {
-  const catalog = catalogByName.get(sheetProblem.name.toLowerCase());
-  const { data: existing } = await supabase
-    .from("problems")
-    .select("id, topic_id, difficulty, solved_before, leetcode_number")
-    .eq("user_id", user.id)
-    .ilike("name", sheetProblem.name.replace(/[%_]/g, "\\$&"))
-    .maybeSingle();
+  const match = resolve(sheetProblem.name);
+  const name = match?.title ?? sheetProblem.name;
+  if (match && match.title !== sheetProblem.name) {
+    console.log(`  “${sheetProblem.name}” → ${match.number}. ${match.title}`);
+  }
+  const columns = "id, topic_id, difficulty, solved_before, leetcode_number, url";
+  const byNumberRow = match
+    ? (
+        await supabase
+          .from("problems")
+          .select(columns)
+          .eq("user_id", user.id)
+          .eq("leetcode_number", match.number)
+          .maybeSingle()
+      ).data
+    : null;
+  const existing =
+    byNumberRow ??
+    (
+      await supabase
+        .from("problems")
+        .select(columns)
+        .eq("user_id", user.id)
+        .ilike("name", name.replace(/[%_]/g, "\\$&"))
+        .maybeSingle()
+    ).data;
 
   let problemId = existing?.id;
   const fields = {
-    topic_id: await topicId(sheetProblem.topic ?? catalog?.topic ?? null),
-    difficulty: sheetProblem.difficulty ?? catalog?.difficulty ?? null,
+    topic_id: await topicId(sheetProblem.topic ?? match?.topic ?? null),
+    difficulty: sheetProblem.difficulty ?? match?.difficulty ?? null,
     solved_before: sheetProblem.solvedBefore,
-    leetcode_number: catalog?.number ?? null,
+    leetcode_number: match?.number ?? null,
+    url: match?.url ?? null,
   };
   if (existing) {
     // Fill gaps only; never overwrite edits made in the app.
@@ -97,7 +149,7 @@ for (const sheetProblem of problems) {
       .from("problems")
       .insert({
         user_id: user.id,
-        name: sheetProblem.name,
+        name,
         ...fields,
         created_at: `${sheetProblem.attempts[0].date}T12:00:00Z`,
       })

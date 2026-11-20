@@ -11,6 +11,7 @@ import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
+  ListFilter,
   MoreHorizontal,
   PanelRight,
   Plus,
@@ -25,56 +26,75 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ProblemName } from "@/components/ui/problem-name";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
+import { formatDateCompact } from "@/lib/dates";
 import {
   DIFFICULTIES,
   type Difficulty,
-  difficultyHue,
+  difficultyTint,
   SOLVE_STATUSES,
   type SolveStatus,
-  solvedBeforeHue,
-  solveHue,
+  solveTint,
 } from "@/lib/enums";
 import { leetcodeUrl, type Topic } from "@/lib/types";
 import { cellTriggerClass, InlineInputCell, ReflectionCell } from "./cells";
+import type { FilterField } from "./filter-bar";
 import type { ProblemGroup, SortKey } from "./grouping";
 import type { TrackerStore } from "./use-tracker-store";
 
 export const DIFFICULTY_OPTIONS: ChipOption<Difficulty>[] = DIFFICULTIES.map((value) => ({
   value,
   label: value,
-  hue: difficultyHue[value],
+  tint: difficultyTint[value],
 }));
 export const SOLVED_OPTIONS: ChipOption<SolveStatus>[] = SOLVE_STATUSES.map((value) => ({
   value,
   label: value,
-  hue: solveHue[value],
+  tint: solveTint[value],
 }));
 const SOLVED_BEFORE_OPTIONS: ChipOption<"Yes" | "No">[] = [
-  { value: "Yes", label: "Yes", hue: solvedBeforeHue.Yes },
-  { value: "No", label: "No", hue: solvedBeforeHue.No },
+  { value: "Yes", label: "Yes", tint: null },
+  { value: "No", label: "No", tint: null },
 ];
 
 type ColumnDef = {
   id: SortKey | "reflection";
   header: string;
-  width: string;
+  /** Full label for the header tooltip/menu when the header is abbreviated. */
+  title?: string;
+  width: string | null;
   scope: "problem" | "attempt";
+  filter?: FilterField;
 };
 
 /** Column order from the sheet: Name · Date · Topic · Difficulty · Time · Redo · Review · Solved before? · Solved? · Reflection */
 export const COLUMNS: ColumnDef[] = [
-  { id: "name", header: "Name", width: "w-col-lg", scope: "problem" },
-  { id: "date", header: "Date", width: "w-col-sm", scope: "attempt" },
-  { id: "topic", header: "Topic", width: "w-col-md", scope: "problem" },
-  { id: "difficulty", header: "Difficulty", width: "w-col-sm", scope: "problem" },
-  { id: "time", header: "Time [min]", width: "w-col-xs", scope: "attempt" },
-  { id: "redo", header: "Redo", width: "w-col-sm", scope: "attempt" },
-  { id: "review", header: "Review", width: "w-col-sm", scope: "attempt" },
-  { id: "solvedBefore", header: "Solved before?", width: "w-col-sm", scope: "problem" },
-  { id: "solved", header: "Solved?", width: "w-col-md", scope: "attempt" },
-  { id: "reflection", header: "Reflection", width: "w-col-lg", scope: "attempt" },
+  { id: "name", header: "Name", width: "w-col-name", scope: "problem" },
+  { id: "date", header: "Date", width: "w-col-date", scope: "attempt", filter: "date" },
+  { id: "topic", header: "Topic", width: "w-col-topic", scope: "problem", filter: "topics" },
+  {
+    id: "difficulty",
+    header: "Difficulty",
+    width: "w-col-difficulty",
+    scope: "problem",
+    filter: "difficulties",
+  },
+  { id: "time", header: "Min", title: "Time taken [min]", width: "w-col-time", scope: "attempt" },
+  { id: "redo", header: "Redo", width: "w-col-date", scope: "attempt" },
+  { id: "review", header: "Review", width: "w-col-date", scope: "attempt" },
+  {
+    id: "solvedBefore",
+    header: "Before",
+    title: "Solved before?",
+    width: "w-col-before",
+    scope: "problem",
+    filter: "solvedBefore",
+  },
+  { id: "solved", header: "Solved?", width: "w-col-solved", scope: "attempt", filter: "solved" },
+  // Takes the remaining width.
+  { id: "reflection", header: "Reflection", width: null, scope: "attempt" },
 ];
 
 const helper = createColumnHelper<ProblemGroup>();
@@ -86,6 +106,7 @@ type Props = {
   sorting: SortingState;
   onSortingChange: (sorting: SortingState) => void;
   onOpenProblem: (problemId: string) => void;
+  onFilter: (field: FilterField) => void;
 };
 
 export function TrackerTable({
@@ -95,9 +116,10 @@ export function TrackerTable({
   sorting,
   onSortingChange,
   onOpenProblem,
+  onFilter,
 }: Props) {
   const topicOptions = useMemo<ChipOption[]>(
-    () => topics.map((topic) => ({ value: topic.id, label: topic.name, hue: topic.hue })),
+    () => topics.map((topic) => ({ value: topic.id, label: topic.name, tint: topic.hue })),
     [topics],
   );
 
@@ -165,12 +187,12 @@ export function TrackerTable({
   let rowIndex = 0;
 
   return (
-    <table className="w-full min-w-max table-fixed border-separate border-spacing-0 text-13">
+    <table className="w-full min-w-table-min table-fixed border-separate border-spacing-0 text-13">
       <colgroup>
         {COLUMNS.map((column) => (
-          <col key={column.id} className={column.width} />
+          <col key={column.id} className={column.width ?? undefined} />
         ))}
-        <col className="w-16" />
+        <col className="w-col-actions" />
       </colgroup>
       <thead className="sticky top-0 z-10 bg-gray-2">
         {table.getHeaderGroups().map((headerGroup) => (
@@ -191,18 +213,46 @@ export function TrackerTable({
                   )}
                 >
                   {canSort ? (
-                    <button
-                      type="button"
-                      onClick={header.column.getToggleSortingHandler()}
-                      className="inline-flex items-center gap-1 hover:text-gray-12"
-                    >
-                      {flexRender(header.column.columnDef.header, header.getContext())}
-                      {sorted === "asc" ? (
-                        <ArrowUp className="size-3" strokeWidth={1.5} />
-                      ) : sorted === "desc" ? (
-                        <ArrowDown className="size-3" strokeWidth={1.5} />
-                      ) : null}
-                    </button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        title={column(header.column.id).title}
+                        className="-mx-1 inline-flex h-6 items-center gap-1 rounded-control px-1 hover:bg-gray-4 hover:text-gray-12 data-[state=open]:bg-gray-4"
+                      >
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        {sorted === "asc" ? (
+                          <ArrowUp className="size-3" strokeWidth={1.5} />
+                        ) : sorted === "desc" ? (
+                          <ArrowDown className="size-3" strokeWidth={1.5} />
+                        ) : null}
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="start"
+                        onCloseAutoFocus={(event) => event.preventDefault()}
+                      >
+                        <DropdownMenuItem
+                          onSelect={() => onSortingChange([{ id: header.column.id, desc: false }])}
+                        >
+                          <ArrowUp strokeWidth={1.5} />
+                          Sort ascending
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => onSortingChange([{ id: header.column.id, desc: true }])}
+                        >
+                          <ArrowDown strokeWidth={1.5} />
+                          Sort descending
+                        </DropdownMenuItem>
+                        {column(header.column.id).filter ? (
+                          <DropdownMenuItem
+                            onSelect={() =>
+                              onFilter(column(header.column.id).filter as FilterField)
+                            }
+                          >
+                            <ListFilter strokeWidth={1.5} />
+                            Filter
+                          </DropdownMenuItem>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   ) : (
                     flexRender(header.column.columnDef.header, header.getContext())
                   )}
@@ -241,6 +291,9 @@ export function TrackerTable({
                             cell={`${r}:0`}
                             ariaLabel="Problem name"
                             value={problem.name}
+                            display={
+                              <ProblemName name={problem.name} number={problem.leetcode_number} />
+                            }
                             onSave={(name) =>
                               name.trim() && store.patchProblem(problem.id, { name: name.trim() })
                             }
@@ -280,6 +333,7 @@ export function TrackerTable({
                         ariaLabel="Date"
                         className={cellTriggerClass}
                         value={attempt.attempted_on}
+                        format={formatDateCompact}
                         onChange={(value) =>
                           value && store.patchAttempt(attempt.id, { attempted_on: value })
                         }
@@ -311,6 +365,7 @@ export function TrackerTable({
                               ariaLabel="Difficulty"
                               className={cellTriggerClass}
                               value={problem.difficulty}
+                              appearance="text"
                               options={DIFFICULTY_OPTIONS}
                               placeholder=""
                               onChange={(value) =>
@@ -343,6 +398,7 @@ export function TrackerTable({
                         dueHighlight={last}
                         className={cellTriggerClass}
                         value={attempt.redo_on}
+                        format={formatDateCompact}
                         onChange={(value) => store.patchAttempt(attempt.id, { redo_on: value })}
                         cell={`${r}:5`}
                       />
@@ -354,6 +410,7 @@ export function TrackerTable({
                         dueHighlight={last}
                         className={cellTriggerClass}
                         value={attempt.review_on}
+                        format={formatDateCompact}
                         onChange={(value) => store.patchAttempt(attempt.id, { review_on: value })}
                         cell={`${r}:6`}
                       />
@@ -373,6 +430,7 @@ export function TrackerTable({
                                   : "No"
                             }
                             options={SOLVED_BEFORE_OPTIONS}
+                            appearance="text"
                             placeholder=""
                             onChange={(value) =>
                               store.patchProblem(problem.id, {
@@ -390,6 +448,7 @@ export function TrackerTable({
                         ariaLabel="Solved"
                         className={cellTriggerClass}
                         value={attempt.solved}
+                        appearance="dot"
                         options={SOLVED_OPTIONS}
                         placeholder=""
                         onChange={(value) => store.patchAttempt(attempt.id, { solved: value })}
@@ -430,7 +489,7 @@ export function TrackerTable({
                               Problem details
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="text-red-fg"
+                              className="text-danger"
                               onSelect={() => store.removeAttempt(attempt.id)}
                             >
                               <Trash2 strokeWidth={1.5} />
@@ -449,4 +508,8 @@ export function TrackerTable({
       </tbody>
     </table>
   );
+}
+
+function column(id: string): ColumnDef {
+  return COLUMNS.find((entry) => entry.id === id) as ColumnDef;
 }

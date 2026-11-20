@@ -1,6 +1,7 @@
 "use server";
 
 import type { Database } from "@/lib/database.types";
+import type { Difficulty } from "@/lib/enums";
 import { requireUser } from "@/lib/supabase/server";
 import {
   type ActionResult,
@@ -71,23 +72,39 @@ export async function createAttempt(
   return error ? fail(error) : { ok: true, data };
 }
 
-/** Creates a new problem and its first attempt. */
+/**
+ * Creates a problem and its first attempt. `catalog` fills in the LeetCode
+ * number, difficulty, URL and NeetCode topic when picked from the catalog;
+ * without it the problem is a custom one.
+ */
 export async function createProblemWithAttempt(input: {
   problemId: string;
   attemptId: string;
   name: string;
   attemptedOn: string;
+  catalog?: { number: number; difficulty: Difficulty; url: string; topic: string | null };
 }): Promise<ActionResult<{ problem: Problem; attempt: Attempt }>> {
   const { supabase } = await requireUser();
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Name is required." };
-  const numberMatch = /\((\d+)\)\s*$/.exec(name) ?? /^(\d+)\.\s/.exec(name);
+  let topicId: string | null = null;
+  if (input.catalog?.topic) {
+    const { data } = await supabase
+      .from("topics")
+      .select("id")
+      .eq("name", input.catalog.topic)
+      .maybeSingle();
+    topicId = data?.id ?? null;
+  }
   const { data: problem, error } = await supabase
     .from("problems")
     .insert({
       id: input.problemId,
       name,
-      leetcode_number: numberMatch ? Number(numberMatch[1]) : null,
+      leetcode_number: input.catalog?.number ?? null,
+      difficulty: input.catalog?.difficulty ?? null,
+      url: input.catalog?.url ?? null,
+      topic_id: topicId,
     })
     .select(PROBLEM_COLUMNS)
     .single();

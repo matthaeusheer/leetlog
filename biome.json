@@ -14,7 +14,8 @@
       "!dist",
       "!build",
       "!src/lib/database.types.ts",
-      "!exports"
+      "!exports",
+      "!src/data"
     ]
   },
   "formatter": {

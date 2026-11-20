@@ -6,9 +6,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
+import { leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import { AddRow } from "./add-row";
+import { FilterBar, type FilterField } from "./filter-bar";
 import {
+  activeFilterCount,
   EMPTY_FILTERS,
   filterGroups,
   groupAttempts,
@@ -17,7 +20,6 @@ import {
   type TrackerFilters,
 } from "./grouping";
 import { ProblemSheet } from "./problem-sheet";
-import { Toolbar } from "./toolbar";
 import { TrackerTable } from "./tracker-table";
 import { useTrackerStore } from "./use-tracker-store";
 
@@ -34,8 +36,10 @@ export function TrackerView({
   const initialSearch = useSearchParams();
   const [filters, setFilters] = useState<TrackerFilters>(() => ({
     ...EMPTY_FILTERS,
-    topicId: initialSearch.get("topic"),
+    topics: initialSearch.get("topic") ? [initialSearch.get("topic") as string] : [],
   }));
+  const [editingFilter, setEditingFilter] = useState<FilterField | null>(null);
+  const [pendingFilters, setPendingFilters] = useState<FilterField[]>([]);
   const [sorting, setSorting] = useState<SortingState>([{ id: "date", desc: true }]);
   const router = useRouter();
   const pathname = usePathname();
@@ -45,7 +49,7 @@ export function TrackerView({
 
   const topicMap = useMemo(() => new Map(topics.map((topic) => [topic.id, topic])), [topics]);
   const topicOptions = useMemo<ChipOption[]>(
-    () => topics.map((topic) => ({ value: topic.id, label: topic.name, hue: topic.hue })),
+    () => topics.map((topic) => ({ value: topic.id, label: topic.name, tint: topic.hue })),
     [topics],
   );
   const attemptCounts = useMemo(() => {
@@ -109,28 +113,55 @@ export function TrackerView({
 
   const openProblem = store.problems.find((problem) => problem.id === openProblemId) ?? null;
 
+  const allGroups = useMemo(() => groupAttempts(store.problems, store.attempts), [store]);
+  const filtering = activeFilterCount(filters) > 0 || filters.query.trim() !== "";
+  const topicByName = useMemo(
+    () => new Map(topics.map((topic) => [topic.name, topic.id])),
+    [topics],
+  );
+
   return (
     <div className="flex h-dvh flex-col">
-      <div className="flex flex-col gap-3 border-gray-6 border-b px-4 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-semibold text-20 tracking-tight">Tracker</h1>
-          <span className="text-12 text-gray-11 tabular-nums">
-            {groups.length} problems ·{" "}
-            {groups.reduce((sum, group) => sum + group.attempts.length, 0)} attempts
-          </span>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
+        <h1 className="font-semibold text-20 tracking-tight">Tracker</h1>
+        <div className="w-full sm:w-sheet">
+          <AddRow
+            problems={store.problems}
+            attemptCounts={attemptCounts}
+            onPickExisting={(problem) => {
+              store.addAttempt(problem.id).then(() => reveal(problem.id));
+            }}
+            onPickCatalog={(entry) => {
+              store
+                .addProblem(
+                  entry.title,
+                  {
+                    number: entry.number,
+                    difficulty: entry.difficulty,
+                    url: leetcodeProblemUrl(entry.slug),
+                    topic: entry.topic,
+                  },
+                  entry.topic ? (topicByName.get(entry.topic) ?? null) : null,
+                )
+                .then((id) => id && reveal(id));
+            }}
+            onCreateCustom={(name) => {
+              store.addProblem(name).then((id) => id && reveal(id));
+            }}
+          />
         </div>
-        <AddRow
-          problems={store.problems}
-          topics={topicMap}
-          attemptCounts={attemptCounts}
-          onPickExisting={(problem) => {
-            store.addAttempt(problem.id).then(() => reveal(problem.id));
-          }}
-          onCreate={(name) => {
-            store.addProblem(name).then((id) => id && reveal(id));
-          }}
+      </div>
+      <div className="border-gray-6 border-t">
+        <FilterBar
+          filters={filters}
+          onChange={setFilters}
+          topicOptions={topicOptions}
+          editing={editingFilter}
+          onEditingChange={setEditingFilter}
+          pending={pendingFilters}
+          onPendingChange={setPendingFilters}
+          summary={filtering ? `${groups.length} of ${allGroups.length}` : null}
         />
-        <Toolbar filters={filters} onChange={setFilters} topicOptions={topicOptions} />
       </div>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
         {groups.length ? (
@@ -141,15 +172,28 @@ export function TrackerView({
             sorting={sorting}
             onSortingChange={setSorting}
             onOpenProblem={(id) => setParam("problem", id)}
+            onFilter={(field) => {
+              setPendingFilters((list) => (list.includes(field) ? list : [...list, field]));
+              setTimeout(() => setEditingFilter(field), 0);
+            }}
           />
         ) : (
           <EmptyState
             icon={Table2}
-            title={store.attempts.length ? "No attempts match these filters" : "No attempts yet"}
-            description={
-              store.attempts.length
-                ? "Clear the filters to see everything."
-                : "Type a problem name above to log your first attempt."
+            title={store.attempts.length ? "No matches" : "No attempts yet"}
+            action={
+              filtering ? (
+                <button
+                  type="button"
+                  className="text-13 text-accent-text hover:underline"
+                  onClick={() => {
+                    setPendingFilters([]);
+                    setFilters(EMPTY_FILTERS);
+                  }}
+                >
+                  Clear filters
+                </button>
+              ) : undefined
             }
           />
         )}
