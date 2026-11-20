@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatDateLong } from "@/lib/dates";
 import { type DailyCount, heatmapWeeks, monthStarts, yearsWithData } from "@/lib/stats";
@@ -30,6 +30,12 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
     .reduce((sum, entry) => sum + entry.count, 0);
   const { containerRef, show, hide, node } = useChartTooltip();
   const width = LEFT + weeks.length * (CELL + GAP);
+
+  // On narrow screens the year scrolls horizontally: start at the recent end.
+  useEffect(() => {
+    const element = containerRef.current;
+    if (element && year === years[0]) element.scrollLeft = element.scrollWidth;
+  }, [containerRef, year, years]);
   const height = TOP + 7 * (CELL + GAP);
 
   return (

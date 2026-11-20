@@ -185,7 +185,10 @@ export function TrackerTable({
                   aria-sort={
                     sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined
                   }
-                  className="h-8 border-gray-6 border-b px-2 text-left font-medium text-12 text-gray-11"
+                  className={cn(
+                    "h-8 border-gray-6 border-b bg-gray-2 px-2 text-left font-medium text-12 text-gray-11",
+                    header.column.id === "name" && "sticky left-0 z-10 border-r",
+                  )}
                 >
                   {canSort ? (
                     <button
@@ -229,7 +232,10 @@ export function TrackerTable({
                 return (
                   <tr key={attempt.id} className="group/row" data-problem={problem.id}>
                     {offset === 0 ? (
-                      <td rowSpan={span} className={problemCell}>
+                      <td
+                        rowSpan={span}
+                        className={cn(problemCell, "sticky left-0 z-1 border-r bg-gray-1")}
+                      >
                         <div className="group/name flex h-8 items-center">
                           <InlineInputCell
                             cell={`${r}:0`}

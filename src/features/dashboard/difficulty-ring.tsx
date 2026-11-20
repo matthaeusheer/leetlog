@@ -24,7 +24,9 @@ const GAP_DEG = 6;
 function arc(startDeg: number, endDeg: number) {
   const polar = (deg: number) => {
     const rad = ((deg - 90) * Math.PI) / 180;
-    return [SIZE / 2 + RADIUS * Math.cos(rad), SIZE / 2 + RADIUS * Math.sin(rad)];
+    // Rounded so server and browser render identical paths (no hydration mismatch).
+    const round = (value: number) => Math.round(value * 100) / 100;
+    return [round(SIZE / 2 + RADIUS * Math.cos(rad)), round(SIZE / 2 + RADIUS * Math.sin(rad))];
   };
   const [x1, y1] = polar(startDeg);
   const [x2, y2] = polar(endDeg);
