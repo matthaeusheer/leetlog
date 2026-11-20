@@ -12,7 +12,7 @@ const fredoka = Fredoka({ subsets: ["latin"], weight: "600", display: "swap" });
 export function CheerCat({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 200 112"
+      viewBox="0 0 200 118"
       className={className}
       role="img"
       aria-label="A cute cat holding a sign that says: You’re awesome."
@@ -44,7 +44,7 @@ export function CheerCat({ className }: { className?: string }) {
 
         {/* Round head with pointy ears and puffy cheek fluff */}
         <path
-          d="M60 90 C 55 80, 51 72, 54 66 L 49 63 L 55 59 C 53 50, 57 41, 64 35 L 69 13 C 70 9, 74 8, 76 11 L 89 25 C 96 23, 104 23, 111 25 L 124 11 C 126 8, 130 9, 131 13 L 136 35 C 143 41, 147 50, 145 59 L 151 63 L 146 66 C 149 72, 145 80, 140 90 Z"
+          d="M60 94 C 55 82, 51 72, 54 66 L 49 63 L 55 59 C 53 50, 57 41, 64 35 L 69 13 C 70 9, 74 8, 76 11 L 89 25 C 96 23, 104 23, 111 25 L 124 11 C 126 8, 130 9, 131 13 L 136 35 C 143 41, 147 50, 145 59 L 151 63 L 146 66 C 149 72, 145 82, 140 94 Z"
           fill="var(--body)"
           stroke="var(--line)"
           strokeWidth="3"
@@ -88,24 +88,24 @@ export function CheerCat({ className }: { className?: string }) {
         <path d="M142 66 L 153 64.5 M142 71 L 152 73" stroke="var(--line)" strokeWidth="1.5" />
 
         {/* The sign: a slightly tilted paper card */}
-        <g transform="rotate(-2.5 100 94)">
+        <g transform="rotate(-2.5 100 99)">
           <rect
-            x="20"
-            y="83"
-            width="160"
-            height="22"
-            rx="4.5"
+            x="14"
+            y="86"
+            width="172"
+            height="26"
+            rx="5"
             fill="var(--paper)"
             stroke="var(--line)"
             strokeWidth="2.5"
           />
           <text
             x="100"
-            y="98.6"
+            y="104.6"
             textAnchor="middle"
             fill="var(--ink)"
-            fontSize="12.5"
-            letterSpacing="0.3"
+            fontSize="15.5"
+            letterSpacing="0.2"
             className={fredoka.className}
           >
             You’re awesome.
@@ -117,17 +117,17 @@ export function CheerCat({ className }: { className?: string }) {
           <g key={x}>
             <ellipse
               cx={x}
-              cy="83"
+              cy="85"
               rx="10"
               ry="7.5"
               fill="var(--body)"
               stroke="var(--line)"
               strokeWidth="2.5"
             />
-            <ellipse cx={x} cy="85" rx="2.8" ry="2" fill="var(--pink)" />
-            <circle cx={x - 4.2} cy="81.3" r="1.35" fill="var(--pink)" />
-            <circle cx={x} cy="80" r="1.35" fill="var(--pink)" />
-            <circle cx={x + 4.2} cy="81.3" r="1.35" fill="var(--pink)" />
+            <ellipse cx={x} cy="87" rx="2.8" ry="2" fill="var(--pink)" />
+            <circle cx={x - 4.2} cy="83.3" r="1.35" fill="var(--pink)" />
+            <circle cx={x} cy="82" r="1.35" fill="var(--pink)" />
+            <circle cx={x + 4.2} cy="83.3" r="1.35" fill="var(--pink)" />
           </g>
         ))}
 

@@ -24,7 +24,12 @@ export default async function DashboardPage() {
     <PageColumn>
       <PageHeader
         title="Dashboard"
-        actions={<CheerCat className="-my-1 hidden h-mascot w-auto sm:block" />}
+        actions={
+          // Out of the header's flow: the cat sits on the Redo card's top edge.
+          <div className="relative hidden h-8 w-col-md sm:block">
+            <CheerCat className="absolute top-0 right-4 z-10 h-mascot w-auto" />
+          </div>
+        }
       />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-20">
         <Card className="p-6 xl:col-span-11">
