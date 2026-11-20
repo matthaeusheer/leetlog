@@ -24,7 +24,7 @@ export default async function DashboardPage() {
     <PageColumn>
       <PageHeader
         title="Dashboard"
-        actions={<CheerCat className="-my-2 hidden h-mascot w-auto sm:block" />}
+        actions={<CheerCat className="-my-1 hidden h-mascot w-auto sm:block" />}
       />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-20">
         <Card className="p-6 xl:col-span-11">
