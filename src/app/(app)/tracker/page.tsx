@@ -1,9 +1,17 @@
-import { PageColumn, PageHeader } from "@/components/shell/page-header";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { loadTrackerData } from "@/features/tracker/queries";
+import { TrackerView } from "@/features/tracker/tracker-view";
+import { requireUser } from "@/lib/supabase/server";
 
-export default function TrackerPage() {
+export const metadata: Metadata = { title: "Tracker" };
+
+export default async function TrackerPage() {
+  const { supabase } = await requireUser();
+  const data = await loadTrackerData(supabase);
   return (
-    <PageColumn>
-      <PageHeader title="Tracker" />
-    </PageColumn>
+    <Suspense>
+      <TrackerView {...data} />
+    </Suspense>
   );
 }

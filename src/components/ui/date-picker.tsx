@@ -27,6 +27,8 @@ type DatePickerProps = {
   dueHighlight?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Grid coordinate (`row:col`) for keyboard navigation in tables. */
+  cell?: string;
 };
 
 /** Compact date picker. Values are ISO `YYYY-MM-DD` strings; display is `DD.MM.YYYY`. */
@@ -40,6 +42,7 @@ export function DatePicker({
   dueHighlight,
   open: openProp,
   onOpenChange,
+  cell,
 }: DatePickerProps) {
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -68,6 +71,7 @@ export function DatePicker({
     >
       <PopoverTrigger
         aria-label={ariaLabel}
+        data-cell={cell}
         className={cn(
           "flex min-w-0 items-center text-left text-13 tabular-nums outline-none",
           variant === "field" &&

@@ -1,10 +1,16 @@
 import { type ClassValue, clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
+// Teach tailwind-merge the custom tokens from src/styles/tokens.css so that
+// e.g. `w-full` + `w-col-md` resolves to the latter.
 const twMerge = extendTailwindMerge({
   extend: {
-    classGroups: {
-      "font-size": [{ text: ["12", "13", "14", "16", "20", "24", "32"] }],
+    theme: {
+      spacing: ["nav", "nav-collapsed", "popover", "sheet", "col-xs", "col-sm", "col-md", "col-lg"],
+      container: ["prose", "content", "dialog", "palette"],
+      text: ["12", "13", "14", "16", "20", "24", "32"],
+      radius: ["chip", "control", "card"],
+      shadow: ["popover"],
     },
   },
 });

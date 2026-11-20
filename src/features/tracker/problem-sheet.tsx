@@ -1,0 +1,208 @@
+"use client";
+
+import { ExternalLink, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Input, Label } from "@/components/ui/input";
+import { Markdown } from "@/components/ui/markdown";
+import { formatDate } from "@/lib/dates";
+import { solveHue } from "@/lib/enums";
+import { type Attempt, leetcodeUrl, type Problem } from "@/lib/types";
+import { DIFFICULTY_OPTIONS } from "./tracker-table";
+import type { TrackerStore } from "./use-tracker-store";
+
+/** Problem detail sheet: fields, attempt history, links and backlinks. */
+export function ProblemSheet({
+  problem,
+  attempts,
+  topicOptions,
+  store,
+  onClose,
+  linksSlot,
+}: {
+  problem: Problem | null;
+  attempts: Attempt[];
+  topicOptions: ChipOption[];
+  store: TrackerStore;
+  onClose: () => void;
+  linksSlot?: (problem: Problem) => React.ReactNode;
+}) {
+  return (
+    <Dialog open={problem !== null} onOpenChange={(open) => !open && onClose()}>
+      {problem ? (
+        <DialogContent side="right" title={problem.name}>
+          <SheetBody
+            key={problem.id}
+            problem={problem}
+            attempts={attempts}
+            topicOptions={topicOptions}
+            store={store}
+            onClose={onClose}
+            linksSlot={linksSlot}
+          />
+        </DialogContent>
+      ) : null}
+    </Dialog>
+  );
+}
+
+function SheetBody({
+  problem,
+  attempts,
+  topicOptions,
+  store,
+  onClose,
+  linksSlot,
+}: {
+  problem: Problem;
+  attempts: Attempt[];
+  topicOptions: ChipOption[];
+  store: TrackerStore;
+  onClose: () => void;
+  linksSlot?: (problem: Problem) => React.ReactNode;
+}) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const history = [...attempts].sort((a, b) => b.attempted_on.localeCompare(a.attempted_on));
+
+  const saveText = (field: "name" | "url" | "leetcode_number", raw: string) => {
+    const value = raw.trim();
+    if (field === "name") {
+      if (value && value !== problem.name) store.patchProblem(problem.id, { name: value });
+    } else if (field === "url") {
+      if ((value || null) !== problem.url) store.patchProblem(problem.id, { url: value || null });
+    } else {
+      const number = value ? Number.parseInt(value, 10) : null;
+      if (number === null || Number.isFinite(number)) {
+        if (number !== problem.leetcode_number)
+          store.patchProblem(problem.id, { leetcode_number: number });
+      }
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6 p-4">
+      <section className="grid grid-cols-2 gap-3">
+        <div className="col-span-2 flex flex-col gap-1">
+          <Label htmlFor="problem-name">Name</Label>
+          <Input
+            id="problem-name"
+            defaultValue={problem.name}
+            onBlur={(event) => saveText("name", event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="problem-number">LeetCode #</Label>
+          <Input
+            id="problem-number"
+            inputMode="numeric"
+            defaultValue={problem.leetcode_number ?? ""}
+            onBlur={(event) => saveText("leetcode_number", event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label>Difficulty</Label>
+          <ChipSelect
+            ariaLabel="Difficulty"
+            value={problem.difficulty}
+            options={DIFFICULTY_OPTIONS}
+            onChange={(value) => store.patchProblem(problem.id, { difficulty: value })}
+          />
+        </div>
+        <div className="col-span-2 flex flex-col gap-1">
+          <Label>Topic</Label>
+          <ChipSelect
+            ariaLabel="Topic"
+            value={problem.topic_id}
+            options={topicOptions}
+            onChange={(value) => store.patchProblem(problem.id, { topic_id: value })}
+          />
+        </div>
+        <div className="col-span-2 flex flex-col gap-1">
+          <Label htmlFor="problem-url">URL</Label>
+          <div className="flex gap-2">
+            <Input
+              id="problem-url"
+              defaultValue={problem.url ?? ""}
+              placeholder={leetcodeUrl({ ...problem, url: null })}
+              onBlur={(event) => saveText("url", event.target.value)}
+            />
+            <Button variant="secondary" size="icon" asChild>
+              <a href={leetcodeUrl(problem)} target="_blank" rel="noreferrer" aria-label="Open">
+                <ExternalLink strokeWidth={1.5} />
+              </a>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <h3 className="font-medium text-14">Attempts</h3>
+          <Button size="sm" onClick={() => store.addAttempt(problem.id)}>
+            Log attempt
+          </Button>
+        </div>
+        {history.length ? (
+          <ol className="flex flex-col divide-y divide-gray-6 rounded-card border border-gray-6">
+            {history.map((attempt) => (
+              <li key={attempt.id} className="flex flex-col gap-2 p-3">
+                <div className="flex items-center gap-2 text-13 tabular-nums">
+                  <span className="font-medium">{formatDate(attempt.attempted_on)}</span>
+                  {attempt.solved ? (
+                    <Chip hue={solveHue[attempt.solved]}>{attempt.solved}</Chip>
+                  ) : null}
+                  {attempt.time_taken_min !== null ? (
+                    <span className="text-gray-11">{attempt.time_taken_min} min</span>
+                  ) : null}
+                  <span className="ml-auto text-12 text-gray-10">
+                    {attempt.redo_on ? `Redo ${formatDate(attempt.redo_on)}` : null}
+                    {attempt.redo_on && attempt.review_on ? " · " : null}
+                    {attempt.review_on ? `Review ${formatDate(attempt.review_on)}` : null}
+                  </span>
+                </div>
+                {attempt.reflection ? (
+                  <Markdown className="text-13">{attempt.reflection}</Markdown>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-13 text-gray-11">No attempts yet.</p>
+        )}
+      </section>
+
+      {linksSlot?.(problem)}
+
+      <section className="flex items-center justify-between border-gray-6 border-t pt-4">
+        {confirmDelete ? (
+          <>
+            <span className="text-13 text-gray-11">Delete problem and all its attempts?</span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => {
+                  store.removeProblem(problem.id);
+                  onClose();
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          </>
+        ) : (
+          <Button size="sm" variant="danger" onClick={() => setConfirmDelete(true)}>
+            <Trash2 strokeWidth={1.5} />
+            Delete problem
+          </Button>
+        )}
+      </section>
+    </div>
+  );
+}

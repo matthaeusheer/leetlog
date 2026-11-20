@@ -30,6 +30,8 @@ type ChipSelectProps<V extends string> = {
   ariaLabel?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Grid coordinate (`row:col`) for keyboard navigation in tables. */
+  cell?: string;
 };
 
 /**
@@ -47,6 +49,7 @@ export function ChipSelect<V extends string>({
   ariaLabel,
   open: openProp,
   onOpenChange,
+  cell,
 }: ChipSelectProps<V>) {
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -60,6 +63,7 @@ export function ChipSelect<V extends string>({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label={ariaLabel}
+        data-cell={cell}
         className={cn(
           "group flex min-w-0 items-center gap-1 text-left outline-none",
           variant === "field" &&
