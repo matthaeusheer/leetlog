@@ -406,29 +406,26 @@ language sql stable security invoker set search_path = '' as $$
   )
 $$;
 
--- Handover §4.5: attempts whose redo/review date has come, with no newer
--- attempt of the same problem; plus patterns due for recall.
+-- Attempts whose redo date has come, with no newer attempt of the same
+-- problem (handover §4.5; review dates are kept but no longer scheduled);
+-- plus patterns due for recall.
 create function public.due_items(today date default current_date)
 returns table (
   kind text, id uuid, problem_id uuid, title text, reason text, due_on date,
-  difficulty public.difficulty, topic_id uuid
+  difficulty public.difficulty, topic_id uuid, leetcode_number int
 )
 language sql stable security invoker set search_path = '' as $$
-  select 'problem', a.id, a.problem_id, p.name,
-         case when a.redo_on is not null and a.redo_on <= today then 'redo' else 'review' end,
-         least(
-           case when a.redo_on <= today then a.redo_on end,
-           case when a.review_on <= today then a.review_on end),
-         p.difficulty, p.topic_id
+  select 'problem', a.id, a.problem_id, p.name, 'redo', a.redo_on,
+         p.difficulty, p.topic_id, p.leetcode_number
   from public.attempts a
   join public.problems p on p.id = a.problem_id
-  where (a.redo_on <= today or a.review_on <= today)
+  where a.redo_on <= today
     and not exists (
       select 1 from public.attempts newer
       where newer.problem_id = a.problem_id
         and (newer.attempted_on, newer.created_at) > (a.attempted_on, a.created_at))
   union all
-  select 'pattern', pt.id, null, pt.title, 'recall', pt.next_review, null, null
+  select 'pattern', pt.id, null, pt.title, 'recall', pt.next_review, null, null, null
   from public.patterns pt
   where pt.next_review <= today
   order by 6, 4

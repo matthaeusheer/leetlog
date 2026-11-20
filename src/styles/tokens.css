@@ -42,10 +42,11 @@
 
   /* Heatmap: 5-step intensity (0 = empty) */
   --heat-0: var(--gray-3);
-  --heat-1: #c4e8d1;
-  --heat-2: #8eceaa;
-  --heat-3: #30a46c;
-  --heat-4: #1a7a4c;
+  /* One orange hue, light → dark (OKLCH). */
+  --heat-1: oklch(0.9 0.06 60);
+  --heat-2: oklch(0.81 0.11 58);
+  --heat-3: oklch(0.71 0.15 52);
+  --heat-4: oklch(0.6 0.17 45);
 
   --shadow-color: rgb(0 0 0 / 0.12);
 
@@ -88,10 +89,11 @@
   --warning: oklch(0.78 0.14 60);
 
   --heat-0: var(--gray-3);
-  --heat-1: #113b29;
-  --heat-2: #17613f;
-  --heat-3: #2b9a66;
-  --heat-4: #3dd68c;
+  /* Dark → bright on the dark surface. */
+  --heat-1: oklch(0.36 0.07 50);
+  --heat-2: oklch(0.5 0.12 52);
+  --heat-3: oklch(0.66 0.16 55);
+  --heat-4: oklch(0.8 0.15 65);
 
   --shadow-color: rgb(0 0 0 / 0.5);
 

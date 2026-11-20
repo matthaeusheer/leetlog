@@ -160,11 +160,11 @@ function SheetBody({
                   {attempt.time_taken_min !== null ? (
                     <span className="text-gray-11">{attempt.time_taken_min} min</span>
                   ) : null}
-                  <span className="ml-auto text-12 text-gray-10">
-                    {attempt.redo_on ? `Redo ${formatDate(attempt.redo_on)}` : null}
-                    {attempt.redo_on && attempt.review_on ? " · " : null}
-                    {attempt.review_on ? `Review ${formatDate(attempt.review_on)}` : null}
-                  </span>
+                  {attempt.redo_on ? (
+                    <span className="ml-auto text-12 text-gray-10">
+                      Redo {formatDate(attempt.redo_on)}
+                    </span>
+                  ) : null}
                 </div>
                 {attempt.reflection ? (
                   <Markdown className="text-13">{attempt.reflection}</Markdown>

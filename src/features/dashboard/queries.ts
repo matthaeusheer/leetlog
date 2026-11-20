@@ -24,7 +24,7 @@ export type DueItem = {
   id: string;
   problemId: string | null;
   title: string;
-  reason: "redo" | "review" | "recall";
+  reason: "redo" | "recall";
   dueOn: string;
   difficulty: Difficulty | null;
   number: number | null;
@@ -58,11 +58,6 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
       .not("time_taken_min", "is", null),
     supabase.from("patterns").select("id, title, rule, why"),
   ]);
-  const { data: numbered } = await supabase
-    .from("problems")
-    .select("id, leetcode_number")
-    .not("leetcode_number", "is", null);
-  const numbers = new Map((numbered ?? []).map((row) => [row.id, row.leetcode_number]));
   if (stats.error) throw stats.error;
   if (due.error) throw due.error;
   if (recent.error) throw recent.error;
@@ -97,7 +92,7 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
         reason: row.reason as DueItem["reason"],
         dueOn: row.due_on,
         difficulty: row.difficulty,
-        number: row.problem_id ? (numbers.get(row.problem_id) ?? null) : null,
+        number: row.leetcode_number,
       }),
     ),
     patternBodies: Object.fromEntries((rules.data ?? []).map((row) => [row.id, row])),

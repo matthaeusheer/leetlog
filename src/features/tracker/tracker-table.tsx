@@ -69,7 +69,7 @@ type ColumnDef = {
   filter?: FilterField;
 };
 
-/** Column order from the sheet: Name · Date · Topic · Difficulty · Time · Redo · Review · Solved before? · Solved? · Reflection */
+/** Column order from the sheet: Name · Date · Topic · Difficulty · Time · Redo · Solved before? · Solved? · Reflection */
 export const COLUMNS: ColumnDef[] = [
   { id: "name", header: "Name", width: "w-col-name", scope: "problem" },
   { id: "date", header: "Date", width: "w-col-date", scope: "attempt", filter: "date" },
@@ -83,7 +83,6 @@ export const COLUMNS: ColumnDef[] = [
   },
   { id: "time", header: "Min", title: "Time taken [min]", width: "w-col-time", scope: "attempt" },
   { id: "redo", header: "Redo", width: "w-col-date", scope: "attempt" },
-  { id: "review", header: "Review", width: "w-col-date", scope: "attempt" },
   {
     id: "solvedBefore",
     header: "Before",
@@ -403,18 +402,6 @@ export function TrackerTable({
                         cell={`${r}:5`}
                       />
                     </td>
-                    <td className={attemptCell}>
-                      <DatePicker
-                        variant="cell"
-                        ariaLabel="Review date"
-                        dueHighlight={last}
-                        className={cellTriggerClass}
-                        value={attempt.review_on}
-                        format={formatDateCompact}
-                        onChange={(value) => store.patchAttempt(attempt.id, { review_on: value })}
-                        cell={`${r}:6`}
-                      />
-                    </td>
                     {offset === 0 ? (
                       <td rowSpan={span} className={problemCell}>
                         <div className="h-8">
@@ -437,7 +424,7 @@ export function TrackerTable({
                                 solved_before: value === null ? null : value === "Yes",
                               })
                             }
-                            cell={`${r}:7`}
+                            cell={`${r}:6`}
                           />
                         </div>
                       </td>
@@ -452,12 +439,12 @@ export function TrackerTable({
                         options={SOLVED_OPTIONS}
                         placeholder=""
                         onChange={(value) => store.patchAttempt(attempt.id, { solved: value })}
-                        cell={`${r}:8`}
+                        cell={`${r}:7`}
                       />
                     </td>
                     <td className={attemptCell}>
                       <ReflectionCell
-                        cell={`${r}:9`}
+                        cell={`${r}:8`}
                         value={attempt.reflection}
                         onSave={(reflection) => store.patchAttempt(attempt.id, { reflection })}
                       />

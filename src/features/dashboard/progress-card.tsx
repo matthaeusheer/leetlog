@@ -62,8 +62,8 @@ export function ProgressCard({ solved, stats }: { solved: SolvedByDifficulty[]; 
   const focus = rows.find((row) => row.difficulty === active);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-8 gap-y-6">
-      <ul className="flex min-w-col-md flex-col gap-2 text-14">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-6">
+      <ul className="flex min-w-col-sm flex-col gap-2 text-14">
         {rows.map((row) => (
           <li
             key={row.difficulty}
@@ -164,7 +164,7 @@ export function ProgressCard({ solved, stats }: { solved: SolvedByDifficulty[]; 
         {node}
       </div>
 
-      <dl className="flex min-w-col-md flex-1 flex-col gap-2 text-14 sm:border-gray-6 sm:border-l sm:pl-8">
+      <dl className="flex min-w-col-md flex-col gap-2 text-14 sm:border-gray-6 sm:border-l sm:pl-6">
         {stats.map((stat) => (
           <div key={stat.label} className="flex items-baseline justify-between gap-6">
             <dt className="text-gray-11">{stat.label}</dt>

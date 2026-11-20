@@ -361,6 +361,7 @@ export type Database = {
           due_on: string
           id: string
           kind: string
+          leetcode_number: number
           problem_id: string
           reason: string
           title: string

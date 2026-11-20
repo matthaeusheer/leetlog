@@ -17,7 +17,7 @@ type PatternBody = { id: string; title: string; rule: string; why: string | null
 
 function overdue(dueOn: string, today: string) {
   const days = daysBetween(dueOn, today);
-  return days <= 0 ? "today" : `+${days}d`;
+  return days <= 0 ? "today" : `${days}d ago`;
 }
 
 /** Problems to redo/review (handover §4.5) and patterns due for recall. */
@@ -37,13 +37,13 @@ export function DuePanel({
   const patterns = remaining.filter((item) => item.kind === "pattern");
   const current = reviewing ? patternBodies[reviewing] : null;
 
-  if (!remaining.length) return <p className="text-13 text-gray-11">Nothing due.</p>;
+  if (!remaining.length) return <p className="text-13 text-gray-11">Nothing to redo.</p>;
 
   return (
     <div className="flex flex-col">
       <ul className="flex flex-col divide-y divide-gray-4">
         {patterns.length ? (
-          <li className="flex h-12 items-center gap-3">
+          <li className="flex h-10 items-center gap-3">
             <span className="flex-1 text-13">
               {patterns.length} pattern{patterns.length === 1 ? "" : "s"} to recall
             </span>
@@ -61,10 +61,11 @@ export function DuePanel({
           </li>
         ) : null}
         {problems.map((item) => (
-          <li key={item.id} className="flex h-12 items-center gap-3 text-13">
+          <li key={item.id} className="flex h-10 items-center gap-3 text-13">
             <Link
               href={`/tracker?problem=${item.problemId}`}
               className="min-w-0 flex-1 hover:underline"
+              title="Open in the tracker"
             >
               <ProblemName name={item.title} number={item.number} />
             </Link>
@@ -74,14 +75,11 @@ export function DuePanel({
               </Chip>
             ) : null}
             <span
-              className="shrink-0 whitespace-nowrap text-right text-12 text-gray-11 tabular-nums"
-              title={`${item.reason === "redo" ? "Redo" : "Review"} due ${formatDate(item.dueOn)}`}
+              className="w-12 shrink-0 text-right text-12 text-gray-11 tabular-nums"
+              title={`Redo due ${formatDate(item.dueOn)}`}
             >
-              {item.reason === "redo" ? "Redo" : "Review"} {overdue(item.dueOn, today)}
+              {overdue(item.dueOn, today)}
             </span>
-            <Button size="sm" asChild>
-              <Link href={`/tracker?log=${item.problemId}`}>Log</Link>
-            </Button>
           </li>
         ))}
       </ul>

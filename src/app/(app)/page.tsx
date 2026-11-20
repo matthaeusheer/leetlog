@@ -22,8 +22,8 @@ export default async function DashboardPage() {
   return (
     <PageColumn>
       <PageHeader title="Dashboard" />
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-        <Card className="p-6 xl:col-span-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-20">
+        <Card className="p-6 xl:col-span-11">
           <ProgressCard
             solved={data.solved}
             stats={[
@@ -37,22 +37,22 @@ export default async function DashboardPage() {
             ]}
           />
         </Card>
-        <Card className="xl:col-span-2">
-          <CardHeader title="Due" />
+        <Card className="xl:col-span-9">
+          <CardHeader title="Redo" />
           <div className="px-4 pb-2">
             <DuePanel items={data.due} patternBodies={data.patternBodies} today={today} />
           </div>
         </Card>
-        <Card className="p-4 xl:col-span-5">
+        <Card className="p-4 xl:col-span-20">
           <Heatmap daily={data.daily} today={today} />
         </Card>
-        <Card className="xl:col-span-3">
+        <Card className="xl:col-span-11">
           <CardHeader title="Topics" />
           <div className="px-4 pb-4">
             <TopicCoverage topics={data.topics} />
           </div>
         </Card>
-        <Card className="xl:col-span-2">
+        <Card className="xl:col-span-9">
           <CardHeader title="Recent" />
           <div className="px-4 pb-4">
             <Recent recent={data.recent} minutesByDifficulty={data.minutesByDifficulty} />

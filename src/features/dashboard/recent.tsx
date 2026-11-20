@@ -2,13 +2,7 @@ import Link from "next/link";
 import { Chip } from "@/components/ui/chip";
 import { ProblemName } from "@/components/ui/problem-name";
 import { formatDateShort } from "@/lib/dates";
-import {
-  DIFFICULTIES,
-  type Difficulty,
-  difficultyTint,
-  type SolveStatus,
-  solveTint,
-} from "@/lib/enums";
+import { DIFFICULTIES, type Difficulty, difficultyTint } from "@/lib/enums";
 import { median } from "@/lib/stats";
 import { tintStyle } from "@/lib/tints";
 import type { RecentAttempt } from "./queries";
@@ -35,14 +29,15 @@ export function Recent({
             >
               <ProblemName name={attempt.name} number={attempt.number} />
             </Link>
-            {attempt.solved ? (
-              <Chip appearance="dot" tint={solveTint[attempt.solved as SolveStatus]}>
-                {attempt.solved}
+            {attempt.difficulty ? (
+              <Chip
+                appearance="text"
+                tint={difficultyTint[attempt.difficulty]}
+                className="w-12 justify-end"
+              >
+                {attempt.difficulty}
               </Chip>
             ) : null}
-            <span className="w-8 text-right text-12 text-gray-10 tabular-nums">
-              {attempt.minutes !== null ? `${attempt.minutes}′` : ""}
-            </span>
           </li>
         ))}
       </ul>
