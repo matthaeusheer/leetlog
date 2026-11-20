@@ -8,6 +8,7 @@ import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
+import { EditableLinks } from "@/features/links/editable-links";
 import { formatDate } from "@/lib/dates";
 import { solveHue } from "@/lib/enums";
 import { type Attempt, leetcodeUrl, type Problem } from "@/lib/types";
@@ -21,14 +22,12 @@ export function ProblemSheet({
   topicOptions,
   store,
   onClose,
-  linksSlot,
 }: {
   problem: Problem | null;
   attempts: Attempt[];
   topicOptions: ChipOption[];
   store: TrackerStore;
   onClose: () => void;
-  linksSlot?: (problem: Problem) => React.ReactNode;
 }) {
   return (
     <Dialog open={problem !== null} onOpenChange={(open) => !open && onClose()}>
@@ -41,7 +40,6 @@ export function ProblemSheet({
             topicOptions={topicOptions}
             store={store}
             onClose={onClose}
-            linksSlot={linksSlot}
           />
         </DialogContent>
       ) : null}
@@ -55,14 +53,12 @@ function SheetBody({
   topicOptions,
   store,
   onClose,
-  linksSlot,
 }: {
   problem: Problem;
   attempts: Attempt[];
   topicOptions: ChipOption[];
   store: TrackerStore;
   onClose: () => void;
-  linksSlot?: (problem: Problem) => React.ReactNode;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const history = [...attempts].sort((a, b) => b.attempted_on.localeCompare(a.attempted_on));
@@ -174,7 +170,7 @@ function SheetBody({
         )}
       </section>
 
-      {linksSlot?.(problem)}
+      <EditableLinks self={{ kind: "problem", id: problem.id }} />
 
       <section className="flex items-center justify-between border-gray-6 border-t pt-4">
         {confirmDelete ? (

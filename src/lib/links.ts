@@ -19,5 +19,5 @@ export const ENTITY_HREF: Record<EntityKind, (id: string, slug?: string | null) 
   problem: (id) => `/tracker?problem=${id}`,
   template: (id, slug) => `/templates/${slug ?? id}`,
   pattern: (id) => `/patterns/${id}`,
-  topic: (id) => `/topics/${id}`,
+  topic: (id) => `/patterns?topic=${id}`,
 };

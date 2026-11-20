@@ -27,6 +27,14 @@ language sql immutable parallel safe as $$
   select regexp_replace(coalesce(value, ''), '[^[:alnum:]]+', ' ', 'g')
 $$;
 
+-- Text for ts_headline: a zero-width space after . ( / [ makes the parser split
+-- `deque.popleft()` into words (so the match is found) without changing what
+-- the reader sees. The client strips U+200B before display.
+create function public.headline_text(value text) returns text
+language sql immutable parallel safe as $$
+  select regexp_replace(coalesce(value, ''), '([.(/\[])', '\1' || chr(8203), 'g')
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Tables
 -- ---------------------------------------------------------------------------
@@ -308,28 +316,29 @@ language sql stable security invoker set search_path = '' as $$
    order by 6 desc limit max_results)
   union all
   (select 'attempt', a.id, a.problem_id, p.name,
-          ts_headline('simple', a.reflection, query.tsq, opts.o), ts_rank(a.fts, query.tsq)
+          ts_headline('simple', public.headline_text(a.reflection), query.tsq, opts.o), ts_rank(a.fts, query.tsq)
    from public.attempts a join public.problems p on p.id = a.problem_id, query, opts
    where a.fts @@ query.tsq
    order by 6 desc limit max_results)
   union all
   (select 'template', t.id, null::uuid, t.name,
-          ts_headline('simple',
-            concat_ws(' · ', t.signals, t.data_structures, t.variations, t.pitfalls), query.tsq, opts.o),
+          ts_headline('simple', public.headline_text(
+            concat_ws(' · ', t.signals, t.data_structures, t.time_complexity, t.space_complexity,
+                      t.variations, t.pitfalls)), query.tsq, opts.o),
           ts_rank(t.fts, query.tsq)
    from public.templates t, query, opts
    where t.fts @@ query.tsq
    order by 6 desc limit max_results)
   union all
   (select 'code', c.id, c.template_id, t.name || ' · ' || c.title,
-          ts_headline('simple', public.search_text(c.code), query.tsq, opts.o),
+          ts_headline('simple', public.headline_text(regexp_replace(c.code, '\s+', ' ', 'g')), query.tsq, opts.o),
           ts_rank(c.fts, query.tsq)
    from public.code_examples c join public.templates t on t.id = c.template_id, query, opts
    where c.fts @@ query.tsq
    order by 6 desc limit max_results)
   union all
   (select 'pattern', pt.id, null::uuid, pt.title,
-          ts_headline('simple', concat_ws(' · ', pt.rule, pt.why, pt.example, pt.trap), query.tsq, opts.o),
+          ts_headline('simple', public.headline_text(concat_ws(' · ', pt.rule, pt.why, pt.example, pt.trap)), query.tsq, opts.o),
           ts_rank(pt.fts, query.tsq)
    from public.patterns pt, query, opts
    where pt.fts @@ query.tsq
@@ -427,7 +436,7 @@ grant select, insert, update, delete on
   to authenticated, service_role;
 grant execute on function
   public.search(text, int), public.dashboard_stats(), public.due_items(date),
-  public.to_prefix_query(text), public.search_text(text)
+  public.to_prefix_query(text), public.search_text(text), public.headline_text(text)
   to authenticated;
 revoke execute on function public.search(text, int), public.dashboard_stats(), public.due_items(date)
   from anon, public;

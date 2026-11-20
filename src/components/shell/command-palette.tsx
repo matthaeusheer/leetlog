@@ -13,20 +13,14 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/kbd";
+import { SearchResults } from "@/features/search/search-results";
 import { NAV_ITEMS } from "./nav-items";
 
 type PaletteContext = { open: () => void };
 const Ctx = createContext<PaletteContext>({ open: () => {} });
 export const useCommandPalette = () => useContext(Ctx);
 
-export function CommandPaletteProvider({
-  children,
-  searchSlot,
-}: {
-  children: React.ReactNode;
-  /** Rendered inside the list; receives the query. */
-  searchSlot?: (query: string, close: () => void) => React.ReactNode;
-}) {
+export function CommandPaletteProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const router = useRouter();
@@ -66,7 +60,7 @@ export function CommandPaletteProvider({
                 />
               </div>
               <CommandList className="max-h-sheet">
-                {searchSlot?.(query, close)}
+                <SearchResults query={query} close={close} />
                 <NavCommands
                   query={query}
                   onRun={(href) => {

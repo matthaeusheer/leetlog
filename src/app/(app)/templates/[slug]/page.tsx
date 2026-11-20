@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageColumn } from "@/components/shell/page-header";
-import { LinksPanel } from "@/features/links/links-panel";
+import { EditableLinks } from "@/features/links/editable-links";
 import { loadLinks } from "@/features/links/queries";
 import { loadTemplate } from "@/features/templates/queries";
 import { TemplateDetail } from "@/features/templates/template-detail";
@@ -36,7 +36,7 @@ export default async function TemplatePage({ params, searchParams }: Params) {
         problemNames={links
           .filter((link) => link.kind === "problem")
           .map((link) => ({ name: link.title, number: link.number ?? null }))}
-        linksPanel={<LinksPanel self={self} links={links} title="Problems & links" />}
+        linksPanel={<EditableLinks self={self} initial={links} title="Problems & links" />}
       />
     </PageColumn>
   );

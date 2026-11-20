@@ -25,12 +25,10 @@ export function TrackerView({
   topics,
   problems,
   attempts,
-  linksSlot,
 }: {
   topics: Topic[];
   problems: Problem[];
   attempts: Attempt[];
-  linksSlot?: (problem: Problem) => React.ReactNode;
 }) {
   const store = useTrackerStore({ problems, attempts });
   const [filters, setFilters] = useState<TrackerFilters>(EMPTY_FILTERS);
@@ -158,7 +156,6 @@ export function TrackerView({
         topicOptions={topicOptions}
         store={store}
         onClose={() => setParam("problem", null)}
-        linksSlot={linksSlot}
       />
     </div>
   );

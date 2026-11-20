@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageColumn } from "@/components/shell/page-header";
-import { LinksPanel } from "@/features/links/links-panel";
+import { EditableLinks } from "@/features/links/editable-links";
 import { loadLinks } from "@/features/links/queries";
 import { PatternDetail } from "@/features/patterns/pattern-detail";
 import { loadPattern } from "@/features/patterns/queries";
@@ -28,7 +28,7 @@ export default async function PatternPage({ params, searchParams }: Params) {
         key={pattern.updated_at}
         pattern={pattern}
         initialEditing={edit === "1"}
-        linksPanel={<LinksPanel self={self} links={links} />}
+        linksPanel={<EditableLinks self={self} initial={links} />}
       />
     </PageColumn>
   );
