@@ -45,8 +45,8 @@ type Input = {
 };
 
 /**
- * Nodes for every topic, template and pattern, plus problems that have an
- * attempt or a link (unattempted catalog entries would only add noise).
+ * Nodes for every topic, template and pattern, plus the problems you have
+ * attempted (unattempted catalog entries would only add noise).
  * Edges are the `links` rows plus implicit problem/template → topic edges.
  *
  * Timeline ("when did this enter my head?"):
@@ -83,7 +83,8 @@ export function buildGraph(input: Input): GraphData {
     );
   }
   for (const problem of input.problems) {
-    if (!input.firstAttempt.has(problem.id) && !linked.has(`problem:${problem.id}`)) continue;
+    // Only problems you've practised; untouched catalog entries would just be noise.
+    if (!input.firstAttempt.has(problem.id)) continue;
     add(
       {
         key: `problem:${problem.id}`,

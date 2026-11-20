@@ -49,7 +49,7 @@ flowchart LR
 
 ## Drawing it: the color wheel
 
-The graph view (`src/features/graph/graph-view.tsx`) lays the graph out as the design system's color wheel. Each topic is pinned on a ring at its hue angle, so arrays sit warm at the top right, trees green at the bottom, graphs blue on the left and DP violet. Every other node is pulled toward the topics it belongs to and takes the first one's color. Position and color therefore carry topic membership, so the implicit `topic_id` edges don't need to be drawn, and the only lines are explicit links. Topics are sized by their number of problems; problems are filled once solved and hollow until then. A small legend explains the four shapes.
+The graph view (`src/features/graph/graph-view.tsx`) lays the graph out as the design system's color wheel. All topics are pinned evenly on one ring in hue order, so neighbouring colors sit next to each other: arrays warm, trees green, graphs blue, DP violet, with the neutral topics (Python, Complexity, Interview) closing the circle. Every other node is pulled toward the topics it belongs to and takes the first one's color. Position and color therefore carry topic membership, so the implicit `topic_id` edges aren't drawn, and the only lines are explicit links. Topics are sized by their number of problems. Only problems you've attempted appear.
 
 ## Trade-offs
 

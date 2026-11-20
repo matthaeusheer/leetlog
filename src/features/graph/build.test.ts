@@ -35,7 +35,7 @@ describe("graph", () => {
     expect(topic?.time).toBe(Math.min(...graph.nodes.map((node) => node.time)));
   });
 
-  it("dates knowledge by the earliest linked attempt, transitively", () => {
+  it("dates knowledge by the earliest linked attempt and skips unattempted problems", () => {
     const linkedGraph = buildGraph({
       topics: [{ id: "t1", name: "Trees", hue: 150, created_at: t("20") }],
       problems: [
@@ -59,7 +59,7 @@ describe("graph", () => {
         .slice(0, 10);
     expect(day("template:tp1")).toBe("2026-11-05");
     expect(day("pattern:pt1")).toBe("2026-11-05");
-    expect(day("problem:p2")).toBe("2026-11-05");
+    expect(linkedGraph.nodes.some((node) => node.key === "problem:p2")).toBe(false);
     expect(day("topic:t1")).toBe("2026-11-05");
   });
 

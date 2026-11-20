@@ -8,9 +8,9 @@ Track LeetCode attempts, keep your templates and patterns next to them, and see 
 
 - **Tracker** that feels like a spreadsheet: each problem's attempts are grouped under it, every cell edits inline with colored chips and date pickers, and there's typeahead entry, sort, filters and keyboard navigation.
 - **Templates** with fixed sections (signals, code examples with highlighting and a copy button, complexity, variations, pitfalls), edited in Markdown with a live preview.
-- **Patterns**: decision rules, mental models and traps, reviewed with spaced repetition (1 → 3 → 7 → 21 → 60 days).
+- **Patterns**: decision rules, mental models and traps, next to the templates they apply to.
 - **Links between anything** (problems, templates, patterns, topics), with backlinks, full-text search (`⌘K`) and a force-directed **graph** with a time replay.
-- **Dashboard**: streaks, a GitHub-style heatmap, a difficulty ring, topic coverage and what's due today.
+- **Dashboard**: streaks, an activity heatmap, a difficulty ring, topic coverage and the problems due for a redo.
 
 ![Tracker](docs/screenshots/tracker-light.png)
 

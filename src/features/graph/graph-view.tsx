@@ -21,15 +21,14 @@ import { type GraphData, type GraphNode, visibleAt } from "./build";
 
 /**
  * The knowledge graph as a color wheel: topics sit on a ring at their hue
- * angle, everything else clusters inside the ring next to its topic and
- * takes the topic's color. Lines are only explicit links.
+ * angle order, everything else clusters inside the ring next to its topic
+ * and takes the topic's color. Lines are only explicit links.
  */
 
 type SimNode = GraphNode & SimulationNodeDatum & { homeX: number; homeY: number; degree: number };
 type SimEdge = SimulationLinkDatum<SimNode> & { source: SimNode; target: SimNode; time: number };
 
 const RING = 320; // topic ring radius (world units)
-const INNER = 120; // ring for neutral topics (Python, Complexity, ...)
 
 const KINDS: { kind: EntityKind; label: string }[] = [
   { kind: "topic", label: "Topics" },
@@ -99,21 +98,24 @@ function shape(ctx: CanvasRenderingContext2D, node: SimNode, r: number) {
   }
 }
 
-/** Topic positions: hue angle on the ring (0° at the top), neutral topics on an inner ring. */
+/**
+ * Topic positions: evenly spaced on one ring in hue order (0° at the top),
+ * so neighbouring colors sit next to each other; neutral topics (Python,
+ * Complexity, ...) close the circle.
+ */
 function topicPositions(nodes: GraphNode[]) {
+  const topics = nodes
+    .filter((node) => node.kind === "topic")
+    .sort(
+      (a, b) =>
+        (a.hue ?? Number.POSITIVE_INFINITY) - (b.hue ?? Number.POSITIVE_INFINITY) ||
+        a.title.localeCompare(b.title),
+    );
   const positions = new Map<string, { x: number; y: number }>();
-  const neutral = nodes.filter((node) => node.kind === "topic" && node.hue === null);
-  for (const node of nodes) {
-    if (node.kind !== "topic") continue;
-    if (node.hue !== null) {
-      const angle = ((node.hue - 90) * Math.PI) / 180;
-      positions.set(node.id, { x: Math.cos(angle) * RING, y: Math.sin(angle) * RING });
-    } else {
-      const angle =
-        (neutral.indexOf(node) / Math.max(neutral.length, 1)) * Math.PI * 2 - Math.PI / 2;
-      positions.set(node.id, { x: Math.cos(angle) * INNER, y: Math.sin(angle) * INNER });
-    }
-  }
+  topics.forEach((node, index) => {
+    const angle = (index / topics.length) * Math.PI * 2 - Math.PI / 2;
+    positions.set(node.id, { x: Math.cos(angle) * RING, y: Math.sin(angle) * RING });
+  });
   return positions;
 }
 
@@ -287,19 +289,11 @@ export function GraphView({ graph }: { graph: GraphData }) {
       const color = colorOf(node, palette);
       ctx.globalAlpha = lit(node.key) ? 1 : 0.15;
       shape(ctx, node, r);
-      if (node.kind === "problem" && !node.solved) {
-        ctx.fillStyle = palette.bg;
-        ctx.fill();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.25 / Math.max(k, 0.8);
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = color;
-        ctx.fill();
-        ctx.strokeStyle = palette.bg;
-        ctx.lineWidth = 1.5 / k;
-        ctx.stroke();
-      }
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = palette.bg;
+      ctx.lineWidth = 1.5 / k;
+      ctx.stroke();
       if (node.key === hovered?.key) {
         shape(ctx, node, r + 3 / k);
         ctx.strokeStyle = palette.text;
@@ -327,7 +321,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
       ctx.font = `${isTopic || node.kind === "template" ? 500 : 400} ${fontSize}px ${font}`;
       ctx.fillStyle = isTopic || node.key === hovered?.key ? palette.text : palette.muted;
       const gap = radius(node) + 6 / k;
-      if (isTopic && node.hue !== null) {
+      if (isTopic) {
         // Outward from the ring: beside the node on the sides, above/below it
         // near the top and bottom, where neighbours sit side by side.
         const angle = Math.atan2(py, px);
@@ -512,15 +506,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
             <span className="text-gray-11">
               {hovered.kind === "topic"
                 ? `${hovered.problemCount ?? 0} problems`
-                : [
-                    hovered.kind[0].toUpperCase() + hovered.kind.slice(1),
-                    hoveredTopic?.title,
-                    hovered.kind === "problem"
-                      ? hovered.solved
-                        ? "solved"
-                        : "not solved yet"
-                      : null,
-                  ]
+                : [hovered.kind[0].toUpperCase() + hovered.kind.slice(1), hoveredTopic?.title]
                     .filter(Boolean)
                     .join(" · ")}
             </span>
@@ -531,8 +517,6 @@ export function GraphView({ graph }: { graph: GraphData }) {
             ) : null}
           </div>
         ) : null}
-
-        <Legend />
 
         <ul className="sr-only">
           {nodes.filter(isShown).map((node) => (
@@ -575,31 +559,6 @@ export function GraphView({ graph }: { graph: GraphData }) {
           })}
         </span>
       </div>
-    </div>
-  );
-}
-
-/** What the shapes mean. Color always means topic. */
-function Legend() {
-  return (
-    <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1 rounded-card bg-gray-1 px-3 py-2 text-12 text-gray-11 shadow-popover">
-      <span className="flex items-center gap-2">
-        <Glyph kind="topic" /> Topic, sized by problems
-      </span>
-      <span className="flex items-center gap-2">
-        <Glyph kind="template" /> Template
-      </span>
-      <span className="flex items-center gap-2">
-        <Glyph kind="pattern" /> Pattern
-      </span>
-      <span className="flex items-center gap-2">
-        <Glyph kind="problem" /> Solved
-        <svg viewBox="0 0 12 12" className="size-3" aria-hidden="true">
-          <circle cx={6} cy={6} r={3} fill="none" stroke="var(--gray-10)" strokeWidth={1.25} />
-        </svg>
-        Not yet
-      </span>
-      <span className="pt-1 text-gray-10">Color = topic · Lines = links</span>
     </div>
   );
 }
