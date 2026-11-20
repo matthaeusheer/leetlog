@@ -11,12 +11,13 @@ import {
   type SimulationLinkDatum,
   type SimulationNodeDatum,
 } from "d3-force";
-import { Pause, Play, Share2 } from "lucide-react";
+import { Pause, Play, RotateCcw, Share2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/cn";
+import { TINT, tintColor } from "@/lib/tints";
 import type { EntityKind } from "@/lib/types";
 import { type GraphData, type GraphNode, visibleAt } from "./build";
 
@@ -53,22 +54,9 @@ function readPalette(): Palette {
     textMuted: get("--gray-11"),
     accent: get("--accent-solid"),
   };
-  for (const hue of [
-    "red",
-    "orange",
-    "amber",
-    "lime",
-    "green",
-    "teal",
-    "cyan",
-    "blue",
-    "indigo",
-    "violet",
-    "pink",
-    "gray",
-  ]) {
-    palette[hue] = get(`--${hue}-solid`);
-  }
+  // Topic tints: same lightness/chroma as everywhere else, hue per topic.
+  palette.tintL = get("--tint-solid-l");
+  palette.tintC = get("--tint-solid-c");
   return palette;
 }
 
@@ -250,7 +238,8 @@ export function GraphView({ graph }: { graph: GraphData }) {
       const r = radius(node);
       ctx.globalAlpha = lit(node.key) ? 1 : 0.15;
       drawNode(ctx, node, r);
-      ctx.fillStyle = node.hue ? palette[node.hue] : palette.node;
+      ctx.fillStyle =
+        node.hue === null ? palette.node : `oklch(${palette.tintL} ${palette.tintC} ${node.hue})`;
       ctx.fill();
       ctx.lineWidth = 1.5 / k;
       ctx.strokeStyle = node.key === hovered?.key ? palette.accent : palette.nodeStroke;
@@ -372,8 +361,18 @@ export function GraphView({ graph }: { graph: GraphData }) {
               </button>
             );
           })}
-          <Button variant="ghost" onClick={fit}>
-            Fit
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setPlaying(false);
+              setTime(times.max);
+              setKinds(new Set(["topic", "template", "pattern", "problem"]));
+              setHovered(null);
+              fit();
+            }}
+          >
+            <RotateCcw strokeWidth={1.5} />
+            Reset view
           </Button>
         </div>
       </div>
@@ -490,7 +489,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
 function Glyph({ kind }: { kind: EntityKind }) {
   return (
     <svg viewBox="0 0 12 12" className="size-3" aria-hidden="true">
-      {kind === "topic" ? <circle cx={6} cy={6} r={5} fill="var(--violet-solid)" /> : null}
+      {kind === "topic" ? <circle cx={6} cy={6} r={5} fill={tintColor(TINT.violet)} /> : null}
       {kind === "problem" ? <circle cx={6} cy={6} r={3.5} fill="var(--gray-9)" /> : null}
       {kind === "template" ? (
         <rect x={2} y={2} width={8} height={8} rx={1.5} fill="var(--gray-9)" />

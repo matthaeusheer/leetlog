@@ -1,6 +1,6 @@
 import "server-only";
-import { toHue } from "@/lib/hues";
 import type { ServerClient } from "@/lib/supabase/server";
+import { toTint } from "@/lib/tints";
 import { buildGraph } from "./build";
 
 export async function loadGraph(supabase: ServerClient) {
@@ -22,7 +22,7 @@ export async function loadGraph(supabase: ServerClient) {
       firstAttempt.set(attempt.problem_id, attempt.attempted_on);
   }
   return buildGraph({
-    topics: (topics.data ?? []).map((topic) => ({ ...topic, hue: toHue(topic.hue) })),
+    topics: (topics.data ?? []).map((topic) => ({ ...topic, hue: toTint(topic.hue) })),
     problems: problems.data ?? [],
     firstAttempt,
     templates: templates.data ?? [],

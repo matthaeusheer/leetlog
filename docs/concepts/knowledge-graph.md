@@ -33,15 +33,19 @@ erDiagram
 
 ## Time replay
 
+The replay answers *when did this enter my head?*, not *when was this row inserted?* Seeded or imported rows all share one creation time, so timestamps are derived instead:
+
 ```mermaid
 flowchart LR
-    E[entities.created_at<br/>problems: first attempt date] --> N[node.time]
-    L[links.created_at] --> T["edge.time = max(link, source, target)"]
-    N --> T
-    T --> V["visibleAt(t): nodes with time ≤ t,<br/>edges with time ≤ t and both ends visible"]
+    A["attempts.attempted_on<br/>(first per problem)"] --> P[problem.time]
+    P -->|earliest linked attempt| K[template / pattern .time]
+    K -->|unattempted problems inherit| U[problem.time]
+    C[created_at] -.->|fallback if still undated| K
+    T["topics: from the start"]
+    P & K & U --> E["edge.time = max(both ends)"]
 ```
 
-`src/features/graph/build.ts` gives every node a timestamp (a problem uses its first attempt, so imported history replays correctly). Each edge appears once both of its ends exist. The force layout (`d3-force`) runs once on the *whole* graph, so nodes keep their positions while the slider moves: the replay grows in place instead of reshuffling.
+`src/features/graph/build.ts` anchors problems on their first attempt. It then propagates along explicit links for a few passes: templates and patterns take the earliest attempted problem they're linked to, and unattempted problems take the earliest template or pattern linking them. `created_at` is only a fallback. Topics exist from the first frame, and an edge appears once both of its ends exist. The force layout (`d3-force`) runs once on the *whole* graph, so nodes keep their positions while the slider moves: the replay grows in place instead of reshuffling.
 
 ## Trade-offs
 
