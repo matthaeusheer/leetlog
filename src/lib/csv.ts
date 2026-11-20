@@ -119,7 +119,8 @@ export function parseSheet(text: string): SheetParseResult {
       row: rowNumber,
       date,
       timeTakenMin: Number.isFinite(minutes) && minutes >= 0 ? minutes : null,
-      redoOn: parseSheetDate(cells[5] ?? ""),
+      // The app schedules redos only; a sheet "Review" date counts as a redo when Redo is empty.
+      redoOn: parseSheetDate(cells[5] ?? "") ?? parseSheetDate(cells[6] ?? ""),
       reviewOn: parseSheetDate(cells[6] ?? ""),
       solved,
       reflection: (cells[9] ?? "").trim() || null,

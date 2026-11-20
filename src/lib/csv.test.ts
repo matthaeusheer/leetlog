@@ -67,7 +67,7 @@ describe("parseSheet", () => {
     expect(twoSum?.attempts[0]).toMatchObject({
       date: "2026-11-07",
       reviewOn: "2026-11-09",
-      redoOn: null,
+      redoOn: "2026-11-09", // a Review date counts as redo when Redo is empty
     });
   });
 
