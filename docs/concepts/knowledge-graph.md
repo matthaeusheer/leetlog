@@ -47,6 +47,10 @@ flowchart LR
 
 `src/features/graph/build.ts` anchors problems on their first attempt. It then propagates along explicit links for a few passes: templates and patterns take the earliest attempted problem they're linked to, and unattempted problems take the earliest template or pattern linking them. `created_at` is only a fallback. Topics exist from the first frame, and an edge appears once both of its ends exist. The force layout (`d3-force`) runs once on the *whole* graph, so nodes keep their positions while the slider moves: the replay grows in place instead of reshuffling.
 
+## Drawing it: the color wheel
+
+The graph view (`src/features/graph/graph-view.tsx`) lays the graph out as the design system's color wheel. Each topic is pinned on a ring at its hue angle, so arrays sit warm at the top right, trees green at the bottom, graphs blue on the left and DP violet. Every other node is pulled toward the topics it belongs to and takes the first one's color. Position and color therefore carry topic membership, so the implicit `topic_id` edges don't need to be drawn, and the only lines are explicit links. Topics are sized by their number of problems; problems are filled once solved and hollow until then. A small legend explains the four shapes.
+
 ## Trade-offs
 
 | | Typed join tables | Generic `links` |

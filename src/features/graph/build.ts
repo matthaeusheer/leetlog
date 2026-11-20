@@ -10,6 +10,12 @@ export type GraphNode = {
   hue: Tint;
   /** When the node appears in the time replay (ms since epoch). */
   time: number;
+  /** Topics this node belongs to (its own id for topics). Drives color and position. */
+  topics: string[];
+  /** Problems: solved at least once (with or without help). */
+  solved?: boolean;
+  /** Topics: number of problems in the topic (drives size). */
+  problemCount?: number;
 };
 
 export type GraphEdge = { source: string; target: string; time: number; implicit: boolean };
@@ -20,6 +26,7 @@ type Input = {
   topics: { id: string; name: string; hue: Tint; created_at: string }[];
   problems: { id: string; name: string; topic_id: string | null; created_at: string }[];
   firstAttempt: Map<string, string>;
+  solved?: Set<string>;
   templates: {
     id: string;
     name: string;
@@ -57,8 +64,8 @@ export function buildGraph(input: Input): GraphData {
   const ms = (iso: string) => new Date(iso).getTime();
   const created = new Map<string, number>();
   const nodes: GraphNode[] = [];
-  const add = (node: Omit<GraphNode, "time">, createdAt: string) => {
-    nodes.push({ ...node, time: Number.NaN });
+  const add = (node: Omit<GraphNode, "time" | "topics">, createdAt: string) => {
+    nodes.push({ ...node, time: Number.NaN, topics: [] });
     created.set(node.key, ms(createdAt));
   };
 
@@ -132,6 +139,59 @@ export function buildGraph(input: Input): GraphData {
   };
   for (const problem of input.problems) implicit("problem", problem.id, problem.topic_id);
   for (const template of input.templates) implicit("template", template.id, template.topic_id);
+
+  // Membership and color: a node takes its topic's hue (patterns: first linked topic).
+  const topicHue = new Map(input.topics.map((topic) => [topic.id, topic.hue]));
+  const problemTopic = new Map(input.problems.map((problem) => [problem.id, problem.topic_id]));
+  const templateTopic = new Map(
+    input.templates.map((template) => [template.id, template.topic_id]),
+  );
+  const linkedTopics = new Map<string, string[]>();
+  for (const link of input.links) {
+    if (link.a_kind === "topic")
+      linkedTopics.set(`${link.b_kind}:${link.b_id}`, [
+        ...(linkedTopics.get(`${link.b_kind}:${link.b_id}`) ?? []),
+        link.a_id,
+      ]);
+    if (link.b_kind === "topic")
+      linkedTopics.set(`${link.a_kind}:${link.a_id}`, [
+        ...(linkedTopics.get(`${link.a_kind}:${link.a_id}`) ?? []),
+        link.b_id,
+      ]);
+  }
+  const problemCount = new Map<string, number>();
+  for (const node of nodes) {
+    const own =
+      node.kind === "topic"
+        ? [node.id]
+        : node.kind === "problem"
+          ? [problemTopic.get(node.id)]
+          : node.kind === "template"
+            ? [templateTopic.get(node.id)]
+            : [];
+    const all = [
+      ...new Set(
+        [...own, ...(linkedTopics.get(node.key) ?? [])].filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    // Hued topics drive color and position; neutral ones (Python, ...) only when alone.
+    const hued = all.filter((id) => topicHue.get(id) != null);
+    node.topics = node.kind === "topic" ? all : hued.length ? hued : all;
+    if (node.kind !== "topic") node.hue = hued.length ? (topicHue.get(hued[0]) ?? null) : null;
+    if (node.kind === "problem") {
+      node.solved = input.solved?.has(node.id) ?? false;
+      const topic = problemTopic.get(node.id);
+      if (topic) problemCount.set(topic, (problemCount.get(topic) ?? 0) + 1);
+    }
+  }
+  for (const problem of input.problems) {
+    // Count every problem in the topic (incl. unattempted catalog entries) for sizing.
+    if (problem.topic_id && !byKey.has(`problem:${problem.id}`)) {
+      problemCount.set(problem.topic_id, (problemCount.get(problem.topic_id) ?? 0) + 1);
+    }
+  }
+  for (const node of nodes)
+    if (node.kind === "topic") node.problemCount = problemCount.get(node.id) ?? 0;
 
   // 1. Anchors: attempted problems.
   for (const node of nodes) {
