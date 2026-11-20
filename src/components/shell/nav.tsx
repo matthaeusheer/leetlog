@@ -11,7 +11,7 @@ import { isActive, NAV_ITEMS } from "./nav-items";
 import { useGoShortcuts } from "./shortcuts";
 import { ThemeToggle } from "./theme";
 
-/** Right-side vertical nav: 220px, icon-only below 1024px. */
+/** Left vertical nav: 220px, icon-only below 1024px. */
 export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
   const pathname = usePathname();
   const palette = useCommandPalette();
@@ -20,7 +20,7 @@ export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 flex h-dvh w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-l bg-gray-2 px-2 py-3 lg:w-nav"
+      className="sticky top-0 flex h-dvh w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 lg:w-nav"
     >
       <Link
         href="/"
@@ -69,7 +69,7 @@ export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
         return (
           <div key={item.href} className="lg:contents">
             <div className="lg:hidden">
-              <Tooltip content={item.label} side="left">
+              <Tooltip content={item.label} side="right">
                 {link}
               </Tooltip>
             </div>

@@ -43,8 +43,9 @@ create table public.topics (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name       text not null,
-  hue        text not null default 'gray'
-             check (hue in ('red','orange','amber','lime','green','teal','cyan','blue','indigo','violet','pink','gray')),
+  -- OKLCH hue angle (0–359); null = neutral. Lightness/chroma live in the
+  -- design tokens, so a topic stores only where it sits on the color wheel.
+  hue        int check (hue between 0 and 359),
   position   int  not null default 0,
   created_at timestamptz not null default now(),
   unique (user_id, name)
@@ -254,25 +255,26 @@ language sql security definer set search_path = '' as $$
   insert into public.topics (user_id, name, hue, position)
   select target_user, seed.name, seed.hue, seed.position
   from (values
-    ('Arrays & Hashing', 'red', 1),
-    ('Two Pointers', 'orange', 2),
-    ('Sliding Window', 'amber', 3),
-    ('Stack', 'lime', 4),
-    ('Binary Search', 'blue', 5),
-    ('Linked List', 'cyan', 6),
-    ('Trees', 'violet', 7),
-    ('Tries', 'gray', 8),
-    ('Heap / Prio Queue', 'red', 9),
-    ('Backtracking', 'orange', 10),
-    ('Graphs', 'amber', 11),
-    ('Advanced Graphs', 'green', 12),
-    ('1-D DP', 'indigo', 13),
-    ('2-D DP', 'teal', 14),
-    ('Greedy', 'violet', 15),
-    ('Intervals', 'cyan', 16),
-    ('Math & Geometry', 'pink', 17),
-    ('Bit Manipulation', 'amber', 18),
-    ('Recursion', 'violet', 19)
+    -- Families sit together on the wheel (see src/lib/tints.ts).
+    ('Arrays & Hashing', 25, 1),
+    ('Two Pointers', 40, 2),
+    ('Sliding Window', 55, 3),
+    ('Stack', 70, 4),
+    ('Binary Search', 95, 5),
+    ('Linked List', 125, 6),
+    ('Trees', 150, 7),
+    ('Tries', 165, 8),
+    ('Heap / Prio Queue', 180, 9),
+    ('Backtracking', 215, 10),
+    ('Graphs', 240, 11),
+    ('Advanced Graphs', 255, 12),
+    ('1-D DP', 280, 13),
+    ('2-D DP', 295, 14),
+    ('Greedy', 315, 15),
+    ('Intervals', 330, 16),
+    ('Math & Geometry', 350, 17),
+    ('Bit Manipulation', 5, 18),
+    ('Recursion', 200, 19)
   ) as seed (name, hue, position)
   on conflict (user_id, name) do nothing;
 $$;
@@ -354,7 +356,12 @@ $$;
 create function public.dashboard_stats()
 returns jsonb
 language sql stable security invoker set search_path = '' as $$
-  with best as (
+  with scope as (
+    -- With the NeetCode 150 seeded, progress counts against the catalog;
+    -- otherwise against the problems you've logged.
+    select exists (select 1 from public.problems where catalog_position is not null) as catalog
+  ),
+  best as (
     -- Best outcome per problem: clean (any "Yes") > assisted > unsolved.
     select p.id, p.topic_id, p.difficulty,
            bool_or(a.solved = 'Yes') as clean,
@@ -362,6 +369,7 @@ language sql stable security invoker set search_path = '' as $$
            count(a.id) as attempt_count
     from public.problems p
     left join public.attempts a on a.problem_id = p.id
+    where not (select catalog from scope) or p.catalog_position is not null
     group by p.id
   )
   select jsonb_build_object(
@@ -393,7 +401,8 @@ language sql stable security invoker set search_path = '' as $$
       ) order by t.position)
       from public.topics t
     ), '[]'::jsonb),
-    'total_attempts', (select count(*) from public.attempts)
+    'total_attempts', (select count(*) from public.attempts),
+    'catalog', (select catalog from scope)
   )
 $$;
 

@@ -103,9 +103,14 @@ export function SearchResults({ query, close }: { query: string; close: () => vo
                 <Icon strokeWidth={1.5} className="mt-px" />
                 <div className="flex min-w-0 flex-col">
                   <span className="truncate font-medium">
+                    {kind === "problem" && hit.snippet ? (
+                      <span className="mr-2 font-mono font-normal text-12 text-gray-10 tabular-nums">
+                        {hit.snippet.replace("#", "")}
+                      </span>
+                    ) : null}
                     <Highlighted text={hit.title} query={query} />
                   </span>
-                  {hit.snippet ? (
+                  {hit.snippet && kind !== "problem" ? (
                     <span
                       className={
                         kind === "code"

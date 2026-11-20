@@ -14,8 +14,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <CommandPaletteProvider>
           <div className="flex min-h-dvh">
             <TimezoneCookie />
-            <main className="min-w-0 flex-1">{children}</main>
             <Nav userMenu={<UserMenu email={user.email ?? "Signed in"} />} />
+            <main className="min-w-0 flex-1">{children}</main>
           </div>
         </CommandPaletteProvider>
       </ConfirmProvider>

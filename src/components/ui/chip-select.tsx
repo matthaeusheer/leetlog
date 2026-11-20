@@ -3,8 +3,8 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import type { Hue } from "@/lib/hues";
-import { Chip } from "./chip";
+import type { Tint } from "@/lib/tints";
+import { Chip, type ChipAppearance } from "./chip";
 import {
   Command,
   CommandEmpty,
@@ -15,7 +15,7 @@ import {
 } from "./command";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
-export type ChipOption<V extends string = string> = { value: V; label: string; hue: Hue };
+export type ChipOption<V extends string = string> = { value: V; label: string; tint: Tint };
 
 type ChipSelectProps<V extends string> = {
   value: V | null;
@@ -32,6 +32,7 @@ type ChipSelectProps<V extends string> = {
   onOpenChange?: (open: boolean) => void;
   /** Grid coordinate (`row:col`) for keyboard navigation in tables. */
   cell?: string;
+  appearance?: ChipAppearance;
 };
 
 /**
@@ -50,6 +51,7 @@ export function ChipSelect<V extends string>({
   open: openProp,
   onOpenChange,
   cell,
+  appearance = "chip",
 }: ChipSelectProps<V>) {
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -68,19 +70,23 @@ export function ChipSelect<V extends string>({
           "group flex min-w-0 items-center gap-1 text-left outline-none",
           variant === "field" &&
             "h-8 w-full rounded-control border border-gray-6 bg-gray-1 px-2 hover:border-gray-7 focus-visible:border-accent",
-          variant === "cell" && "h-full w-full px-2",
+          variant === "cell" && "relative h-full w-full px-2",
           className,
         )}
       >
         {selected ? (
-          <Chip hue={selected.hue}>{selected.label}</Chip>
+          <Chip tint={selected.tint} appearance={appearance}>
+            {selected.label}
+          </Chip>
         ) : (
           <span className="truncate text-13 text-gray-9">{placeholder}</span>
         )}
         <ChevronDown
           className={cn(
             "ml-auto size-4 shrink-0 text-gray-9",
-            variant === "cell" && "opacity-0 group-hover:opacity-100",
+            // In table cells the chevron overlays the value, so it costs no width.
+            variant === "cell" &&
+              "absolute right-1 rounded-chip bg-gray-2 opacity-0 group-hover:opacity-100",
           )}
           strokeWidth={1.5}
         />
@@ -100,7 +106,9 @@ export function ChipSelect<V extends string>({
                     setOpen(false);
                   }}
                 >
-                  <Chip hue={option.hue}>{option.label}</Chip>
+                  <Chip tint={option.tint} appearance={appearance}>
+                    {option.label}
+                  </Chip>
                   {option.value === value ? (
                     <Check className="ml-auto text-gray-12" strokeWidth={1.5} />
                   ) : null}

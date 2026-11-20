@@ -28,6 +28,18 @@ export function formatDate(iso: string): string {
   return `${day}.${month}.${year}`;
 }
 
+/** `DD.MM.`, for compact columns where the year is implied. */
+export function formatDateShort(iso: string): string {
+  const [, month, day] = iso.split("-");
+  return `${day}.${month}.`;
+}
+
+/** `DD.MM.` in the current year, `DD.MM.YY` otherwise. */
+export function formatDateCompact(iso: string, today: string = todayIso()): string {
+  const [year, month, day] = iso.split("-");
+  return year === today.slice(0, 4) ? `${day}.${month}.` : `${day}.${month}.${year.slice(2)}`;
+}
+
 export function formatDateLong(iso: string): string {
   return parseIsoDate(iso).toLocaleDateString("en-GB", {
     weekday: "short",

@@ -27,7 +27,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={toast.id}
             className={cn(
               "animate-pop-in rounded-card bg-gray-1 px-3 py-2 text-13 shadow-popover",
-              toast.tone === "danger" ? "text-red-fg" : "text-gray-12",
+              toast.tone === "danger" ? "text-danger" : "text-gray-12",
             )}
           >
             {toast.message}

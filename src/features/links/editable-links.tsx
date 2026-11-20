@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { LinkPicker } from "@/components/ui/link-picker";
 import { useToast } from "@/components/ui/toast";
-import { toHue } from "@/lib/hues";
 import type { EntityRef } from "@/lib/links";
 import { addLink, getLinks, removeLink, searchEntities } from "./actions";
 import { LinksPanel } from "./links-panel";
@@ -52,7 +51,6 @@ export function EditableLinks({
               kind: option.kind,
               id: option.id,
               title: option.title,
-              hue: option.kind === "topic" ? toHue("gray") : undefined,
               createdAt: new Date().toISOString(),
             };
             setLinks((list) => [...list, optimistic]);

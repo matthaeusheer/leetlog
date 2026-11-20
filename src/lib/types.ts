@@ -1,10 +1,10 @@
 import type { Database } from "./database.types";
-import type { Hue } from "./hues";
+import type { Tint } from "./tints";
 
 type Tables = Database["public"]["Tables"];
 type Row<T extends keyof Tables> = Omit<Tables[T]["Row"], "fts" | "user_id">;
 
-export type Topic = Omit<Row<"topics">, "hue"> & { hue: Hue };
+export type Topic = Omit<Row<"topics">, "hue"> & { hue: Tint };
 export type Problem = Row<"problems">;
 export type Attempt = Row<"attempts">;
 export type Template = Row<"templates">;

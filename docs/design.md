@@ -38,19 +38,37 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 | 12 | Primary text |
 
 - **Accent** (blue): `accent` (solid), `accent-text`, `accent-subtle`. Focus rings, selection, links. Nothing else.
-- **Hues** for chips and status: `red orange amber lime green teal cyan blue indigo violet pink gray`, each as `{hue}-bg`, `{hue}-fg` and `{hue}-solid`. Status colors are green (success), amber (warning), orange (due), red (danger), violet (unsolved).
+- **Semantic states**: `danger`, `danger-subtle`, `warning` (overdue dates). Never used for data.
 - Every color has a light value (`:root`) and a dark value (`.dark` on `<html>`).
-- Entities store a **hue key** (`"amber"`), never a hex color. See `src/lib/hues.ts`.
 
-### Enum chips (handover §3)
-| Field | Value → hue |
+### Data tints (OKLCH)
+Data color (topics, difficulty, status) is **one OKLCH hue angle**. Lightness and chroma are fixed per mode and per part (`--tint-bg-*`, `--tint-fg-*`, `--tint-solid-*`, `--tint-track-*` in `tokens.css`), so every tint has the same visual weight and contrast, and dark mode is designed rather than inverted. `null` is the neutral tint (chroma × 0). Components set the hue with `tintStyle(tint)` and use the `tint-chip`, `tint-text`, `tint-solid` and `tint-track` utilities; SVG and canvas use `tintColor(tint, part)` (`src/lib/tints.ts`).
+
+**Topics sit on the wheel by family**, so related topics look related:
+
+| Family | Topics (hue°) |
 |---|---|
-| Difficulty | Easy → green · Medium → amber · Hard → red |
-| Solved? | Yes → green · With hints → amber · With solutions → orange · No → violet |
-| Solved before? | Yes → amber · No → violet |
+| Linear scans (warm) | Arrays & Hashing 25 · Two Pointers 40 · Sliding Window 55 · Stack 70 · Binary Search 95 |
+| Pointers | Linked List 125 |
+| Trees (greens) | Trees 150 · Tries 165 · Heap / Prio Queue 180 |
+| Recursion (cyans) | Recursion 200 · Backtracking 215 |
+| Graphs (blues) | Graphs 240 · Advanced Graphs 255 |
+| Dynamic programming (indigo/violet) | 1-D DP 280 · 2-D DP 295 |
+| Sort, then decide (purple/magenta) | Greedy 315 · Intervals 330 |
+| Arithmetic (pink/rose) | Math & Geometry 350 · Bit Manipulation 5 |
 
-### Topic hues
-The sheet's colors mapped to the nearest hue: Arrays & Hashing red · Two Pointers orange · Sliding Window amber · Stack lime · Binary Search blue · Linked List cyan · Trees violet · Tries gray · Heap / Prio Queue red · Backtracking orange · Graphs amber · Advanced Graphs green · 1-D DP indigo · 2-D DP teal · Greedy violet · Intervals cyan · Math & Geometry pink · Bit Manipulation amber · Recursion violet.
+Custom topics (Python, Complexity, …) are neutral until given a hue.
+
+### How much color, where
+Color is spent where it carries meaning, and only once per row:
+
+| Data | Appearance | Example |
+|---|---|---|
+| Topic | `chip`: tinted pill | the one colored block in a tracker row |
+| Difficulty | `text`: colored text, no background | Easy green 150 · Medium amber 80 · Hard red 25 |
+| Solved? | `dot`: colored dot + neutral text | Yes green · With hints amber · With solutions orange 50 · No violet 300 |
+| Solved before? | `text`, neutral | Yes / No |
+| LeetCode number | mono, `gray-10`, before the name | `112  Path Sum` (`ProblemName`) |
 
 ## Spacing
 4px grid. Only steps **1, 2, 3, 4, 6, 8, 12, 16** exist (4–64px); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `sheet` (512px), `col-xs/sm/md/lg` (table columns).
@@ -68,9 +86,15 @@ The sheet's colors mapped to the nearest hue: Arrays & Hashing red · Two Pointe
 lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 ## Layout
-- Content column (`PageColumn`, max 72rem) with a **right-side vertical nav** (220px): wordmark, ⌘K search, five views with `g d / g t / g e / g p / g g`, then theme toggle and user menu at the bottom.
+- **Left vertical nav** (220px): wordmark, ⌘K search, five views with `g d / g t / g e / g p / g g`, then user menu and theme toggle at the bottom. Content column (`PageColumn`, max 72rem) to its right.
 - Below 1024px the nav collapses to icons (56px) with tooltips.
 - Tracker and graph run full-bleed.
+
+## Words
+Say less. A page has a title and actions, never a subtitle (`PageHeader` has no `description` prop). No helper sentences under headings, no "N items due" summaries, no counts that repeat what's visible. Counts appear only where they change something ("8 of 19" while filtering). Empty states are one short line.
+
+## Overlays
+Tooltips render in a portal with fixed positioning and are clamped to the viewport, so scroll containers never clip them (`useChartTooltip`).
 
 ## Banned
 Gradients, glassmorphism, emoji in the UI, colored section backgrounds, card shadows, centered hero layouts, and **arbitrary Tailwind values** (`p-[13px]`, `text-[#fff]`). `scripts/check-arbitrary.mjs` fails CI on arbitrary values outside `tokens.css`. Arbitrary *variants* (`data-[state=open]:`) are allowed.
@@ -80,8 +104,10 @@ Gradients, glassmorphism, emoji in the UI, colored section backgrounds, card sha
 |---|---|
 | `Button` | `primary` / `secondary` / `ghost` / `danger`; `sm` / `md` / `icon` |
 | `Input`, `Textarea`, `Label` | `Textarea tabIndents mono` for code (Tab = 4 spaces) |
-| `Chip` | Hue-colored label |
+| `Chip` | Tinted label; `appearance`: `chip` / `text` / `dot` |
 | `ChipSelect` | Searchable popover of chips, check on the selected one |
+| `MultiSelectList` | Checklist for "is any of" filters |
+| `ProblemName` | LeetCode number + name, aligned |
 | `DatePicker` | Compact calendar; ISO values, `DD.MM.YYYY` display |
 | `Kbd` | Keyboard hint |
 | `Card`, `CardHeader` | Hairline container |

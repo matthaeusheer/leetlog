@@ -324,7 +324,7 @@ export type Database = {
       topics: {
         Row: {
           created_at: string
-          hue: string
+          hue: number | null
           id: string
           name: string
           position: number
@@ -332,7 +332,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          hue?: string
+          hue?: number | null
           id?: string
           name: string
           position?: number
@@ -340,7 +340,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          hue?: string
+          hue?: number | null
           id?: string
           name?: string
           position?: number
@@ -367,6 +367,7 @@ export type Database = {
           topic_id: string
         }[]
       }
+      headline_text: { Args: { value: string }; Returns: string }
       search: {
         Args: { max_results?: number; q: string }
         Returns: {

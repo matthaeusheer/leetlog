@@ -18,12 +18,12 @@ export default async function LoginPage({
   return (
     <main className="flex min-h-dvh flex-col justify-center px-4">
       <div className="mx-auto flex w-full max-w-popover flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-semibold text-20 tracking-tight">Sign in to LeetLog</h1>
-          <p className="text-13 text-gray-11">Problems, templates and patterns in one place.</p>
-        </div>
+        <h1 className="font-semibold text-20 tracking-tight">LeetLog</h1>
         {error ? (
-          <p role="alert" className="rounded-control bg-red-bg px-3 py-2 text-13 text-red-fg">
+          <p
+            role="alert"
+            className="rounded-control bg-danger-subtle px-3 py-2 text-13 text-danger"
+          >
             {ERRORS[error] ?? "Something went wrong."}
           </p>
         ) : null}

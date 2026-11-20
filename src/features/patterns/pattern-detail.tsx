@@ -52,7 +52,7 @@ export function PatternDetail({
         <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-2 border-gray-6 border-b bg-gray-1 px-4 py-3">
           <h1 className="font-semibold text-16">Editing pattern</h1>
           <div className="flex items-center gap-2">
-            {error ? <span className="text-13 text-red-fg">{error}</span> : null}
+            {error ? <span className="text-13 text-danger">{error}</span> : null}
             <Button variant="ghost" onClick={() => setEditing(false)}>
               Cancel
             </Button>

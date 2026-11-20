@@ -39,28 +39,24 @@ export default async function PatternsPage({
     <PageColumn>
       <PageHeader
         title="Patterns"
-        description="Decision rules, mental models and traps that cut across templates."
         actions={
           <>
+            {usedTopics.length > 1 ? (
+              <Suspense>
+                <TopicFilter
+                  options={usedTopics.map((item) => ({
+                    value: item.id,
+                    label: item.name,
+                    tint: item.hue,
+                  }))}
+                />
+              </Suspense>
+            ) : null}
             <ImportDialog kind="patterns" />
             <NewEntryButton kind="pattern" />
           </>
         }
       />
-      <div className="flex items-center gap-2 pb-4">
-        <Suspense>
-          <TopicFilter
-            options={usedTopics.map((item) => ({
-              value: item.id,
-              label: item.name,
-              hue: item.hue,
-            }))}
-          />
-        </Suspense>
-        <span className="text-12 text-gray-11 tabular-nums">
-          {visible.length} of {patterns.length}
-        </span>
-      </div>
       {visible.length ? (
         <div className="flex flex-col gap-8">
           {[...sections.entries()].map(([section, entries]) => (
@@ -78,11 +74,6 @@ export default async function PatternsPage({
         <EmptyState
           icon={Lightbulb}
           title={patterns.length ? "No patterns for this topic" : "No patterns yet"}
-          description={
-            patterns.length
-              ? "Pick another topic or clear the filter."
-              : "Create one, or paste Markdown in the Appendix B format."
-          }
         />
       )}
     </PageColumn>

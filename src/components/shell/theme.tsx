@@ -56,7 +56,7 @@ export function ThemeToggle() {
   const Icon = ICON[pref];
   const next = ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length];
   return (
-    <Tooltip content={`Theme: ${pref}`} side="left">
+    <Tooltip content={`Theme: ${pref}`} side="right">
       <Button
         variant="ghost"
         size="icon"

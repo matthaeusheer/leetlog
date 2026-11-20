@@ -29,6 +29,8 @@ type DatePickerProps = {
   onOpenChange?: (open: boolean) => void;
   /** Grid coordinate (`row:col`) for keyboard navigation in tables. */
   cell?: string;
+  /** Display format for the trigger (default `DD.MM.YYYY`). */
+  format?: (iso: string) => string;
 };
 
 /** Compact date picker. Values are ISO `YYYY-MM-DD` strings; display is `DD.MM.YYYY`. */
@@ -43,6 +45,7 @@ export function DatePicker({
   open: openProp,
   onOpenChange,
   cell,
+  format = formatDate,
 }: DatePickerProps) {
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -78,11 +81,11 @@ export function DatePicker({
             "h-8 w-full rounded-control border border-gray-6 bg-gray-1 px-2 hover:border-gray-7 focus-visible:border-accent",
           variant === "cell" && "h-full w-full px-2",
           value ? "text-gray-12" : "text-gray-9",
-          isDue && "font-medium text-orange-fg",
+          isDue && "font-medium text-warning",
           className,
         )}
       >
-        {value ? formatDate(value) : placeholder}
+        {value ? format(value) : placeholder}
       </PopoverTrigger>
       <PopoverContent className="w-popover p-2">
         <div className="flex items-center justify-between pb-2">

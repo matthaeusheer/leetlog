@@ -68,7 +68,7 @@ export function LoginForm({ next, devLogin }: { next?: string; devLogin: boolean
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-13 text-red-fg">
+        <p role="alert" className="text-13 text-danger">
           {error}
         </p>
       ) : null}

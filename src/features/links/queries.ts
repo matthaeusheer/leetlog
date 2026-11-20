@@ -1,8 +1,7 @@
 import "server-only";
-import type { Hue } from "@/lib/hues";
-import { toHue } from "@/lib/hues";
 import type { EntityRef } from "@/lib/links";
 import type { ServerClient } from "@/lib/supabase/server";
+import { type Tint, toTint } from "@/lib/tints";
 import type { EntityKind } from "@/lib/types";
 
 export type LinkedEntity = {
@@ -11,7 +10,7 @@ export type LinkedEntity = {
   id: string;
   title: string;
   slug?: string | null;
-  hue?: Hue;
+  tint?: Tint;
   difficulty?: string | null;
   number?: number | null;
   createdAt: string | null;
@@ -70,7 +69,7 @@ export async function resolveEntities(
   for (const row of patterns?.data ?? [])
     byId.set(row.id, { kind: "pattern", id: row.id, title: row.title });
   for (const row of topics?.data ?? [])
-    byId.set(row.id, { kind: "topic", id: row.id, title: row.name, hue: toHue(row.hue) });
+    byId.set(row.id, { kind: "topic", id: row.id, title: row.name, tint: toTint(row.hue) });
 
   return refs
     .flatMap((ref) => {

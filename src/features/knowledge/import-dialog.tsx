@@ -94,7 +94,7 @@ export function ImportDialog({ kind }: { kind: "templates" | "patterns" }) {
             placeholder={PLACEHOLDER[kind]}
             aria-label="Markdown"
           />
-          {error ? <p className="text-13 text-red-fg">{error}</p> : null}
+          {error ? <p className="text-13 text-danger">{error}</p> : null}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>
               Cancel

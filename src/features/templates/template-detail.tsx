@@ -94,7 +94,7 @@ export function TemplateDetail({
         <div className="flex min-w-0 flex-col gap-2">
           <h1 className="font-semibold text-24 tracking-tight">{template.name}</h1>
           {topic ? (
-            <Chip hue={topic.hue} className="self-start">
+            <Chip tint={topic.hue} className="self-start">
               {topic.name}
             </Chip>
           ) : null}
@@ -116,7 +116,7 @@ export function TemplateDetail({
                 Copy as Markdown
               </DropdownMenuItem>
               <DropdownMenuItem
-                className="text-red-fg"
+                className="text-danger"
                 onSelect={async () => {
                   if (!(await confirm({ title: `Delete “${template.name}”?` }))) return;
                   const result = await deleteTemplate(template.id);
@@ -223,7 +223,7 @@ function TemplateEditor({
   const topicOptions: ChipOption[] = topics.map((topic) => ({
     value: topic.id,
     label: topic.name,
-    hue: topic.hue,
+    tint: topic.hue,
   }));
 
   const set = (key: keyof TemplateFields, value: string | null) =>
@@ -267,7 +267,7 @@ function TemplateEditor({
       <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-2 border-gray-6 border-b bg-gray-1 px-4 py-3">
         <h1 className="font-semibold text-16">Editing template</h1>
         <div className="flex items-center gap-2">
-          {error ? <span className="text-13 text-red-fg">{error}</span> : null}
+          {error ? <span className="text-13 text-danger">{error}</span> : null}
           <Button variant="ghost" onClick={() => onDone(null)}>
             Cancel
           </Button>

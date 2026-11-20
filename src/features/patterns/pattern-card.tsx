@@ -39,7 +39,7 @@ export function PatternCard({ pattern, links }: { pattern: Pattern; links: Linke
         {topics.length ? (
           <div className="flex flex-wrap gap-1">
             {topics.map((topic) => (
-              <Chip key={topic.id} hue={topic.hue}>
+              <Chip key={topic.id} tint={topic.tint ?? null}>
                 {topic.title}
               </Chip>
             ))}

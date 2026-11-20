@@ -88,7 +88,7 @@ class Importer {
     const created = unwrap(
       await this.supabase
         .from("topics")
-        .insert({ ...owner(this.userId), name, hue: "gray", position: 100 + this.topics.size })
+        .insert({ ...owner(this.userId), name, hue: null, position: 100 + this.topics.size })
         .select("id")
         .single(),
     );

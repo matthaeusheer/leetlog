@@ -3,8 +3,9 @@
 import { BookOpen, Hash, Lightbulb, Table2 } from "lucide-react";
 import Link from "next/link";
 import { Chip } from "@/components/ui/chip";
-import { difficultyHue } from "@/lib/enums";
+import { difficultyTint } from "@/lib/enums";
 import { ENTITY_HREF, type EntityRef } from "@/lib/links";
+import { tintStyle } from "@/lib/tints";
 import type { EntityKind } from "@/lib/types";
 import type { LinkedEntity } from "./queries";
 
@@ -68,17 +69,24 @@ export function LinksPanel({
                     href={ENTITY_HREF[item.kind](item.id, item.slug)}
                     className="flex h-full items-center gap-1 px-2"
                   >
-                    {item.kind === "topic" && item.hue ? (
-                      <Chip hue={item.hue}>{item.title}</Chip>
+                    {item.kind === "topic" ? (
+                      <Chip tint={item.tint ?? null}>{item.title}</Chip>
                     ) : (
-                      <span>{item.title}</span>
+                      <>
+                        {item.number ? (
+                          <span className="font-mono text-12 text-gray-10 tabular-nums">
+                            {item.number}
+                          </span>
+                        ) : null}
+                        <span>{item.title}</span>
+                      </>
                     )}
-                    {item.number ? (
-                      <span className="text-12 text-gray-10 tabular-nums">#{item.number}</span>
-                    ) : null}
-                    {item.difficulty && item.difficulty in difficultyHue ? (
+                    {item.difficulty && item.difficulty in difficultyTint ? (
                       <span
-                        className={`size-2 rounded-full ${dotClass[item.difficulty as keyof typeof dotClass]}`}
+                        className="tint-solid size-2 rounded-full"
+                        style={tintStyle(
+                          difficultyTint[item.difficulty as keyof typeof difficultyTint],
+                        )}
                         title={item.difficulty}
                       />
                     ) : null}
@@ -93,9 +101,3 @@ export function LinksPanel({
     </section>
   );
 }
-
-const dotClass = {
-  Easy: "bg-green-solid",
-  Medium: "bg-amber-solid",
-  Hard: "bg-red-solid",
-} as const;

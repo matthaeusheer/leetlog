@@ -1,14 +1,13 @@
 import type * as React from "react";
 import { cn } from "@/lib/cn";
 
+/** Title + actions. Deliberately no subtitle: the content explains itself. */
 export function PageHeader({
   title,
-  description,
   actions,
   className,
 }: {
   title: React.ReactNode;
-  description?: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
 }) {
@@ -16,11 +15,8 @@ export function PageHeader({
     <header
       className={cn("flex min-h-16 flex-wrap items-center justify-between gap-3 py-4", className)}
     >
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="truncate font-semibold text-20 text-gray-12 tracking-tight">{title}</h1>
-        {description ? <p className="text-13 text-gray-11">{description}</p> : null}
-      </div>
-      {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+      <h1 className="truncate font-semibold text-20 text-gray-12 tracking-tight">{title}</h1>
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );
 }
