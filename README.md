@@ -30,6 +30,8 @@ Optional:
 
 ```sh
 pnpm import:sheet path/to/tracker.csv   # import a Google Sheet export
+                                        # (set LEETLOG_SEED_CSV in .env.development.local to
+                                        #  have `devbox run setup` / `pnpm seed:local` do it)
 pnpm seed:neetcode                      # add the NeetCode 150 catalog (typeahead + coverage)
 devbox run check                        # Biome, token guard, tsc, Vitest
 ```

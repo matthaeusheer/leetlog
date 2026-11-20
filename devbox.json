@@ -9,7 +9,7 @@
         "supabase start",
         "supabase db reset",
         "./scripts/setup-local-env.sh",
-        "pnpm seed:knowledge"
+        "pnpm seed:local"
       ],
       "dev": "pnpm dev",
       "db": "supabase start",

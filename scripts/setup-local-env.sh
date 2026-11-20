@@ -20,5 +20,7 @@ SUPABASE_SECRET_KEY=${LOCAL_SECRET_KEY}
 ALLOWED_EMAILS=${allowed:+${allowed},}dev@leetlog.test
 NEXT_PUBLIC_DEV_LOGIN=true
 LEETLOG_USER_EMAIL=dev@leetlog.test
+# Optional: your Google Sheet export, imported by pnpm seed:local
+# LEETLOG_SEED_CSV=/path/to/tracker.csv
 ENV
 echo "Wrote $target."

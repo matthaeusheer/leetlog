@@ -59,6 +59,9 @@ Data color (topics, difficulty, status) is **one OKLCH hue angle**. Lightness an
 
 Custom topics (Python, Complexity, …) are neutral until given a hue.
 
+### Sequential: the activity heatmap
+One orange hue, 5 steps (`--heat-0` … `--heat-4`): light → dark on the light surface, dark → bright on the dark one.
+
 ### How much color, where
 Color is spent where it carries meaning, and only once per row:
 
@@ -92,6 +95,9 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 ## Words
 Say less. A page has a title and actions, never a subtitle (`PageHeader` has no `description` prop). No helper sentences under headings, no "N items due" summaries, no counts that repeat what's visible. Counts appear only where they change something ("8 of 19" while filtering). Empty states are one short line.
+
+## Theme
+Dark by default. The toggle cycles dark → light → system; the choice is stored per browser.
 
 ## Overlays
 Tooltips render in a portal with fixed positioning and are clamped to the viewport, so scroll containers never clip them (`useChartTooltip`).
