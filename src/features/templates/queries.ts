@@ -2,6 +2,11 @@ import "server-only";
 import type { ServerClient } from "@/lib/supabase/server";
 import type { CodeExample, Template } from "@/lib/types";
 
+export type TemplateCardData = Template & {
+  examples: CodeExample[];
+  problems: { id: string; name: string; number: number | null }[];
+};
+
 const TEMPLATE_COLUMNS =
   "id, name, slug, topic_id, signals, data_structures, time_complexity, space_complexity, variations, pitfalls, created_at, updated_at";
 
@@ -48,4 +53,47 @@ export async function loadTemplate(supabase: ServerClient, slugOrId: string) {
     .order("position");
   if (examplesError) throw examplesError;
   return { template: template as Template, examples: examples as CodeExample[] };
+}
+
+/** Everything a template card shows on the list page, in three queries. */
+export async function loadTemplateCards(supabase: ServerClient): Promise<TemplateCardData[]> {
+  const [templates, examples, links] = await Promise.all([
+    supabase.from("templates").select(TEMPLATE_COLUMNS).order("name"),
+    supabase
+      .from("code_examples")
+      .select("id, template_id, title, language, code, position, created_at")
+      .order("position"),
+    supabase
+      .from("links")
+      .select("a_kind, a_id, b_kind, b_id")
+      .or("and(a_kind.eq.problem,b_kind.eq.template),and(a_kind.eq.template,b_kind.eq.problem)"),
+  ]);
+  if (templates.error) throw templates.error;
+  if (examples.error) throw examples.error;
+  const pairs = (links.data ?? []).map((link) =>
+    link.a_kind === "template"
+      ? { template: link.a_id, problem: link.b_id }
+      : { template: link.b_id, problem: link.a_id },
+  );
+  const problemIds = [...new Set(pairs.map((pair) => pair.problem))];
+  const { data: problems } = problemIds.length
+    ? await supabase.from("problems").select("id, name, leetcode_number").in("id", problemIds)
+    : { data: [] };
+  const problemById = new Map((problems ?? []).map((problem) => [problem.id, problem]));
+
+  return (templates.data as Template[]).map((template) => ({
+    ...template,
+    examples: (examples.data as CodeExample[]).filter(
+      (example) => example.template_id === template.id,
+    ),
+    problems: pairs
+      .filter((pair) => pair.template === template.id)
+      .flatMap((pair) => {
+        const problem = problemById.get(pair.problem);
+        return problem
+          ? [{ id: problem.id, name: problem.name, number: problem.leetcode_number }]
+          : [];
+      })
+      .sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)),
+  }));
 }
