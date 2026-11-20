@@ -1,8 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addDays } from "@/lib/dates";
-import { nextInterval } from "@/lib/srs";
 import { requireUser } from "@/lib/supabase/server";
 import type { ActionResult, Pattern } from "@/lib/types";
 
@@ -65,25 +63,4 @@ export async function deletePattern(id: string): Promise<ActionResult> {
   if (error) return { ok: false, error: error.message };
   revalidatePath("/patterns");
   return { ok: true, data: null };
-}
-
-/** Recall result: "Got it" climbs the interval ladder, "Again" resets it to 1 day. */
-export async function reviewPattern(
-  id: string,
-  gotIt: boolean,
-  today: string,
-): Promise<ActionResult<{ next_review: string; review_interval_days: number }>> {
-  const { supabase } = await requireUser();
-  const { data: pattern, error } = await supabase
-    .from("patterns")
-    .select("review_interval_days")
-    .eq("id", id)
-    .single();
-  if (error) return { ok: false, error: error.message };
-  const interval = nextInterval(pattern.review_interval_days, gotIt);
-  const update = { review_interval_days: interval, next_review: addDays(today, interval) };
-  const { error: updateError } = await supabase.from("patterns").update(update).eq("id", id);
-  if (updateError) return { ok: false, error: updateError.message };
-  revalidatePath("/");
-  return { ok: true, data: update };
 }

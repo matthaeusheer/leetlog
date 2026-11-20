@@ -141,8 +141,6 @@ create table public.patterns (
   why                  text,
   example              text,
   trap                 text,
-  next_review          date default (current_date + 1),
-  review_interval_days int not null default 1,
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now(),
   fts tsvector generated always as (
@@ -407,8 +405,7 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 
 -- Attempts whose redo date has come, with no newer attempt of the same
--- problem (handover §4.5; review dates are kept but no longer scheduled);
--- plus patterns due for recall.
+-- problem (handover §4.5).
 create function public.due_items(today date default current_date)
 returns table (
   kind text, id uuid, problem_id uuid, title text, reason text, due_on date,
@@ -424,10 +421,6 @@ language sql stable security invoker set search_path = '' as $$
       select 1 from public.attempts newer
       where newer.problem_id = a.problem_id
         and (newer.attempted_on, newer.created_at) > (a.attempted_on, a.created_at))
-  union all
-  select 'pattern', pt.id, null, pt.title, 'recall', pt.next_review, null, null, null
-  from public.patterns pt
-  where pt.next_review <= today
   order by 6, 4
 $$;
 

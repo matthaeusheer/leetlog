@@ -4,7 +4,7 @@ import type { ServerClient } from "@/lib/supabase/server";
 import type { Pattern } from "@/lib/types";
 
 export const PATTERN_COLUMNS =
-  "id, title, section, rule, why, example, trap, next_review, review_interval_days, created_at, updated_at";
+  "id, title, section, rule, why, example, trap, created_at, updated_at";
 
 /** All patterns with their links resolved (for the card grid and topic filter). */
 export async function loadPatterns(supabase: ServerClient) {

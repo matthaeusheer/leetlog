@@ -9,7 +9,6 @@ import { Input, Label } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
 import { useToast } from "@/components/ui/toast";
 import { MarkdownField } from "@/features/templates/template-detail";
-import { formatDate } from "@/lib/dates";
 import type { Pattern } from "@/lib/types";
 import { deletePattern, type PatternFields, savePattern } from "./actions";
 
@@ -107,11 +106,6 @@ export function PatternDetail({
             <span className="font-medium text-12 text-gray-11">{pattern.section}</span>
           ) : null}
           <h1 className="font-semibold text-24 tracking-tight">{pattern.title}</h1>
-          <p className="text-12 text-gray-10 tabular-nums">
-            {pattern.next_review
-              ? `Next recall ${formatDate(pattern.next_review)} · interval ${pattern.review_interval_days} d`
-              : "Not scheduled"}
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={() => setEditing(true)}>

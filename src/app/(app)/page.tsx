@@ -40,7 +40,7 @@ export default async function DashboardPage() {
         <Card className="xl:col-span-9">
           <CardHeader title="Redo" />
           <div className="px-4 pb-2">
-            <DuePanel items={data.due} patternBodies={data.patternBodies} today={today} />
+            <DuePanel items={data.due} today={today} />
           </div>
         </Card>
         <Card className="p-4 xl:col-span-20">

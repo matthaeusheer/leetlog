@@ -167,8 +167,6 @@ export type Database = {
           example: string | null
           fts: unknown
           id: string
-          next_review: string | null
-          review_interval_days: number
           rule: string
           section: string | null
           title: string
@@ -182,8 +180,6 @@ export type Database = {
           example?: string | null
           fts?: unknown
           id?: string
-          next_review?: string | null
-          review_interval_days?: number
           rule: string
           section?: string | null
           title: string
@@ -197,8 +193,6 @@ export type Database = {
           example?: string | null
           fts?: unknown
           id?: string
-          next_review?: string | null
-          review_interval_days?: number
           rule?: string
           section?: string | null
           title?: string

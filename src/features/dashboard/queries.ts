@@ -20,11 +20,11 @@ export type TopicCoverage = {
   total: number;
 };
 export type DueItem = {
-  kind: "problem" | "pattern";
+  kind: "problem";
   id: string;
   problemId: string | null;
   title: string;
-  reason: "redo" | "recall";
+  reason: "redo";
   dueOn: string;
   difficulty: Difficulty | null;
   number: number | null;
@@ -41,7 +41,7 @@ export type RecentAttempt = {
 };
 
 export async function loadDashboard(supabase: ServerClient, today: string) {
-  const [stats, due, recent, timings, rules] = await Promise.all([
+  const [stats, due, recent, timings] = await Promise.all([
     supabase.rpc("dashboard_stats"),
     supabase.rpc("due_items", { today }),
     supabase
@@ -56,7 +56,6 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
       .from("attempts")
       .select("time_taken_min, problems(difficulty)")
       .not("time_taken_min", "is", null),
-    supabase.from("patterns").select("id, title, rule, why"),
   ]);
   if (stats.error) throw stats.error;
   if (due.error) throw due.error;
@@ -95,7 +94,6 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
         number: row.leetcode_number,
       }),
     ),
-    patternBodies: Object.fromEntries((rules.data ?? []).map((row) => [row.id, row])),
     recent: recent.data.map(
       (row): RecentAttempt => ({
         id: row.id,

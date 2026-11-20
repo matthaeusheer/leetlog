@@ -62,8 +62,7 @@ jobs:
             select id, template_id, position, title, language, code, created_at
             from public.code_examples order by template_id, position"
           export_query patterns "
-            select id, title, section, rule, why, example, trap, next_review,
-                   review_interval_days, created_at, updated_at
+            select id, title, section, rule, why, example, trap, created_at, updated_at
             from public.patterns order by created_at, title"
           export_query links "select id, a_kind, a_id, b_kind, b_id, created_at from public.links order by created_at"
           ls -l exports
