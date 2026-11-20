@@ -9,7 +9,7 @@ export type ThemePref = "system" | "light" | "dark";
 const KEY = "leetlog-theme";
 
 /** Inline, render-blocking script: applies the theme before first paint (no flash). */
-export const themeScript = `(function(){try{var p=localStorage.getItem("${KEY}")||"system";var d=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
+export const themeScript = `(function(){try{var p=localStorage.getItem("${KEY}")||"dark";var d=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
 
 function apply(pref: ThemePref) {
   const dark =
@@ -20,14 +20,14 @@ function apply(pref: ThemePref) {
 export function readThemePref(): ThemePref {
   try {
     const value = localStorage.getItem(KEY);
-    return value === "light" || value === "dark" ? value : "system";
+    return value === "light" || value === "system" ? value : "dark";
   } catch {
-    return "system";
+    return "dark";
   }
 }
 
 export function useTheme() {
-  const [pref, setPref] = useState<ThemePref>("system");
+  const [pref, setPref] = useState<ThemePref>("dark");
 
   useEffect(() => {
     setPref(readThemePref());
@@ -48,7 +48,7 @@ export function useTheme() {
   return { pref, set };
 }
 
-const ORDER: ThemePref[] = ["system", "light", "dark"];
+const ORDER: ThemePref[] = ["dark", "light", "system"];
 const ICON = { system: Monitor, light: Sun, dark: Moon };
 
 export function ThemeToggle() {
