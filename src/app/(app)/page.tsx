@@ -1,5 +1,6 @@
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
+import { CheerCat } from "@/features/dashboard/cheer-cat";
 import { DuePanel } from "@/features/dashboard/due-panel";
 import { Heatmap } from "@/features/dashboard/heatmap";
 import { ProgressCard } from "@/features/dashboard/progress-card";
@@ -21,7 +22,10 @@ export default async function DashboardPage() {
 
   return (
     <PageColumn>
-      <PageHeader title="Dashboard" />
+      <PageHeader
+        title="Dashboard"
+        actions={<CheerCat className="-my-2 hidden h-mascot w-auto sm:block" />}
+      />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-20">
         <Card className="p-6 xl:col-span-11">
           <ProgressCard

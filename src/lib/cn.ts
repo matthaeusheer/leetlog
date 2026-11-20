@@ -11,6 +11,7 @@ const twMerge = extendTailwindMerge({
         "nav-collapsed",
         "popover",
         "sheet",
+        "mascot",
         "table-min",
         {
           col: [
