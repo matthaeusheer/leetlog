@@ -58,9 +58,6 @@ type Input = {
  *  - an edge appears once both of its ends exist.
  */
 export function buildGraph(input: Input): GraphData {
-  const linked = new Set(
-    input.links.flatMap((link) => [`${link.a_kind}:${link.a_id}`, `${link.b_kind}:${link.b_id}`]),
-  );
   const ms = (iso: string) => new Date(iso).getTime();
   const created = new Map<string, number>();
   const nodes: GraphNode[] = [];
