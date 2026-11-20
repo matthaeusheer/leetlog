@@ -27,7 +27,7 @@ export default async function DashboardPage() {
         actions={
           // Out of the header's flow: the cat sits on the Redo card's top edge.
           <div className="relative hidden h-8 w-col-md sm:block">
-            <CheerCat className="absolute top-0 right-4 z-10 h-mascot w-auto" />
+            <CheerCat className="absolute -top-3 right-4 z-10 h-mascot w-auto" />
           </div>
         }
       />
