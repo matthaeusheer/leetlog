@@ -7,7 +7,7 @@ const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       spacing: ["nav", "nav-collapsed", "popover", "sheet", "col-xs", "col-sm", "col-md", "col-lg"],
-      container: ["prose", "content", "dialog", "palette"],
+      container: ["prose", "article", "content", "dialog", "palette"],
       text: ["12", "13", "14", "16", "20", "24", "32"],
       radius: ["chip", "control", "card"],
       shadow: ["popover"],

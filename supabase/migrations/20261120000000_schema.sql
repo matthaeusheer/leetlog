@@ -155,7 +155,8 @@ create table public.links (
   b_kind     public.entity_kind not null,
   b_id       uuid not null,
   created_at timestamptz not null default now(),
-  check ((a_kind::text, a_id::text) < (b_kind::text, b_id::text)),
+  -- Byte-wise ("C") ordering so normalisation never depends on the DB locale.
+  check ((a_kind::text collate "C", a_id::text collate "C") < (b_kind::text collate "C", b_id::text collate "C")),
   unique (user_id, a_kind, a_id, b_kind, b_id)
 );
 create index links_a_idx on public.links (a_kind, a_id);
@@ -167,7 +168,8 @@ declare
   tmp_kind public.entity_kind;
   tmp_id uuid;
 begin
-  if (new.a_kind::text, new.a_id::text) > (new.b_kind::text, new.b_id::text) then
+  if (new.a_kind::text collate "C", new.a_id::text collate "C")
+     > (new.b_kind::text collate "C", new.b_id::text collate "C") then
     tmp_kind := new.a_kind; tmp_id := new.a_id;
     new.a_kind := new.b_kind; new.a_id := new.b_id;
     new.b_kind := tmp_kind; new.b_id := tmp_id;

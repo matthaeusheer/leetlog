@@ -269,6 +269,7 @@
   /* Content widths */
   --container-*: initial;
   --container-prose: 45rem;
+  --container-article: 52rem;
   --container-content: 72rem;
   --container-dialog: 32rem;
   --container-palette: 40rem;

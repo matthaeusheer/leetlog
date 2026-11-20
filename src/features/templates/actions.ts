@@ -1,0 +1,98 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireUser } from "@/lib/supabase/server";
+import type { ActionResult } from "@/lib/types";
+
+export type TemplateFields = {
+  name: string;
+  topic_id: string | null;
+  signals: string | null;
+  data_structures: string | null;
+  time_complexity: string | null;
+  space_complexity: string | null;
+  variations: string | null;
+  pitfalls: string | null;
+};
+
+export type ExampleInput = { id?: string; title: string; language: string; code: string };
+
+const blankToNull = (value: string | null) => (value?.trim() ? value : null);
+
+export async function saveTemplate(
+  id: string,
+  fields: TemplateFields,
+  examples: ExampleInput[],
+): Promise<ActionResult<{ slug: string }>> {
+  const { supabase } = await requireUser();
+  if (!fields.name.trim()) return { ok: false, error: "Name is required." };
+  const { data, error } = await supabase
+    .from("templates")
+    .update({
+      name: fields.name.trim(),
+      topic_id: fields.topic_id,
+      signals: blankToNull(fields.signals),
+      data_structures: blankToNull(fields.data_structures),
+      time_complexity: blankToNull(fields.time_complexity),
+      space_complexity: blankToNull(fields.space_complexity),
+      variations: blankToNull(fields.variations),
+      pitfalls: blankToNull(fields.pitfalls),
+    })
+    .eq("id", id)
+    .select("slug")
+    .single();
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === "23505" ? "A template with that name already exists." : error.message,
+    };
+  }
+
+  // Replace the examples in order; keeps ids of existing ones.
+  const keep = examples.filter((example) => example.id).map((example) => example.id as string);
+  const remove = supabase.from("code_examples").delete().eq("template_id", id);
+  const { error: deleteError } = keep.length
+    ? await remove.not("id", "in", `(${keep.join(",")})`)
+    : await remove;
+  if (deleteError) return { ok: false, error: deleteError.message };
+  if (examples.length) {
+    const { error: upsertError } = await supabase.from("code_examples").upsert(
+      examples.map((example, position) => ({
+        ...(example.id ? { id: example.id } : {}),
+        template_id: id,
+        title: example.title.trim() || `Example ${position + 1}`,
+        language: example.language || "python",
+        code: example.code,
+        position,
+      })),
+    );
+    if (upsertError) return { ok: false, error: upsertError.message };
+  }
+  revalidatePath("/templates");
+  return { ok: true, data: { slug: data.slug ?? "" } };
+}
+
+export async function createTemplate(name: string): Promise<ActionResult<{ slug: string }>> {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase
+    .from("templates")
+    .insert({ name: name.trim() })
+    .select("slug")
+    .single();
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === "23505" ? "A template with that name already exists." : error.message,
+    };
+  }
+  revalidatePath("/templates");
+  return { ok: true, data: { slug: data.slug ?? "" } };
+}
+
+export async function deleteTemplate(id: string): Promise<ActionResult> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("templates").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/templates");
+  return { ok: true, data: null };
+}
