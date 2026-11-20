@@ -4,7 +4,13 @@
   "shell": {
     "init_hook": ["export PATH=\"$PWD/node_modules/.bin:$PATH\""],
     "scripts": {
-      "setup": ["pnpm install", "supabase start", "pnpm db:reset", "pnpm types"],
+      "setup": [
+        "pnpm install",
+        "supabase start",
+        "supabase db reset",
+        "./scripts/setup-local-env.sh",
+        "pnpm seed:knowledge"
+      ],
       "dev": "pnpm dev",
       "db": "supabase start",
       "types": "pnpm types",
