@@ -22,6 +22,8 @@ Geist Sans and Geist Mono (`geist` package).
 | `text-24` | 24px | Stat values |
 | `text-32` | 32px | Hero numbers (difficulty ring centre) |
 
+`text-48` / `text-64` exist for the marketing surface only (see below).
+
 - Numbers use `tabular-nums`. Headings use `tracking-tight`. All labels are sentence case.
 
 ## Color
@@ -103,7 +105,28 @@ Dark by default. The toggle cycles dark → light → system; the choice is stor
 Tooltips render in a portal with fixed positioning and are clamped to the viewport, so scroll containers never clip them (`useChartTooltip`).
 
 ## Banned
-Gradients, glassmorphism, emoji in the UI, colored section backgrounds, card shadows, centered hero layouts, and **arbitrary Tailwind values** (`p-[13px]`, `text-[#fff]`). `scripts/check-arbitrary.mjs` fails CI on arbitrary values outside `tokens.css`. Arbitrary *variants* (`data-[state=open]:`) are allowed.
+Gradients, glassmorphism, emoji in the UI, colored section backgrounds, card shadows, centered hero layouts (the one exception for each of gradient and centring: [Marketing surface](#marketing-surface)), and **arbitrary Tailwind values** (`p-[13px]`, `text-[#fff]`). `scripts/check-arbitrary.mjs` fails CI on arbitrary values outside `tokens.css`. Arbitrary *variants* (`data-[state=open]:`) are allowed.
+
+## Marketing surface
+The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landing/`) and the login page. Always dark (`data-surface="marketing"`), modelled on vercel.com/home. Every rule above applies, with these exceptions, which exist **only** here:
+
+- **One glow.** A single soft radial glow (`bg-hero-glow`, color `--hero-glow`) sits behind the hero mark, the one place a gradient is allowed. One per page, never on cards, buttons, sections or the app. The login page may reuse it behind its mark.
+- **The hero may be centred.** The hero's mark sits in the centre column; on the login page the form may be centred.
+- **Display type.** `text-48` (48px) and `text-64` (64px) with `tracking-display` (-0.045em), for the page headline only.
+- **Pill buttons.** Hero calls to action are `Button` at `h-12 rounded-full px-6 text-16`.
+- **Motion** is unchanged: at most `animate-fade-in` on the hero mark.
+
+| Token | Value | Use |
+|---|---|---|
+| `text-48` / `text-64` | 48px / 64px | Headline (phone / `xl`) |
+| `tracking-display` | -0.045em | Headline tracking |
+| `py-section` (`spacing-section`) | 96px | Wide vertical gap between landing sections |
+| `min-h-hero` (`spacing-hero`) | 85dvh minus the nav | Hero height from `lg` |
+| `size-hero-mark` / `size-hero-mark-sm` | 320px / 192px | The hero "L" mark (`lg` / phone) |
+| `max-w-landing` (`container-landing`) | 75rem | `LandingContainer`, the landing content column |
+| `bg-hero-glow` (`--hero-glow`) | radial, white 22% (dark) | The one glow behind the hero mark |
+
+**Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#demo`) pills on the left, the app icon's "L" without its box in the centre (filled with `gray-1`, a `gray-8` hairline rim, the glow behind), the one-line pitch on the right in `gray-12`. Below `lg` it stacks: headline, mark, pitch. No logo strip.
 
 ## Primitives (`src/components/ui/`)
 | Primitive | Notes |
