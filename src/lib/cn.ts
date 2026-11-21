@@ -13,6 +13,9 @@ const twMerge = extendTailwindMerge({
         "sheet",
         "mascot",
         "table-min",
+        "section",
+        "hero",
+        { hero: ["mark", "mark-sm"] },
         {
           col: [
             "xs",
@@ -30,8 +33,8 @@ const twMerge = extendTailwindMerge({
           ],
         },
       ],
-      container: ["prose", "article", "content", "dialog", "palette"],
-      text: ["12", "13", "14", "16", "20", "24", "32"],
+      container: ["prose", "article", "content", "dialog", "palette", "landing"],
+      text: ["12", "13", "14", "16", "20", "24", "32", "48", "64"],
       radius: ["chip", "control", "card"],
       shadow: ["popover"],
     },
