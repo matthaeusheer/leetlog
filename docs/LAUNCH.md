@@ -23,19 +23,24 @@ Everything to cover before LeetLog goes live at leetlog.io. One line per item. T
 
 ## Payments
 
-- [ ] **Stripe account**: business details, payout account, tax settings.
-- [ ] **Pro subscription**: $5 per month Stripe price and checkout.
-- [ ] **Lifetime one-time payment**: $100 Stripe price and checkout.
-- [ ] **Customer portal**: Pro users can cancel, change card and see invoices.
-- [ ] **Webhooks**: a verified endpoint that handles checkout, renewal, cancellation and failed payment.
-- [ ] **Plan stored per user**: a Plan field per user, written only by the webhook, protected by RLS.
-- [ ] **Pricing calls to action**: Pro and Lifetime buttons lead to checkout, not plain sign-up.
+Stripe, USD prices, payouts to a Revolut account. No Stripe Tax: the seller is Swiss and below the Swiss VAT threshold. EU consumer VAT on digital services from a non-EU seller has no such threshold, so check this with an accountant before launch. No trial; 14-day refund on first purchases, handled by hand in the Stripe dashboard. Everything is built against Stripe test mode first.
+
+- [ ] **Stripe account**: business details, Revolut payout account, no tax registration for now.
+- [ ] **Pro subscription**: $5 per month Stripe price, hosted Checkout.
+- [ ] **Lifetime one-time payment**: $100 Stripe price, hosted Checkout. Completing it cancels any running Pro subscription at once, without refund; a Lifetime user never sees a Pro button.
+- [ ] **Customer portal**: Pro users can cancel, change card and see invoices. Hidden for users without a Stripe customer.
+- [ ] **Webhooks**: a verified endpoint for `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.payment_failed`. A `stripe_events` table makes replays harmless. Pro stays active through Stripe's retries and lapses only when the subscription is deleted.
+- [ ] **Plan stored per user**: a `profiles` row per user (created on sign-up, default Free) with `plan`, Stripe customer and subscription ids and `current_period_end`. Users can read it, never write it; only the webhook writes it, using the server-only key.
+- [ ] **Pricing calls to action**: Pro and Lifetime buttons go to sign-up and then straight to checkout via `?plan=pro|lifetime`, which must survive the Google OAuth redirect.
+- [ ] **Beta users**: when `ALLOWED_EMAILS` goes, they become Free; grant yourself Lifetime with a one-off SQL update.
+- [ ] **Test personas** (local seed, behind `NEXT_PUBLIC_DEV_LOGIN`; replaces `dev@leetlog.test`): Fiona Free (8 Problems), Frank Full (Free, exactly 20), Peter Pro (35), Lulu Lifetime (35), Larry Lapsed (Free, 35). They have no Stripe ids; billing is tested by buying as a fresh user in test mode.
+- [ ] **Payment tests**: Vitest for the Problem limit per persona, the webhook handler (signature, replay, Pro to Lifetime, lapse) and an RLS check that a user cannot write their own `plan`.
 
 ## Product
 
 - [ ] **Problem limit enforcement**: Free stops at 20 Problems on the server, not just in the UI.
 - [ ] **Upgrade prompts**: show the limit before it is hit and link to Pro and Lifetime.
-- [ ] **Existing users over the limit**: decide what happens to Free users who already have more than 20 Problems.
+- [ ] **Existing users over the limit**: a Lapse keeps all data; only creating new Problems is blocked (see Lapse in the glossary).
 - [ ] **Demo view**: try the app without an account, with sample data and no writes to real tables.
 - [ ] **First-run experience**: a new account sees useful empty states, not a blank dashboard.
 
