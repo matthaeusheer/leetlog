@@ -1,12 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 
-export function LoginForm({ next, devLogin }: { next?: string; devLogin: boolean }) {
+/** The Google button, then `children` (the mode switch link), then the dev sign-in if enabled. */
+export function LoginForm({
+  next,
+  devLogin,
+  children,
+}: {
+  next?: string;
+  devLogin: boolean;
+  children?: ReactNode;
+}) {
   const router = useRouter();
   const [pending, setPending] = useState<"google" | "dev" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +58,8 @@ export function LoginForm({ next, devLogin }: { next?: string; devLogin: boolean
         <GoogleMark />
         {pending === "google" ? "Redirecting…" : "Continue with Google"}
       </Button>
+
+      {children}
 
       {devLogin ? (
         <form action={devSignIn} className="flex flex-col gap-3 border-gray-6 border-t pt-6">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { GlowMark } from "./glow-mark";
 import { LandingContainer } from "./landing-container";
 
 const PILL = "h-12 rounded-full px-6 text-16";
@@ -26,41 +27,11 @@ export function Hero() {
             </Button>
           </div>
         </div>
-        <HeroMark />
+        <GlowMark className="mx-auto size-hero-mark-sm lg:size-hero-mark" />
         <p className="text-16 text-gray-12 tracking-tight lg:text-20">
           Connect LeetCode problems with templates and patterns.
         </p>
       </LandingContainer>
     </section>
-  );
-}
-
-/**
- * The app icon's "L" without its box, filled with the background color so it
- * reads only through its hairline rim and the glow behind it (the marketing
- * surface's one allowed glow, see docs/design.md).
- */
-function HeroMark() {
-  return (
-    <div className="relative mx-auto size-hero-mark-sm animate-fade-in lg:size-hero-mark">
-      <div aria-hidden="true" className="-inset-16 absolute bg-hero-glow" />
-      <svg viewBox="6.5 5.75 20 20" className="relative size-full" aria-hidden="true">
-        {/* Rim: the same L, a hair thicker, under the background-colored one. */}
-        <path
-          d="M11 8.5v14.5h11"
-          stroke="var(--gray-8)"
-          strokeWidth="3.75"
-          fill="none"
-          strokeLinecap="square"
-        />
-        <path
-          d="M11 8.5v14.5h11"
-          stroke="var(--gray-1)"
-          strokeWidth="3.5"
-          fill="none"
-          strokeLinecap="square"
-        />
-      </svg>
-    </div>
   );
 }

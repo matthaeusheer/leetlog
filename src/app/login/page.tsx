@@ -1,34 +1,82 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Wordmark } from "@/components/shell/wordmark";
+import { GlowMark } from "@/features/landing/glow-mark";
+import { LandingContainer } from "@/features/landing/landing-container";
 import { LoginForm } from "./login-form";
+import { loginView } from "./login-view";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-const ERRORS: Record<string, string> = {
-  not_allowed: "This account is not on the allowlist.",
-  exchange_failed: "Sign-in failed. Try again.",
-  missing_code: "Sign-in was interrupted. Try again.",
-};
-
+/**
+ * Log in and sign up: one page, one Google button; `?mode=signup` only changes
+ * the heading. Dark-only like the landing (`data-surface="marketing"`, see
+ * LandingShell), with the glowing mark above a centred form.
+ */
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; next?: string; mode?: string }>;
 }) {
-  const { error, next } = await searchParams;
+  const { error, next, mode } = await searchParams;
+  const view = loginView({ mode, error, next });
+
   return (
-    <main className="flex min-h-dvh flex-col justify-center px-4">
-      <div className="mx-auto flex w-full max-w-popover flex-col gap-6">
-        <h1 className="font-semibold text-20 tracking-tight">LeetLog</h1>
-        {error ? (
-          <p
-            role="alert"
-            className="rounded-control bg-danger-subtle px-3 py-2 text-13 text-danger"
+    <div
+      data-surface="marketing"
+      className="dark flex min-h-dvh flex-col overflow-x-clip bg-gray-1 text-gray-12"
+    >
+      <header>
+        <LandingContainer className="flex h-16 items-center">
+          <Link
+            href="/home"
+            className="flex items-center gap-2 font-semibold text-14 text-gray-12 tracking-tight"
           >
-            {ERRORS[error] ?? "Something went wrong."}
-          </p>
-        ) : null}
-        <LoginForm next={next} devLogin={process.env.NEXT_PUBLIC_DEV_LOGIN === "true"} />
-      </div>
-    </main>
+            <Wordmark />
+            LeetLog
+          </Link>
+        </LandingContainer>
+      </header>
+
+      <main className="flex flex-1 flex-col items-center justify-center px-4 pb-16">
+        <div className="flex w-full max-w-popover flex-col gap-8">
+          <div className="flex flex-col items-center gap-12">
+            <GlowMark className="size-16" />
+            <h1 className="text-balance text-center font-semibold text-32 tracking-tight">
+              {view.heading}
+            </h1>
+          </div>
+
+          {view.notice?.kind === "beta" ? (
+            <div className="flex flex-col gap-1 rounded-card border border-gray-6 bg-gray-2 p-4">
+              <p className="font-medium text-14 text-gray-12">LeetLog is in private beta</p>
+              <p className="text-13 text-gray-11">
+                Your account isn't on the beta list yet. Email{" "}
+                <a href="mailto:support@leetlog.io" className="text-accent-text hover:underline">
+                  support@leetlog.io
+                </a>{" "}
+                to request access.
+              </p>
+            </div>
+          ) : view.notice?.kind === "error" ? (
+            <p
+              role="alert"
+              className="rounded-control bg-danger-subtle px-3 py-2 text-13 text-danger"
+            >
+              {view.notice.message}
+            </p>
+          ) : null}
+
+          <LoginForm next={next} devLogin={process.env.NEXT_PUBLIC_DEV_LOGIN === "true"}>
+            <p className="text-center text-13 text-gray-11">
+              {view.switchPrompt}{" "}
+              <Link href={view.switchHref} className="text-gray-12 hover:underline">
+                {view.switchLabel}
+              </Link>
+            </p>
+          </LoginForm>
+        </div>
+      </main>
+    </div>
   );
 }
