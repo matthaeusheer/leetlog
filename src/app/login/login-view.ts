@@ -1,3 +1,5 @@
+import { safeNext } from "@/lib/auth/safe-next";
+
 /** What /login shows for its search params: heading, mode switch link, and notice. */
 export type LoginView = {
   heading: string;
@@ -13,10 +15,6 @@ const ERRORS: Record<string, string> = {
 };
 
 /** `next` if it is a same-origin path, else "/" (never `//host` or a full URL). */
-export function safeNext(next: string | undefined): string {
-  return next?.startsWith("/") && !next.startsWith("//") ? next : "/";
-}
-
 /** A search param value, if it is a single string (repeated params arrive as arrays). */
 export function param(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" ? value : undefined;

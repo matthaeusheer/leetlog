@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { safeNext as toSafeNext } from "@/lib/auth/safe-next";
 import { createClient } from "@/lib/supabase/client";
-import { safeNext as toSafeNext } from "./login-view";
 
 /** The Google button and its error, then `children` (the mode switch link), then the dev sign-in if enabled. */
 export function LoginForm({

@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
+import { safeNext } from "@/lib/auth/safe-next";
 import { createClient } from "@/lib/supabase/server";
 
 /** OAuth (PKCE) redirect target: exchanges the code for a session cookie. */
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const nextParam = searchParams.get("next") ?? "/";
-  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
+  const next = safeNext(searchParams.get("next"));
   // Keep the destination on retry-able failures so the next sign-in still lands there.
   const retry = next === "/" ? "" : `&next=${encodeURIComponent(next)}`;
 
