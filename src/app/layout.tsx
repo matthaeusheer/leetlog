@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://leetlog.io"),
   title: { default: "LeetLog", template: "%s · LeetLog" },
   description: "Problems, templates and patterns for DSA interview prep, linked and searchable.",
 };

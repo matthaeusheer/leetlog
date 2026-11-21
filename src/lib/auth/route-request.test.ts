@@ -6,18 +6,19 @@ const allowed = { signedIn: true, emailAllowed: true };
 const notAllowed = { signedIn: true, emailAllowed: false };
 
 describe("routeRequest", () => {
-  it("sends signed-out visitors to /login with the page they wanted", () => {
-    expect(routeRequest({ path: "/tracker", ...signedOut })).toEqual({
-      kind: "redirect",
-      to: "/login?next=%2Ftracker",
-    });
+  it.each([
+    ["/tracker", "/login?next=%2Ftracker"],
+    ["/patterns/two-pointers", "/login?next=%2Fpatterns%2Ftwo-pointers"],
+  ])("sends signed-out visitors on %s to /login with the page they wanted", (path, to) => {
+    expect(routeRequest({ path, ...signedOut })).toEqual({ kind: "redirect", to });
   });
 
-  it("sends signed-out visitors on the root to a plain /login", () => {
-    expect(routeRequest({ path: "/", ...signedOut })).toEqual({ kind: "redirect", to: "/login" });
+  it("sends signed-out visitors on the root to the landing page", () => {
+    expect(routeRequest({ path: "/", ...signedOut })).toEqual({ kind: "redirect", to: "/home" });
   });
 
   it.each([
+    "/home",
     "/login",
     "/auth/callback",
     "/auth/callback/google",
@@ -25,14 +26,22 @@ describe("routeRequest", () => {
     expect(routeRequest({ path, ...signedOut })).toEqual({ kind: "continue" });
   });
 
-  it("does not treat lookalike paths as public", () => {
-    expect(routeRequest({ path: "/login-help", ...signedOut })).toEqual({
+  it.each([
+    ["/login-help", "%2Flogin-help"],
+    ["/homework", "%2Fhomework"],
+  ])("does not treat the lookalike path %s as public", (path, next) => {
+    expect(routeRequest({ path, ...signedOut })).toEqual({
       kind: "redirect",
-      to: "/login?next=%2Flogin-help",
+      to: `/login?next=${next}`,
     });
   });
 
-  it.each(["/", "/tracker", "/auth/callback"])("lets allowed users through to %s", (path) => {
+  it.each([
+    "/",
+    "/home",
+    "/tracker",
+    "/auth/callback",
+  ])("lets allowed users through to %s", (path) => {
     expect(routeRequest({ path, ...allowed })).toEqual({ kind: "continue" });
   });
 
@@ -42,6 +51,7 @@ describe("routeRequest", () => {
 
   it.each([
     "/",
+    "/home",
     "/tracker",
     "/login",
     "/auth/callback",

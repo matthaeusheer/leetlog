@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
 
+/* Landing pages: in-page anchors land below the sticky nav (h-16). */
+:root:has([data-surface="marketing"]) {
+  scroll-padding-top: var(--spacing-16);
+}
+
 /* Long-form Markdown, on the type scale. */
 @layer components {
   .markdown > * + * {

@@ -62,8 +62,12 @@
   --tint-track-c: 0.035;
 }
 
-/* ---------- Raw values: dark ---------- */
-.dark {
+/* ---------- Raw values: dark ----------
+   Also the whole document while a dark-only surface (the landing pages,
+   `data-surface="marketing"`) is mounted, so body, scrollbar, overscroll and
+   portals stay dark whatever the theme toggle says. */
+.dark,
+:root:has([data-surface="marketing"]) {
   color-scheme: dark;
 
   --gray-1: #111111;

@@ -1,4 +1,4 @@
-const PUBLIC_PATHS = ["/login", "/auth/callback"];
+const PUBLIC_PATHS = ["/home", "/login", "/auth/callback"];
 
 export type RouteDecision =
   | { kind: "continue" }
@@ -23,11 +23,9 @@ export function routeRequest({
   emailAllowed: boolean;
 }): RouteDecision {
   if (!signedIn) {
+    if (path === "/") return { kind: "redirect", to: "/home" };
     if (isPublic(path)) return { kind: "continue" };
-    return {
-      kind: "redirect",
-      to: path === "/" ? "/login" : `/login?next=${encodeURIComponent(path)}`,
-    };
+    return { kind: "redirect", to: `/login?next=${encodeURIComponent(path)}` };
   }
   if (!emailAllowed) return { kind: "signOutAndRedirect", to: "/login?error=not_allowed" };
   if (path === "/login") return { kind: "redirect", to: "/" };

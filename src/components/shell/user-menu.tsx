@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { House, LogOut } from "lucide-react";
+import Link from "next/link";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +27,12 @@ export function UserMenu({ email }: { email: string }) {
       <DropdownMenuContent side="top" align="start">
         <DropdownMenuLabel>{email}</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/home">
+            <House strokeWidth={1.5} />
+            Home page
+          </Link>
+        </DropdownMenuItem>
         <form action="/auth/signout" method="post">
           <DropdownMenuItem asChild>
             <button type="submit" className="w-full">
