@@ -24,7 +24,7 @@ export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
       className="sticky top-0 flex h-dvh w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 lg:w-nav"
     >
       <Link
-        href="/"
+        href="/home"
         className="flex h-8 items-center gap-2 px-2 font-semibold text-14 text-gray-12 tracking-tight"
       >
         <Wordmark />

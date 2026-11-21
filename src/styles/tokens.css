@@ -51,8 +51,15 @@
   --shadow-color: rgb(0 0 0 / 0.12);
 
   /* Marketing surface (landing + login only, see docs/design.md):
-     the one radial glow behind the hero mark. */
+     the static glow behind the login mark, the black hero/login mark, and the
+     hero's heatmap lamp. */
   --hero-glow: rgb(0 0 0 / 0.1);
+  --hero-mark: #000000;
+  --lamp-light: rgb(255 255 255 / 0.3);
+  /* How far the lit heatmap reaches from the lamp before fading out
+     (half-axes of its ellipse, as a share of the hero). */
+  --lamp-reach-x: max(32%, 12rem);
+  --lamp-reach-y: 55%;
 
   /* Data tints: one OKLCH lightness/chroma per part; hue comes from --h.
      Neutral tint: --k: 0 (chroma × 0). See src/lib/tints.ts. */
@@ -225,6 +232,7 @@
   --spacing-hero: calc(85dvh - 4rem);
   --spacing-hero-mark: 20rem;
   --spacing-hero-mark-sm: 12rem;
+  --spacing-wall: 40rem; /* testimonials wall height while it scrolls */
 
   /* Content widths */
   --container-*: initial;
@@ -314,6 +322,51 @@
 /* Marketing surface only: the one radial glow, behind the hero mark. */
 @utility bg-hero-glow {
   background-image: radial-gradient(closest-side, var(--hero-glow), transparent);
+}
+
+/* Marketing surface only: the hero's heatmap lamp (HeatmapLamp writes
+   --lamp-x / --lamp-y / --lamp-i). The lit grid fades out radially from the
+   lamp; the white light sits on top with a screen blend. */
+@utility lamp-grid {
+  mask-image: radial-gradient(
+    ellipse var(--lamp-reach-x) var(--lamp-reach-y) at var(--lamp-x, 50%) var(--lamp-y, 50%),
+    #000,
+    rgb(0 0 0 / 0.35) 40%,
+    transparent
+  );
+  opacity: calc(0.4 + 0.6 * var(--lamp-i, 1));
+}
+@utility bg-lamp-light {
+  background-image: radial-gradient(
+    ellipse calc(var(--lamp-reach-x) * 0.55) calc(var(--lamp-reach-y) * 0.55) at var(--lamp-x, 50%)
+      var(--lamp-y, 50%),
+    var(--lamp-light),
+    transparent
+  );
+  mix-blend-mode: screen;
+  opacity: var(--lamp-i, 1);
+}
+
+/* Marketing surface only: the testimonials wall's top and bottom fade. */
+@utility mask-fade-y {
+  mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+}
+
+/* Marketing surface only: a testimonials column drifting up by one of its two
+   copies, forever; --scroll-duration is set per column. Pauses on hover. */
+@keyframes scroll-up {
+  to {
+    transform: translateY(-50%);
+  }
+}
+@utility animate-scroll-up {
+  animation: scroll-up var(--scroll-duration, 60s) linear infinite;
+  &:hover {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @keyframes fade-in {

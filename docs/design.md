@@ -91,7 +91,7 @@ Color is spent where it carries meaning, and only once per row:
 lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 ## Layout
-- **Left vertical nav** (220px): wordmark, ⌘K search, five views with `g d / g t / g e / g p / g g`, then user menu and theme toggle at the bottom. Content column (`PageColumn`, max 72rem) to its right.
+- **Left vertical nav** (220px): wordmark (links to the public page, `/home`), ⌘K search, five views with `g d / g t / g e / g p / g g`, then user menu (Google profile picture, else the email's initial) and theme toggle at the bottom. Content column (`PageColumn`, max 72rem) to its right.
 - Below 1024px the nav collapses to icons (56px) with tooltips.
 - Tracker and graph run full-bleed.
 
@@ -110,11 +110,19 @@ Gradients, glassmorphism, emoji in the UI, colored section backgrounds, card sha
 ## Marketing surface
 The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landing/`) and the login page. Always dark (`data-surface="marketing"`), modelled on vercel.com/home. Every rule above applies, with these exceptions, which exist **only** here:
 
-- **One glow.** A single soft radial glow (`bg-hero-glow`, color `--hero-glow`) sits behind the hero mark, the one place a gradient is allowed. One per page, never on cards, buttons, sections or the app. The login page may reuse it behind its mark.
+- **Light and fades.** Gradients are allowed only for these, each used once:
+  - the **heatmap lamp** behind the hero mark (`HeatmapLamp`): the dashboard's `heat-0`…`heat-4` grid in a fixed, pre-filled pattern, shown through a radial mask (`lamp-grid`) centred on a soft white light (`bg-lamp-light`, screen blend), fading to nothing at the sides;
+  - the static **glow** (`bg-hero-glow`) behind the login page's mark;
+  - the **edge fade** (`mask-fade-y`) at the top and bottom of the testimonials wall.
+
+  Never on cards, buttons, sections or the app.
 - **The hero may be centred.** The hero's mark sits in the centre column; on the login page the form may be centred.
 - **Display type.** `text-48` (48px) and `text-64` (64px) with `tracking-display` (-0.045em), for the page headline only.
 - **Pill buttons.** Hero calls to action are `Button` at `h-12 rounded-full px-6 text-16`.
-- **Motion** is unchanged: at most `animate-fade-in` on the hero mark.
+- **Continuous motion**, the only looping animation anywhere, both disabled under `prefers-reduced-motion`:
+  - the **lamp** leans toward the mouse (at most 15% of the hero's width, less vertically), drifts slowly on its own (the only motion on touch devices), and eases back to centre and dims as the hero scrolls away. Position and intensity come from the pure `lampTarget` (`src/features/landing/lamp-motion.ts`); one animation loop writes CSS custom properties and stops while the hero is off-screen or the tab is hidden. Reduced motion: a still, fully lit heatmap.
+  - the **testimonials** columns (3 / 2 / 1 by breakpoint) drift upward in an endless loop (`animate-scroll-up`, transform only), neighbours alternating slower and faster, pausing on hover. Reduced motion: a static wall.
+- Otherwise motion is unchanged: at most `animate-fade-in` on the hero mark.
 
 | Token | Value | Use |
 |---|---|---|
@@ -124,9 +132,15 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 | `min-h-hero` (`spacing-hero`) | 85dvh minus the nav | Hero height from `lg` |
 | `size-hero-mark` / `size-hero-mark-sm` | 320px / 192px | The hero "L" mark (`lg` / phone) |
 | `max-w-landing` (`container-landing`) | 75rem | `LandingContainer`, the landing content column |
-| `bg-hero-glow` (`--hero-glow`) | radial, white 22% (dark) | The one glow behind the hero mark |
+| `bg-hero-glow` (`--hero-glow`) | radial, white 22% (dark) | The static glow behind the login mark |
+| `--hero-mark` | black | The "L" mark's fill (hero and login) |
+| `lamp-grid` / `bg-lamp-light` (`--lamp-light`) | radial mask / radial, white 30% | The hero's lit heatmap and its lamp |
+| `--lamp-reach-x` / `--lamp-reach-y` | max(32%, 12rem) / 55% | Lamp size: how far the lit heatmap reaches from the lamp |
+| `h-wall` (`spacing-wall`) | 640px | Testimonials wall height while it scrolls |
+| `mask-fade-y` | linear mask | The testimonials wall's top and bottom fade |
+| `animate-scroll-up` (`--scroll-duration`) | linear, infinite | A testimonials column's loop |
 
-**Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#demo`) pills on the left, the app icon's "L" without its box in the centre (filled with `gray-1`, a `gray-8` hairline rim, the glow behind), the one-line pitch on the right in `gray-12`. Below `lg` it stacks: headline, mark, pitch. No logo strip.
+**Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#demo`) pills on the left, the app icon's "L" without its box in the centre (solid black, no rim, lit from behind by the heatmap lamp), the pitch on the right in `gray-12` as four short stacked lines ("Explore patterns. / Build templates. / Connect it all. / Become a LeetCode mastermind."). Below `lg` it stacks: headline, mark, pitch. No logo strip.
 
 ## Primitives (`src/components/ui/`)
 | Primitive | Notes |

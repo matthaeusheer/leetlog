@@ -6,7 +6,7 @@ import { Testimonials } from "@/features/landing/testimonials";
 
 const title = "LeetLog: The right way to LeetCode";
 const description =
-  "The right way to LeetCode. Connect LeetCode problems with templates and patterns.";
+  "The right way to LeetCode. Explore patterns, build templates, connect it all, and become a LeetCode mastermind.";
 
 export const metadata: Metadata = {
   title: { absolute: title },

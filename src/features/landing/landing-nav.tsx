@@ -3,7 +3,7 @@ import { Wordmark } from "@/components/shell/wordmark";
 import { Button } from "@/components/ui/button";
 import { LandingContainer } from "./landing-container";
 
-/** Logo and "Pricing" on the left; Log In / Sign Up, or Dashboard when signed in, on the right. */
+/** Logo on the left; Log In / Sign Up, or Dashboard when signed in, on the right. */
 export function LandingNav({ signedIn }: { signedIn: boolean }) {
   return (
     <header className="sticky top-0 z-10 border-gray-6 border-b bg-gray-1">
@@ -15,13 +15,6 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
           >
             <Wordmark />
             <span className="hidden sm:inline">LeetLog</span>
-          </Link>
-          {/* Absolute so it also works from /privacy and /terms; on /home it only scrolls. */}
-          <Link
-            href="/home#pricing"
-            className="text-14 text-gray-11 transition-colors duration-150 ease-out hover:text-gray-12"
-          >
-            Pricing
           </Link>
         </nav>
         <div className="flex items-center gap-2">
