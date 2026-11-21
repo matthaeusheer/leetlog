@@ -1,6 +1,15 @@
 import { safeNext } from "./safe-next";
 
-const PUBLIC_PATHS = ["/home", "/privacy", "/terms", "/login", "/auth/callback", "/auth/signout"];
+// /api/stripe/webhook is called by Stripe, never by a signed-in user; it authenticates by signature.
+const PUBLIC_PATHS = [
+  "/home",
+  "/privacy",
+  "/terms",
+  "/login",
+  "/auth/callback",
+  "/auth/signout",
+  "/api/stripe/webhook",
+];
 
 export type RouteDecision =
   | { kind: "continue" }

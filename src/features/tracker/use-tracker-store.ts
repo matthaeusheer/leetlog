@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
+import { LIMIT_ERROR } from "@/lib/billing/limit";
 import { todayIso } from "@/lib/dates";
 import type { Difficulty } from "@/lib/enums";
 import type { ActionResult, Attempt, Problem } from "@/lib/types";
@@ -36,7 +37,8 @@ function blankAttempt(id: string, problemId: string, date: string): Attempt {
  * Tracker state with optimistic updates: every edit applies locally first,
  * then runs the server action, and rolls back (with a toast) on error.
  */
-export function useTrackerStore(initial: State) {
+export function useTrackerStore(initial: State, options: { onLimitReached?: () => void } = {}) {
+  const { onLimitReached } = options;
   const [state, setState] = useState<State>(initial);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -49,11 +51,12 @@ export function useTrackerStore(initial: State) {
       const result = await action();
       if (!result.ok) {
         setState(before);
-        notify(`Not saved: ${result.error}`, "danger");
+        if (result.error === LIMIT_ERROR && onLimitReached) onLimitReached();
+        else notify(`Not saved: ${result.error}`, "danger");
       }
       return result;
     },
-    [notify],
+    [notify, onLimitReached],
   );
 
   const patchProblem = useCallback(

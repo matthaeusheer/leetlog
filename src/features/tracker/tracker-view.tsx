@@ -6,6 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
+import { limitState } from "@/lib/billing/limit";
 import { leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import { AddRow } from "./add-row";
@@ -27,12 +29,21 @@ export function TrackerView({
   topics,
   problems,
   attempts,
+  plan,
 }: {
+  plan: string;
   topics: Topic[];
   problems: Problem[];
   attempts: Attempt[];
 }) {
-  const store = useTrackerStore({ problems, attempts });
+  const [limitOpen, setLimitOpen] = useState(false);
+  const store = useTrackerStore(
+    { problems, attempts },
+    { onLimitReached: () => setLimitOpen(true) },
+  );
+  const limit = limitState(plan, store.problems.length);
+  // Only creating a Problem is ever blocked; the database is the real gate.
+  const blocked = limit.kind === "at-limit" || limit.kind === "lapsed-over-limit";
   const initialSearch = useSearchParams();
   const [filters, setFilters] = useState<TrackerFilters>(() => ({
     ...EMPTY_FILTERS,
@@ -132,6 +143,7 @@ export function TrackerView({
               store.addAttempt(problem.id).then(() => reveal(problem.id));
             }}
             onPickCatalog={(entry) => {
+              if (blocked) return setLimitOpen(true);
               store
                 .addProblem(
                   entry.title,
@@ -146,11 +158,14 @@ export function TrackerView({
                 .then((id) => id && reveal(id));
             }}
             onCreateCustom={(name) => {
+              if (blocked) return setLimitOpen(true);
               store.addProblem(name).then((id) => id && reveal(id));
             }}
           />
         </div>
       </div>
+      <LimitBar state={limit} />
+      <LimitDialog state={limit} open={limitOpen} onOpenChange={setLimitOpen} />
       <div className="border-gray-6 border-t">
         <FilterBar
           filters={filters}

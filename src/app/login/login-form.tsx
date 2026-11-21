@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { safeNext as toSafeNext } from "@/lib/auth/safe-next";
+import { DEV_PASSWORD, DEV_PERSONAS } from "@/lib/dev-personas";
 import { createClient } from "@/lib/supabase/client";
 
 /** The Google button and its error, then `children` (the mode switch link), then the dev sign-in if enabled. */
@@ -36,14 +37,11 @@ export function LoginForm({
     }
   }
 
-  async function devSignIn(formData: FormData) {
+  async function signInWithPassword(email: string, password: string) {
     setPending("dev");
     setError(null);
     const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: String(formData.get("email")),
-      password: String(formData.get("password")),
-    });
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) {
       setError(signInError.message);
       setPending(null);
@@ -69,11 +67,35 @@ export function LoginForm({
       {children}
 
       {devLogin ? (
-        <form action={devSignIn} className="flex flex-col gap-3 border-gray-6 border-t pt-6">
+        <form
+          action={(formData) =>
+            signInWithPassword(String(formData.get("email")), String(formData.get("password")))
+          }
+          className="flex flex-col gap-3 border-gray-6 border-t pt-6"
+        >
           <p className="font-medium text-12 text-gray-11">Dev sign-in (local stack only)</p>
+          <div className="flex flex-col gap-2">
+            {DEV_PERSONAS.map((persona) => (
+              <Button
+                key={persona.email}
+                type="button"
+                data-persona={persona.email}
+                disabled={pending !== null}
+                onClick={() => signInWithPassword(persona.email, DEV_PASSWORD)}
+              >
+                {persona.name} ({persona.plan}, {persona.problems} Problems)
+              </Button>
+            ))}
+          </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" defaultValue="dev@leetlog.test" required />
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              defaultValue={DEV_PERSONAS[0].email}
+              required
+            />
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="password">Password</Label>

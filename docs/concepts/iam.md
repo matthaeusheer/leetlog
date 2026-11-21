@@ -49,7 +49,7 @@ There are two code exchanges. Google's code goes to **Supabase**, which holds th
 - `src/proxy.ts` (Next.js 16's renamed middleware) runs on every request. It refreshes the session cookie with `supabase.auth.getUser()`, redirects signed-out visitors to `/login`, and signs out users who aren't on the allowlist.
 - `src/lib/supabase/server.ts` → `requireUser()` is the per-request guard used by pages and server actions.
 - Postgres sees the JWT on each request. `auth.uid()` reads its `sub` claim, and every policy in `supabase/migrations/…_schema.sql` checks `user_id = (select auth.uid())`.
-- Local only: `NEXT_PUBLIC_DEV_LOGIN=true` shows an email/password form for the seeded `dev@leetlog.test` user, so the app can be tested without a Google account.
+- Local only: `NEXT_PUBLIC_DEV_LOGIN=true` shows an email/password form with one-click buttons for the five seeded test personas (`supabase/seed.sql`), so the app can be tested without a Google account.
 
 ## Supabase "OAuth Server" vs "Sign in with Google"
 

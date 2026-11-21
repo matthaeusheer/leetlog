@@ -1,6 +1,6 @@
 "use client";
 
-import { House, LogOut } from "lucide-react";
+import { CreditCard, House, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
@@ -55,6 +55,12 @@ export function UserMenu({ email, avatarUrl }: { email: string; avatarUrl?: stri
         <DropdownMenuContent side="top" align="start">
           <DropdownMenuLabel>{email}</DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link href="/account">
+              <CreditCard strokeWidth={1.5} />
+              Account &amp; billing
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/home">
               <House strokeWidth={1.5} />

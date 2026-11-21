@@ -7,11 +7,14 @@ import { requireUser } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Tracker" };
 
 export default async function TrackerPage() {
-  const { supabase } = await requireUser();
-  const data = await loadTrackerData(supabase);
+  const { supabase, user } = await requireUser();
+  const [data, { data: profile }] = await Promise.all([
+    loadTrackerData(supabase),
+    supabase.from("profiles").select("plan").eq("user_id", user.id).maybeSingle(),
+  ]);
   return (
     <Suspense>
-      <TrackerView {...data} />
+      <TrackerView {...data} plan={profile?.plan ?? "free"} />
     </Suspense>
   );
 }
