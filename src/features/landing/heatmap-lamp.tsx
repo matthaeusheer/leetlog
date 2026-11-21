@@ -105,7 +105,7 @@ function edgeFade(t: number) {
 }
 
 /** One frame: the band lit by the field, the glow added on top, grain cut in. */
-function render(layers: Layers, lamp: Lamp) {
+function render(layers: Layers, lamp: Lamp, time: number) {
   const { context, band, glow, cells, grain, width, height, dpr, unit } = layers;
   const glowContext = glow.getContext("2d");
   const cellContext = cells.getContext("2d");
@@ -120,7 +120,7 @@ function render(layers: Layers, lamp: Lamp) {
     const fadeY = edgeFade((y + 0.5) / glow.height);
     for (let x = 0; x < glow.width; x++) {
       const px = ((x + 0.5) * FIELD_STEP - width / 2) / unit;
-      const light = lightAt(px, py, dx, dy, lamp.intensity);
+      const light = lightAt(px, py, dx, dy, lamp.intensity, time);
       // Whatever light is left at the box's edges fades out, so the box never shows.
       const fade = fadeY * edgeFade((x + 0.5) / glow.width);
       const i = (y * glow.width + x) * 4;
@@ -161,7 +161,8 @@ function render(layers: Layers, lamp: Lamp) {
  * The light behind the hero's "L", drawn on a canvas (see docs/design.md,
  * Marketing surface): a halo-lit sign whose light hugs the L's outline,
  * spilling toward the pointer, over one pre-filled GitHub-style year that the
- * same light reveals, with paper grain in the lit area. A fixed box centred
+ * same light reveals, with paper grain in the lit area. Patches of light
+ * shimmer around the mark on their own; only the pointer shifts the light. A fixed box centred
  * on its positioned parent (the mark), with light and heatmap scaled to the
  * mark's size; the pointer and scroll are measured against the enclosing
  * <section> (the hero) or <main> (the login page).
@@ -189,8 +190,10 @@ export function HeatmapLamp() {
     let onScreen = true;
     const start = performance.now();
 
+    // Seconds of animation so far; stays put while paused or under reduced motion.
+    let seconds = 0;
     const draw = () => {
-      if (layers) render(layers, current);
+      if (layers) render(layers, current, seconds);
     };
 
     const input = (now: number): LampInput => {
@@ -204,6 +207,7 @@ export function HeatmapLamp() {
     };
 
     const tick = (now: number) => {
+      seconds = (now - start) / 1000;
       const target = lampTarget(input(now));
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;

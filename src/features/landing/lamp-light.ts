@@ -38,9 +38,16 @@ const RIM = 0.55;
 const HALO = 3.2;
 const WASH = 8;
 const CELL_WASH = 6.5;
-/** How far the emitter and the wash shift for a full lean (lamp offset 0.5). */
-const EMITTER_TRAVEL = 5;
-const WASH_TRAVEL = 30;
+/** How far the shifting part of the emitter and the wash move for a full lean (offset 0.5). */
+const EMITTER_TRAVEL = 4;
+const WASH_TRAVEL = 14;
+/**
+ * Share of the rim and halo that stays put on the L; only the rest follows the
+ * lean, so no side of the mark ever goes dark.
+ */
+const ANCHORED = 0.7;
+/** How strongly patches of light swell and fade around the mark (± share). */
+const SHIMMER = 0.24;
 
 export type LightSample = {
   /** White light on the wall, 0..1. */
@@ -50,8 +57,23 @@ export type LightSample = {
 };
 
 /**
+ * A slow, irregular field around 1 (1 ± SHIMMER): a few soft waves of
+ * different sizes, directions and speeds, so patches along the mark light up
+ * and fade while drifting around it, without an obvious rhythm. Averages 1,
+ * so the overall brightness stays the same.
+ */
+function shimmer(px: number, py: number, time: number) {
+  const a = Math.sin(px * 0.33 + py * 0.12 + time * 0.71);
+  const b = Math.sin(px * -0.17 + py * 0.29 - time * 0.53 + 1.7);
+  const c = Math.sin((px + py) * 0.21 + time * 0.37 + 4.1);
+  const d = Math.sin(Math.hypot(px, py) * 0.45 - time * 0.9 + 0.6);
+  return 1 + SHIMMER * (0.32 * a + 0.26 * b + 0.22 * c + 0.2 * d);
+}
+
+/**
  * Light at (px, py) for a lamp leaned by (dx, dy) (the lamp's offset from
- * centre, -0.5..0.5) at the given intensity (0..1).
+ * centre, -0.5..0.5), at the given intensity (0..1) and time (seconds, for
+ * the shimmer).
  */
 export function lightAt(
   px: number,
@@ -59,11 +81,15 @@ export function lightAt(
   dx: number,
   dy: number,
   intensity: number,
+  time: number,
 ): LightSample {
-  // The emitter shifts a little with the lean, so light spills out on that side.
-  const d = distanceToMark(px - dx * EMITTER_TRAVEL, py - dy * EMITTER_TRAVEL);
-  const rim = Math.exp(-d / RIM);
-  const halo = Math.exp(-d / HALO);
+  // Most of the emitter stays on the L; a part shifts with the lean, so a
+  // little more light spills out on that side without the other going dark.
+  const still = distanceToMark(px, py);
+  const moved = distanceToMark(px - dx * EMITTER_TRAVEL, py - dy * EMITTER_TRAVEL);
+  const rim = ANCHORED * Math.exp(-still / RIM) + (1 - ANCHORED) * Math.exp(-moved / RIM);
+  const halo = ANCHORED * Math.exp(-still / HALO) + (1 - ANCHORED) * Math.exp(-moved / HALO);
+  const flicker = shimmer(px, py, time);
   // The wash sits a little above the mark's centre, like a lamp mounted behind it.
   const wx = px - dx * WASH_TRAVEL;
   const wy = py + 2 - dy * WASH_TRAVEL;
@@ -71,7 +97,7 @@ export function lightAt(
   const wash = Math.exp(-r2 / (2 * WASH ** 2));
   const cellWash = Math.exp(-r2 / (2 * CELL_WASH ** 2));
   return {
-    glow: Math.min(1, intensity * (0.95 * rim + 0.42 * halo + 0.2 * wash)),
-    cells: Math.min(1, (0.35 + 0.65 * intensity) * (0.3 * halo + 0.95 * cellWash)),
+    glow: Math.min(1, intensity * ((0.95 * rim + 0.42 * halo) * flicker + 0.2 * wash)),
+    cells: Math.min(1, (0.35 + 0.65 * intensity) * (0.3 * halo * flicker + 0.95 * cellWash)),
   };
 }

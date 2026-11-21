@@ -14,15 +14,13 @@ export type LampInput = {
 
 export type Lamp = { x: number; y: number; intensity: number };
 
-/** Drift amplitude (a slow sweep plus a quicker sway), as a fraction of the hero. */
-const DRIFT_X = 0.11;
-const SWAY_X = 0.03;
-const DRIFT_Y = 0.05;
-const SWAY_Y = 0.02;
-/** The light breathes between this share of its brightness and full. */
-const BREATH = 0.88;
+/**
+ * The light as a whole breathes faintly between this share of its brightness
+ * and full; the livelier, local shimmer around the mark is in lamp-light.ts.
+ */
+const BREATH = 0.95;
 
-/** How far the lamp may lean from centre, as a fraction of the hero. */
+/** How far the pointer may lean the lamp from centre, as a fraction of the hero. */
 const CLAMP_X = 0.15;
 const CLAMP_Y = 0.08;
 
@@ -45,11 +43,7 @@ function nearness(pointer: { x: number; y: number }) {
 
 export function lampTarget({ pointer, time, scroll, reducedMotion }: LampInput): Lamp {
   if (reducedMotion) return { x: 0.5, y: 0.5, intensity: 1 };
-  // Incommensurate sines: smooth, alive and never visibly repeating. They keep
-  // going while the pointer rests, so the light never freezes.
-  const driftX =
-    DRIFT_X * Math.sin(time * 0.42) * Math.cos(time * 0.17) + SWAY_X * Math.sin(time * 1.1);
-  const driftY = DRIFT_Y * Math.sin(time * 0.33 + 1) + SWAY_Y * Math.sin(time * 0.9 + 2);
+  // Only the pointer moves the light; on its own it just breathes.
   const breath = BREATH + (1 - BREATH) * (0.5 + 0.5 * Math.sin(time * 0.8 - Math.PI / 2));
   // The pointer pulls the lamp a fraction of the way toward it.
   const leanX = pointer ? (pointer.x - 0.5) * 0.3 : 0;
@@ -60,8 +54,8 @@ export function lampTarget({ pointer, time, scroll, reducedMotion }: LampInput):
   const p = Math.max(0, Math.min(1, scroll));
   const presence = 1 - p * p * (3 - 2 * p);
   return {
-    x: 0.5 + clamp(driftX + leanX, CLAMP_X) * presence,
-    y: 0.5 + clamp(driftY + leanY, CLAMP_Y) * presence,
+    x: 0.5 + clamp(leanX, CLAMP_X) * presence,
+    y: 0.5 + clamp(leanY, CLAMP_Y) * presence,
     intensity: glow * breath * (DIM + (1 - DIM) * presence),
   };
 }

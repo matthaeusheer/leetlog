@@ -8,19 +8,14 @@ describe("lampTarget", () => {
   const idle = Array.from({ length: 120 }, (_, i) => lampTarget({ ...still, time: i / 4 }));
   const span = (values: number[]) => Math.max(...values) - Math.min(...values);
 
-  it("wanders visibly on its own with no pointer, within the lean limits", () => {
-    expect(span(idle.map((lamp) => lamp.x))).toBeGreaterThan(0.15);
-    expect(span(idle.map((lamp) => lamp.y))).toBeGreaterThan(0.06);
-    for (const lamp of idle) {
-      expect(Math.abs(lamp.x - 0.5)).toBeLessThanOrEqual(0.15);
-      expect(Math.abs(lamp.y - 0.5)).toBeLessThanOrEqual(0.08);
-    }
+  it("stays centred with no pointer: only the pointer moves the light", () => {
+    for (const lamp of idle) expect([lamp.x, lamp.y]).toEqual([0.5, 0.5]);
   });
 
-  it("breathes subtly on its own with no pointer: brighter and dimmer, never past full", () => {
+  it("breathes only faintly as a whole on its own, never past full", () => {
     const intensities = idle.map((lamp) => lamp.intensity);
-    expect(span(intensities)).toBeGreaterThan(0.05);
-    expect(span(intensities)).toBeLessThan(0.1);
+    expect(span(intensities)).toBeGreaterThan(0.01);
+    expect(span(intensities)).toBeLessThan(0.05);
     expect(Math.max(...intensities)).toBeLessThanOrEqual(1);
   });
 
