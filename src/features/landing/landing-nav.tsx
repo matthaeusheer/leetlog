@@ -16,12 +16,13 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
             <Wordmark />
             <span className="hidden sm:inline">LeetLog</span>
           </Link>
-          <a
-            href="#pricing"
+          {/* Absolute so it also works from /privacy and /terms; on /home it only scrolls. */}
+          <Link
+            href="/home#pricing"
             className="text-14 text-gray-11 transition-colors duration-150 ease-out hover:text-gray-12"
           >
             Pricing
-          </a>
+          </Link>
         </nav>
         <div className="flex items-center gap-2">
           {signedIn ? (

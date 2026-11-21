@@ -11,7 +11,7 @@ const description =
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
-  openGraph: { title, description, siteName: "LeetLog", type: "website" },
+  openGraph: { title, description, url: "/home", siteName: "LeetLog", type: "website" },
   twitter: { card: "summary", title, description },
 };
 
