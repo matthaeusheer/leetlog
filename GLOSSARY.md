@@ -25,8 +25,15 @@ The Plan without payment, limited to 20 Problems. Attempts, templates and patter
 The monthly paid Plan with no Problem limit.
 
 **Lifetime**:
-A one-time payment that gives Pro forever.
+A one-time payment that gives Pro forever. Buying Lifetime ends any running Pro subscription at once, without refunding the remaining time.
 
 **Problem limit**:
-The most Problems a Plan allows. Only Free has one.
+The most Problems a Plan allows. Only Free has one. It only stops new Problems from being created; it never hides or deletes existing ones.
 _Avoid_: Item limit, quota
+
+**Lapse**:
+A Pro subscription ending, whether cancelled or after payment finally failed, which returns the user to Free. A lapsed user over the Problem limit keeps all their data and can still add Attempts, but cannot add Problems until at or under the limit or upgraded.
+_Avoid_: Downgrade, expire
+
+**Refund window**:
+The 14 days after a first purchase (first Pro payment or Lifetime) in which a user can ask for their money back. There is no trial; Free serves that purpose.
