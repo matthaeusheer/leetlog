@@ -46,8 +46,8 @@ export function lampTarget({ pointer, time, scroll, reducedMotion }: LampInput):
   // Only the pointer moves the light; on its own it just breathes.
   const breath = BREATH + (1 - BREATH) * (0.5 + 0.5 * Math.sin(time * 0.8 - Math.PI / 2));
   // The pointer pulls the lamp a fraction of the way toward it.
-  const leanX = pointer ? (pointer.x - 0.5) * 0.3 : 0;
-  const leanY = pointer ? (pointer.y - 0.5) * 0.14 : 0;
+  const leanX = pointer ? (pointer.x - 0.5) * 0.9 : 0;
+  const leanY = pointer ? (pointer.y - 0.5) * 0.4 : 0;
   // The light flares as the pointer nears the mark and fades as it leaves.
   const glow = pointer ? GLOW_FAR + (1 - GLOW_FAR) * nearness(pointer) : GLOW_IDLE;
   // Scrolling away eases it home: 1 at the top of the page, 0 once past.

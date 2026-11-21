@@ -39,7 +39,7 @@ const HALO = 3.2;
 const WASH = 8;
 const CELL_WASH = 6.5;
 /** How far the shifting part of the emitter and the wash move for a full lean (offset 0.5). */
-const EMITTER_TRAVEL = 4;
+const EMITTER_TRAVEL = 10;
 const WASH_TRAVEL = 14;
 /**
  * Share of the rim and halo that stays put on the L; only the rest follows the
@@ -47,7 +47,7 @@ const WASH_TRAVEL = 14;
  */
 const ANCHORED = 0.7;
 /** How strongly patches of light swell and fade around the mark (± share). */
-const SHIMMER = 0.24;
+const SHIMMER = 0.5;
 
 export type LightSample = {
   /** White light on the wall, 0..1. */
@@ -63,10 +63,12 @@ export type LightSample = {
  * so the overall brightness stays the same.
  */
 function shimmer(px: number, py: number, time: number) {
-  const a = Math.sin(px * 0.33 + py * 0.12 + time * 0.71);
-  const b = Math.sin(px * -0.17 + py * 0.29 - time * 0.53 + 1.7);
-  const c = Math.sin((px + py) * 0.21 + time * 0.37 + 4.1);
-  const d = Math.sin(Math.hypot(px, py) * 0.45 - time * 0.9 + 0.6);
+  // Wavelengths of about 7–12 units, shorter than the L (about 18), so its
+  // parts light up separately.
+  const a = Math.sin(px * 0.62 + py * 0.21 + time * 0.83);
+  const b = Math.sin(px * -0.31 + py * 0.55 - time * 0.61 + 1.7);
+  const c = Math.sin((px + py) * 0.42 + time * 0.47 + 4.1);
+  const d = Math.sin(Math.hypot(px, py) * 0.85 - time * 1.05 + 0.6);
   return 1 + SHIMMER * (0.32 * a + 0.26 * b + 0.22 * c + 0.2 * d);
 }
 

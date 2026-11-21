@@ -28,6 +28,13 @@ describe("lampTarget", () => {
     }
   });
 
+  it("leans fully once the pointer is a little way off the mark, so direction matters up close", () => {
+    const right = lampTarget({ ...still, time: 0, pointer: { x: 0.7, y: 0.5 } });
+    const left = lampTarget({ ...still, time: 0, pointer: { x: 0.3, y: 0.5 } });
+    expect(right.x).toBeCloseTo(0.65);
+    expect(left.x).toBeCloseTo(0.35);
+  });
+
   it("leans less vertically than horizontally", () => {
     const right = lampTarget({ ...still, time: 0, pointer: { x: 1, y: 0.5 } });
     const bottom = lampTarget({ ...still, time: 0, pointer: { x: 0.5, y: 1 } });
