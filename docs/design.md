@@ -122,6 +122,8 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 - **Continuous motion**, the only looping animation anywhere, both disabled under `prefers-reduced-motion`:
   - the **lamp** leans toward the mouse (at most 15% of the hero's width, less vertically), drifts slowly on its own (the only motion on touch devices), and eases back to centre and dims as the hero scrolls away. Position and intensity come from the pure `lampTarget` (`src/features/landing/lamp-motion.ts`); one animation loop writes CSS custom properties and stops while the hero is off-screen or the tab is hidden. Reduced motion: a still, fully lit heatmap.
   - the **testimonials** columns (3 / 2 / 1 by breakpoint) drift upward in an endless loop (`animate-scroll-up`, transform only), neighbours alternating slower and faster, pausing on hover. Reduced motion: a static wall.
+  
+  These two lift the "opacity and transform only" rule for the lamp alone, whose loop moves the mask and light gradients through CSS custom properties.
 - Otherwise motion is unchanged: at most `animate-fade-in` on the hero mark.
 
 | Token | Value | Use |

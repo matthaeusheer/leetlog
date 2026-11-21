@@ -89,10 +89,10 @@ export function HeatmapLamp() {
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || !canHover.matches) return;
       const rect = element.getBoundingClientRect();
-      pointer = {
-        x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
-        y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
-      };
+      const x = (event.clientX - rect.left) / rect.width;
+      const y = (event.clientY - rect.top) / rect.height;
+      // Outside the hero there is no pointer to lean toward.
+      pointer = x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
     };
     const onPointerLeave = () => {
       pointer = null;

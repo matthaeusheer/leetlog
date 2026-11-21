@@ -5,6 +5,8 @@ import { type Testimonial, testimonials } from "./testimonials-data";
 
 /** Loop length per card, so columns of any length move at a steady pace. */
 const SECONDS_PER_CARD = { slow: 9, fast: 6.5 };
+/** Fewest cards in one loop, so a copy is always taller than the wall (`h-wall`). */
+const MIN_LOOP_CARDS = 8;
 
 function initials(name: string) {
   return name
@@ -51,10 +53,20 @@ function columnsOf(count: number) {
  * Pauses on hover; static under reduced motion, without the copy.
  */
 function ScrollingColumn({ items, pace }: { items: Testimonial[]; pace: "slow" | "fast" }) {
+  // Short columns repeat within a copy so the loop never shows a gap; repeats
+  // are hidden from screen readers and under reduced motion.
+  const repeats = Math.max(1, Math.ceil(MIN_LOOP_CARDS / items.length));
+  const loop = Array.from({ length: repeats }, (_, round) =>
+    items.map((testimonial) => ({ testimonial, round })),
+  ).flat();
   const list = (copy: boolean) => (
     <ul aria-hidden={copy || undefined} className={cn(copy && "motion-reduce:hidden")}>
-      {items.map((testimonial) => (
-        <li key={testimonial.handle} className="pb-4">
+      {loop.map(({ testimonial, round }) => (
+        <li
+          key={`${testimonial.handle}-${round}`}
+          aria-hidden={(!copy && round > 0) || undefined}
+          className={cn("pb-4", round > 0 && "motion-reduce:hidden")}
+        >
           <TestimonialCard testimonial={testimonial} />
         </li>
       ))}
@@ -64,7 +76,7 @@ function ScrollingColumn({ items, pace }: { items: Testimonial[]; pace: "slow" |
     <div
       className="animate-scroll-up"
       style={
-        { "--scroll-duration": `${items.length * SECONDS_PER_CARD[pace]}s` } as React.CSSProperties
+        { "--scroll-duration": `${loop.length * SECONDS_PER_CARD[pace]}s` } as React.CSSProperties
       }
     >
       {list(false)}
