@@ -1,0 +1,67 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "devbox: dev (Next + Chrome)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "devbox run dev",
+      "cwd": "${workspaceFolder}",
+      "serverReadyAction": {
+        "pattern": "Local:\\s+(https?://\\S+)",
+        "uriFormat": "%s",
+        "action": "debugWithChrome",
+        "webRoot": "${workspaceFolder}"
+      }
+    },
+    {
+      "name": "devbox: dev (server only)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "devbox run dev",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "devbox: db (supabase start)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "devbox run db",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "devbox: check",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "devbox run check",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "devbox: types",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "devbox run types",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "devbox: setup (install, db reset, seed)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "devbox run setup",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Chrome: open running dev server",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "devbox: db + dev (+ Chrome)",
+      "configurations": ["devbox: db (supabase start)", "devbox: dev (Next + Chrome)"],
+      "stopAll": true
+    }
+  ]
+}
