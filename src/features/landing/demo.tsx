@@ -27,8 +27,8 @@ const DEMO_MEDIA: DemoMedia = {
   height: 868,
 };
 
-/** The frame's inner width at full content width: 72rem column minus 2 × 2rem gutter. */
-const MEDIA_SIZES = "(min-width: 72rem) 68rem, 100vw";
+/** The frame's width at full landing width: 75rem column minus 2 × 2rem gutter. */
+const MEDIA_SIZES = "(min-width: 75rem) 71rem, 100vw";
 
 function DemoMediaView({ media }: { media: DemoMedia }) {
   if (media.kind === "video") {

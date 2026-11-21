@@ -5,8 +5,15 @@ import { themeScript } from "@/components/shell/theme";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
+/** Absolute base for Open Graph URLs: this deployment's origin, production as fallback. */
+function siteUrl(): URL {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return new URL(process.env.NEXT_PUBLIC_SITE_URL);
+  if (process.env.VERCEL_URL) return new URL(`https://${process.env.VERCEL_URL}`);
+  return new URL("https://leetlog.io");
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://leetlog.io"),
+  metadataBase: siteUrl(),
   title: { default: "LeetLog", template: "%s · LeetLog" },
   description: "Problems, templates and patterns for DSA interview prep, linked and searchable.",
 };
