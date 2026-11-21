@@ -111,7 +111,7 @@ Gradients, glassmorphism, emoji in the UI, colored section backgrounds, card sha
 The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landing/`) and the login page. Always dark (`data-surface="marketing"`), modelled on vercel.com/home. Every rule above applies, with these exceptions, which exist **only** here:
 
 - **Light and fades.** Gradients are allowed only for these, each used once:
-  - the **heatmap lamp** behind the hero mark (`HeatmapLamp`): one GitHub-style year (53 × 7, the dashboard's cells and `heat-0`…`heat-4`) in a fixed, pre-filled pattern, shown through a gaussian radial mask (`lamp-band`) under a soft white gaussian light (`bg-lamp-light`, screen blend). Everything, empty squares included, fades into the background before the hero copy;
+  - the **heatmap lamp** behind the hero mark (`HeatmapLamp`, a canvas): light modelled on a halo-lit sign, so it hugs the L's outline (a tight rim, a wider halo, a soft wash; `lightAt` in `src/features/landing/lamp-light.ts`), with fine paper grain cut into the lit area. The same light reveals one GitHub-style year (53 × 7, the dashboard's cells and `heat-0`…`heat-4`) in a fixed, pre-filled pattern. Everything, empty squares included, fades into the background before the hero copy;
   - the static **glow** (`bg-hero-glow`) behind the login page's mark;
   - the **edge fade** (`mask-fade-y`) at the top and bottom of the testimonials wall.
 
@@ -120,10 +120,10 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 - **Display type.** `text-48` (48px) and `text-64` (64px) with `tracking-display` (-0.045em), for the page headline only.
 - **Pill buttons.** Hero calls to action are `Button` at `h-12 rounded-full px-6 text-16`.
 - **Continuous motion**, the only looping animation anywhere, both disabled under `prefers-reduced-motion`:
-  - the **lamp** leans toward the mouse (at most 15% of `--lamp-travel`, less vertically), drifts slowly on its own (the only motion on touch devices), and eases back to centre and dims as the hero scrolls away. Position and intensity come from the pure `lampTarget` (`src/features/landing/lamp-motion.ts`); one animation loop writes CSS custom properties and stops while the hero is off-screen or the tab is hidden. Reduced motion: a still, fully lit heatmap.
+  - the **lamp** spills toward the mouse (its emitter and wash shift, capped at a 15% lean, less vertically), glows brighter as the pointer nears the mark and dimmer as it leaves, drifts slowly on its own (the only motion on touch devices), and eases back to centre and dims as the hero scrolls away. It follows slowly, so the light lingers. Position and intensity come from the pure `lampTarget` (`src/features/landing/lamp-motion.ts`); one animation loop redraws the canvas and stops while the hero is off-screen or the tab is hidden. Reduced motion: one still, lit frame.
   - the **testimonials** columns (3 / 2 / 1 by breakpoint) drift upward in an endless loop (`animate-scroll-up`, transform only), neighbours alternating slower and faster, pausing on hover. Reduced motion: a static wall.
   
-  These two lift the "opacity and transform only" rule for the lamp alone, whose loop moves the mask and light gradients through CSS custom properties.
+  These two lift the "opacity and transform only" rule: the lamp redraws a canvas each frame.
 - Otherwise motion is unchanged: at most `animate-fade-in` on the hero mark.
 
 | Token | Value | Use |
@@ -136,12 +136,7 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 | `max-w-landing` (`container-landing`) | 75rem | `LandingContainer`, the landing content column |
 | `bg-hero-glow` (`--hero-glow`) | radial, white 22% (dark) | The static glow behind the login mark |
 | `--hero-mark` | black | The "L" mark's fill (hero and login) |
-| `lamp-band` / `bg-lamp-light` (`--lamp-light`) | gaussian radial mask / gaussian radial, white 32% peak | The hero's lit heatmap year and its lamp |
-| `--lamp-reach-x` / `--lamp-reach-y` | 18rem / 9rem | How far the lit heatmap reaches (3σ) |
-| `--lamp-light-reach-x` / `--lamp-light-reach-y` | 20rem / 16rem | How far the white light reaches (3σ) |
-| `--lamp-travel` | 40rem | What the lamp's 0–1 position spans (a 15% lean is 6rem) |
-| `w-lamp-width` / `h-lamp-height` | 64rem / 32rem | The lamp's box behind the mark, large enough never to clip the light |
-| `w-lamp-band` | 46rem | The heatmap year's width |
+| `w-lamp-width` / `h-lamp-height` | 64rem / 32rem | The lamp's canvas behind the mark; its light fades out before the edges |
 | `h-wall` (`spacing-wall`) | 640px | Testimonials wall height while it scrolls |
 | `mask-fade-y` | linear mask | The testimonials wall's top and bottom fade |
 | `animate-scroll-up` (`--scroll-duration`) | linear, infinite | A testimonials column's loop |

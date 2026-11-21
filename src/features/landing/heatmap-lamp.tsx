@@ -2,46 +2,173 @@
 
 import { useEffect, useRef } from "react";
 import { LAMP_GRID, lampGridCells } from "./lamp-grid";
+import { lightAt } from "./lamp-light";
 import { type Lamp, type LampInput, lampTarget } from "./lamp-motion";
 
-/** Fill per lit level (1–4); level 0 is the grid's background pattern. */
-const FILL = { 1: "var(--heat-1)", 2: "var(--heat-2)", 3: "var(--heat-3)", 4: "var(--heat-4)" };
 const CELLS = lampGridCells();
 const STEP = LAMP_GRID.cell + LAMP_GRID.gap;
-const WIDTH = LAMP_GRID.cols * STEP - LAMP_GRID.gap;
-const HEIGHT = LAMP_GRID.rows * STEP - LAMP_GRID.gap;
+const GRID_WIDTH = LAMP_GRID.cols * STEP - LAMP_GRID.gap;
+const GRID_HEIGHT = LAMP_GRID.rows * STEP - LAMP_GRID.gap;
 
-/** How quickly the lamp catches up with its target (per second). */
-const FOLLOW = 3;
+/** How quickly the lamp catches up with its target (per second): slow, so the light lingers. */
+const FOLLOW = 1.6;
+/** CSS pixels per light-field sample; the field is upscaled smoothly, which also softens it. */
+const FIELD_STEP = 4;
+/** The heatmap year's width in CSS pixels (≈ the dashboard's cell size). */
+const BAND_WIDTH = 736;
+/** How much of the lit area the paper grain eats away (0..1). */
+const GRAIN = 0.38;
+/** The mark's SVG viewBox width, in mark units. */
+const MARK_UNITS = 20;
 
-/** One heatmap square, as on the dashboard. */
-function Cell(props: { x?: number; y?: number; fill: string }) {
-  return <rect width={LAMP_GRID.cell} height={LAMP_GRID.cell} rx={LAMP_GRID.radius} {...props} />;
+type Layers = {
+  context: CanvasRenderingContext2D;
+  /** The heatmap year, drawn once at device resolution. */
+  band: HTMLCanvasElement;
+  /** Light fields at FIELD_STEP resolution: white glow, and cell visibility. */
+  glow: HTMLCanvasElement;
+  cells: HTMLCanvasElement;
+  grain: CanvasPattern | null;
+  width: number;
+  height: number;
+  dpr: number;
+  /** One mark unit in CSS pixels. */
+  unit: number;
+};
+
+function canvas(width: number, height: number) {
+  const element = document.createElement("canvas");
+  element.width = Math.max(1, Math.round(width));
+  element.height = Math.max(1, Math.round(height));
+  return element;
 }
 
-function write(element: HTMLElement, lamp: Lamp) {
-  // Offsets from the box's centre, scaled by --lamp-travel rather than the
-  // box, so the box can be large enough never to clip the light.
-  const offset = (value: number) => `calc(50% + ${(value - 0.5).toFixed(4)} * var(--lamp-travel))`;
-  element.style.setProperty("--lamp-x", offset(lamp.x));
-  element.style.setProperty("--lamp-y", offset(lamp.y));
-  element.style.setProperty("--lamp-i", lamp.intensity.toFixed(3));
+/** The heatmap year, read from the same heat tokens as the dashboard. */
+function drawBand(source: HTMLElement, dpr: number) {
+  const style = getComputedStyle(source);
+  const fills = [0, 1, 2, 3, 4].map((level) => style.getPropertyValue(`--heat-${level}`).trim());
+  const scale = (BAND_WIDTH / GRID_WIDTH) * dpr;
+  const band = canvas(GRID_WIDTH * scale, GRID_HEIGHT * scale);
+  const context = band.getContext("2d");
+  if (!context) return band;
+  context.scale(scale, scale);
+  const lit = new Map(CELLS.map((cell) => [`${cell.col}-${cell.row}`, cell.level]));
+  for (let col = 0; col < LAMP_GRID.cols; col++) {
+    for (let row = 0; row < LAMP_GRID.rows; row++) {
+      context.fillStyle = fills[lit.get(`${col}-${row}`) ?? 0];
+      context.beginPath();
+      context.roundRect(col * STEP, row * STEP, LAMP_GRID.cell, LAMP_GRID.cell, LAMP_GRID.radius);
+      context.fill();
+    }
+  }
+  return band;
+}
+
+/** Fine static noise: random alpha per device pixel, like paper grain. */
+function grainPattern(context: CanvasRenderingContext2D) {
+  const tile = canvas(128, 128);
+  const tileContext = tile.getContext("2d");
+  if (!tileContext) return null;
+  const image = tileContext.createImageData(128, 128);
+  for (let i = 0; i < image.data.length; i += 4) image.data[i + 3] = Math.random() * 255;
+  tileContext.putImageData(image, 0, 0);
+  return context.createPattern(tile, "repeat");
+}
+
+function setup(element: HTMLCanvasElement): Layers | null {
+  const context = element.getContext("2d");
+  // canvas → box → the mark it is centred on.
+  const mark = element.parentElement?.parentElement;
+  if (!context || !mark) return null;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const { width, height } = element.getBoundingClientRect();
+  element.width = Math.round(width * dpr);
+  element.height = Math.round(height * dpr);
+  return {
+    context,
+    band: drawBand(element, dpr),
+    glow: canvas(width / FIELD_STEP, height / FIELD_STEP),
+    cells: canvas(width / FIELD_STEP, height / FIELD_STEP),
+    grain: grainPattern(context),
+    width,
+    height,
+    dpr,
+    unit: mark.getBoundingClientRect().width / MARK_UNITS,
+  };
+}
+
+/** 0 at the box's edge, easing to 1 a fifth of the way in (t is 0..1 across the box). */
+function edgeFade(t: number) {
+  const e = Math.min(1, Math.min(t, 1 - t) / 0.2);
+  return e * e * (3 - 2 * e);
+}
+
+/** One frame: the band lit by the field, the glow added on top, grain cut in. */
+function render(layers: Layers, lamp: Lamp) {
+  const { context, band, glow, cells, grain, width, height, dpr, unit } = layers;
+  const glowContext = glow.getContext("2d");
+  const cellContext = cells.getContext("2d");
+  if (!glowContext || !cellContext) return;
+
+  const glowImage = glowContext.createImageData(glow.width, glow.height);
+  const cellImage = cellContext.createImageData(cells.width, cells.height);
+  const dx = lamp.x - 0.5;
+  const dy = lamp.y - 0.5;
+  for (let y = 0; y < glow.height; y++) {
+    const py = ((y + 0.5) * FIELD_STEP - height / 2) / unit;
+    const fadeY = edgeFade((y + 0.5) / glow.height);
+    for (let x = 0; x < glow.width; x++) {
+      const px = ((x + 0.5) * FIELD_STEP - width / 2) / unit;
+      const light = lightAt(px, py, dx, dy, lamp.intensity);
+      // Whatever light is left at the box's edges fades out, so the box never shows.
+      const fade = fadeY * edgeFade((x + 0.5) / glow.width);
+      const i = (y * glow.width + x) * 4;
+      glowImage.data[i] = glowImage.data[i + 1] = glowImage.data[i + 2] = 255;
+      glowImage.data[i + 3] = light.glow * fade * 255;
+      cellImage.data[i] = cellImage.data[i + 1] = cellImage.data[i + 2] = 255;
+      cellImage.data[i + 3] = light.cells * fade * 255;
+    }
+  }
+  glowContext.putImageData(glowImage, 0, 0);
+  cellContext.putImageData(cellImage, 0, 0);
+
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalCompositeOperation = "source-over";
+  context.globalAlpha = 1;
+  context.clearRect(0, 0, width * dpr, height * dpr);
+  context.imageSmoothingQuality = "high";
+  // The year, only where the light reaches it.
+  context.drawImage(band, (width * dpr - band.width) / 2, (height * dpr - band.height) / 2);
+  context.globalCompositeOperation = "destination-in";
+  context.drawImage(cells, 0, 0, width * dpr, height * dpr);
+  // The light itself, added over the lit cells.
+  context.globalCompositeOperation = "lighter";
+  context.drawImage(glow, 0, 0, width * dpr, height * dpr);
+  // Paper grain: eat a little random alpha out of whatever is lit.
+  if (grain) {
+    context.globalCompositeOperation = "destination-out";
+    context.globalAlpha = GRAIN;
+    context.fillStyle = grain;
+    context.fillRect(0, 0, width * dpr, height * dpr);
+  }
+  context.globalCompositeOperation = "source-over";
+  context.globalAlpha = 1;
 }
 
 /**
- * The light behind the hero's "L": one pre-filled GitHub-style year, lit by
- * a soft white lamp, both falling off as a gaussian into the background (see
- * docs/design.md, Marketing surface). A fixed box centred on its positioned
- * parent (the mark); the lamp moves by fractions of `--lamp-travel` from its
- * centre, while the pointer and scroll are measured against the enclosing
- * hero <section>.
+ * The light behind the hero's "L", drawn on a canvas (see docs/design.md,
+ * Marketing surface): a halo-lit sign whose light hugs the L's outline,
+ * spilling toward the pointer, over one pre-filled GitHub-style year that the
+ * same light reveals, with paper grain in the lit area. A fixed box centred
+ * on its positioned parent (the mark); the pointer and scroll are measured
+ * against the enclosing hero <section>.
  *
- * The lamp follows `lampTarget`; every frame eases toward it and writes CSS
- * custom properties, so React never re-renders. The loop runs only while the
- * hero is on screen and the tab is visible.
+ * The lamp follows `lampTarget` and eases toward it every frame. The loop
+ * runs only while the hero is on screen and the tab is visible; under reduced
+ * motion it draws one still frame.
  */
 export function HeatmapLamp() {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const element = ref.current;
@@ -50,13 +177,17 @@ export function HeatmapLamp() {
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+    let layers = setup(element);
     let pointer: LampInput["pointer"] = null;
     let current: Lamp = lampTarget({ pointer: null, time: 0, scroll: 0, reducedMotion: true });
     let frame = 0;
     let last = 0;
     let onScreen = true;
     const start = performance.now();
-    write(element, current);
+
+    const draw = () => {
+      if (layers) render(layers, current);
+    };
 
     const input = (now: number): LampInput => {
       const rect = hero.getBoundingClientRect();
@@ -78,7 +209,7 @@ export function HeatmapLamp() {
         y: current.y + (target.y - current.y) * k,
         intensity: current.intensity + (target.intensity - current.intensity) * k,
       };
-      write(element, current);
+      draw();
       frame = requestAnimationFrame(tick);
     };
 
@@ -94,7 +225,7 @@ export function HeatmapLamp() {
         stop();
         if (reduced.matches) {
           current = lampTarget(input(performance.now()));
-          write(element, current);
+          draw();
         }
       }
     };
@@ -110,6 +241,10 @@ export function HeatmapLamp() {
     const onPointerLeave = () => {
       pointer = null;
     };
+    const onResize = () => {
+      layers = setup(element);
+      draw();
+    };
 
     const observer = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
@@ -117,15 +252,18 @@ export function HeatmapLamp() {
     });
     observer.observe(hero);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("resize", onResize);
     document.documentElement.addEventListener("pointerleave", onPointerLeave);
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);
+    draw();
     sync();
 
     return () => {
       stop();
       observer.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("resize", onResize);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("visibilitychange", sync);
       reduced.removeEventListener("change", sync);
@@ -134,24 +272,10 @@ export function HeatmapLamp() {
 
   return (
     <div
-      ref={ref}
       aria-hidden="true"
       className="-z-10 -translate-x-1/2 -translate-y-1/2 pointer-events-none absolute top-1/2 left-1/2 h-lamp-height w-lamp-width"
     >
-      <div className="lamp-band absolute inset-0 flex items-center justify-center">
-        <svg aria-hidden="true" className="h-auto w-lamp-band" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
-          <defs>
-            <pattern id="lamp-cell" width={STEP} height={STEP} patternUnits="userSpaceOnUse">
-              <Cell fill="var(--heat-0)" />
-            </pattern>
-          </defs>
-          <rect width={WIDTH} height={HEIGHT} fill="url(#lamp-cell)" />
-          {CELLS.map(({ col, row, level }) => (
-            <Cell key={`${col}-${row}`} x={col * STEP} y={row * STEP} fill={FILL[level]} />
-          ))}
-        </svg>
-      </div>
-      <div className="bg-lamp-light absolute inset-0" />
+      <canvas ref={ref} className="block size-full" />
     </div>
   );
 }

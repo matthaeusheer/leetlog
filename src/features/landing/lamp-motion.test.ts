@@ -44,6 +44,15 @@ describe("lampTarget", () => {
       expect(intensities[i]).toBeLessThan(intensities[i - 1]);
   });
 
+  it("glows brighter as the pointer nears the mark, and dimmer far away", () => {
+    const idle = lampTarget({ ...still, time: 0 });
+    const near = lampTarget({ ...still, time: 0, pointer: { x: 0.52, y: 0.5 } });
+    const far = lampTarget({ ...still, time: 0, pointer: { x: 0, y: 1 } });
+    expect(near.intensity).toBeGreaterThan(idle.intensity);
+    expect(near.intensity).toBeLessThanOrEqual(1);
+    expect(far.intensity).toBeLessThan(near.intensity);
+  });
+
   it("stays fixed at the centre, fully lit, under reduced motion", () => {
     for (const input of [
       { time: 0, pointer: null, scroll: 0 },
