@@ -39,18 +39,15 @@ export async function proxy(request: NextRequest) {
     emailAllowed: isEmailAllowed(user?.email, parseAllowlist(process.env.ALLOWED_EMAILS)),
   });
 
-  if (decision.kind === "redirect") {
-    return NextResponse.redirect(new URL(decision.to, request.url));
-  }
+  if (decision.kind === "continue") return response;
 
-  if (decision.kind === "signOutAndRedirect") {
-    await supabase.auth.signOut();
-    const redirect = NextResponse.redirect(new URL(decision.to, request.url));
-    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
-    return redirect;
-  }
+  if (decision.kind === "signOutAndRedirect") await supabase.auth.signOut();
 
-  return response;
+  // Carry the refreshed (or cleared) session cookies onto the redirect,
+  // otherwise a token refreshed on this request is lost.
+  const redirect = NextResponse.redirect(new URL(decision.to, request.url));
+  for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+  return redirect;
 }
 
 export const config = {
