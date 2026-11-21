@@ -55,11 +55,15 @@
      hero's heatmap lamp. */
   --hero-glow: rgb(0 0 0 / 0.1);
   --hero-mark: #000000;
-  --lamp-light: rgb(255 255 255 / 0.3);
-  /* How far the lit heatmap reaches from the lamp before fading out
-     (half-axes of its ellipse, as a share of the hero). */
-  --lamp-reach-x: max(32%, 12rem);
-  --lamp-reach-y: 55%;
+  --lamp-light: 255 255 255; /* RGB channels; the alpha is the gaussian */
+  /* Gaussian reach (3σ, where it has faded to ~1%) of the lit heatmap and of
+     the white light around the lamp. */
+  --lamp-reach-x: 18rem;
+  --lamp-reach-y: 9rem;
+  --lamp-light-reach-x: 20rem;
+  --lamp-light-reach-y: 16rem;
+  /* What the lamp's normalised position spans: a lean of 15% moves it 6rem. */
+  --lamp-travel: 40rem;
 
   /* Data tints: one OKLCH lightness/chroma per part; hue comes from --h.
      Neutral tint: --k: 0 (chroma × 0). See src/lib/tints.ts. */
@@ -114,7 +118,7 @@
 
   --hero-glow: rgb(255 255 255 / 0.22);
   --hero-mark: #000000;
-  --lamp-light: rgb(255 255 255 / 0.3);
+  --lamp-light: 255 255 255;
 
   --tint-bg-l: 0.3;
   --tint-bg-c: 0.05;
@@ -235,6 +239,11 @@
   --spacing-hero-mark: 20rem;
   --spacing-hero-mark-sm: 12rem;
   --spacing-wall: 40rem; /* testimonials wall height while it scrolls */
+  /* The lamp's box behind the hero mark (big enough that the light is never
+     clipped), and the heatmap year inside it. */
+  --spacing-lamp-width: 64rem;
+  --spacing-lamp-height: 32rem;
+  --spacing-lamp-band: 46rem;
 
   /* Content widths */
   --container-*: initial;
@@ -327,23 +336,44 @@
 }
 
 /* Marketing surface only: the hero's heatmap lamp (HeatmapLamp writes
-   --lamp-x / --lamp-y / --lamp-i). The lit grid fades out radially from the
-   lamp; the white light sits on top with a screen blend. */
-@utility lamp-grid {
-  mask-image: radial-gradient(
+   --lamp-x / --lamp-y / --lamp-i; positions are offsets from the box's centre). Both the lit
+   heatmap and the white light fall off as a gaussian (e^(-x²/2), sampled to
+   3σ) so everything, empty squares included, fades into the background well
+   before the hero copy. The light sits on top with a screen blend. */
+@utility lamp-band {
+  --lamp-band-mask: radial-gradient(
     ellipse var(--lamp-reach-x) var(--lamp-reach-y) at var(--lamp-x, 50%) var(--lamp-y, 50%),
-    #000,
-    rgb(0 0 0 / 0.35) 40%,
-    transparent
+    rgb(0 0 0 / 1) 0%,
+    rgb(0 0 0 / 0.956) 10%,
+    rgb(0 0 0 / 0.835) 20%,
+    rgb(0 0 0 / 0.667) 30%,
+    rgb(0 0 0 / 0.487) 40%,
+    rgb(0 0 0 / 0.325) 50%,
+    rgb(0 0 0 / 0.198) 60%,
+    rgb(0 0 0 / 0.11) 70%,
+    rgb(0 0 0 / 0.056) 80%,
+    rgb(0 0 0 / 0.026) 90%,
+    transparent 100%
   );
+  -webkit-mask-image: var(--lamp-band-mask);
+  mask-image: var(--lamp-band-mask);
   opacity: calc(0.4 + 0.6 * var(--lamp-i, 1));
 }
 @utility bg-lamp-light {
   background-image: radial-gradient(
-    ellipse calc(var(--lamp-reach-x) * 0.55) calc(var(--lamp-reach-y) * 0.55) at var(--lamp-x, 50%)
+    ellipse var(--lamp-light-reach-x) var(--lamp-light-reach-y) at var(--lamp-x, 50%)
       var(--lamp-y, 50%),
-    var(--lamp-light),
-    transparent
+    rgb(var(--lamp-light) / 0.32) 0%,
+    rgb(var(--lamp-light) / 0.306) 10%,
+    rgb(var(--lamp-light) / 0.267) 20%,
+    rgb(var(--lamp-light) / 0.213) 30%,
+    rgb(var(--lamp-light) / 0.156) 40%,
+    rgb(var(--lamp-light) / 0.104) 50%,
+    rgb(var(--lamp-light) / 0.063) 60%,
+    rgb(var(--lamp-light) / 0.035) 70%,
+    rgb(var(--lamp-light) / 0.018) 80%,
+    rgb(var(--lamp-light) / 0.008) 90%,
+    transparent 100%
   );
   mix-blend-mode: screen;
   opacity: var(--lamp-i, 1);
@@ -351,6 +381,7 @@
 
 /* Marketing surface only: the testimonials wall's top and bottom fade. */
 @utility mask-fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
 }
 

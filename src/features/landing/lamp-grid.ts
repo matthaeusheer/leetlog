@@ -1,9 +1,10 @@
 /**
- * The hero's decorative heatmap: a fixed, deterministic pattern (the same on
- * every load) that is denser toward the centre, where the lamp sits. Not real
+ * The hero's decorative heatmap: one GitHub-style year (53 weeks × 7 days,
+ * the dashboard's cell size) in a fixed, deterministic pattern, the same on
+ * every load. Activity is densest mid-year, where the lamp sits. Not real
  * data.
  */
-export const LAMP_GRID = { cols: 72, rows: 36, cell: 16, gap: 4 } as const;
+export const LAMP_GRID = { cols: 53, rows: 7, cell: 11, gap: 3, radius: 2 } as const;
 
 export type LitCell = { col: number; row: number; level: 1 | 2 | 3 | 4 };
 
@@ -16,26 +17,23 @@ function hash(col: number, row: number, salt: number) {
 }
 
 /**
- * Lit cells only: unlit ones are the grid's background pattern. Activity
- * comes in streaks and quiet patches (a slow wave field), and thins out with
- * distance from the centre.
+ * Lit cells only: unlit ones are the grid's background pattern. Practice
+ * comes in streaks and rest weeks (a slow wave over the weeks), weekends a
+ * little quieter, and the year busiest in the middle.
  */
 export function lampGridCells(): LitCell[] {
   const { cols, rows } = LAMP_GRID;
   const cells: LitCell[] = [];
   for (let col = 0; col < cols; col++) {
+    const fromMiddle = Math.abs((col + 0.5) / cols - 0.5) * 2;
+    const season = 0.45 + 0.55 * (1 - fromMiddle) ** 1.5;
+    const streak = 0.55 + 0.3 * Math.sin(col * 0.7) + 0.15 * Math.sin(col * 0.23 + 2);
     for (let row = 0; row < rows; row++) {
-      const dx = (col + 0.5) / cols - 0.5;
-      const dy = (row + 0.5) / rows - 0.5;
-      const distance = Math.min(1, Math.hypot(dx * 1.6, dy * 2.2));
-      const centre = (1 - distance) ** 1.4;
-      // Streaks and rest weeks, like a real practice log.
-      const wave =
-        0.5 + 0.3 * Math.sin(col * 0.45 + row * 0.12) + 0.2 * Math.sin(col * 0.11 - row * 0.37);
-      const activity = centre * (0.35 + 0.65 * wave);
-      if (hash(col, row, 1) > activity * 1.35) continue;
-      const strength = activity * 0.7 + hash(col, row, 2) * 0.45;
-      const level = strength > 0.75 ? 4 : strength > 0.55 ? 3 : strength > 0.35 ? 2 : 1;
+      const weekend = row === 0 || row === 6 ? 0.7 : 1;
+      const activity = season * streak * weekend;
+      if (hash(col, row, 1) > activity) continue;
+      const strength = activity * 0.6 + hash(col, row, 2) * 0.5;
+      const level = strength > 0.8 ? 4 : strength > 0.6 ? 3 : strength > 0.4 ? 2 : 1;
       cells.push({ col, row, level });
     }
   }

@@ -23,8 +23,9 @@ const DEMO_MEDIA: DemoMedia = {
   kind: "image",
   src: "/landing/dashboard-dark.png",
   alt: "The LeetLog dashboard in dark mode",
-  width: 1390,
-  height: 868,
+  // A 1390×868 viewport captured at 2x, so it stays sharp on high-density screens.
+  width: 2780,
+  height: 1736,
 };
 
 /** The frame's width at full landing width: 75rem column minus 2 × 2rem gutter. */
@@ -54,6 +55,7 @@ function DemoMediaView({ media }: { media: DemoMedia }) {
       width={media.width}
       height={media.height}
       sizes={MEDIA_SIZES}
+      quality={90}
       className="block h-auto w-full"
     />
   );

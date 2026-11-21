@@ -4,29 +4,41 @@ import { useEffect, useRef } from "react";
 import { LAMP_GRID, lampGridCells } from "./lamp-grid";
 import { type Lamp, type LampInput, lampTarget } from "./lamp-motion";
 
-const FILL = ["", "var(--heat-1)", "var(--heat-2)", "var(--heat-3)", "var(--heat-4)"];
+/** Fill per lit level (1–4); level 0 is the grid's background pattern. */
+const FILL = { 1: "var(--heat-1)", 2: "var(--heat-2)", 3: "var(--heat-3)", 4: "var(--heat-4)" };
 const CELLS = lampGridCells();
 const STEP = LAMP_GRID.cell + LAMP_GRID.gap;
-const WIDTH = LAMP_GRID.cols * STEP;
-const HEIGHT = LAMP_GRID.rows * STEP;
+const WIDTH = LAMP_GRID.cols * STEP - LAMP_GRID.gap;
+const HEIGHT = LAMP_GRID.rows * STEP - LAMP_GRID.gap;
 
 /** How quickly the lamp catches up with its target (per second). */
 const FOLLOW = 3;
 
+/** One heatmap square, as on the dashboard. */
+function Cell(props: { x?: number; y?: number; fill: string }) {
+  return <rect width={LAMP_GRID.cell} height={LAMP_GRID.cell} rx={LAMP_GRID.radius} {...props} />;
+}
+
 function write(element: HTMLElement, lamp: Lamp) {
-  element.style.setProperty("--lamp-x", `${(lamp.x * 100).toFixed(2)}%`);
-  element.style.setProperty("--lamp-y", `${(lamp.y * 100).toFixed(2)}%`);
+  // Offsets from the box's centre, scaled by --lamp-travel rather than the
+  // box, so the box can be large enough never to clip the light.
+  const offset = (value: number) => `calc(50% + ${(value - 0.5).toFixed(4)} * var(--lamp-travel))`;
+  element.style.setProperty("--lamp-x", offset(lamp.x));
+  element.style.setProperty("--lamp-y", offset(lamp.y));
   element.style.setProperty("--lamp-i", lamp.intensity.toFixed(3));
 }
 
 /**
- * The hero background: a pre-filled heatmap lit by a soft white lamp behind
- * the "L", fading out toward the edges (see docs/design.md, Marketing
- * surface). The lamp follows `lampTarget`; every frame eases toward it and
- * writes CSS custom properties, so React never re-renders. The loop runs only
- * while the hero is on screen and the tab is visible.
+ * The light behind the hero's "L": one pre-filled GitHub-style year, lit by
+ * a soft white lamp, both falling off as a gaussian into the background (see
+ * docs/design.md, Marketing surface). A fixed box centred on its positioned
+ * parent (the mark); the lamp moves by fractions of `--lamp-travel` from its
+ * centre, while the pointer and scroll are measured against the enclosing
+ * hero <section>.
  *
- * Fills its nearest positioned ancestor; place it inside the hero section.
+ * The lamp follows `lampTarget`; every frame eases toward it and writes CSS
+ * custom properties, so React never re-renders. The loop runs only while the
+ * hero is on screen and the tab is visible.
  */
 export function HeatmapLamp() {
   const ref = useRef<HTMLDivElement>(null);
@@ -34,6 +46,7 @@ export function HeatmapLamp() {
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
+    const hero = element.closest("section") ?? element;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -46,7 +59,7 @@ export function HeatmapLamp() {
     write(element, current);
 
     const input = (now: number): LampInput => {
-      const rect = element.getBoundingClientRect();
+      const rect = hero.getBoundingClientRect();
       return {
         pointer,
         time: (now - start) / 1000,
@@ -88,7 +101,7 @@ export function HeatmapLamp() {
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || !canHover.matches) return;
-      const rect = element.getBoundingClientRect();
+      const rect = hero.getBoundingClientRect();
       const x = (event.clientX - rect.left) / rect.width;
       const y = (event.clientY - rect.top) / rect.height;
       // Outside the hero there is no pointer to lean toward.
@@ -102,7 +115,7 @@ export function HeatmapLamp() {
       onScreen = entry.isIntersecting;
       sync();
     });
-    observer.observe(element);
+    observer.observe(hero);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.documentElement.addEventListener("pointerleave", onPointerLeave);
     document.addEventListener("visibilitychange", sync);
@@ -120,31 +133,24 @@ export function HeatmapLamp() {
   }, []);
 
   return (
-    <div ref={ref} aria-hidden="true" className="-z-10 pointer-events-none absolute inset-0">
-      <svg
-        aria-hidden="true"
-        className="lamp-grid absolute inset-0 size-full"
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        preserveAspectRatio="xMidYMid slice"
-      >
-        <defs>
-          <pattern id="lamp-cell" width={STEP} height={STEP} patternUnits="userSpaceOnUse">
-            <rect width={LAMP_GRID.cell} height={LAMP_GRID.cell} rx={3} fill="var(--heat-0)" />
-          </pattern>
-        </defs>
-        <rect width={WIDTH} height={HEIGHT} fill="url(#lamp-cell)" />
-        {CELLS.map(({ col, row, level }) => (
-          <rect
-            key={`${col}-${row}`}
-            x={col * STEP}
-            y={row * STEP}
-            width={LAMP_GRID.cell}
-            height={LAMP_GRID.cell}
-            rx={3}
-            fill={FILL[level]}
-          />
-        ))}
-      </svg>
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="-z-10 -translate-x-1/2 -translate-y-1/2 pointer-events-none absolute top-1/2 left-1/2 h-lamp-height w-lamp-width"
+    >
+      <div className="lamp-band absolute inset-0 flex items-center justify-center">
+        <svg aria-hidden="true" className="h-auto w-lamp-band" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
+          <defs>
+            <pattern id="lamp-cell" width={STEP} height={STEP} patternUnits="userSpaceOnUse">
+              <Cell fill="var(--heat-0)" />
+            </pattern>
+          </defs>
+          <rect width={WIDTH} height={HEIGHT} fill="url(#lamp-cell)" />
+          {CELLS.map(({ col, row, level }) => (
+            <Cell key={`${col}-${row}`} x={col * STEP} y={row * STEP} fill={FILL[level]} />
+          ))}
+        </svg>
+      </div>
       <div className="bg-lamp-light absolute inset-0" />
     </div>
   );

@@ -24,7 +24,6 @@ export function Hero() {
       aria-label="Hero"
       className="relative isolate flex items-center overflow-hidden py-section lg:min-h-hero"
     >
-      <HeatmapLamp />
       <LandingContainer className="grid grid-cols-1 items-center gap-12 lg:grid-cols-3">
         <div className="flex flex-col gap-8">
           <h1 className="font-semibold text-48 text-gray-12 tracking-display xl:text-64">
@@ -39,7 +38,10 @@ export function Hero() {
             </Button>
           </div>
         </div>
-        <GlowMark glow={false} className="mx-auto size-hero-mark-sm lg:size-hero-mark" />
+        <GlowMark
+          backdrop={<HeatmapLamp />}
+          className="mx-auto size-hero-mark-sm lg:size-hero-mark"
+        />
         <p className="flex flex-col font-medium text-16 text-gray-12 tracking-tight lg:text-20">
           {PITCH.map((line) => (
             <span key={line}>{line}</span>
