@@ -186,6 +186,7 @@ These are short learning notes. Each one has a one-paragraph summary, then Merma
 - **Supabase "OAuth Server" is on** (authorization path `/oauth/consent`). The dashboard required it to be on before you could activate Google, so it stays on. Don't implement `/oauth/consent`; no third-party OAuth clients are registered. `iam.md` explains what the OAuth Server is (Supabase acting as a provider for other apps) vs. Sign in with Google (Supabase as a client of Google).
 - **Testing without your Google password**:
   - Only in the local stack, email/password auth is enabled, with five seeded test personas, one per Plan state (`fiona@`, `frank@`, `peter@`, `lulu@`, `larry@leetlog.test`; credentials in `supabase/seed.sql`).
+  - The Problem limit (Free: 20) is a `BEFORE INSERT` trigger on `problems` that raises `problem_limit_reached` (SQLSTATE `P0001`, same text in the hint). `service_role` and `postgres` are exempt on purpose: that is how the seed gives Larry 35 Problems while Free and how `pnpm import:sheet` (secret key) imports any volume. Browser clients are never exempt.
   - `/login` shows a "Dev sign-in" form with one-click persona buttons only when `NEXT_PUBLIC_DEV_LOGIN=true`, which is set only in `.env.development.local`.
   - I test every view in Chrome this way. Real Google sign-in gets one manual check by you, at the end.
 - **Preflight passed**:

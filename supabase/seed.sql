@@ -56,11 +56,9 @@ begin
       'email', now(), now(), now()
     );
 
-    -- Insert the Problems while the persona is on an unlimited Plan, so the
-    -- database-enforced Problem limit (Free: 20, ticket #22) cannot reject the
-    -- seed. The real Plan is set afterwards, so Larry ends up Free with 35
-    -- Problems, exactly the state a Lapse produces.
-    update public.profiles set plan = 'pro' where user_id = uid;
+    -- This seed runs as postgres, which the Problem limit trigger exempts
+    -- (see migration 20261123000000_problem_limit.sql), so Larry can be Free
+    -- with 35 Problems, exactly the state a Lapse produces.
 
     select array_agg(id order by position) into topic_ids
     from public.topics where user_id = uid;

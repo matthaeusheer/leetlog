@@ -38,7 +38,7 @@ Stripe, USD prices, payouts to a Revolut account. No Stripe Tax: the seller is S
 
 ## Product
 
-- [ ] **Problem limit enforcement**: Free stops at 20 Problems on the server, not just in the UI.
+- [x] **Problem limit enforcement**: Free stops at 20 Problems on the server, not just in the UI (database trigger; the UI detects error code `P0001` with message `problem_limit_reached`). Server-side roles (seed, import script) are exempt by design.
 - [ ] **Upgrade prompts**: show the limit before it is hit and link to Pro and Lifetime.
 - [ ] **Existing users over the limit**: a Lapse keeps all data; only creating new Problems is blocked (see Lapse in the glossary).
 - [ ] **Demo view**: try the app without an account, with sample data and no writes to real tables.
