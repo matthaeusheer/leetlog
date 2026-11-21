@@ -14,8 +14,8 @@ const GRID_HEIGHT = LAMP_GRID.rows * STEP - LAMP_GRID.gap;
 const FOLLOW = 1.6;
 /** CSS pixels per light-field sample; the field is upscaled smoothly, which also softens it. */
 const FIELD_STEP = 4;
-/** The heatmap year's width in CSS pixels (≈ the dashboard's cell size). */
-const BAND_WIDTH = 736;
+/** The heatmap year's width in mark units (736px, ≈ the dashboard's cells, at the hero's 320px mark). */
+const BAND_UNITS = 46;
 /** How much of the lit area the paper grain eats away (0..1). */
 const GRAIN = 0.38;
 /** The mark's SVG viewBox width, in mark units. */
@@ -44,10 +44,10 @@ function canvas(width: number, height: number) {
 }
 
 /** The heatmap year, read from the same heat tokens as the dashboard. */
-function drawBand(source: HTMLElement, dpr: number) {
+function drawBand(source: HTMLElement, dpr: number, bandWidth: number) {
   const style = getComputedStyle(source);
   const fills = [0, 1, 2, 3, 4].map((level) => style.getPropertyValue(`--heat-${level}`).trim());
-  const scale = (BAND_WIDTH / GRID_WIDTH) * dpr;
+  const scale = (bandWidth / GRID_WIDTH) * dpr;
   const band = canvas(GRID_WIDTH * scale, GRID_HEIGHT * scale);
   const context = band.getContext("2d");
   if (!context) return band;
@@ -84,16 +84,17 @@ function setup(element: HTMLCanvasElement): Layers | null {
   const { width, height } = element.getBoundingClientRect();
   element.width = Math.round(width * dpr);
   element.height = Math.round(height * dpr);
+  const unit = mark.getBoundingClientRect().width / MARK_UNITS;
   return {
     context,
-    band: drawBand(element, dpr),
+    band: drawBand(element, dpr, BAND_UNITS * unit),
     glow: canvas(width / FIELD_STEP, height / FIELD_STEP),
     cells: canvas(width / FIELD_STEP, height / FIELD_STEP),
     grain: grainPattern(context),
     width,
     height,
     dpr,
-    unit: mark.getBoundingClientRect().width / MARK_UNITS,
+    unit,
   };
 }
 
@@ -147,7 +148,8 @@ function render(layers: Layers, lamp: Lamp) {
   // Paper grain: eat a little random alpha out of whatever is lit.
   if (grain) {
     context.globalCompositeOperation = "destination-out";
-    context.globalAlpha = GRAIN;
+    // One grain dot per device pixel: coarser on 1x screens, so lighter there.
+    context.globalAlpha = GRAIN * (dpr >= 2 ? 1 : 0.6);
     context.fillStyle = grain;
     context.fillRect(0, 0, width * dpr, height * dpr);
   }
@@ -160,8 +162,9 @@ function render(layers: Layers, lamp: Lamp) {
  * Marketing surface): a halo-lit sign whose light hugs the L's outline,
  * spilling toward the pointer, over one pre-filled GitHub-style year that the
  * same light reveals, with paper grain in the lit area. A fixed box centred
- * on its positioned parent (the mark); the pointer and scroll are measured
- * against the enclosing hero <section>.
+ * on its positioned parent (the mark), with light and heatmap scaled to the
+ * mark's size; the pointer and scroll are measured against the enclosing
+ * <section> (the hero) or <main> (the login page).
  *
  * The lamp follows `lampTarget` and eases toward it every frame. The loop
  * runs only while the hero is on screen and the tab is visible; under reduced
@@ -173,7 +176,8 @@ export function HeatmapLamp() {
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const hero = element.closest("section") ?? element;
+    // The stage the pointer and scroll are measured against: the hero, or the login page's main.
+    const hero = element.closest("section, main") ?? element;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");

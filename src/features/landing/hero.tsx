@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { GlowMark } from "./glow-mark";
-import { HeatmapLamp } from "./heatmap-lamp";
 import { LandingContainer } from "./landing-container";
 
 const PILL = "h-12 rounded-full px-6 text-16";
@@ -38,10 +37,7 @@ export function Hero() {
             </Button>
           </div>
         </div>
-        <GlowMark
-          backdrop={<HeatmapLamp />}
-          className="mx-auto size-hero-mark-sm lg:size-hero-mark"
-        />
+        <GlowMark className="mx-auto size-hero-mark-sm lg:size-hero-mark" />
         <p className="flex flex-col font-medium text-16 text-gray-12 tracking-tight lg:text-20">
           {PITCH.map((line) => (
             <span key={line}>{line}</span>

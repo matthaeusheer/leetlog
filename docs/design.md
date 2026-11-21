@@ -110,17 +110,17 @@ Gradients, glassmorphism, emoji in the UI, colored section backgrounds, card sha
 ## Marketing surface
 The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landing/`) and the login page. Always dark (`data-surface="marketing"`), modelled on vercel.com/home. Every rule above applies, with these exceptions, which exist **only** here:
 
-- **Light and fades.** Gradients are allowed only for these, each used once:
-  - the **heatmap lamp** behind the hero mark (`HeatmapLamp`, a canvas): light modelled on a halo-lit sign, so it hugs the L's outline (a tight rim, a wider halo, a soft wash; `lightAt` in `src/features/landing/lamp-light.ts`), with fine paper grain cut into the lit area. The same light reveals one GitHub-style year (53 × 7, the dashboard's cells and `heat-0`…`heat-4`) in a fixed, pre-filled pattern. Everything, empty squares included, fades into the background before the hero copy;
-  - the static **glow** (`bg-hero-glow`) behind the login page's mark;
+- **Light and fades.** Gradients are allowed only for these:
+  - the **heatmap lamp** behind the "L" mark on the hero and the login page (`HeatmapLamp`, a canvas, scaled to the mark): light modelled on a halo-lit sign, so it hugs the L's outline (a tight rim, a wider halo, a soft wash; `lightAt` in `src/features/landing/lamp-light.ts`), with fine paper grain cut into the lit area. The same light reveals one GitHub-style year (53 × 7, the dashboard's cells and `heat-0`…`heat-4`) in a fixed, pre-filled pattern. Everything, empty squares included, fades into the background before the hero copy;
   - the **edge fade** (`mask-fade-y`) at the top and bottom of the testimonials wall.
 
   Never on cards, buttons, sections or the app.
 - **The hero may be centred.** The hero's mark sits in the centre column; on the login page the form may be centred.
 - **Display type.** `text-48` (48px) and `text-64` (64px) with `tracking-display` (-0.045em), for the page headline only.
+- **Header logo.** Marketing headers (landing nav, login) use `Wordmark` at `size-6` with `text-16` "LeetLog", sized to their `h-16` bar and buttons; the app nav keeps 16px / `text-14`.
 - **Pill buttons.** Hero calls to action are `Button` at `h-12 rounded-full px-6 text-16`.
 - **Continuous motion**, the only looping animation anywhere, both disabled under `prefers-reduced-motion`:
-  - the **lamp** spills toward the mouse (its emitter and wash shift, capped at a 15% lean, less vertically), glows brighter as the pointer nears the mark and dimmer as it leaves, drifts slowly on its own (the only motion on touch devices), and eases back to centre and dims as the hero scrolls away. It follows slowly, so the light lingers. Position and intensity come from the pure `lampTarget` (`src/features/landing/lamp-motion.ts`); one animation loop redraws the canvas and stops while the hero is off-screen or the tab is hidden. Reduced motion: one still, lit frame.
+  - the **lamp** spills toward the mouse (its emitter and wash shift, capped at a 15% lean, less vertically), glows brighter as the pointer nears the mark and dimmer as it leaves, wanders and breathes on its own even while the pointer rests (the only motion on touch devices), and eases back to centre and dims as the hero scrolls away. It follows slowly, so the light lingers. Position and intensity come from the pure `lampTarget` (`src/features/landing/lamp-motion.ts`); one animation loop redraws the canvas and stops while the hero is off-screen or the tab is hidden. Reduced motion: one still, lit frame. The login page's mark uses the same lamp.
   - the **testimonials** columns (3 / 2 / 1 by breakpoint) drift upward in an endless loop (`animate-scroll-up`, transform only), neighbours alternating slower and faster, pausing on hover. Reduced motion: a static wall.
   
   These two lift the "opacity and transform only" rule: the lamp redraws a canvas each frame.
@@ -134,7 +134,7 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 | `min-h-hero` (`spacing-hero`) | 85dvh minus the nav | Hero height from `lg` |
 | `size-hero-mark` / `size-hero-mark-sm` | 320px / 192px | The hero "L" mark (`lg` / phone) |
 | `max-w-landing` (`container-landing`) | 75rem | `LandingContainer`, the landing content column |
-| `bg-hero-glow` (`--hero-glow`) | radial, white 22% (dark) | The static glow behind the login mark |
+| `size-login-mark` | 128px | The login page's "L" mark |
 | `--hero-mark` | black | The "L" mark's fill (hero and login) |
 | `w-lamp-width` / `h-lamp-height` | 64rem / 32rem | The lamp's canvas behind the mark; its light fades out before the edges |
 | `h-wall` (`spacing-wall`) | 640px | Testimonials wall height while it scrolls |

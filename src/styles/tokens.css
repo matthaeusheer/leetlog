@@ -51,9 +51,8 @@
   --shadow-color: rgb(0 0 0 / 0.12);
 
   /* Marketing surface (landing + login only, see docs/design.md):
-     the static glow behind the login mark and the black hero/login mark. The
-     hero's lamp is drawn on a canvas from the heat tokens (HeatmapLamp). */
-  --hero-glow: rgb(0 0 0 / 0.1);
+     the black hero/login mark. Its lamp is drawn on a canvas from the heat
+     tokens (HeatmapLamp). */
   --hero-mark: #000000;
 
   /* Data tints: one OKLCH lightness/chroma per part; hue comes from --h.
@@ -107,7 +106,6 @@
 
   --shadow-color: rgb(0 0 0 / 0.5);
 
-  --hero-glow: rgb(255 255 255 / 0.22);
   --hero-mark: #000000;
 
   --tint-bg-l: 0.3;
@@ -228,6 +226,7 @@
   --spacing-hero: calc(85dvh - 4rem);
   --spacing-hero-mark: 20rem;
   --spacing-hero-mark-sm: 12rem;
+  --spacing-login-mark: 8rem;
   --spacing-wall: 40rem; /* testimonials wall height while it scrolls */
   /* The hero lamp's canvas, centred behind the mark. */
   --spacing-lamp-width: 64rem;
@@ -316,11 +315,6 @@
 }
 @utility tint-track {
   background-color: oklch(var(--tint-track-l) calc(var(--tint-track-c) * var(--k, 1)) var(--h, 0));
-}
-
-/* Marketing surface only: the one radial glow, behind the hero mark. */
-@utility bg-hero-glow {
-  background-image: radial-gradient(closest-side, var(--hero-glow), transparent);
 }
 
 /* Marketing surface only: the testimonials wall's top and bottom fade. */

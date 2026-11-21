@@ -20,7 +20,7 @@ export async function generateMetadata({
 /**
  * Log in and sign up: one page, one Google button; `?mode=signup` only changes
  * the heading. Dark-only like the landing (`data-surface="marketing"`, see
- * LandingShell), with the glowing mark above a centred form.
+ * LandingShell), with the lamp-lit mark above a centred form.
  */
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams;
@@ -36,18 +36,18 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
         <LandingContainer className="flex h-16 items-center">
           <Link
             href="/home"
-            className="flex items-center gap-2 font-semibold text-14 text-gray-12 tracking-tight"
+            className="flex items-center gap-2 font-semibold text-16 text-gray-12 tracking-tight"
           >
-            <Wordmark />
+            <Wordmark className="size-6" />
             LeetLog
           </Link>
         </LandingContainer>
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center px-4 pb-16">
+      <main className="isolate flex flex-1 flex-col items-center justify-center px-4 pb-16">
         <div className="flex w-full max-w-popover flex-col gap-8">
           <div className="flex flex-col items-center gap-12">
-            <GlowMark className="size-16" />
+            <GlowMark className="size-login-mark" />
             <h1 className="text-balance text-center font-semibold text-32 tracking-tight">
               {view.heading}
             </h1>

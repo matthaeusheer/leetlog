@@ -11,9 +11,9 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
         <nav aria-label="Main" className="flex items-center gap-6">
           <Link
             href="/home"
-            className="flex items-center gap-2 font-semibold text-14 text-gray-12 tracking-tight"
+            className="flex items-center gap-2 font-semibold text-16 text-gray-12 tracking-tight"
           >
-            <Wordmark />
+            <Wordmark className="size-6" />
             <span className="hidden sm:inline">LeetLog</span>
           </Link>
         </nav>

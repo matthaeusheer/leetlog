@@ -4,13 +4,23 @@ import { lampTarget } from "./lamp-motion";
 const still = { pointer: null, scroll: 0, reducedMotion: false };
 
 describe("lampTarget", () => {
-  it("sits near the centre with no pointer, and drifts over time", () => {
-    const samples = [0, 2, 4, 6, 8].map((time) => lampTarget({ ...still, time }));
-    for (const lamp of samples) {
-      expect(Math.abs(lamp.x - 0.5)).toBeLessThan(0.1);
-      expect(Math.abs(lamp.y - 0.5)).toBeLessThan(0.1);
+  // One sample every 0.25s over 30s of idling.
+  const idle = Array.from({ length: 120 }, (_, i) => lampTarget({ ...still, time: i / 4 }));
+  const span = (values: number[]) => Math.max(...values) - Math.min(...values);
+
+  it("wanders visibly on its own with no pointer, within the lean limits", () => {
+    expect(span(idle.map((lamp) => lamp.x))).toBeGreaterThan(0.15);
+    expect(span(idle.map((lamp) => lamp.y))).toBeGreaterThan(0.06);
+    for (const lamp of idle) {
+      expect(Math.abs(lamp.x - 0.5)).toBeLessThanOrEqual(0.15);
+      expect(Math.abs(lamp.y - 0.5)).toBeLessThanOrEqual(0.08);
     }
-    expect(new Set(samples.map((lamp) => lamp.x.toFixed(4))).size).toBeGreaterThan(1);
+  });
+
+  it("breathes on its own with no pointer: brighter and dimmer, never past full", () => {
+    const intensities = idle.map((lamp) => lamp.intensity);
+    expect(span(intensities)).toBeGreaterThan(0.15);
+    expect(Math.max(...intensities)).toBeLessThanOrEqual(1);
   });
 
   it("leans toward a pointer at the right edge, but never more than 15% of the width", () => {
