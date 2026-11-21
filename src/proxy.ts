@@ -1,12 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
-
-const PUBLIC_PATHS = ["/login", "/auth/callback"];
+import { routeRequest } from "@/lib/auth/route-request";
 
 /**
- * Refreshes the Supabase session cookie on every request, sends signed-out
- * visitors to /login, and signs out anyone not on ALLOWED_EMAILS.
+ * Refreshes the Supabase session cookie on every request and carries out the
+ * routing decision from `routeRequest` (which holds all the path rules).
  * RLS in Postgres remains the real security boundary.
  */
 export async function proxy(request: NextRequest) {
@@ -34,28 +33,21 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+  const decision = routeRequest({
+    path: request.nextUrl.pathname,
+    signedIn: Boolean(user),
+    emailAllowed: isEmailAllowed(user?.email, parseAllowlist(process.env.ALLOWED_EMAILS)),
+  });
 
-  if (!user && !isPublic) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = path === "/" ? "" : `?next=${encodeURIComponent(path)}`;
-    return NextResponse.redirect(url);
+  if (decision.kind === "redirect") {
+    return NextResponse.redirect(new URL(decision.to, request.url));
   }
 
-  if (user && !isEmailAllowed(user.email, parseAllowlist(process.env.ALLOWED_EMAILS))) {
+  if (decision.kind === "signOutAndRedirect") {
     await supabase.auth.signOut();
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "?error=not_allowed";
-    const redirect = NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(new URL(decision.to, request.url));
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
-  }
-
-  if (user && path === "/login") {
-    return NextResponse.redirect(new URL("/", request.url));
   }
 
   return response;
