@@ -1,16 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
+import { safeNext as toSafeNext } from "./login-view";
 
-export function LoginForm({ next, devLogin }: { next?: string; devLogin: boolean }) {
+/** The Google button and its error, then `children` (the mode switch link), then the dev sign-in if enabled. */
+export function LoginForm({
+  next,
+  devLogin,
+  children,
+}: {
+  next?: string;
+  devLogin: boolean;
+  children?: ReactNode;
+}) {
   const router = useRouter();
   const [pending, setPending] = useState<"google" | "dev" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const safeNext = toSafeNext(next);
 
   async function signInWithGoogle() {
     setPending("google");
@@ -50,6 +60,14 @@ export function LoginForm({ next, devLogin }: { next?: string; devLogin: boolean
         {pending === "google" ? "Redirecting…" : "Continue with Google"}
       </Button>
 
+      {error ? (
+        <p role="alert" className="text-13 text-danger">
+          {error}
+        </p>
+      ) : null}
+
+      {children}
+
       {devLogin ? (
         <form action={devSignIn} className="flex flex-col gap-3 border-gray-6 border-t pt-6">
           <p className="font-medium text-12 text-gray-11">Dev sign-in (local stack only)</p>
@@ -65,12 +83,6 @@ export function LoginForm({ next, devLogin }: { next?: string; devLogin: boolean
             {pending === "dev" ? "Signing in…" : "Sign in"}
           </Button>
         </form>
-      ) : null}
-
-      {error ? (
-        <p role="alert" className="text-13 text-danger">
-          {error}
-        </p>
       ) : null}
     </div>
   );
