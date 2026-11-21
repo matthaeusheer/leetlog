@@ -1,0 +1,68 @@
+# Launch checklist
+
+Everything to cover before LeetLog goes live at leetlog.io. One line per item. Terms follow [`GLOSSARY.md`](../GLOSSARY.md).
+
+> **Launch blocker:** Replace the invented testimonials with real ones. See [Content & marketing](#content--marketing).
+
+## Environments
+
+- [ ] **Staging / preview environments**: Vercel preview deploys need their own Supabase project, not production data.
+- [ ] **Preview auth redirects**: add the preview and staging URLs to the Supabase redirect allowlist.
+- [ ] **Domain and DNS**: point leetlog.io at Vercel, force HTTPS, pick `www` or apex and redirect the other.
+- [ ] **Site URL**: set the Supabase Site URL and `/auth/callback` redirect to `https://leetlog.io`.
+- [ ] **Production env vars**: set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `ALLOWED_EMAILS` in Vercel; never set `NEXT_PUBLIC_DEV_LOGIN`.
+
+## Auth & accounts
+
+- [ ] **Production Supabase**: a dedicated project, migrations applied with `supabase db push`, on a paid tier if the free tier pauses.
+- [ ] **Google OAuth out of testing mode**: publish the consent screen, add the app name, logo, domain and privacy link, and pass Google's verification.
+- [ ] **Open sign-ups**: turn *Allow new users to sign up* back on and decide what replaces the `ALLOWED_EMAILS` gate.
+- [ ] **Private beta message**: remove or reword it once sign-ups are open.
+- [ ] **Account deletion**: a user can delete their account; `on delete cascade` removes their rows.
+- [ ] **Data export**: a user can download their own Problems, Attempts, templates and patterns.
+
+## Payments
+
+- [ ] **Stripe account**: business details, payout account, tax settings.
+- [ ] **Pro subscription**: $5 per month Stripe price and checkout.
+- [ ] **Lifetime one-time payment**: $100 Stripe price and checkout.
+- [ ] **Customer portal**: Pro users can cancel, change card and see invoices.
+- [ ] **Webhooks**: a verified endpoint that handles checkout, renewal, cancellation and failed payment.
+- [ ] **Plan stored per user**: a Plan field per user, written only by the webhook, protected by RLS.
+- [ ] **Pricing calls to action**: Pro and Lifetime buttons lead to checkout, not plain sign-up.
+
+## Product
+
+- [ ] **Problem limit enforcement**: Free stops at 20 Problems on the server, not just in the UI.
+- [ ] **Upgrade prompts**: show the limit before it is hit and link to Pro and Lifetime.
+- [ ] **Existing users over the limit**: decide what happens to Free users who already have more than 20 Problems.
+- [ ] **Demo view**: try the app without an account, with sample data and no writes to real tables.
+- [ ] **First-run experience**: a new account sees useful empty states, not a blank dashboard.
+
+## Content & marketing
+
+- [ ] **BLOCKER: Replace the invented testimonials with real ones.** Fake reviews must never reach real customers.
+- [ ] **Demo video**: record a short looping, muted video and swap it in for the demo screenshot.
+- [ ] **SEO**: title, description, canonical URL, `sitemap.xml` and `robots.txt`.
+- [ ] **Open Graph image**: a 1200×630 image with the slogan "The right way to LeetCode".
+- [ ] **Favicon and app icons**: favicon, Apple touch icon and web manifest icons from the "L" mark.
+
+## Legal
+
+- [ ] **Privacy policy**: replace the placeholder text; name Supabase, Vercel, Google, Stripe and any analytics as processors.
+- [ ] **Terms of service**: replace the placeholder text; cover Plans, refunds and cancellation.
+- [ ] **Imprint**: legal notice with name and address, if required where the business is based.
+- [ ] **Cookie consent**: list the cookies used; add a banner only if analytics or other non-essential cookies are set.
+- [ ] **Data processing agreements**: sign the DPAs with Supabase, Vercel and Stripe.
+
+## Operations
+
+- [ ] **Transactional email**: a sender domain for leetlog.io with SPF, DKIM and DMARC; custom SMTP in Supabase.
+- [ ] **Support inbox**: `support@leetlog.io` receives mail and someone reads it.
+- [ ] **Analytics**: pick a privacy-friendly tool and track sign-ups and upgrades.
+- [ ] **Error monitoring**: capture server and client errors with alerts.
+- [ ] **Backups**: enable Supabase backups; stop the nightly CSV export committing other users' data to `exports/` in the repo.
+- [ ] **Rate limiting / abuse**: limit auth, server actions and the API; check Supabase auth rate limits and CAPTCHA.
+- [ ] **Accessibility pass**: keyboard use, focus states, contrast and screen-reader labels on landing, login and app.
+- [ ] **Performance pass**: Lighthouse on `/home` and the dashboard; check image sizes and bundle size.
+- [ ] **Security review**: RLS on every table, secret key server-only, webhook signatures verified.
