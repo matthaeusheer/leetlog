@@ -20,7 +20,7 @@ const SWAY_X = 0.03;
 const DRIFT_Y = 0.05;
 const SWAY_Y = 0.02;
 /** The light breathes between this share of its brightness and full. */
-const BREATH = 0.75;
+const BREATH = 0.88;
 
 /** How far the lamp may lean from centre, as a fraction of the hero. */
 const CLAMP_X = 0.15;

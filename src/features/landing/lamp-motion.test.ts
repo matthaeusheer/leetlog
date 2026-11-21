@@ -17,9 +17,10 @@ describe("lampTarget", () => {
     }
   });
 
-  it("breathes on its own with no pointer: brighter and dimmer, never past full", () => {
+  it("breathes subtly on its own with no pointer: brighter and dimmer, never past full", () => {
     const intensities = idle.map((lamp) => lamp.intensity);
-    expect(span(intensities)).toBeGreaterThan(0.15);
+    expect(span(intensities)).toBeGreaterThan(0.05);
+    expect(span(intensities)).toBeLessThan(0.1);
     expect(Math.max(...intensities)).toBeLessThanOrEqual(1);
   });
 

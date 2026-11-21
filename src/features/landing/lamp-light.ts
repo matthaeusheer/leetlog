@@ -39,7 +39,7 @@ const HALO = 3.2;
 const WASH = 8;
 const CELL_WASH = 6.5;
 /** How far the emitter and the wash shift for a full lean (lamp offset 0.5). */
-const EMITTER_TRAVEL = 10;
+const EMITTER_TRAVEL = 5;
 const WASH_TRAVEL = 30;
 
 export type LightSample = {
