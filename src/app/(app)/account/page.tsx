@@ -1,0 +1,61 @@
+import type { Metadata } from "next";
+import { PageColumn, PageHeader } from "@/components/shell/page-header";
+import { Card, CardHeader } from "@/components/ui/card";
+import { BillingButtons } from "@/features/billing/billing-buttons";
+import { billingView } from "@/lib/billing/policy";
+import { requireUser } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Account" };
+
+const CHECKOUT_MESSAGES: Record<string, string> = {
+  success: "Thanks! Your Plan updates as soon as Stripe confirms the payment. Refresh in a moment.",
+  cancelled: "Checkout cancelled. Nothing was charged.",
+  error: "Checkout is unavailable right now. Try again later.",
+};
+
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkout?: string }>;
+}) {
+  const { checkout } = await searchParams;
+  const { supabase, user } = await requireUser();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("plan, stripe_customer_id, current_period_end")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const view = billingView(profile ?? { plan: "free", stripe_customer_id: null });
+  const notice = checkout ? CHECKOUT_MESSAGES[checkout] : undefined;
+
+  return (
+    <PageColumn>
+      <PageHeader title="Account" />
+      {notice ? <p className="mb-4 text-13 text-gray-11">{notice}</p> : null}
+      <Card>
+        <CardHeader title="Billing" />
+        <div className="flex flex-col gap-4 border-gray-6 border-t p-4">
+          <p className="text-14 text-gray-12">
+            Current Plan: <span className="font-medium">{view.label}</span>
+            {profile?.plan === "pro" && profile.current_period_end ? (
+              <span className="text-gray-11">
+                {" "}
+                · current period ends{" "}
+                {new Date(profile.current_period_end).toLocaleDateString("en-US", {
+                  dateStyle: "medium",
+                  timeZone: "UTC",
+                })}
+              </span>
+            ) : null}
+          </p>
+          <BillingButtons
+            canBuyPro={view.canBuyPro}
+            canBuyLifetime={view.canBuyLifetime}
+            showPortal={view.showPortal}
+            lifetimeNotice={view.lifetimeNotice}
+          />
+        </div>
+      </Card>
+    </PageColumn>
+  );
+}

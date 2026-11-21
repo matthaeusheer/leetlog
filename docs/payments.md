@@ -1,4 +1,4 @@
-# Payments (Stripe webhook)
+# Payments (Checkout, billing portal, webhook)
 
 The Plan of each user (`profiles.plan`) is written only by the Stripe webhook at
 `POST /api/stripe/webhook`, using the server-only `SUPABASE_SECRET_KEY`. Decision logic is a
@@ -17,6 +17,28 @@ Checkout sessions must be created like this, otherwise the webhook cannot map or
 | `customer` | the user's Stripe customer id (create on first purchase and store it in `profiles`) | same |
 
 The Plan is decided by `mode`, never by price id. A session without `client_reference_id` is ignored.
+
+## Starting Checkout and the billing portal
+
+Pure rules live in `src/lib/billing/policy.ts` (what a profile may buy or see) and the Stripe calls in
+`src/lib/billing/sessions.ts` (Stripe and the profile store are injected, so both are unit tested).
+`src/features/billing/server.ts` wires them to the admin client and env vars.
+
+Two entry points share the same code, so pricing buttons (#24) and upgrade prompts (#25) can use either:
+
+- Server actions `startCheckout(plan)` and `openBillingPortal()` in `src/features/billing/actions.ts`.
+  They redirect to Stripe and return only a failure. `plan` is untrusted and parsed strictly (`"pro"` or `"lifetime"`).
+- A plain link `GET /checkout?plan=pro|lifetime` (`src/app/checkout/route.ts`). Not a public path, so a
+  signed-out visitor is sent to `/login?next=/checkout?plan=...` by the proxy. An invalid plan goes to `/account`.
+
+Rules: a Lifetime user can never start any checkout; a Pro user asking for Pro is sent to the portal;
+Lifetime for a Pro user shows a "remaining Pro time is not refunded" note (Checkout `custom_text` and on the account page).
+The Stripe customer is created on first purchase and stored with a conditional update (`stripe_customer_id is null`);
+a request that loses the race uses the winner's id and deletes its own orphan customer.
+The portal is only opened for profiles with a `stripe_customer_id`.
+
+Redirect origin: `NEXT_PUBLIC_SITE_URL`, else `VERCEL_URL`; the request Host header is trusted only outside production.
+Success, cancel and portal return URLs all go to `/account` (the billing section, reachable from the user menu).
 
 ## Events handled
 
