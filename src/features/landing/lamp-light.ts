@@ -38,14 +38,16 @@ const RIM = 0.55;
 const HALO = 3.2;
 const WASH = 8;
 const CELL_WASH = 6.5;
-/** How far the shifting part of the emitter and the wash move for a full lean (offset 0.5). */
-const EMITTER_TRAVEL = 10;
-const WASH_TRAVEL = 14;
+/** How far the wash drifts toward the pointer for a full lean (offset 0.5). */
+const WASH_TRAVEL = 6;
+/** The lamp offset at a full lean (lampTarget's horizontal clamp). */
+const FULL_LEAN = 0.15;
 /**
- * Share of the rim and halo that stays put on the L; only the rest follows the
- * lean, so no side of the mark ever goes dark.
+ * How much brighter the side of the mark facing the pointer gets, and how
+ * much softer the far side (± share). Nothing shifts, so no second edge or
+ * shadow appears; it just warms up on one side.
  */
-const ANCHORED = 0.7;
+const FACING = 0.3;
 /** How strongly patches of light swell and fade around the mark (± share). */
 const SHIMMER = 0.5;
 
@@ -85,12 +87,14 @@ export function lightAt(
   intensity: number,
   time: number,
 ): LightSample {
-  // Most of the emitter stays on the L; a part shifts with the lean, so a
-  // little more light spills out on that side without the other going dark.
-  const still = distanceToMark(px, py);
-  const moved = distanceToMark(px - dx * EMITTER_TRAVEL, py - dy * EMITTER_TRAVEL);
-  const rim = ANCHORED * Math.exp(-still / RIM) + (1 - ANCHORED) * Math.exp(-moved / RIM);
-  const halo = ANCHORED * Math.exp(-still / HALO) + (1 - ANCHORED) * Math.exp(-moved / HALO);
+  const d = distanceToMark(px, py);
+  // Which side of the mark this point is on, against the lean's direction:
+  // +1 facing the pointer, -1 away. Softened near the centre.
+  const reach = Math.hypot(px, py) + 4;
+  const side = ((px / reach) * dx + (py / reach) * dy) / FULL_LEAN;
+  const facing = 1 + FACING * Math.max(-1, Math.min(1, side));
+  const rim = Math.exp(-d / RIM) * facing;
+  const halo = Math.exp(-d / HALO) * facing;
   const flicker = shimmer(px, py, time);
   // The wash sits a little above the mark's centre, like a lamp mounted behind it.
   const wx = px - dx * WASH_TRAVEL;

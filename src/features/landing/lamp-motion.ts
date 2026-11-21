@@ -15,10 +15,11 @@ export type LampInput = {
 export type Lamp = { x: number; y: number; intensity: number };
 
 /**
- * The light as a whole breathes faintly between this share of its brightness
- * and full; the livelier, local shimmer around the mark is in lamp-light.ts.
+ * The light as a whole breathes between this share of its brightness and
+ * full, on an irregular rhythm; the local shimmer around the mark is in
+ * lamp-light.ts.
  */
-const BREATH = 0.95;
+const BREATH = 0.84;
 
 /** How far the pointer may lean the lamp from centre, as a fraction of the hero. */
 const CLAMP_X = 0.15;
@@ -29,33 +30,41 @@ const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit,
 /** Intensity once the hero is scrolled past. */
 const DIM = 0.35;
 
-/** Glow with no pointer, and its range from a far pointer to one on the mark. */
+/** Glow with no pointer (the default), rising to full with the pointer on the mark. */
 const GLOW_IDLE = 0.7;
-const GLOW_FAR = 0.5;
-/** How quickly the glow falls off with the pointer's distance from the mark. */
+/**
+ * How far from the mark (as a share of the hero) the pointer still matters:
+ * the flare falls off quickly, the lean more slowly. Beyond about twice the
+ * lean's reach the light is back to its default, as if there were no pointer.
+ */
 const GLOW_REACH = 0.12;
+const LEAN_REACH = 0.18;
 
-/** 1 with the pointer on the mark (the hero's centre), falling toward 0 away from it. */
-function nearness(pointer: { x: number; y: number }) {
+/** 1 with the pointer on the mark (the hero's centre), falling smoothly to 0 away from it. */
+function nearness(pointer: { x: number; y: number }, reach: number) {
   const distanceSquared = (pointer.x - 0.5) ** 2 + (pointer.y - 0.5) ** 2;
-  return Math.exp(-distanceSquared / (2 * GLOW_REACH ** 2));
+  return Math.exp(-distanceSquared / (2 * reach ** 2));
 }
 
 export function lampTarget({ pointer, time, scroll, reducedMotion }: LampInput): Lamp {
   if (reducedMotion) return { x: 0.5, y: 0.5, intensity: 1 };
-  // Only the pointer moves the light; on its own it just breathes.
-  const breath = BREATH + (1 - BREATH) * (0.5 + 0.5 * Math.sin(time * 0.8 - Math.PI / 2));
-  // The pointer pulls the lamp a fraction of the way toward it.
-  const leanX = pointer ? (pointer.x - 0.5) * 0.9 : 0;
-  const leanY = pointer ? (pointer.y - 0.5) * 0.4 : 0;
-  // The light flares as the pointer nears the mark and fades as it leaves.
-  const glow = pointer ? GLOW_FAR + (1 - GLOW_FAR) * nearness(pointer) : GLOW_IDLE;
+  // Only the pointer moves the light; on its own it breathes, on two
+  // incommensurate sines so the rhythm never quite repeats.
+  const wave = 0.6 * Math.sin(time * 0.8 - Math.PI / 2) + 0.4 * Math.sin(time * 1.37 + 1);
+  const breath = BREATH + (1 - BREATH) * (0.5 + 0.5 * wave);
+  // Near the mark the light leans toward the pointer's side; the pull fades
+  // with distance, so a far pointer leaves the light at rest.
+  const engaged = pointer ? nearness(pointer, LEAN_REACH) : 0;
+  const leanX = pointer ? clamp((pointer.x - 0.5) * 0.9, CLAMP_X) * engaged : 0;
+  const leanY = pointer ? clamp((pointer.y - 0.5) * 0.4, CLAMP_Y) * engaged : 0;
+  // It flares as the pointer nears the mark and settles back as it leaves.
+  const glow = GLOW_IDLE + (1 - GLOW_IDLE) * (pointer ? nearness(pointer, GLOW_REACH) : 0);
   // Scrolling away eases it home: 1 at the top of the page, 0 once past.
   const p = Math.max(0, Math.min(1, scroll));
   const presence = 1 - p * p * (3 - 2 * p);
   return {
-    x: 0.5 + clamp(leanX, CLAMP_X) * presence,
-    y: 0.5 + clamp(leanY, CLAMP_Y) * presence,
+    x: 0.5 + leanX * presence,
+    y: 0.5 + leanY * presence,
     intensity: glow * breath * (DIM + (1 - DIM) * presence),
   };
 }

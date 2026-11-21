@@ -12,34 +12,39 @@ describe("lampTarget", () => {
     for (const lamp of idle) expect([lamp.x, lamp.y]).toEqual([0.5, 0.5]);
   });
 
-  it("breathes only faintly as a whole on its own, never past full", () => {
+  it("breathes visibly but gently as a whole on its own, never past full", () => {
     const intensities = idle.map((lamp) => lamp.intensity);
-    expect(span(intensities)).toBeGreaterThan(0.01);
-    expect(span(intensities)).toBeLessThan(0.05);
+    expect(span(intensities)).toBeGreaterThan(0.07);
+    expect(span(intensities)).toBeLessThan(0.14);
     expect(Math.max(...intensities)).toBeLessThanOrEqual(1);
   });
 
-  it("leans toward a pointer at the right edge, but never more than 15% of the width", () => {
-    for (const time of [0, 3, 7, 11]) {
-      const idle = lampTarget({ ...still, time });
-      const pointed = lampTarget({ ...still, time, pointer: { x: 1, y: 0.5 } });
-      expect(pointed.x).toBeGreaterThan(idle.x + 0.05);
-      expect(pointed.x).toBeLessThanOrEqual(0.65);
-    }
-  });
-
-  it("leans fully once the pointer is a little way off the mark, so direction matters up close", () => {
-    const right = lampTarget({ ...still, time: 0, pointer: { x: 0.7, y: 0.5 } });
-    const left = lampTarget({ ...still, time: 0, pointer: { x: 0.3, y: 0.5 } });
-    expect(right.x).toBeCloseTo(0.65);
-    expect(left.x).toBeCloseTo(0.35);
+  it("leans toward a pointer near the mark, at most 15% of the width", () => {
+    const right = lampTarget({ ...still, time: 0, pointer: { x: 0.65, y: 0.5 } });
+    const left = lampTarget({ ...still, time: 0, pointer: { x: 0.35, y: 0.5 } });
+    expect(right.x).toBeGreaterThan(0.55);
+    expect(right.x).toBeLessThanOrEqual(0.65);
+    expect(left.x).toBeLessThan(0.45);
+    expect(left.x).toBeGreaterThanOrEqual(0.35);
   });
 
   it("leans less vertically than horizontally", () => {
-    const right = lampTarget({ ...still, time: 0, pointer: { x: 1, y: 0.5 } });
-    const bottom = lampTarget({ ...still, time: 0, pointer: { x: 0.5, y: 1 } });
-    expect(bottom.y - 0.5).toBeGreaterThan(0);
-    expect(bottom.y - 0.5).toBeLessThan(right.x - 0.5);
+    const right = lampTarget({ ...still, time: 0, pointer: { x: 0.65, y: 0.5 } });
+    const below = lampTarget({ ...still, time: 0, pointer: { x: 0.5, y: 0.65 } });
+    expect(below.y - 0.5).toBeGreaterThan(0);
+    expect(below.y - 0.5).toBeLessThan(right.x - 0.5);
+  });
+
+  it("eases back to the default light as the pointer moves far from the mark", () => {
+    const leans = [0.65, 0.75, 0.85, 1].map(
+      (x) => lampTarget({ ...still, time: 0, pointer: { x, y: 0.5 } }).x - 0.5,
+    );
+    for (let i = 1; i < leans.length; i++) expect(leans[i]).toBeLessThan(leans[i - 1]);
+    const corner = lampTarget({ ...still, time: 0, pointer: { x: 0, y: 1 } });
+    const none = lampTarget({ ...still, time: 0 });
+    expect(corner.x).toBeCloseTo(none.x, 2);
+    expect(corner.y).toBeCloseTo(none.y, 2);
+    expect(corner.intensity).toBeCloseTo(none.intensity, 2);
   });
 
   it("returns to the centre and dims once scrolled past the hero", () => {
@@ -57,13 +62,11 @@ describe("lampTarget", () => {
       expect(intensities[i]).toBeLessThan(intensities[i - 1]);
   });
 
-  it("glows brighter as the pointer nears the mark, and dimmer far away", () => {
+  it("glows brighter as the pointer nears the mark", () => {
     const idle = lampTarget({ ...still, time: 0 });
     const near = lampTarget({ ...still, time: 0, pointer: { x: 0.52, y: 0.5 } });
-    const far = lampTarget({ ...still, time: 0, pointer: { x: 0, y: 1 } });
     expect(near.intensity).toBeGreaterThan(idle.intensity);
     expect(near.intensity).toBeLessThanOrEqual(1);
-    expect(far.intensity).toBeLessThan(near.intensity);
   });
 
   it("stays fixed at the centre, fully lit, under reduced motion", () => {
