@@ -51,8 +51,9 @@
   --shadow-color: rgb(0 0 0 / 0.12);
 
   /* Marketing surface (landing + login only, see docs/design.md):
-     the one radial glow behind the hero mark. */
-  --hero-glow: rgb(0 0 0 / 0.1);
+     the black hero/login mark. Its lamp is drawn on a canvas from the heat
+     tokens (HeatmapLamp). */
+  --hero-mark: #000000;
 
   /* Data tints: one OKLCH lightness/chroma per part; hue comes from --h.
      Neutral tint: --k: 0 (chroma × 0). See src/lib/tints.ts. */
@@ -105,7 +106,7 @@
 
   --shadow-color: rgb(0 0 0 / 0.5);
 
-  --hero-glow: rgb(255 255 255 / 0.22);
+  --hero-mark: #000000;
 
   --tint-bg-l: 0.3;
   --tint-bg-c: 0.05;
@@ -225,6 +226,11 @@
   --spacing-hero: calc(85dvh - 4rem);
   --spacing-hero-mark: 20rem;
   --spacing-hero-mark-sm: 12rem;
+  --spacing-login-mark: 8rem;
+  --spacing-wall: 40rem; /* testimonials wall height while it scrolls */
+  /* The hero lamp's canvas, centred behind the mark. */
+  --spacing-lamp-width: 64rem;
+  --spacing-lamp-height: 32rem;
 
   /* Content widths */
   --container-*: initial;
@@ -311,9 +317,27 @@
   background-color: oklch(var(--tint-track-l) calc(var(--tint-track-c) * var(--k, 1)) var(--h, 0));
 }
 
-/* Marketing surface only: the one radial glow, behind the hero mark. */
-@utility bg-hero-glow {
-  background-image: radial-gradient(closest-side, var(--hero-glow), transparent);
+/* Marketing surface only: the testimonials wall's top and bottom fade. */
+@utility mask-fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+}
+
+/* Marketing surface only: a testimonials column drifting up by one of its two
+   copies, forever; --scroll-duration is set per column. Pauses on hover. */
+@keyframes scroll-up {
+  to {
+    transform: translateY(-50%);
+  }
+}
+@utility animate-scroll-up {
+  animation: scroll-up var(--scroll-duration, 60s) linear infinite;
+  &:hover {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @keyframes fade-in {
