@@ -3,11 +3,21 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { createClient } from "@/lib/supabase/server";
 import { LandingContainer } from "./landing-container";
-import { PLAN_CTA_HREF, PLANS, type Plan } from "./plans";
+import { type Plan, planCtaHref, visiblePlans } from "./plans";
 
 /** Three hairline Plan cards side by side, stacked at phone width; Pro stands out. */
-export function Pricing() {
+export async function Pricing() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  // A user may read their own profile (RLS): one cheap query, only when signed in.
+  const { data: profile } = user
+    ? await supabase.from("profiles").select("plan").eq("user_id", user.id).maybeSingle()
+    : { data: null };
+  const signedIn = Boolean(user);
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="py-16">
       <LandingContainer className="flex flex-col gap-8">
@@ -15,9 +25,9 @@ export function Pricing() {
           Pricing
         </h2>
         <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {PLANS.map((plan) => (
+          {visiblePlans(profile?.plan ?? null).map((plan) => (
             <li key={plan.name}>
-              <PlanCard plan={plan} />
+              <PlanCard plan={plan} href={planCtaHref(plan.name, { signedIn })} />
             </li>
           ))}
         </ul>
@@ -26,7 +36,7 @@ export function Pricing() {
   );
 }
 
-function PlanCard({ plan }: { plan: Plan }) {
+function PlanCard({ plan, href }: { plan: Plan; href: string }) {
   return (
     <Card className={cn("flex h-full flex-col gap-6 p-6", plan.recommended && "border-gray-8")}>
       <div className="flex items-center justify-between gap-2">
@@ -52,7 +62,7 @@ function PlanCard({ plan }: { plan: Plan }) {
         ))}
       </ul>
       <Button asChild variant={plan.recommended ? "primary" : "secondary"} className="w-full">
-        <Link href={PLAN_CTA_HREF}>{plan.cta}</Link>
+        <Link href={href}>{plan.cta}</Link>
       </Button>
     </Card>
   );
