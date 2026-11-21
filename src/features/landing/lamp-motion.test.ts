@@ -14,8 +14,8 @@ describe("lampTarget", () => {
 
   it("breathes visibly but gently as a whole on its own, never past full", () => {
     const intensities = idle.map((lamp) => lamp.intensity);
-    expect(span(intensities)).toBeGreaterThan(0.07);
-    expect(span(intensities)).toBeLessThan(0.14);
+    expect(span(intensities)).toBeGreaterThan(0.11);
+    expect(span(intensities)).toBeLessThan(0.16);
     expect(Math.max(...intensities)).toBeLessThanOrEqual(1);
   });
 

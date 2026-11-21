@@ -47,7 +47,7 @@ const FULL_LEAN = 0.15;
  * much softer the far side (± share). Nothing shifts, so no second edge or
  * shadow appears; it just warms up on one side.
  */
-const FACING = 0.3;
+const FACING = 0.5;
 /** How strongly patches of light swell and fade around the mark (± share). */
 const SHIMMER = 0.5;
 

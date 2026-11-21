@@ -16,8 +16,9 @@ const FOLLOW = 1.6;
 const FIELD_STEP = 4;
 /** The heatmap year's width in mark units (736px, ≈ the dashboard's cells, at the hero's 320px mark). */
 const BAND_UNITS = 46;
-/** How much of the lit area the paper grain eats away (0..1). */
+/** How much the paper grain eats away (0..1): of the lit heatmap, and of the light. */
 const GRAIN = 0.38;
+const LIGHT_GRAIN = 0.3;
 /** The mark's SVG viewBox width, in mark units. */
 const MARK_UNITS = 20;
 
@@ -28,7 +29,10 @@ type Layers = {
   /** Light fields at FIELD_STEP resolution: white glow, and cell visibility. */
   glow: HTMLCanvasElement;
   cells: HTMLCanvasElement;
+  /** The glow at device resolution, grained on its own before it's added. */
+  light: HTMLCanvasElement;
   grain: CanvasPattern | null;
+  lightGrain: CanvasPattern | null;
   width: number;
   height: number;
   dpr: number;
@@ -65,14 +69,14 @@ function drawBand(source: HTMLElement, dpr: number, bandWidth: number) {
 }
 
 /** Fine static noise: random alpha per device pixel, like paper grain. */
-function grainPattern(context: CanvasRenderingContext2D) {
+function grainTile() {
   const tile = canvas(128, 128);
   const tileContext = tile.getContext("2d");
-  if (!tileContext) return null;
+  if (!tileContext) return tile;
   const image = tileContext.createImageData(128, 128);
   for (let i = 0; i < image.data.length; i += 4) image.data[i + 3] = Math.random() * 255;
   tileContext.putImageData(image, 0, 0);
-  return context.createPattern(tile, "repeat");
+  return tile;
 }
 
 function setup(element: HTMLCanvasElement): Layers | null {
@@ -85,12 +89,16 @@ function setup(element: HTMLCanvasElement): Layers | null {
   element.width = Math.round(width * dpr);
   element.height = Math.round(height * dpr);
   const unit = mark.getBoundingClientRect().width / MARK_UNITS;
+  const light = canvas(element.width, element.height);
+  const tile = grainTile();
   return {
     context,
     band: drawBand(element, dpr, BAND_UNITS * unit),
     glow: canvas(width / FIELD_STEP, height / FIELD_STEP),
     cells: canvas(width / FIELD_STEP, height / FIELD_STEP),
-    grain: grainPattern(context),
+    light,
+    grain: context.createPattern(tile, "repeat"),
+    lightGrain: light.getContext("2d")?.createPattern(tile, "repeat") ?? null,
     width,
     height,
     dpr,
@@ -104,12 +112,30 @@ function edgeFade(t: number) {
   return e * e * (3 - 2 * e);
 }
 
-/** One frame: the band lit by the field, the glow added on top, grain cut in. */
+/** Eat a little random alpha out of whatever a context has drawn. */
+function applyGrain(
+  context: CanvasRenderingContext2D,
+  pattern: CanvasPattern | null,
+  amount: number,
+  dpr: number,
+) {
+  if (!pattern) return;
+  context.globalCompositeOperation = "destination-out";
+  // One grain dot per device pixel: coarser on 1x screens, so lighter there.
+  context.globalAlpha = amount * (dpr >= 2 ? 1 : 0.6);
+  context.fillStyle = pattern;
+  context.fillRect(0, 0, context.canvas.width, context.canvas.height);
+  context.globalCompositeOperation = "source-over";
+  context.globalAlpha = 1;
+}
+
+/** One frame: the band lit by the field and grained, then the (more lightly) grained glow added. */
 function render(layers: Layers, lamp: Lamp, time: number) {
-  const { context, band, glow, cells, grain, width, height, dpr, unit } = layers;
+  const { context, band, glow, cells, light, grain, lightGrain, width, height, dpr, unit } = layers;
   const glowContext = glow.getContext("2d");
   const cellContext = cells.getContext("2d");
-  if (!glowContext || !cellContext) return;
+  const lightContext = light.getContext("2d");
+  if (!glowContext || !cellContext || !lightContext) return;
 
   const glowImage = glowContext.createImageData(glow.width, glow.height);
   const cellImage = cellContext.createImageData(cells.width, cells.height);
@@ -133,28 +159,26 @@ function render(layers: Layers, lamp: Lamp, time: number) {
   glowContext.putImageData(glowImage, 0, 0);
   cellContext.putImageData(cellImage, 0, 0);
 
+  // The light at full resolution, with its own, lighter grain.
+  lightContext.clearRect(0, 0, light.width, light.height);
+  lightContext.imageSmoothingQuality = "high";
+  lightContext.drawImage(glow, 0, 0, light.width, light.height);
+  applyGrain(lightContext, lightGrain, LIGHT_GRAIN, dpr);
+
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.globalCompositeOperation = "source-over";
   context.globalAlpha = 1;
   context.clearRect(0, 0, width * dpr, height * dpr);
   context.imageSmoothingQuality = "high";
-  // The year, only where the light reaches it.
+  // The year, only where the light reaches it, with the paper grain.
   context.drawImage(band, (width * dpr - band.width) / 2, (height * dpr - band.height) / 2);
   context.globalCompositeOperation = "destination-in";
   context.drawImage(cells, 0, 0, width * dpr, height * dpr);
+  applyGrain(context, grain, GRAIN, dpr);
   // The light itself, added over the lit cells.
   context.globalCompositeOperation = "lighter";
-  context.drawImage(glow, 0, 0, width * dpr, height * dpr);
-  // Paper grain: eat a little random alpha out of whatever is lit.
-  if (grain) {
-    context.globalCompositeOperation = "destination-out";
-    // One grain dot per device pixel: coarser on 1x screens, so lighter there.
-    context.globalAlpha = GRAIN * (dpr >= 2 ? 1 : 0.6);
-    context.fillStyle = grain;
-    context.fillRect(0, 0, width * dpr, height * dpr);
-  }
+  context.drawImage(light, 0, 0);
   context.globalCompositeOperation = "source-over";
-  context.globalAlpha = 1;
 }
 
 /**

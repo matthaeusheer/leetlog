@@ -19,7 +19,7 @@ export type Lamp = { x: number; y: number; intensity: number };
  * full, on an irregular rhythm; the local shimmer around the mark is in
  * lamp-light.ts.
  */
-const BREATH = 0.84;
+const BREATH = 0.8;
 
 /** How far the pointer may lean the lamp from centre, as a fraction of the hero. */
 const CLAMP_X = 0.15;
@@ -38,7 +38,7 @@ const GLOW_IDLE = 0.7;
  * lean's reach the light is back to its default, as if there were no pointer.
  */
 const GLOW_REACH = 0.12;
-const LEAN_REACH = 0.18;
+const LEAN_REACH = 0.22;
 
 /** 1 with the pointer on the mark (the hero's centre), falling smoothly to 0 away from it. */
 function nearness(pointer: { x: number; y: number }, reach: number) {
