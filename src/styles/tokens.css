@@ -50,6 +50,10 @@
 
   --shadow-color: rgb(0 0 0 / 0.12);
 
+  /* Marketing surface (landing + login only, see docs/design.md):
+     the one radial glow behind the hero mark. */
+  --hero-glow: rgb(0 0 0 / 0.1);
+
   /* Data tints: one OKLCH lightness/chroma per part; hue comes from --h.
      Neutral tint: --k: 0 (chroma × 0). See src/lib/tints.ts. */
   --tint-bg-l: 0.955;
@@ -101,6 +105,8 @@
 
   --shadow-color: rgb(0 0 0 / 0.5);
 
+  --hero-glow: rgb(255 255 255 / 0.22);
+
   --tint-bg-l: 0.3;
   --tint-bg-c: 0.05;
   --tint-fg-l: 0.84;
@@ -144,7 +150,7 @@
   --color-heat-3: var(--heat-3);
   --color-heat-4: var(--heat-4);
 
-  /* Type: 12 / 13 / 14 / 16 / 20 / 24 / 32 */
+  /* Type: 12 / 13 / 14 / 16 / 20 / 24 / 32, plus 48 / 64 for marketing display */
   --font-*: initial;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -164,9 +170,16 @@
   --text-24--line-height: 2rem;
   --text-32: 2rem;
   --text-32--line-height: 2.5rem;
+  /* Marketing display (landing + login headlines only) */
+  --text-48: 3rem;
+  --text-48--line-height: 3.25rem;
+  --text-64: 4rem;
+  --text-64--line-height: 4.25rem;
 
   --tracking-*: initial;
   --tracking-tight: -0.02em;
+  /* Marketing display headlines (text-48 / text-64) only */
+  --tracking-display: -0.045em;
   --tracking-normal: 0;
 
   /* Spacing: 4px grid; only these steps exist */
@@ -206,6 +219,13 @@
   /* Sum of the columns above + 14rem minimum for the reflection. */
   --spacing-table-min: 76rem;
 
+  /* Marketing surface (landing + login only) */
+  --spacing-section: 6rem; /* wide vertical gap between landing sections */
+  /* Hero min height: most of the viewport below the nav (h-16). */
+  --spacing-hero: calc(85dvh - 4rem);
+  --spacing-hero-mark: 20rem;
+  --spacing-hero-mark-sm: 12rem;
+
   /* Content widths */
   --container-*: initial;
   --container-prose: 45rem;
@@ -213,6 +233,7 @@
   --container-content: 72rem;
   --container-dialog: 32rem;
   --container-palette: 40rem;
+  --container-landing: 75rem; /* landing pages' content column */
 
   /* Radius */
   --radius-*: initial;
@@ -288,6 +309,11 @@
 }
 @utility tint-track {
   background-color: oklch(var(--tint-track-l) calc(var(--tint-track-c) * var(--k, 1)) var(--h, 0));
+}
+
+/* Marketing surface only: the one radial glow, behind the hero mark. */
+@utility bg-hero-glow {
+  background-image: radial-gradient(closest-side, var(--hero-glow), transparent);
 }
 
 @keyframes fade-in {
