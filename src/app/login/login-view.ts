@@ -12,6 +12,16 @@ const ERRORS: Record<string, string> = {
   missing_code: "Sign-in was interrupted. Try again.",
 };
 
+/** `next` if it is a same-origin path, else "/" (never `//host` or a full URL). */
+export function safeNext(next: string | undefined): string {
+  return next?.startsWith("/") && !next.startsWith("//") ? next : "/";
+}
+
+/** A search param value, if it is a single string (repeated params arrive as arrays). */
+export function param(value: string | string[] | undefined): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
 export function loginView({
   mode,
   error,
@@ -25,7 +35,7 @@ export function loginView({
 
   const switchParams = new URLSearchParams();
   if (!signup) switchParams.set("mode", "signup");
-  if (next) switchParams.set("next", next);
+  if (next && safeNext(next) === next) switchParams.set("next", next);
   const query = switchParams.toString();
 
   return {

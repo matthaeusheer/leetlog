@@ -4,21 +4,27 @@ import { Wordmark } from "@/components/shell/wordmark";
 import { GlowMark } from "@/features/landing/glow-mark";
 import { LandingContainer } from "@/features/landing/landing-container";
 import { LoginForm } from "./login-form";
-import { loginView } from "./login-view";
+import { loginView, param } from "./login-view";
 
-export const metadata: Metadata = { title: "Sign in" };
+type SearchParams = Promise<Record<"error" | "next" | "mode", string | string[] | undefined>>;
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const { mode } = await searchParams;
+  return { title: param(mode) === "signup" ? "Sign up" : "Log in" };
+}
 
 /**
  * Log in and sign up: one page, one Google button; `?mode=signup` only changes
  * the heading. Dark-only like the landing (`data-surface="marketing"`, see
  * LandingShell), with the glowing mark above a centred form.
  */
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string; next?: string; mode?: string }>;
-}) {
-  const { error, next, mode } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
+  const raw = await searchParams;
+  const [error, next, mode] = [param(raw.error), param(raw.next), param(raw.mode)];
   const view = loginView({ mode, error, next });
 
   return (
@@ -48,7 +54,7 @@ export default async function LoginPage({
           </div>
 
           {view.notice?.kind === "beta" ? (
-            <div className="flex flex-col gap-1 rounded-card border border-gray-6 bg-gray-2 p-4">
+            <output className="flex flex-col gap-1 rounded-card border border-gray-6 bg-gray-2 p-4">
               <p className="font-medium text-14 text-gray-12">LeetLog is in private beta</p>
               <p className="text-13 text-gray-11">
                 Your account isn't on the beta list yet. Email{" "}
@@ -57,7 +63,7 @@ export default async function LoginPage({
                 </a>{" "}
                 to request access.
               </p>
-            </div>
+            </output>
           ) : view.notice?.kind === "error" ? (
             <p
               role="alert"

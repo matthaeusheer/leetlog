@@ -5,8 +5,9 @@ import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
+import { safeNext as toSafeNext } from "./login-view";
 
-/** The Google button, then `children` (the mode switch link), then the dev sign-in if enabled. */
+/** The Google button and its error, then `children` (the mode switch link), then the dev sign-in if enabled. */
 export function LoginForm({
   next,
   devLogin,
@@ -19,7 +20,7 @@ export function LoginForm({
   const router = useRouter();
   const [pending, setPending] = useState<"google" | "dev" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const safeNext = toSafeNext(next);
 
   async function signInWithGoogle() {
     setPending("google");
@@ -59,6 +60,12 @@ export function LoginForm({
         {pending === "google" ? "Redirecting…" : "Continue with Google"}
       </Button>
 
+      {error ? (
+        <p role="alert" className="text-13 text-danger">
+          {error}
+        </p>
+      ) : null}
+
       {children}
 
       {devLogin ? (
@@ -76,12 +83,6 @@ export function LoginForm({
             {pending === "dev" ? "Signing in…" : "Sign in"}
           </Button>
         </form>
-      ) : null}
-
-      {error ? (
-        <p role="alert" className="text-13 text-danger">
-          {error}
-        </p>
       ) : null}
     </div>
   );

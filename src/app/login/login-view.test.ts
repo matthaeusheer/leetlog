@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginView } from "./login-view";
+import { loginView, param, safeNext } from "./login-view";
 
 describe("loginView", () => {
   it("defaults to log in, linking to sign up", () => {
@@ -47,5 +47,27 @@ describe("loginView", () => {
       kind: "error",
       message: "Something went wrong.",
     });
+  });
+
+  it("drops an unsafe next from the switch link", () => {
+    expect(loginView({ next: "//evil.com" }).switchHref).toBe("/login?mode=signup");
+    expect(loginView({ next: "https://evil.com" }).switchHref).toBe("/login?mode=signup");
+  });
+});
+
+describe("safeNext", () => {
+  it("keeps same-origin paths and rejects the rest", () => {
+    expect(safeNext("/problems")).toBe("/problems");
+    expect(safeNext("//evil.com")).toBe("/");
+    expect(safeNext("https://evil.com")).toBe("/");
+    expect(safeNext(undefined)).toBe("/");
+  });
+});
+
+describe("param", () => {
+  it("keeps only single string values", () => {
+    expect(param("x")).toBe("x");
+    expect(param(["a", "b"])).toBeUndefined();
+    expect(param(undefined)).toBeUndefined();
   });
 });
