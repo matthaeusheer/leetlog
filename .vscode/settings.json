@@ -1,0 +1,8 @@
+{
+  "remote.portsAttributes": {
+    "3000": { "label": "Next dev", "onAutoForward": "notify" },
+    "55321": { "label": "Supabase API (browser needs this)", "onAutoForward": "notify" },
+    "55323": { "label": "Supabase Studio", "onAutoForward": "silent" },
+    "55324": { "label": "Mailpit", "onAutoForward": "silent" }
+  }
+}
