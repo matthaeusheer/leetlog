@@ -56,6 +56,8 @@ function DemoMediaView({ media }: { media: DemoMedia }) {
       height={media.height}
       sizes={MEDIA_SIZES}
       quality={90}
+      // The LCP element on wide screens; lazy loading would delay it.
+      loading="eager"
       className="block h-auto w-full"
     />
   );
