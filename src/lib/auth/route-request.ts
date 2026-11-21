@@ -1,4 +1,4 @@
-const PUBLIC_PATHS = ["/home", "/login", "/auth/callback"];
+const PUBLIC_PATHS = ["/home", "/privacy", "/terms", "/login", "/auth/callback"];
 
 export type RouteDecision =
   | { kind: "continue" }

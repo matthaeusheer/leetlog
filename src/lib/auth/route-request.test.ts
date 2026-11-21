@@ -22,6 +22,8 @@ describe("routeRequest", () => {
     "/login",
     "/auth/callback",
     "/auth/callback/google",
+    "/privacy",
+    "/terms",
   ])("lets signed-out visitors through to the public path %s", (path) => {
     expect(routeRequest({ path, ...signedOut })).toEqual({ kind: "continue" });
   });
@@ -29,6 +31,8 @@ describe("routeRequest", () => {
   it.each([
     ["/login-help", "%2Flogin-help"],
     ["/homework", "%2Fhomework"],
+    ["/privacy-x", "%2Fprivacy-x"],
+    ["/termsheet", "%2Ftermsheet"],
   ])("does not treat the lookalike path %s as public", (path, next) => {
     expect(routeRequest({ path, ...signedOut })).toEqual({
       kind: "redirect",
