@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { routeRequest } from "./route-request";
+
+const signedOut = { signedIn: false, emailAllowed: false };
+const allowed = { signedIn: true, emailAllowed: true };
+const notAllowed = { signedIn: true, emailAllowed: false };
+
+describe("routeRequest", () => {
+  it.each([
+    ["/tracker", "/login?next=%2Ftracker"],
+    ["/patterns/two-pointers", "/login?next=%2Fpatterns%2Ftwo-pointers"],
+  ])("sends signed-out visitors on %s to /login with the page they wanted", (path, to) => {
+    expect(routeRequest({ path, search: "", ...signedOut })).toEqual({ kind: "redirect", to });
+  });
+
+  it("sends signed-out visitors on the root to the landing page", () => {
+    expect(routeRequest({ path: "/", search: "", ...signedOut })).toEqual({
+      kind: "redirect",
+      to: "/home",
+    });
+  });
+
+  it.each([
+    "/home",
+    "/login",
+    "/auth/callback",
+    "/auth/callback/google",
+    "/privacy",
+    "/terms",
+    "/auth/signout",
+  ])("lets signed-out visitors through to the public path %s", (path) => {
+    expect(routeRequest({ path, search: "", ...signedOut })).toEqual({ kind: "continue" });
+  });
+
+  it.each([
+    ["/login-help", "%2Flogin-help"],
+    ["/homework", "%2Fhomework"],
+    ["/privacy-x", "%2Fprivacy-x"],
+    ["/termsheet", "%2Ftermsheet"],
+  ])("does not treat the lookalike path %s as public", (path, next) => {
+    expect(routeRequest({ path, search: "", ...signedOut })).toEqual({
+      kind: "redirect",
+      to: `/login?next=${next}`,
+    });
+  });
+
+  it.each([
+    "/",
+    "/home",
+    "/tracker",
+    "/auth/callback",
+  ])("lets allowed users through to %s", (path) => {
+    expect(routeRequest({ path, search: "", ...allowed })).toEqual({ kind: "continue" });
+  });
+
+  it("sends allowed users on /login to the dashboard", () => {
+    expect(routeRequest({ path: "/login", search: "", ...allowed })).toEqual({
+      kind: "redirect",
+      to: "/",
+    });
+  });
+
+  it.each([
+    "/",
+    "/home",
+    "/tracker",
+    "/login",
+    "/auth/callback",
+  ])("signs out users not on the allowlist on %s", (path) => {
+    expect(routeRequest({ path, search: "", ...notAllowed })).toEqual({
+      kind: "signOutAndRedirect",
+      to: "/login?error=not_allowed",
+    });
+  });
+
+  it("keeps the query string of a signed-out deep link in next", () => {
+    expect(routeRequest({ path: "/tracker", search: "?topic=graphs", ...signedOut })).toEqual({
+      kind: "redirect",
+      to: "/login?next=%2Ftracker%3Ftopic%3Dgraphs",
+    });
+  });
+
+  it("sends allowed users on /login to a safe next page", () => {
+    expect(
+      routeRequest({ path: "/login", search: "?next=%2Ftemplates%2Fbfs", ...allowed }),
+    ).toEqual({ kind: "redirect", to: "/templates/bfs" });
+    expect(routeRequest({ path: "/login", search: "?next=%2F%5Cevil.com", ...allowed })).toEqual({
+      kind: "redirect",
+      to: "/",
+    });
+  });
+});

@@ -1,0 +1,100 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type ReactNode, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/input";
+import { safeNext as toSafeNext } from "@/lib/auth/safe-next";
+import { createClient } from "@/lib/supabase/client";
+
+/** The Google button and its error, then `children` (the mode switch link), then the dev sign-in if enabled. */
+export function LoginForm({
+  next,
+  devLogin,
+  children,
+}: {
+  next?: string;
+  devLogin: boolean;
+  children?: ReactNode;
+}) {
+  const router = useRouter();
+  const [pending, setPending] = useState<"google" | "dev" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const safeNext = toSafeNext(next);
+
+  async function signInWithGoogle() {
+    setPending("google");
+    const supabase = createClient();
+    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo },
+    });
+    if (oauthError) {
+      setError(oauthError.message);
+      setPending(null);
+    }
+  }
+
+  async function devSignIn(formData: FormData) {
+    setPending("dev");
+    setError(null);
+    const supabase = createClient();
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: String(formData.get("email")),
+      password: String(formData.get("password")),
+    });
+    if (signInError) {
+      setError(signInError.message);
+      setPending(null);
+      return;
+    }
+    router.replace(safeNext);
+    router.refresh();
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Button variant="primary" onClick={signInWithGoogle} disabled={pending !== null}>
+        <GoogleMark />
+        {pending === "google" ? "Redirecting…" : "Continue with Google"}
+      </Button>
+
+      {error ? (
+        <p role="alert" className="text-13 text-danger">
+          {error}
+        </p>
+      ) : null}
+
+      {children}
+
+      {devLogin ? (
+        <form action={devSignIn} className="flex flex-col gap-3 border-gray-6 border-t pt-6">
+          <p className="font-medium text-12 text-gray-11">Dev sign-in (local stack only)</p>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" name="email" type="email" defaultValue="dev@leetlog.test" required />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="password">Password</Label>
+            <Input id="password" name="password" type="password" required />
+          </div>
+          <Button type="submit" disabled={pending !== null}>
+            {pending === "dev" ? "Signing in…" : "Sign in"}
+          </Button>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M15.68 8.18c0-.57-.05-1.11-.15-1.64H8v3.1h4.3a3.68 3.68 0 0 1-1.6 2.41v2h2.58c1.51-1.39 2.4-3.44 2.4-5.87ZM8 16c2.16 0 3.97-.72 5.29-1.94l-2.58-2c-.72.48-1.63.76-2.71.76-2.08 0-3.85-1.4-4.48-3.3H.86v2.07A8 8 0 0 0 8 16Zm-4.48-6.48a4.8 4.8 0 0 1 0-3.04V4.41H.86a8 8 0 0 0 0 7.18l2.66-2.07ZM8 3.18c1.17 0 2.23.4 3.06 1.2l2.29-2.3A7.7 7.7 0 0 0 8 0 8 8 0 0 0 .86 4.41l2.66 2.07C4.15 4.58 5.92 3.18 8 3.18Z"
+      />
+    </svg>
+  );
+}

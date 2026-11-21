@@ -1,0 +1,52 @@
+# LeetLog
+
+Track LeetCode attempts, keep your templates and patterns next to them, and see what's due for review, all in one small web app.
+
+![Dashboard](docs/screenshots/dashboard-dark.png)
+
+## Features
+
+- **Tracker** that feels like a spreadsheet: each problem's attempts are grouped under it, every cell edits inline with colored chips and date pickers, and there's typeahead entry, sort, filters and keyboard navigation.
+- **Templates** with fixed sections (signals, code examples with highlighting and a copy button, complexity, variations, pitfalls), edited in Markdown with a live preview.
+- **Patterns**: decision rules, mental models and traps, next to the templates they apply to.
+- **Links between anything** (problems, templates, patterns, topics), with backlinks, full-text search (`⌘K`) and a force-directed **graph** with a time replay.
+- **Dashboard**: streaks, an activity heatmap, a difficulty ring, topic coverage and the problems due for a redo.
+
+![Tracker](docs/screenshots/tracker-light.png)
+
+## Quick start
+
+Requires [devbox](https://www.jetify.com/devbox) and Docker.
+
+```sh
+devbox shell          # Node, pnpm and the Supabase CLI
+devbox run setup      # install, start local Supabase (ports 55321+), migrate, seed
+devbox run dev        # http://localhost:3000
+```
+
+Sign in with **Dev sign-in**: `dev@leetlog.test` with the password from `supabase/seed.sql`. This form only appears locally (`NEXT_PUBLIC_DEV_LOGIN=true`).
+
+Optional:
+
+```sh
+pnpm import:sheet path/to/tracker.csv   # import a Google Sheet export
+                                        # (set LEETLOG_SEED_CSV in .env.development.local to
+                                        #  have `devbox run setup` / `pnpm seed:local` do it)
+pnpm seed:neetcode                      # add the NeetCode 150 catalog (typeahead + coverage)
+devbox run check                        # Biome, token guard, tsc, Vitest
+```
+
+## Deploy (Supabase + Google + Vercel)
+
+1. **Supabase**: create a project and copy the Project URL, publishable key and secret key (*Project Settings → API keys*). Run `supabase link --project-ref <ref>` and then `supabase db push`.
+2. **Google OAuth**: create an OAuth client (*Web application*) in Google Cloud. Add the authorized redirect URI `https://<ref>.supabase.co/auth/v1/callback`.
+3. **Supabase Auth**: under *Providers → Google*, paste the client ID and secret. Under *URL Configuration*, set the Site URL to your Vercel URL and allow `https://<your-app>/auth/callback`.
+4. **Vercel**: import the repo and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `ALLOWED_EMAILS` (see `.env.example`).
+5. **Lock it down**: sign in once, then turn off *Auth → Allow new users to sign up*.
+6. **Backups (optional)**: add the GitHub secret `SUPABASE_DB_URL` and the nightly Action commits CSVs to `exports/`.
+
+The full design is in [`docs/design.md`](docs/design.md), and the concepts behind it are in [`docs/concepts/`](docs/concepts).
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,178 @@
+"use client";
+
+import { Command as C } from "cmdk";
+import { Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Chip } from "@/components/ui/chip";
+import { CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
+import { fieldClass } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { ProblemName } from "@/components/ui/problem-name";
+import { cn } from "@/lib/cn";
+import { difficultyTint } from "@/lib/enums";
+import { fuzzyFilter } from "@/lib/fuzzy";
+import { type LeetcodeProblem, loadLeetcodeCatalog } from "@/lib/knowledge/leetcode-catalog";
+import type { Problem } from "@/lib/types";
+
+type Hit =
+  | { kind: "mine"; key: string; title: string; number: number | null; problem: Problem }
+  | { kind: "catalog"; key: string; title: string; number: number; entry: LeetcodeProblem };
+
+/**
+ * "Log an attempt". Fuzzy-matches your problems and the LeetCode catalog
+ * (name or number). Your problem → new attempt; catalog problem → created
+ * with number, difficulty, URL and topic; anything else → custom problem.
+ */
+export function AddRow({
+  problems,
+  attemptCounts,
+  onPickExisting,
+  onPickCatalog,
+  onCreateCustom,
+}: {
+  problems: Problem[];
+  attemptCounts: Map<string, number>;
+  onPickExisting: (problem: Problem) => void;
+  onPickCatalog: (entry: LeetcodeProblem) => void;
+  onCreateCustom: (name: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [catalog, setCatalog] = useState<LeetcodeProblem[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    loadLeetcodeCatalog().then(setCatalog);
+  }, []);
+
+  const hits = useMemo<Hit[]>(() => {
+    if (!query.trim()) return [];
+    const mineNumbers = new Set(problems.map((problem) => problem.leetcode_number).filter(Boolean));
+    const mineNames = new Set(problems.map((problem) => problem.name.toLowerCase()));
+    const pool: Hit[] = [
+      ...problems.map(
+        (problem): Hit => ({
+          kind: "mine",
+          key: `mine:${problem.id}`,
+          title: problem.name,
+          number: problem.leetcode_number,
+          problem,
+        }),
+      ),
+      ...catalog
+        .filter(
+          (entry) => !mineNumbers.has(entry.number) && !mineNames.has(entry.title.toLowerCase()),
+        )
+        .map(
+          (entry): Hit => ({
+            kind: "catalog",
+            key: `lc:${entry.number}`,
+            title: entry.title,
+            number: entry.number,
+            entry,
+          }),
+        ),
+    ];
+    return fuzzyFilter(query, pool, 10);
+  }, [query, problems, catalog]);
+
+  const mine = hits.filter((hit) => hit.kind === "mine");
+  const fromCatalog = hits.filter((hit) => hit.kind === "catalog");
+  const exact = hits.some((hit) => hit.title.toLowerCase() === query.trim().toLowerCase());
+
+  const reset = () => {
+    setQuery("");
+    setOpen(false);
+  };
+
+  const row = (hit: Hit) => {
+    const difficulty = hit.kind === "mine" ? hit.problem.difficulty : hit.entry.difficulty;
+    const count = hit.kind === "mine" ? (attemptCounts.get(hit.problem.id) ?? 0) : 0;
+    return (
+      <CommandItem
+        key={hit.key}
+        value={hit.key}
+        onSelect={() => {
+          if (hit.kind === "mine") onPickExisting(hit.problem);
+          else onPickCatalog(hit.entry);
+          reset();
+        }}
+      >
+        <ProblemName name={hit.title} number={hit.number} className="flex-1" />
+        {difficulty ? (
+          <Chip appearance="text" tint={difficultyTint[difficulty]}>
+            {difficulty}
+          </Chip>
+        ) : null}
+        <span className="w-16 text-right text-12 text-gray-10 tabular-nums">
+          {count ? `${count}×` : ""}
+        </span>
+      </CommandItem>
+    );
+  };
+
+  return (
+    <C shouldFilter={false} loop className="w-full max-w-sheet">
+      <Popover open={open && query.trim().length > 0} onOpenChange={setOpen}>
+        <PopoverAnchor asChild>
+          <div className="relative">
+            <Plus
+              className="pointer-events-none absolute top-2 left-2 size-4 text-gray-9"
+              strokeWidth={1.5}
+            />
+            <C.Input
+              ref={inputRef}
+              value={query}
+              onValueChange={(value) => {
+                setQuery(value);
+                setOpen(true);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") reset();
+              }}
+              onFocus={() => setOpen(true)}
+              placeholder="Log an attempt"
+              aria-label="Log an attempt"
+              className={cn(fieldClass, "h-8 pr-8 pl-8")}
+            />
+            <span className="pointer-events-none absolute top-2 right-2 hidden sm:flex">
+              <Kbd>/</Kbd>
+            </span>
+          </div>
+        </PopoverAnchor>
+        <PopoverContent
+          className="w-sheet p-0"
+          align="end"
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          onInteractOutside={(event) => {
+            if (event.target === inputRef.current) event.preventDefault();
+          }}
+        >
+          <CommandList>
+            {mine.length ? (
+              <CommandGroup heading="Your problems">{mine.map(row)}</CommandGroup>
+            ) : null}
+            {fromCatalog.length ? (
+              <CommandGroup heading="LeetCode">{fromCatalog.map(row)}</CommandGroup>
+            ) : null}
+            {!exact && query.trim() ? (
+              <CommandGroup heading={hits.length ? undefined : "No match"}>
+                <CommandItem
+                  value="__custom"
+                  onSelect={() => {
+                    onCreateCustom(query.trim());
+                    reset();
+                  }}
+                >
+                  <Plus strokeWidth={1.5} />
+                  <span className="truncate">Add “{query.trim()}” as a custom problem</span>
+                </CommandItem>
+              </CommandGroup>
+            ) : null}
+          </CommandList>
+        </PopoverContent>
+      </Popover>
+    </C>
+  );
+}

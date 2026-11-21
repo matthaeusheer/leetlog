@@ -1,0 +1,159 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/input";
+import { Markdown } from "@/components/ui/markdown";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/cn";
+
+export const cellTriggerClass =
+  "flex h-full w-full min-w-0 items-center px-2 text-left text-13 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset";
+
+/** Click (or Enter) to edit; Enter/blur saves, Escape cancels. */
+export function InlineInputCell({
+  value,
+  onSave,
+  type = "text",
+  cell,
+  ariaLabel,
+  placeholder,
+  className,
+  display,
+}: {
+  value: string;
+  onSave: (value: string) => void;
+  type?: "text" | "number";
+  cell: string;
+  ariaLabel: string;
+  placeholder?: string;
+  className?: string;
+  display?: React.ReactNode;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  // Enter commits on keydown and refocuses the trigger; the browser then fires
+  // the button's Enter activation, which must not reopen the editor.
+  const closedAt = useRef(0);
+
+  useEffect(() => {
+    if (editing) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    } else if (refocus.current) {
+      refocus.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [editing]);
+
+  if (editing) {
+    const commit = () => {
+      closedAt.current = performance.now();
+      setEditing(false);
+      if (draft !== value) onSave(draft);
+    };
+    return (
+      <input
+        ref={inputRef}
+        type={type}
+        min={type === "number" ? 0 : undefined}
+        value={draft}
+        aria-label={ariaLabel}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            refocus.current = true;
+            commit();
+          } else if (event.key === "Escape") {
+            refocus.current = true;
+            closedAt.current = performance.now();
+            setDraft(value);
+            setEditing(false);
+          }
+          event.stopPropagation();
+        }}
+        className={cn(
+          "h-full w-full min-w-0 bg-gray-1 px-2 text-13 tabular-nums outline-none ring-2 ring-accent ring-inset",
+          className,
+        )}
+      />
+    );
+  }
+
+  return (
+    <button
+      ref={triggerRef}
+      type="button"
+      data-cell={cell}
+      aria-label={ariaLabel}
+      onClick={() => {
+        if (performance.now() - closedAt.current < 250) return;
+        setDraft(value);
+        setEditing(true);
+      }}
+      className={cn(cellTriggerClass, "tabular-nums", !value && "text-gray-9", className)}
+    >
+      <span className="truncate">{display ?? (value || placeholder)}</span>
+    </button>
+  );
+}
+
+/** Truncated reflection; click opens a Markdown editor with preview. */
+export function ReflectionCell({
+  value,
+  onSave,
+  cell,
+}: {
+  value: string | null;
+  onSave: (value: string | null) => void;
+  cell: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(value ?? "");
+
+  const handleOpenChange = (next: boolean) => {
+    if (next) setDraft(value ?? "");
+    else if (draft !== (value ?? "")) onSave(draft.trim() ? draft : null);
+    setOpen(next);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger
+        data-cell={cell}
+        aria-label="Reflection"
+        title={value ?? undefined}
+        className={cn(cellTriggerClass, value ? "text-gray-12" : "text-gray-9")}
+      >
+        <span className="truncate">{value ?? ""}</span>
+      </PopoverTrigger>
+      <PopoverContent className="flex w-sheet flex-col gap-2 p-3" align="end">
+        <Textarea
+          autoFocus
+          rows={6}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) handleOpenChange(false);
+          }}
+          placeholder="What did you learn? Markdown supported."
+        />
+        {draft.trim() ? (
+          <div className="max-h-col-lg overflow-y-auto rounded-control border border-gray-6 p-3">
+            <Markdown>{draft}</Markdown>
+          </div>
+        ) : null}
+        <div className="flex items-center justify-between">
+          <span className="text-12 text-gray-10">⌘↵ to save</span>
+          <Button size="sm" variant="primary" onClick={() => handleOpenChange(false)}>
+            Save
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

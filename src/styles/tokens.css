@@ -1,0 +1,342 @@
+/*
+ * LeetLog design tokens: the single source of truth for color, type, spacing,
+ * radius, elevation and motion. Documented in docs/design.md.
+ *
+ * Rules:
+ *  - Tailwind's default palette, spacing, type and radius scales are removed;
+ *    only the tokens below generate utilities.
+ *  - Every color has a light and a dark value (`.dark` on <html>).
+ *  - Arbitrary values (`p-[13px]`) are banned outside this file (CI-checked).
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Raw values: light ---------- */
+:root {
+  color-scheme: light;
+
+  /* Gray, 12 steps (Radix semantics) */
+  --gray-1: #fcfcfc;
+  --gray-2: #f9f9f9;
+  --gray-3: #f0f0f0;
+  --gray-4: #e8e8e8;
+  --gray-5: #e0e0e0;
+  --gray-6: #d9d9d9;
+  --gray-7: #cecece;
+  --gray-8: #bbbbbb;
+  --gray-9: #8d8d8d;
+  --gray-10: #838383;
+  --gray-11: #646464;
+  --gray-12: #202020;
+
+  /* Accent (blue): focus, selection, links only */
+  --accent-subtle: #e6f4fe;
+  --accent-solid: #0090ff;
+  --accent-text: #0d74ce;
+  --accent-contrast: #ffffff;
+
+  /* Semantic states (never used for data; data uses tints) */
+  --danger: oklch(0.55 0.19 25);
+  --danger-subtle: oklch(0.95 0.03 25);
+  --warning: oklch(0.6 0.16 55);
+
+  /* Heatmap: 5-step intensity (0 = empty) */
+  --heat-0: var(--gray-3);
+  /* One orange hue, light → dark (OKLCH). */
+  --heat-1: oklch(0.9 0.06 60);
+  --heat-2: oklch(0.81 0.11 58);
+  --heat-3: oklch(0.71 0.15 52);
+  --heat-4: oklch(0.6 0.17 45);
+
+  --shadow-color: rgb(0 0 0 / 0.12);
+
+  /* Marketing surface (landing + login only, see docs/design.md):
+     the one radial glow behind the hero mark. */
+  --hero-glow: rgb(0 0 0 / 0.1);
+
+  /* Data tints: one OKLCH lightness/chroma per part; hue comes from --h.
+     Neutral tint: --k: 0 (chroma × 0). See src/lib/tints.ts. */
+  --tint-bg-l: 0.955;
+  --tint-bg-c: 0.035;
+  --tint-fg-l: 0.48;
+  --tint-fg-c: 0.12;
+  --tint-solid-l: 0.7;
+  --tint-solid-c: 0.14;
+  --tint-track-l: 0.92;
+  --tint-track-c: 0.035;
+}
+
+/* ---------- Raw values: dark ----------
+   Also the whole document while a dark-only surface (the landing pages,
+   `data-surface="marketing"`) is mounted, so body, scrollbar, overscroll and
+   portals stay dark whatever the theme toggle says. */
+.dark,
+:root:has([data-surface="marketing"]) {
+  color-scheme: dark;
+
+  --gray-1: #111111;
+  --gray-2: #191919;
+  --gray-3: #222222;
+  --gray-4: #2a2a2a;
+  --gray-5: #313131;
+  --gray-6: #3a3a3a;
+  --gray-7: #484848;
+  --gray-8: #606060;
+  --gray-9: #6e6e6e;
+  --gray-10: #7b7b7b;
+  --gray-11: #b4b4b4;
+  --gray-12: #eeeeee;
+
+  --accent-subtle: #0d2847;
+  --accent-solid: #0090ff;
+  --accent-text: #70b8ff;
+  --accent-contrast: #ffffff;
+
+  --danger: oklch(0.72 0.16 25);
+  --danger-subtle: oklch(0.3 0.07 25);
+  --warning: oklch(0.78 0.14 60);
+
+  --heat-0: var(--gray-3);
+  /* Dark → bright on the dark surface. */
+  --heat-1: oklch(0.36 0.07 50);
+  --heat-2: oklch(0.5 0.12 52);
+  --heat-3: oklch(0.66 0.16 55);
+  --heat-4: oklch(0.8 0.15 65);
+
+  --shadow-color: rgb(0 0 0 / 0.5);
+
+  --hero-glow: rgb(255 255 255 / 0.22);
+
+  --tint-bg-l: 0.3;
+  --tint-bg-c: 0.05;
+  --tint-fg-l: 0.84;
+  --tint-fg-c: 0.1;
+  --tint-solid-l: 0.7;
+  --tint-solid-c: 0.13;
+  --tint-track-l: 0.3;
+  --tint-track-c: 0.03;
+}
+
+/* ---------- Tailwind theme: only these generate utilities ---------- */
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  --color-gray-1: var(--gray-1);
+  --color-gray-2: var(--gray-2);
+  --color-gray-3: var(--gray-3);
+  --color-gray-4: var(--gray-4);
+  --color-gray-5: var(--gray-5);
+  --color-gray-6: var(--gray-6);
+  --color-gray-7: var(--gray-7);
+  --color-gray-8: var(--gray-8);
+  --color-gray-9: var(--gray-9);
+  --color-gray-10: var(--gray-10);
+  --color-gray-11: var(--gray-11);
+  --color-gray-12: var(--gray-12);
+
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent: var(--accent-solid);
+  --color-accent-text: var(--accent-text);
+  --color-accent-contrast: var(--accent-contrast);
+
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-warning: var(--warning);
+
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+
+  /* Type: 12 / 13 / 14 / 16 / 20 / 24 / 32, plus 48 / 64 for marketing display */
+  --font-*: initial;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-12: 0.75rem;
+  --text-12--line-height: 1rem;
+  --text-13: 0.8125rem;
+  --text-13--line-height: 1.25rem;
+  --text-14: 0.875rem;
+  --text-14--line-height: 1.25rem;
+  --text-16: 1rem;
+  --text-16--line-height: 1.5rem;
+  --text-20: 1.25rem;
+  --text-20--line-height: 1.75rem;
+  --text-24: 1.5rem;
+  --text-24--line-height: 2rem;
+  --text-32: 2rem;
+  --text-32--line-height: 2.5rem;
+  /* Marketing display (landing + login headlines only) */
+  --text-48: 3rem;
+  --text-48--line-height: 3.25rem;
+  --text-64: 4rem;
+  --text-64--line-height: 4.25rem;
+
+  --tracking-*: initial;
+  --tracking-tight: -0.02em;
+  /* Marketing display headlines (text-48 / text-64) only */
+  --tracking-display: -0.045em;
+  --tracking-normal: 0;
+
+  /* Spacing: 4px grid; only these steps exist */
+  --spacing-*: initial;
+  --spacing: initial;
+  --spacing-0: 0px;
+  --spacing-px: 1px;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+
+  /* Named component sizes (layout, not spacing) */
+  --spacing-nav: 13.75rem;
+  --spacing-nav-collapsed: 3.5rem;
+  --spacing-popover: 16rem;
+  --spacing-sheet: 32rem;
+  --spacing-mascot: 5rem;
+  --spacing-col-xs: 5rem;
+  --spacing-col-sm: 7rem;
+  --spacing-col-md: 10rem;
+  --spacing-col-lg: 16rem;
+
+  /* Tracker columns: compact data columns, the reflection takes the rest. */
+  --spacing-col-name: 17rem;
+  --spacing-col-date: 4rem;
+  --spacing-col-topic: 9.5rem;
+  --spacing-col-difficulty: 5rem;
+  --spacing-col-time: 3rem;
+  --spacing-col-before: 4rem;
+  --spacing-col-solved: 8rem;
+  --spacing-col-actions: 3.5rem;
+  /* Sum of the columns above + 14rem minimum for the reflection. */
+  --spacing-table-min: 76rem;
+
+  /* Marketing surface (landing + login only) */
+  --spacing-section: 6rem; /* wide vertical gap between landing sections */
+  /* Hero min height: most of the viewport below the nav (h-16). */
+  --spacing-hero: calc(85dvh - 4rem);
+  --spacing-hero-mark: 20rem;
+  --spacing-hero-mark-sm: 12rem;
+
+  /* Content widths */
+  --container-*: initial;
+  --container-prose: 45rem;
+  --container-article: 52rem;
+  --container-content: 72rem;
+  --container-dialog: 32rem;
+  --container-palette: 40rem;
+  --container-landing: 75rem; /* landing pages' content column */
+
+  /* Radius */
+  --radius-*: initial;
+  --radius-chip: 4px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-full: 9999px;
+
+  /* Elevation: one shadow, popovers and dialogs only */
+  --shadow-*: initial;
+  --shadow-popover: 0 0 0 1px var(--gray-6), 0 8px 24px -4px var(--shadow-color);
+
+  /* Motion */
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 100rem;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    background: var(--gray-1);
+    color: var(--gray-12);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--gray-1);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  *,
+  ::before,
+  ::after {
+    border-color: var(--gray-6);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-solid);
+    outline-offset: 1px;
+  }
+  ::selection {
+    background: var(--accent-subtle);
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+
+  /* Shiki dual theme: light by default, dark under .dark */
+  .dark .shiki,
+  .dark .shiki span {
+    color: var(--shiki-dark) !important;
+  }
+}
+
+/* Tint utilities: set --h (and --k) via tintStyle(), see src/lib/tints.ts. */
+@utility tint-chip {
+  background-color: oklch(var(--tint-bg-l) calc(var(--tint-bg-c) * var(--k, 1)) var(--h, 0));
+  color: oklch(var(--tint-fg-l) calc(var(--tint-fg-c) * var(--k, 1)) var(--h, 0));
+}
+@utility tint-text {
+  color: oklch(var(--tint-fg-l) calc(var(--tint-fg-c) * var(--k, 1)) var(--h, 0));
+}
+@utility tint-solid {
+  background-color: oklch(var(--tint-solid-l) calc(var(--tint-solid-c) * var(--k, 1)) var(--h, 0));
+}
+@utility tint-track {
+  background-color: oklch(var(--tint-track-l) calc(var(--tint-track-c) * var(--k, 1)) var(--h, 0));
+}
+
+/* Marketing surface only: the one radial glow, behind the hero mark. */
+@utility bg-hero-glow {
+  background-image: radial-gradient(closest-side, var(--hero-glow), transparent);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-fade-in {
+  animation: fade-in 120ms var(--ease-out);
+}
+@utility animate-pop-in {
+  animation: pop-in 150ms var(--ease-out);
+}
