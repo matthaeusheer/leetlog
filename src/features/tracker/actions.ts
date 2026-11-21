@@ -1,5 +1,6 @@
 "use server";
 
+import { isLimitError, LIMIT_ERROR } from "@/lib/billing/limit";
 import type { Database } from "@/lib/database.types";
 import type { Difficulty } from "@/lib/enums";
 import { requireUser } from "@/lib/supabase/server";
@@ -24,7 +25,12 @@ type AttemptPatch = Partial<
   >
 >;
 
-function fail(error: { message: string; code?: string } | null): ActionResult<never> {
+function fail(
+  error: { message: string; code?: string; hint?: string | null } | null,
+): ActionResult<never> {
+  // Safety net: the database refused a new Problem over the Free limit. The client
+  // recognises this exact text and shows the limit explanation instead of a toast.
+  if (isLimitError(error)) return { ok: false, error: LIMIT_ERROR };
   if (error?.code === "23505")
     return { ok: false, error: "A problem with that name already exists." };
   return { ok: false, error: error?.message ?? "Unknown error" };

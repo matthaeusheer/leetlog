@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { isLimitError, limitState, NEARING_FROM, PROBLEM_LIMIT } from "./limit";
+
+describe("limitState", () => {
+  it("shows nothing to Pro and Lifetime, whatever the count", () => {
+    for (const plan of ["pro", "lifetime"]) {
+      for (const count of [0, 19, 20, 35]) {
+        expect(limitState(plan, count).kind).toBe("hidden");
+      }
+    }
+  });
+
+  it("shows nothing for a Plan it does not know", () => {
+    expect(limitState("mystery", 20).kind).toBe("hidden");
+  });
+
+  it("is ok for a Free user well under the Problem limit", () => {
+    expect(limitState("free", 0)).toEqual({ kind: "ok", used: 0, limit: PROBLEM_LIMIT });
+    expect(limitState("free", NEARING_FROM - 1).kind).toBe("ok");
+  });
+
+  it("is nearing from the threshold up to one below the limit", () => {
+    expect(NEARING_FROM).toBe(15);
+    expect(limitState("free", NEARING_FROM).kind).toBe("nearing");
+    expect(limitState("free", PROBLEM_LIMIT - 1).kind).toBe("nearing");
+  });
+
+  it("is at the limit at exactly 20", () => {
+    expect(limitState("free", 20)).toEqual({ kind: "at-limit", used: 20, limit: 20 });
+  });
+
+  it("is lapsed-over-limit for a Free user with more than 20 Problems", () => {
+    expect(limitState("free", 21)).toEqual({ kind: "lapsed-over-limit", used: 21, limit: 20 });
+    expect(limitState("free", 35).kind).toBe("lapsed-over-limit");
+  });
+});
+
+describe("isLimitError", () => {
+  it("recognises the database's rejection by message or hint", () => {
+    expect(isLimitError({ message: "problem_limit_reached" })).toBe(true);
+    expect(isLimitError({ message: "x", hint: "problem_limit_reached" })).toBe(true);
+  });
+  it("ignores anything else", () => {
+    expect(isLimitError(null)).toBe(false);
+    expect(isLimitError({ message: "duplicate key" })).toBe(false);
+  });
+});

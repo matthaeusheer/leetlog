@@ -18,14 +18,21 @@ export async function Pricing() {
     ? await supabase.from("profiles").select("plan").eq("user_id", user.id).maybeSingle()
     : { data: null };
   const signedIn = Boolean(user);
+  const plans = visiblePlans(profile?.plan ?? null);
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="py-16">
       <LandingContainer className="flex flex-col gap-8">
         <h2 id="pricing-title" className="font-semibold text-20 text-gray-12 tracking-tight">
           Pricing
         </h2>
-        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {visiblePlans(profile?.plan ?? null).map((plan) => (
+        <ul
+          className={cn(
+            "grid grid-cols-1 gap-4",
+            // Two cards (Pro hidden for Lifetime) fill the row instead of leaving an empty slot.
+            plans.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3",
+          )}
+        >
+          {plans.map((plan) => (
             <li key={plan.name}>
               <PlanCard plan={plan} href={planCtaHref(plan.name, { signedIn })} />
             </li>
