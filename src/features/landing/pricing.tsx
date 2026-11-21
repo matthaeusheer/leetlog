@@ -14,7 +14,7 @@ export function Pricing() {
         <h2 id="pricing-title" className="font-semibold text-20 text-gray-12 tracking-tight">
           Pricing
         </h2>
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {PLANS.map((plan) => (
             <li key={plan.name}>
               <PlanCard plan={plan} />
