@@ -33,7 +33,7 @@ Stripe, USD prices, payouts to a Revolut account. No Stripe Tax: the seller is S
 - [ ] **Plan stored per user**: a `profiles` row per user (created on sign-up, default Free) with `plan`, Stripe customer and subscription ids and `current_period_end`. Users can read it, never write it; only the webhook writes it, using the server-only key.
 - [ ] **Pricing calls to action**: Pro and Lifetime buttons go to sign-up and then straight to checkout via `?plan=pro|lifetime`, which must survive the Google OAuth redirect.
 - [ ] **Beta users**: when `ALLOWED_EMAILS` goes, they become Free; grant yourself Lifetime with a one-off SQL update.
-- [ ] **Test personas** (local seed, behind `NEXT_PUBLIC_DEV_LOGIN`; replaces `dev@leetlog.test`): Fiona Free (8 Problems), Frank Full (Free, exactly 20), Peter Pro (35), Lulu Lifetime (35), Larry Lapsed (Free, 35). They have no Stripe ids; billing is tested by buying as a fresh user in test mode.
+- [ ] **Test personas** (local seed, behind `NEXT_PUBLIC_DEV_LOGIN`): Fiona Free (8 Problems), Frank Full (Free, exactly 20), Peter Pro (35), Lulu Lifetime (35), Larry Lapsed (Free, 35). They have no Stripe ids; billing is tested by buying as a fresh user in test mode.
 - [ ] **Payment tests**: Vitest for the Problem limit per persona, the webhook handler (signature, replay, Pro to Lifetime, lapse) and an RLS check that a user cannot write their own `plan`.
 
 ## Product

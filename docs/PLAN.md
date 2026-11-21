@@ -185,8 +185,8 @@ These are short learning notes. Each one has a one-paragraph summary, then Merma
 - Ports 54321–54324 are taken by the **jobby** project's local Supabase. LeetLog's local stack uses **55321–55329** (`supabase/config.toml`).
 - **Supabase "OAuth Server" is on** (authorization path `/oauth/consent`). The dashboard required it to be on before you could activate Google, so it stays on. Don't implement `/oauth/consent`; no third-party OAuth clients are registered. `iam.md` explains what the OAuth Server is (Supabase acting as a provider for other apps) vs. Sign in with Google (Supabase as a client of Google).
 - **Testing without your Google password**:
-  - Only in the local stack, email/password auth is enabled, with a seeded test user `dev@leetlog.test` (credentials in `supabase/seed.sql`).
-  - `/login` shows a "Dev sign-in" form only when `NEXT_PUBLIC_DEV_LOGIN=true`, which is set only in `.env.development.local`.
+  - Only in the local stack, email/password auth is enabled, with five seeded test personas, one per Plan state (`fiona@`, `frank@`, `peter@`, `lulu@`, `larry@leetlog.test`; credentials in `supabase/seed.sql`).
+  - `/login` shows a "Dev sign-in" form with one-click persona buttons only when `NEXT_PUBLIC_DEV_LOGIN=true`, which is set only in `.env.development.local`.
   - I test every view in Chrome this way. Real Google sign-in gets one manual check by you, at the end.
 - **Preflight passed**:
   - Docker is running.

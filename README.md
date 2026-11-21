@@ -24,7 +24,7 @@ devbox run setup      # install, start local Supabase (ports 55321+), migrate, s
 devbox run dev        # http://localhost:3000
 ```
 
-Sign in with **Dev sign-in**: `dev@leetlog.test` with the password from `supabase/seed.sql`. This form only appears locally (`NEXT_PUBLIC_DEV_LOGIN=true`).
+Sign in with **Dev sign-in**: one button per seeded test persona (Fiona Free, Frank Full, Peter Pro, Lulu Lifetime, Larry Lapsed; see `supabase/seed.sql`). This form only appears locally (`NEXT_PUBLIC_DEV_LOGIN=true`).
 
 Optional:
 

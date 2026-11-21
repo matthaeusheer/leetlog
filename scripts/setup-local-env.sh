@@ -8,6 +8,7 @@ if [[ -f "$target" ]]; then
   exit 0
 fi
 eval "$(supabase status -o env 2>/dev/null | sed 's/^/LOCAL_/')"
+personas="fiona@leetlog.test,frank@leetlog.test,peter@leetlog.test,lulu@leetlog.test,larry@leetlog.test"
 allowed=""
 if [[ -f .env.local ]]; then
   allowed="$(grep -E '^ALLOWED_EMAILS=' .env.local | cut -d= -f2- | tr -d '"' || true)"
@@ -17,9 +18,10 @@ cat > "$target" <<ENV
 NEXT_PUBLIC_SUPABASE_URL=${LOCAL_API_URL}
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${LOCAL_PUBLISHABLE_KEY}
 SUPABASE_SECRET_KEY=${LOCAL_SECRET_KEY}
-ALLOWED_EMAILS=${allowed:+${allowed},}dev@leetlog.test
+ALLOWED_EMAILS=${allowed:+${allowed},}${personas}
 NEXT_PUBLIC_DEV_LOGIN=true
-LEETLOG_USER_EMAIL=dev@leetlog.test
+# Scripts (seed:local, import:sheet) target Peter Pro: no Problem limit.
+LEETLOG_USER_EMAIL=peter@leetlog.test
 # Optional: your Google Sheet export, imported by pnpm seed:local
 # LEETLOG_SEED_CSV=/path/to/tracker.csv
 ENV
