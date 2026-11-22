@@ -29,3 +29,8 @@ Inserts can be repeated. The row's id is made in the browser, and when an insert
 - A copy in the tab is only as fresh as the page's data: within the client cache's 30 seconds a change made elsewhere may not be seen yet.
 - Undoing a refused edit shows the last value the server took for that field, and only when no later edit of the field is still on its way.
 - The table's order is frozen while a draft is open, so entering a value never moves the row being typed in.
+
+## Accepted limits
+
+- Leaving is decided on the press and applied on release. Buttons in toasts count as "another control". After any mouse use the row treats focus moves as pointer-driven until the next key press, so a focus move by a screen reader's virtual cursor (VoiceOver) after mouse use does not count as leaving the row.
+- After a lost answer, a request still on its way could reach the server after a later delete of the same row. Treating such rows as "may exist" is sound only if Server Actions are sent one at a time by the client, which they are believed to be (not verified).
