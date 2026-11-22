@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createClient, requireUser } from "@/lib/supabase/server";
+import { createClient, requireWritableUser } from "@/lib/supabase/server";
 import { deleteAccountForUser } from "./server";
 
 /**
@@ -10,7 +10,10 @@ import { deleteAccountForUser } from "./server";
  * returns only on failure. `confirmation` is untrusted: it is checked there.
  */
 export async function deleteAccount(confirmation: unknown): Promise<{ ok: false; error: string }> {
-  const { user } = await requireUser();
+  // The demo user must never be deletable (shared seed data).
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { user } = writable;
   let result: Awaited<ReturnType<typeof deleteAccountForUser>>;
   try {
     result = await deleteAccountForUser(
