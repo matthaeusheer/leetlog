@@ -103,6 +103,7 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
                   stroke={cell.day === today ? "var(--gray-12)" : "none"}
                   strokeWidth={cell.day === today ? 1 : 0}
                   tabIndex={cell.count ? 0 : -1}
+                  role={cell.count ? "img" : undefined}
                   aria-label={cell.count ? solvedLabel(cell.count, cell.day) : undefined}
                   onMouseEnter={(event) => {
                     if (cell.count) show(event, solvedLabel(cell.count, cell.day));
