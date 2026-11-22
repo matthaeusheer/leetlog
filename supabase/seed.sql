@@ -11,6 +11,11 @@
 --   peter@leetlog.test   Pro              35
 --   lulu@leetlog.test    Lifetime         35
 --   larry@leetlog.test   Free (was Pro)   35  (Lapsed: over the limit)
+--   emil@leetlog.test    Free              0  (truly empty: no Problems, templates, patterns)
+--
+-- Every new user normally gets a sample Problem from the sign-up trigger; the
+-- loop below deletes it so the counts above hold. Emil Empty is the way to see
+-- the pure empty states; sign up a fresh user to see the first-run sample.
 --
 -- Keep src/lib/dev-personas.ts in sync with this list.
 -- Topics and the (Free) profile row are created per user by the
@@ -30,7 +35,8 @@ begin
       ('d0000000-0000-4000-8000-000000000002'::uuid, 'frank@leetlog.test', 'Frank Full',    'free',     20),
       ('d0000000-0000-4000-8000-000000000003'::uuid, 'peter@leetlog.test', 'Peter Pro',     'pro',      35),
       ('d0000000-0000-4000-8000-000000000004'::uuid, 'lulu@leetlog.test',  'Lulu Lifetime', 'lifetime', 35),
-      ('d0000000-0000-4000-8000-000000000005'::uuid, 'larry@leetlog.test', 'Larry Lapsed',  'free',     35)
+      ('d0000000-0000-4000-8000-000000000005'::uuid, 'larry@leetlog.test', 'Larry Lapsed',  'free',     35),
+      ('d0000000-0000-4000-8000-000000000006'::uuid, 'emil@leetlog.test',  'Emil Empty',    'free',     0)
     ) as p (id, email, name, plan, problem_count)
   loop
     uid := persona.id;
@@ -55,6 +61,9 @@ begin
       jsonb_build_object('sub', uid, 'email', persona.email, 'email_verified', true),
       'email', now(), now(), now()
     );
+
+    -- Drop the first-run sample Problem (and its Attempt, by cascade).
+    delete from public.problems where user_id = uid;
 
     -- This seed runs as postgres, which the Problem limit trigger exempts
     -- (see migration 20261123000000_problem_limit.sql), so Larry can be Free

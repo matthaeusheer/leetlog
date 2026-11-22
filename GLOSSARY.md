@@ -12,6 +12,10 @@ _Avoid_: Question, item, entry
 One sitting at a Problem on a given date, with its time, outcome and reflection. A Problem has one or more Attempts.
 _Avoid_: Try, submission, log entry
 
+**Sample Problem**:
+The one Problem ("First Sample Problem", Easy, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. Templates and patterns start empty. It counts toward the Free Problem limit until deleted.
+_Avoid_: Starter problem, tutorial problem, onboarding problem
+
 ## Plans
 
 **Plan**:
