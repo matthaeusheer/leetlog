@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card, CardBody, CardFooter } from "@/components/ui/card";
 import { DeleteAccountDialog } from "@/features/account/delete-account-dialog";
 import { BillingButtons } from "@/features/billing/billing-buttons";
 import { billingView } from "@/lib/billing/policy";
@@ -29,64 +29,63 @@ export default async function AccountPage({
     .maybeSingle();
   const view = billingView(profile ?? { plan: "free", stripe_customer_id: null });
   const notice = checkout ? CHECKOUT_MESSAGES[checkout] : undefined;
+  const periodEnd =
+    profile?.plan === "pro" && profile.current_period_end
+      ? new Date(profile.current_period_end).toLocaleDateString("en-US", {
+          dateStyle: "medium",
+          timeZone: "UTC",
+        })
+      : null;
 
   return (
     <PageColumn>
       <PageHeader title="Account" />
       {notice ? <p className="mb-4 text-13 text-gray-11">{notice}</p> : null}
       <Card>
-        <CardHeader title="Billing" />
-        <div className="flex flex-col gap-4 border-gray-6 border-t p-4">
-          <p className="text-14 text-gray-12">
-            Current Plan: <span className="font-medium">{view.label}</span>
-            {profile?.plan === "pro" && profile.current_period_end ? (
-              <span className="text-gray-11">
-                {" "}
-                · current period ends{" "}
-                {new Date(profile.current_period_end).toLocaleDateString("en-US", {
-                  dateStyle: "medium",
-                  timeZone: "UTC",
-                })}
-              </span>
-            ) : null}
-          </p>
+        <CardBody
+          title="Billing"
+          description={
+            <>
+              Current Plan: <span className="font-medium text-gray-12">{view.label}</span>
+              {periodEnd ? ` · current period ends ${periodEnd}` : null}
+            </>
+          }
+        />
+        <CardFooter className="justify-start">
           <BillingButtons
             canBuyPro={view.canBuyPro}
             canBuyLifetime={view.canBuyLifetime}
             showPortal={view.showPortal}
             lifetimeNotice={view.lifetimeNotice}
           />
-        </div>
+        </CardFooter>
       </Card>
       <Card className="mt-4">
-        <CardHeader title="Your data" />
-        <div className="flex flex-col items-start gap-3 border-gray-6 border-t p-4">
-          <p className="text-13 text-gray-11">
-            Download everything you have logged. The JSON holds all your Problems, Attempts,
-            templates, patterns and links; the CSV is your Attempts as a spreadsheet.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild>
-              <a href="/account/export" download>
-                Download everything (JSON)
-              </a>
-            </Button>
-            <Button asChild>
-              <a href="/account/export?format=csv" download>
-                Download Attempts (CSV)
-              </a>
-            </Button>
-          </div>
-        </div>
+        <CardBody
+          title="Your data"
+          description="Download everything you have logged. The JSON holds all your Problems, Attempts, templates, patterns and links; the CSV is your Attempts as a spreadsheet."
+        />
+        <CardFooter className="justify-start">
+          <Button asChild>
+            <a href="/account/export" download>
+              Download everything (JSON)
+            </a>
+          </Button>
+          <Button asChild>
+            <a href="/account/export?format=csv" download>
+              Download Attempts (CSV)
+            </a>
+          </Button>
+        </CardFooter>
       </Card>
       <Card className="mt-4">
-        <CardHeader title="Danger zone" />
-        <div className="flex flex-col items-start gap-3 border-gray-6 border-t p-4">
-          <p className="text-13 text-gray-11">
-            Delete your account and everything in it. This cannot be undone.
-          </p>
+        <CardBody
+          title="Danger zone"
+          description="Delete your account and everything in it. This cannot be undone."
+        />
+        <CardFooter className="justify-start">
           <DeleteAccountDialog email={user.email ?? ""} />
-        </div>
+        </CardFooter>
       </Card>
     </PageColumn>
   );
