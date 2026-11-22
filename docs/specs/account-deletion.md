@@ -10,7 +10,7 @@ Launch requirement (erasure, `docs/LAUNCH.md`): a user can delete their account 
   1. `requireUser()` supplies the user; no ids come from the client.
   2. The typed text must equal the account email (trim, case-insensitive), checked on the server.
   3. Read the profile with the admin client. If it has `stripe_subscription_id`, cancel it; if it has `stripe_customer_id`, delete the customer. Stripe `resource_missing` is fine; any other Stripe error aborts and nothing is deleted.
-  4. `auth.admin.deleteUser(user.id)`; all rows cascade.
+  4. After Stripe succeeded, null the profile's Stripe ids and set Plan Free (so a failed delete leaves no dead ids), then `auth.admin.deleteUser(user.id)`; all rows cascade.
   5. Local sign-out (errors ignored), redirect to `/home`.
 - Errors return `{ ok: false, error }` and show in the dialog.
 

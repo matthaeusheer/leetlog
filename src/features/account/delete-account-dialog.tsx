@@ -12,7 +12,7 @@ export function DeleteAccountDialog({ email }: { email: string }) {
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const confirmed = confirmationMatches(typed, email);
+  const confirmed = email !== "" && confirmationMatches(typed, email);
 
   const submit = () =>
     start(async () => {

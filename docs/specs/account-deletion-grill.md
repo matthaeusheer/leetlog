@@ -21,7 +21,7 @@ Decision: the server. Server actions are public endpoints. The action compares t
 Decision: only the one from `requireUser()`. The action accepts no user id from the client.
 
 **Q7. Does the cascade really cover every table, including future ones?**
-Decision: a DB test creates a row in every user-owned table (topics, problems, attempts, templates, code_examples, patterns, links, profiles), deletes the user through the admin API and asserts all are gone. A guard test uses the generated `Database` types so a new public table with `user_id` that is not in the test's list fails the type check.
+Decision: a DB test creates a row in every user-owned table (topics, problems, attempts, templates, code_examples, patterns, links, profiles), deletes the user through the admin API and asserts all are gone. The table list is hand-maintained (commented in the test); an exhaustiveness guard was considered and left out as over-engineering for launch.
 
 **Q8. What happens to the session after the user is gone?**
 Decision: after `deleteUser`, call `signOut({ scope: "local" })` ignoring errors (clears cookies), then `redirect("/home")`.
@@ -33,7 +33,7 @@ Decision: return an error and let the user retry. Stripe calls tolerate resource
 Decision: `profiles.is_demo` is not on main (PR #32), so no Demo check now; follow-up once #32 lands. No recent-login re-auth in v1: the typed email is the friction.
 
 **Q11. Where does the logic live so it is testable?**
-Decision: `src/features/account/delete-account.ts` holds a pure `deleteAccount(deps, input)` with injected ports (style of `lib/billing/sessions.ts`). `actions.ts` wires real clients. `delete-account.tsx` is the dialog.
+Decision: `src/features/account/delete-account.ts` holds a pure `deleteAccount(deps, input)` with injected ports (style of `lib/billing/sessions.ts`). `actions.ts` wires real clients. `server.ts` (server-only) holds the admin wiring, `delete-account-dialog.tsx` is the dialog.
 
 **Q12. UI?**
 Decision: "Danger zone" Card on `/account`, danger Button opening the existing `Dialog`, email input, confirm disabled until it matches, inline error. Copy says what is deleted and that an active Pro subscription is cancelled without refund.

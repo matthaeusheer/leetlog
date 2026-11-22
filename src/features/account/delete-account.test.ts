@@ -18,6 +18,9 @@ function setup(profile: {
         calls.push(`customer:${id}`);
       }),
     })),
+    forgetBilling: vi.fn(async (id: string) => {
+      calls.push(`forget:${id}`);
+    }),
     deleteUser: vi.fn(async (id: string) => {
       calls.push(`user:${id}`);
     }),
@@ -66,13 +69,13 @@ describe("deleteAccount", () => {
     });
     const result = await deleteAccount(deps, { user, confirmation: user.email });
     expect(result).toEqual({ ok: true });
-    expect(calls).toEqual(["cancel:sub_1", "customer:cus_1", "user:user-1"]);
+    expect(calls).toEqual(["cancel:sub_1", "customer:cus_1", "forget:user-1", "user:user-1"]);
   });
 
   it("Lifetime user: deletes the customer only", async () => {
     const { deps, calls } = setup({ stripe_customer_id: "cus_1", stripe_subscription_id: null });
     await deleteAccount(deps, { user, confirmation: user.email });
-    expect(calls).toEqual(["customer:cus_1", "user:user-1"]);
+    expect(calls).toEqual(["customer:cus_1", "forget:user-1", "user:user-1"]);
   });
 
   it("aborts before deleting the user when Stripe fails", async () => {
@@ -101,7 +104,31 @@ describe("deleteAccount", () => {
     });
     const result = await deleteAccount(deps, { user, confirmation: user.email });
     expect(result).toEqual({ ok: true });
-    expect(calls).toEqual(["user:user-1"]);
+    expect(calls).toEqual(["forget:user-1", "user:user-1"]);
+  });
+
+  it("reports a failed profile read without blaming billing", async () => {
+    const { deps, calls } = setup(free);
+    deps.loadProfile = async () => {
+      throw new Error("db down");
+    };
+    const result = await deleteAccount(deps, { user, confirmation: user.email });
+    expect(result).toEqual({
+      ok: false,
+      error: "We could not load your account. Nothing was deleted, please try again.",
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("clears the dead Stripe ids when the user deletion fails after Stripe cleanup", async () => {
+    const { deps, calls } = setup({ stripe_customer_id: "cus_1", stripe_subscription_id: "sub_1" });
+    deps.deleteUser = async () => {
+      throw new Error("db down");
+    };
+    const result = await deleteAccount(deps, { user, confirmation: user.email });
+    expect(calls).toContain("forget:user-1");
+    expect(result).toMatchObject({ ok: false });
+    expect((result as { error: string }).error).toContain("billing was cancelled");
   });
 
   it("reports a failed user deletion so the user can retry", async () => {
@@ -112,7 +139,7 @@ describe("deleteAccount", () => {
     const result = await deleteAccount(deps, { user, confirmation: user.email });
     expect(result).toEqual({
       ok: false,
-      error: "We could not delete your account. Nothing was lost, please try again.",
+      error: "We could not delete your account. Your data is intact, please try again.",
     });
   });
 });
