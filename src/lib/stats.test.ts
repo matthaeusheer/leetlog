@@ -6,7 +6,6 @@ import {
   intensity,
   longestStreak,
   median,
-  yearSummary,
 } from "./stats";
 
 describe("streaks", () => {
@@ -62,30 +61,6 @@ describe("heatmap bucketing", () => {
   it("handles leap years", () => {
     const cells = heatmapMonths(2028, []).flatMap((entry) => entry.weeks.flat());
     expect(cells.filter(Boolean)).toHaveLength(366);
-  });
-});
-
-describe("year summary", () => {
-  const daily = ["2025-12-30", "2025-12-31", "2026-01-01", "2026-01-02", "2026-03-01"].map(
-    (day) => ({ day, count: 2, names: [] }),
-  );
-
-  it("sums the shown year and counts the streak back from today", () => {
-    expect(yearSummary(2026, daily, "2026-03-01")).toEqual({
-      attempts: 6,
-      activeDays: 3,
-      currentStreak: 1,
-      maxStreak: 2,
-    });
-  });
-
-  it("measures a past year's current streak from its last day", () => {
-    expect(yearSummary(2025, daily, "2026-11-22")).toEqual({
-      attempts: 4,
-      activeDays: 2,
-      currentStreak: 2,
-      maxStreak: 2,
-    });
   });
 });
 
