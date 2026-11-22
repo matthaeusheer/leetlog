@@ -6,7 +6,7 @@ References: **Vercel Geist** (type, gray scale, hairline borders), **Linear** (d
 
 ## Principles
 - Quiet chrome, dense content. The data is the interface.
-- Keyboard-first: every view is reachable with `g` + key, everything is searchable with `⌘K`.
+- Keyboard-first: every view is reachable with `g` + key, every list page (Tracker, Templates, Patterns, Graph) has its own search, focused with `⌘K` / `Ctrl+K`.
 - One accent, used only for focus, selection and links. Color otherwise carries meaning (status, topic), never decoration.
 
 ## Type
@@ -92,7 +92,7 @@ Color is spent where it carries meaning, and only once per row:
 lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 ## Layout
-- **Left vertical nav** (220px): wordmark (links to the public page, `/home`), ⌘K search, five views with `g d / g t / g e / g p / g g`, then user menu (Google profile picture, else the email's initial) and theme toggle at the bottom. Content column (`PageColumn`, max 72rem) to its right.
+- **Left vertical nav** (220px): wordmark (links to the public page, `/home`), five views with `g d / g t / g e / g p / g g`, then user menu (Google profile picture, else the email's initial) and theme toggle at the bottom. Content column (`PageColumn`, max 72rem) to its right.
 - Below 1024px the nav collapses to icons (56px) with tooltips.
 - Tracker and graph run full-bleed.
 

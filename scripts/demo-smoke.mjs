@@ -6,7 +6,7 @@
 // Uses the `playwright` package and a Chromium (`npx playwright install chromium`); set
 // PLAYWRIGHT_MODULE_DIR to a node_modules folder that holds playwright to use another install.
 // Checks: entering the demo sets no Supabase session cookie, every nav page renders (no 5xx)
-// with the banner, no account/billing/sign-out affordances, mutation controls are disabled,
+// with the banner, no account/billing/log-out affordances, mutation controls are disabled,
 // and no Server Action is sent.
 
 import { mkdirSync } from "node:fs";
@@ -66,12 +66,12 @@ for (const path of ["/", "/tracker", "/templates", "/patterns", "/graph"]) {
   const response = await page.goto(base + path, { waitUntil: "networkidle" });
   check((response?.status() ?? 500) < 500, `${path} renders without a 5xx`);
   check(
-    await page.getByText("read-only demo").first().isVisible(),
+    await page.getByText("Read-only demo").first().isVisible(),
     `${path} shows the demo banner`,
   );
   check(
-    (await page.getByText(/sign out|billing|upgrade to pro/i).count()) === 0,
-    `${path} hides sign-out and billing`,
+    (await page.getByText(/log out|sign out|billing|upgrade to pro/i).count()) === 0,
+    `${path} hides log-out and billing`,
   );
   await shot(path === "/" ? "dashboard-2" : path.slice(1));
 }

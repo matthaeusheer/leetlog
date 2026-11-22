@@ -19,6 +19,7 @@ import { Input, Label, Textarea } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
 import { useToast } from "@/components/ui/toast";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
+import { newId } from "@/lib/id";
 import { templateToMarkdown } from "@/lib/knowledge/parse-templates";
 import type { CodeExample, Template, Topic } from "@/lib/types";
 import { deleteTemplate, type ExampleInput, saveTemplate, type TemplateFields } from "./actions";
@@ -331,7 +332,7 @@ function TemplateEditor({
               setItems((list) => [
                 ...list,
                 {
-                  key: crypto.randomUUID(),
+                  key: newId(),
                   title: `Example ${list.length + 1}`,
                   language: "python",
                   code: "",

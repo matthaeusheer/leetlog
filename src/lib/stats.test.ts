@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   activeDaysInYear,
   currentStreak,
-  heatmapWeeks,
+  heatmapMonths,
   intensity,
   longestStreak,
   median,
-  monthStarts,
+  yearSummary,
 } from "./stats";
 
 describe("streaks", () => {
@@ -41,27 +41,51 @@ describe("heatmap bucketing", () => {
     expect([0, 1, 2, 3, 4, 5, 12].map(intensity)).toEqual([0, 1, 2, 3, 3, 4, 4]);
   });
 
-  it("lays out a year as Monday-first week columns with padding", () => {
-    // 2026-01-01 is a Thursday → 3 padding cells (Mon–Wed).
-    const weeks = heatmapWeeks(2026, [
+  it("lays out each month as its own block of Monday-first week columns", () => {
+    // 2026-01-01 is a Thursday → 3 padding cells (Mon–Wed) in January's first column.
+    const months = heatmapMonths(2026, [
       { day: "2026-01-01", count: 2, names: ["Two Sum", "Contains Duplicate"] },
     ]);
-    expect(weeks[0].slice(0, 3)).toEqual([null, null, null]);
-    expect(weeks[0][3]).toMatchObject({ day: "2026-01-01", count: 2, level: 2 });
-    expect(weeks.every((week) => week.length === 7)).toBe(true);
-    const cells = weeks.flat().filter(Boolean);
+    expect(months.map((entry) => entry.month)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    const [january, february] = months;
+    expect(january.weeks[0].slice(0, 3)).toEqual([null, null, null]);
+    expect(january.weeks[0][3]).toMatchObject({ day: "2026-01-01", count: 2, level: 2 });
+    expect(months.every((entry) => entry.weeks.every((week) => week.length === 7))).toBe(true);
+    // February 2026 starts on a Sunday: it opens with six padding cells.
+    expect(february.weeks[0].filter((cell) => cell === null)).toHaveLength(6);
+    expect(february.weeks[0][6]?.day).toBe("2026-02-01");
+    const cells = months.flatMap((entry) => entry.weeks.flat()).filter(Boolean);
     expect(cells).toHaveLength(365);
     expect(cells.at(-1)?.day).toBe("2026-12-31");
   });
 
   it("handles leap years", () => {
-    expect(heatmapWeeks(2028, []).flat().filter(Boolean)).toHaveLength(366);
+    const cells = heatmapMonths(2028, []).flatMap((entry) => entry.weeks.flat());
+    expect(cells.filter(Boolean)).toHaveLength(366);
+  });
+});
+
+describe("year summary", () => {
+  const daily = ["2025-12-30", "2025-12-31", "2026-01-01", "2026-01-02", "2026-03-01"].map(
+    (day) => ({ day, count: 2, names: [] }),
+  );
+
+  it("sums the shown year and counts the streak back from today", () => {
+    expect(yearSummary(2026, daily, "2026-03-01")).toEqual({
+      attempts: 6,
+      activeDays: 3,
+      currentStreak: 1,
+      maxStreak: 2,
+    });
   });
 
-  it("finds month label columns", () => {
-    const starts = monthStarts(heatmapWeeks(2026, []));
-    expect(starts).toHaveLength(12);
-    expect(starts[0]).toEqual({ month: 0, week: 0 });
+  it("measures a past year's current streak from its last day", () => {
+    expect(yearSummary(2025, daily, "2026-11-22")).toEqual({
+      attempts: 4,
+      activeDays: 2,
+      currentStreak: 2,
+      maxStreak: 2,
+    });
   });
 });
 

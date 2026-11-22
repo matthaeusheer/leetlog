@@ -1,10 +1,10 @@
 export const USERNAME_MIN = 2;
 export const USERNAME_MAX = 30;
-const PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
+const PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
-/** What a user typed, made comparable: trimmed and lowercased. */
+/** What a user typed: trimmed. The case is kept; uniqueness ignores it (see `profiles_username_key`). */
 export function normalizeUsername(input: string): string {
-  return input.trim().toLowerCase();
+  return input.trim();
 }
 
 export type UsernameCheck = { ok: true; value: string } | { ok: false; error: string };

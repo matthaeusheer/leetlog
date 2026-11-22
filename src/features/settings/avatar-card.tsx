@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CardBody, CardFooter } from "@/components/ui/card";
+import { MAX_AVATAR_SOURCE_BYTES } from "@/lib/settings/avatar-image";
 import { removeAvatar, uploadAvatar } from "./actions";
 
 const SIZE = 256;
@@ -37,11 +38,14 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 export function AvatarCard({
+  seed,
   name,
   src,
   providerSrc,
 }: {
   name: string;
+  /** Stable per user (the user id): keeps the generated colours when the username changes. */
+  seed: string;
   /** The uploaded picture's URL, if any. */
   src?: string;
   /** The sign-in provider's picture, shown until the user uploads their own. */
@@ -57,6 +61,8 @@ export function AvatarCard({
   const pick = (file: File | undefined) => {
     if (!file) return;
     setError(null);
+    if (file.size > MAX_AVATAR_SOURCE_BYTES)
+      return setError("That image is larger than 5 MB. Choose a smaller one.");
     start(async () => {
       try {
         const blob = await shrink(file);
@@ -87,6 +93,7 @@ export function AvatarCard({
         >
           <Avatar
             key={uploaded ?? providerSrc ?? "generated"}
+            seed={seed}
             name={name}
             src={uploaded ?? providerSrc}
             className="size-avatar-lg text-24"
@@ -111,7 +118,7 @@ export function AvatarCard({
             {error}
           </p>
         ) : (
-          <p>JPEG, PNG or WebP. Without one, you get a generated avatar.</p>
+          <p>JPEG, PNG or WebP, up to 5 MB. Without one, you get a generated avatar.</p>
         )}
         {uploaded ? (
           <Button

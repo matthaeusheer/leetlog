@@ -1,4 +1,7 @@
+/** What the server stores: the browser shrinks every picture to about this size or less. */
 export const MAX_AVATAR_BYTES = 100_000;
+/** The largest picture a user may pick; the browser checks it before decoding. */
+export const MAX_AVATAR_SOURCE_BYTES = 5_000_000;
 export const AVATAR_TYPES = ["image/webp", "image/jpeg", "image/png"] as const;
 export type AvatarType = (typeof AVATAR_TYPES)[number];
 
@@ -28,10 +31,13 @@ export function checkAvatarBytes(bytes: Uint8Array): AvatarCheck {
   return { ok: true, type };
 }
 
-/** A stable look for the generated Avatar: two hues and the initial. */
-export function generatedAvatar(username: string) {
+/**
+ * A stable look for the generated Avatar: two hues from `seed` (the user id, which never changes,
+ * so renaming does not recolour it) and the initial of `name`.
+ */
+export function generatedAvatar(seed: string, name: string) {
   let hash = 0;
-  for (const char of username) hash = (hash * 31 + char.charCodeAt(0)) % 360_000;
+  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) % 360_000;
   const from = hash % 360;
-  return { from, to: (from + 50) % 360, initial: (username.slice(0, 1) || "?").toUpperCase() };
+  return { from, to: (from + 50) % 360, initial: (name.slice(0, 1) || "?").toUpperCase() };
 }

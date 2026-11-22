@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { CommandPaletteProvider } from "@/components/shell/command-palette";
 import { DemoAccountButton, DemoBanner, DemoProvider } from "@/components/shell/demo";
 import { Nav } from "@/components/shell/nav";
 import { TimezoneCookie } from "@/components/shell/timezone-cookie";
@@ -31,43 +30,40 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <DemoProvider demo={demo}>
       <ToastProvider>
         <ConfirmProvider>
-          <CommandPaletteProvider>
-            <div
-              className="flex min-h-dvh flex-col"
-              style={
-                demo
-                  ? ({ "--demo-banner-h": DEMO_BANNER_HEIGHT } as React.CSSProperties)
-                  : undefined
-              }
+          <div
+            className="flex min-h-dvh flex-col"
+            style={
+              demo ? ({ "--demo-banner-h": DEMO_BANNER_HEIGHT } as React.CSSProperties) : undefined
+            }
+          >
+            {demo ? <DemoBanner /> : null}
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-gray-12 focus:px-3 focus:py-2 focus:text-13 focus:text-gray-1"
             >
-              {demo ? <DemoBanner /> : null}
-              <a
-                href="#main"
-                className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-gray-12 focus:px-3 focus:py-2 focus:text-13 focus:text-gray-1"
-              >
-                Skip to content
-              </a>
-              <div className="flex flex-1">
-                <TimezoneCookie />
-                <Nav
-                  userMenu={
-                    demo ? (
-                      <DemoAccountButton />
-                    ) : (
-                      <UserMenu
-                        username={profile?.username ?? defaultUsername(user.email ?? "")}
-                        email={user.email ?? "Signed in"}
-                        avatarUrl={uploadedAvatar ?? avatarUrl(user.user_metadata)}
-                      />
-                    )
-                  }
-                />
-                <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-                  {children}
-                </main>
-              </div>
+              Skip to content
+            </a>
+            <div className="flex flex-1">
+              <TimezoneCookie />
+              <Nav
+                userMenu={
+                  demo ? (
+                    <DemoAccountButton />
+                  ) : (
+                    <UserMenu
+                      userId={user.id}
+                      username={profile?.username ?? defaultUsername(user.email ?? "")}
+                      email={user.email ?? "Signed in"}
+                      avatarUrl={uploadedAvatar ?? avatarUrl(user.user_metadata)}
+                    />
+                  )
+                }
+              />
+              <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+                {children}
+              </main>
             </div>
-          </CommandPaletteProvider>
+          </div>
         </ConfirmProvider>
       </ToastProvider>
     </DemoProvider>

@@ -70,6 +70,45 @@ export function fuzzyScore(query: string, candidate: FuzzyCandidate): number {
   return score - title.length / 100;
 }
 
+/** Word equal > word prefix > substring. */
+function strictTokenScore(token: string, text: string, words: string[]): number {
+  if (words.some((word) => word === token)) return 12;
+  if (words.some((word) => word.startsWith(token))) return 10;
+  return text.includes(token) ? 6 : 0;
+}
+
+/**
+ * Score for list pages that search several fields of one item: the title also forgives one typo,
+ * the other fields (topic name, signals, rule, ...) only match by word prefix or substring, and
+ * each query token may be found in a different field ("hash signals"). Letters-in-order matching
+ * is left out: on long titles it matches nearly everything. 0 means no match.
+ */
+export function fuzzyScoreFields(query: string, title: string, others: string[] = []): number {
+  const q = normalize(query);
+  if (!q) return 1;
+  const normalizedTitle = normalize(title);
+  const titleWords = normalizedTitle.split(" ");
+  const rest = others.map((text) => {
+    const value = normalize(text);
+    return { value, words: value.split(" ") };
+  });
+  let score = 0;
+  for (const token of q.split(" ")) {
+    let best = strictTokenScore(token, normalizedTitle, titleWords);
+    if (best === 0 && token.length >= 4 && titleWords.some((w) => editDistance(token, w, 1) <= 1)) {
+      best = 3;
+    }
+    for (const field of rest) {
+      // A hit outside the title ranks below the same hit in the title.
+      best = Math.max(best, strictTokenScore(token, field.value, field.words) / 2);
+    }
+    if (best === 0) return 0;
+    score += best;
+  }
+  if (normalizedTitle.startsWith(q)) score += 20;
+  return score - normalizedTitle.length / 100;
+}
+
 export function fuzzyFilter<T extends FuzzyCandidate>(query: string, items: T[], limit = 8): T[] {
   return items
     .map((item) => ({ item, score: fuzzyScore(query, item) }))

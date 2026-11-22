@@ -1,0 +1,30 @@
+import { generateLog } from "./generate";
+import { DEMO_PROFILE, PERSONAS } from "./profiles";
+import { renderLogSql, replaceBlock } from "./render";
+
+export const DEMO_SEED_PATH = "supabase/demo-seed.sql";
+export const PERSONA_SEED_PATH = "supabase/seed.sql";
+
+/** `supabase/demo-seed.sql` with its generated block refreshed. */
+export function buildDemoSeed(current: string): string {
+  return replaceBlock(current, "demo", renderLogSql(generateLog(DEMO_PROFILE)));
+}
+
+/** `supabase/seed.sql` with every persona's generated block refreshed. */
+export function buildPersonaSeed(current: string): string {
+  let file = current;
+  for (const persona of PERSONAS) {
+    if (!persona.profile) continue;
+    const body = [
+      "do $persona$",
+      "declare",
+      `  uid uuid := '${persona.id}';`,
+      "begin",
+      renderLogSql(generateLog(persona.profile)),
+      "end",
+      "$persona$;",
+    ].join("\n");
+    file = replaceBlock(file, persona.email, body);
+  }
+  return file;
+}

@@ -14,7 +14,14 @@ import { Pause, Play, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  EMPTY_KNOWLEDGE_FILTERS,
+  isFiltering,
+  KnowledgeFilterBar,
+  type KnowledgeFilters,
+} from "@/features/knowledge/knowledge-filter-bar";
 import { cn } from "@/lib/cn";
+import { fuzzyScoreFields } from "@/lib/fuzzy";
 import type { EntityKind } from "@/lib/types";
 import { type GraphData, type GraphNode, visibleAt } from "./build";
 
@@ -208,9 +215,33 @@ export function GraphView({ graph }: { graph: GraphData }) {
   }, [edges]);
 
   const visible = useMemo(() => visibleAt(graph, time), [graph, time]);
+  const [filters, setFilters] = useState<KnowledgeFilters>(EMPTY_KNOWLEDGE_FILTERS);
+  // Search and Topic filter: the nodes that stay on the graph. Topics stay on the ring while
+  // only searching, so the wheel keeps its shape.
+  const matches = useMemo(() => {
+    const query = filters.query.trim();
+    const keys = new Set<string>();
+    for (const node of nodes) {
+      const inTopic =
+        !filters.topics.length ||
+        (node.kind === "topic"
+          ? filters.topics.includes(node.id)
+          : node.topics.some((id) => filters.topics.includes(id)));
+      const named = !query || node.kind === "topic" || fuzzyScoreFields(query, node.title) > 0;
+      if (inTopic && named) keys.add(node.key);
+    }
+    return keys;
+  }, [nodes, filters]);
+  const topicOptions = useMemo(
+    () =>
+      nodes
+        .filter((node) => node.kind === "topic")
+        .map((node) => ({ value: node.id, label: node.title, tint: node.hue })),
+    [nodes],
+  );
   const isShown = useCallback(
-    (node: SimNode) => kinds.has(node.kind) && visible.nodes.has(node.key),
-    [kinds, visible],
+    (node: SimNode) => kinds.has(node.kind) && visible.nodes.has(node.key) && matches.has(node.key),
+    [kinds, visible, matches],
   );
 
   const fit = useCallback(() => {
@@ -386,9 +417,17 @@ export function GraphView({ graph }: { graph: GraphData }) {
   const counts = Object.fromEntries(
     KINDS.map(({ kind }) => [
       kind,
-      nodes.filter((node) => node.kind === kind && visible.nodes.has(node.key)).length,
+      nodes.filter(
+        (node) => node.kind === kind && visible.nodes.has(node.key) && matches.has(node.key),
+      ).length,
     ]),
   ) as Record<EntityKind, number>;
+  // Without the topic ring: what the filter leaves of what the replay and kinds show.
+  const countable = nodes.filter(
+    (node) => node.kind !== "topic" && kinds.has(node.kind) && visible.nodes.has(node.key),
+  );
+  const totalCount = countable.length;
+  const shownCount = countable.filter((node) => matches.has(node.key)).length;
   const hoveredTopic =
     hovered && hovered.kind !== "topic" ? byKey.get(`topic:${hovered.topics[0]}`) : null;
 
@@ -429,6 +468,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
               setPlaying(false);
               setTime(times.max);
               setKinds(new Set(KINDS.map((item) => item.kind)));
+              setFilters(EMPTY_KNOWLEDGE_FILTERS);
               setHovered(null);
               fit();
             }}
@@ -439,7 +479,18 @@ export function GraphView({ graph }: { graph: GraphData }) {
         </div>
       </div>
 
-      <div ref={wrapRef} className="relative min-h-0 flex-1 border-gray-6 border-t bg-gray-1">
+      <div className="border-gray-6 border-t">
+        <KnowledgeFilterBar
+          filters={filters}
+          onChange={setFilters}
+          topicOptions={topicOptions}
+          searchLabel="Search graph"
+          placeholder="Search graph"
+          summary={isFiltering(filters) ? `${shownCount} of ${totalCount}` : null}
+        />
+      </div>
+
+      <div ref={wrapRef} className="relative min-h-0 flex-1 bg-gray-1">
         <canvas
           ref={canvasRef}
           className={cn("absolute inset-0 size-full", hovered ? "cursor-pointer" : "cursor-grab")}

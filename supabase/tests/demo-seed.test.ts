@@ -53,12 +53,12 @@ describe("reset_demo()", () => {
     const user = await demoUser();
     await reset(user.id);
     const first = await snapshot(user.id);
-    expect(first.problems).toBeGreaterThanOrEqual(28);
-    expect(first.problems).toBeLessThanOrEqual(35);
+    expect(first.problems).toBeGreaterThanOrEqual(50);
+    expect(first.problems).toBeLessThanOrEqual(70);
     expect(first.attempts).toBeGreaterThan(first.problems);
-    expect(first.templates).toBeGreaterThanOrEqual(3);
-    expect(first.patterns).toBeGreaterThanOrEqual(4);
-    expect(first.links).toBeGreaterThan(20);
+    expect(first.templates).toBeGreaterThanOrEqual(5);
+    expect(first.patterns).toBeGreaterThanOrEqual(6);
+    expect(first.links).toBeGreaterThan(35);
 
     await reset(user.id);
     expect(await snapshot(user.id)).toEqual(first);
@@ -71,32 +71,77 @@ describe("reset_demo()", () => {
     expect(profile).toMatchObject({ user_id: user.id, plan: "lifetime", is_demo: true });
   });
 
-  it("puts due dates at yesterday, today and in three days, relative to today", async () => {
+  it("has exactly two redo dates, one due today and one coming up, relative to today", async () => {
     const user = await demoUser();
     await reset(user.id);
     const offsets = await sql<{ offset: number }>(
-      `select distinct (redo_on - current_date) as "offset" from public.attempts
+      `select (redo_on - current_date) as "offset" from public.attempts
         where user_id = $1 and redo_on is not null order by 1`,
       [user.id],
     );
-    const have = offsets.map((row) => Number(row.offset));
-    for (const wanted of [-1, 0, 3]) expect(have).toContain(wanted);
-    // ...and the dashboard's Due panel sees the overdue ones.
+    expect(offsets.map((row) => Number(row.offset))).toEqual([0, 4]);
+    // ...and the dashboard's Due panel sees the one that is due.
     const due = await user.client.rpc("due_items");
     expect(due.error).toBeNull();
-    expect(due.data?.length).toBeGreaterThanOrEqual(2);
+    expect(due.data?.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("has recent activity so the heatmap and streak look alive", async () => {
+  it("has recent activity and an older active phase, so the heatmap tells a story", async () => {
     const user = await demoUser();
     await reset(user.id);
-    const [row] = await sql<{ latest: number; active_days: string }>(
-      `select (current_date - max(attempted_on)) as latest, count(distinct attempted_on) as active_days
+    const [row] = await sql<{ latest: number; recent: string; old_phase: string; quiet: string }>(
+      `select (current_date - max(attempted_on)) as latest,
+              count(distinct attempted_on) filter (where attempted_on >= current_date - 44) as recent,
+              count(distinct attempted_on) filter (
+                where attempted_on between current_date - 142 and current_date - 108) as old_phase,
+              count(distinct attempted_on) filter (
+                where attempted_on between current_date - 100 and current_date - 50) as quiet
          from public.attempts where user_id = $1`,
       [user.id],
     );
-    expect(Number(row?.latest)).toBeLessThanOrEqual(1);
-    expect(Number(row?.active_days)).toBeGreaterThan(20);
+    expect(Number(row?.latest)).toBe(0);
+    expect(Number(row?.recent)).toBeGreaterThanOrEqual(18);
+    expect(Number(row?.old_phase)).toBeGreaterThanOrEqual(12);
+    expect(Number(row?.quiet)).toBeLessThanOrEqual(6);
+  });
+
+  it("is not fully solved, mixes difficulties and includes the user's own Problems", async () => {
+    const user = await demoUser();
+    await reset(user.id);
+    const [row] = await sql<Record<"open" | "easy" | "medium" | "hard" | "own", string>>(
+      `select count(*) filter (where not exists (
+                select 1 from public.attempts a where a.problem_id = p.id and a.solved <> 'No'
+              )) as open,
+              count(*) filter (where difficulty = 'Easy') as easy,
+              count(*) filter (where difficulty = 'Medium') as medium,
+              count(*) filter (where difficulty = 'Hard') as hard,
+              count(*) filter (where leetcode_number is null) as own
+         from public.problems p where user_id = $1`,
+      [user.id],
+    );
+    expect(Number(row?.open)).toBeGreaterThanOrEqual(4);
+    expect(Number(row?.easy)).toBeGreaterThan(10);
+    expect(Number(row?.medium)).toBeGreaterThan(20);
+    expect(Number(row?.hard)).toBeGreaterThanOrEqual(3);
+    expect(Number(row?.own)).toBeGreaterThanOrEqual(6);
+  });
+
+  it("keeps the default Hash Map Template, linked to several Problems", async () => {
+    const user = await demoUser();
+    await reset(user.id);
+    const { data: templates } = await admin
+      .from("templates")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("name", "Hash Map");
+    expect(templates).toHaveLength(1);
+    const id = templates?.[0]?.id as string;
+    const { count } = await admin
+      .from("links")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .or(`a_id.eq.${id},b_id.eq.${id}`);
+    expect(count).toBeGreaterThanOrEqual(5);
   });
 
   it("leaves other users' data alone", async () => {

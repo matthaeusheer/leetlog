@@ -43,7 +43,13 @@ export function applyGoalTotals<T extends Solved>(rows: T[], goal: ProgressGoal)
   });
 }
 
-/** The label on the dashboard, e.g. "of NeetCode 150". */
+const GOAL_CAPTION: Record<ProgressGoal, string> = {
+  neetcode150: "of NeetCode 150",
+  logged: "of your logged problems",
+  leetcode: "of all LeetCode problems",
+};
+
+/** The label under the dashboard wheel's "solved", lower case so the two read as one sentence. */
 export function goalCaption(goal: ProgressGoal): string {
-  return goal === "logged" ? "of your problems" : `of ${GOAL_LABEL[goal]}`;
+  return GOAL_CAPTION[goal];
 }

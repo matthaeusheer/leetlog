@@ -1,0 +1,172 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { DEV_PERSONAS } from "../../../src/lib/dev-personas";
+import { buildDemoSeed, buildPersonaSeed, DEMO_SEED_PATH, PERSONA_SEED_PATH } from "./files";
+import { type GeneratedLog, generateLog } from "./generate";
+import { DEMO_PROFILE, PERSONAS } from "./profiles";
+import { REFLECTIONS } from "./reflections";
+import { createRng, hashSeed } from "./rng";
+
+const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+const latestStatus = (log: GeneratedLog) => {
+  const latest = new Map<string, string>();
+  for (const attempt of log.attempts) latest.set(attempt.problem, attempt.solved);
+  return latest;
+};
+const unsolved = (log: GeneratedLog) => {
+  const latest = latestStatus(log);
+  return log.problems.filter((p) => !latest.has(p.name) || latest.get(p.name) === "No");
+};
+const personaLog = (email: string) => {
+  const profile = PERSONAS.find((p) => p.email === email)?.profile;
+  if (!profile) throw new Error(`no profile for ${email}`);
+  return generateLog(profile);
+};
+
+describe("rng", () => {
+  it("repeats for the same seed and differs for another", () => {
+    const run = (seed: string) => {
+      const rng = createRng(hashSeed(seed));
+      return Array.from({ length: 5 }, () => rng.int(0, 1000));
+    };
+    expect(run("a")).toEqual(run("a"));
+    expect(run("a")).not.toEqual(run("b"));
+  });
+
+  it("samples distinct, ascending integers within range", () => {
+    const sample = createRng(7).sample(10, 30, 8);
+    expect(new Set(sample).size).toBe(8);
+    expect(sample).toEqual([...sample].sort((a, b) => a - b));
+    expect(Math.min(...sample)).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...sample)).toBeLessThanOrEqual(30);
+  });
+});
+
+describe("generateLog", () => {
+  it("is deterministic", () => {
+    expect(generateLog(DEMO_PROFILE)).toEqual(generateLog(DEMO_PROFILE));
+  });
+
+  it("never gives two Problems of a profile the same name", () => {
+    for (const profile of [DEMO_PROFILE, ...PERSONAS.flatMap((p) => p.profile ?? [])]) {
+      const names = generateLog(profile).problems.map((p) => p.name);
+      expect(new Set(names).size).toBe(names.length);
+    }
+  });
+
+  it("only attaches Attempts to known Problems, on or before today, with sane values", () => {
+    for (const profile of [DEMO_PROFILE, ...PERSONAS.flatMap((p) => p.profile ?? [])]) {
+      const log = generateLog(profile);
+      const names = new Set(log.problems.map((p) => p.name));
+      for (const attempt of log.attempts) {
+        expect(names.has(attempt.problem)).toBe(true);
+        expect(attempt.ago).toBeGreaterThanOrEqual(0);
+        expect(attempt.minutes).toBeGreaterThanOrEqual(4);
+        expect(attempt.minutes).toBeLessThanOrEqual(120);
+      }
+    }
+  });
+
+  it("uses each reflection at most once per profile", () => {
+    const log = generateLog(DEMO_PROFILE);
+    const texts = log.attempts.flatMap((a) => (a.reflection ? [a.reflection] : []));
+    expect(new Set(texts).size).toBe(texts.length);
+    expect(Object.values(REFLECTIONS).every((pool) => pool.length >= 8)).toBe(true);
+  });
+});
+
+describe("the demo log", () => {
+  const log = generateLog(DEMO_PROFILE);
+  const days = new Set(log.attempts.map((a) => a.ago));
+  const activeIn = (from: number, to: number) => [...days].filter((d) => d >= to && d <= from);
+
+  it("is a realistic size, not 100% solved, with a few Problems still open", () => {
+    expect(log.problems.length).toBeGreaterThanOrEqual(50);
+    expect(log.problems.length).toBeLessThanOrEqual(70);
+    const open = unsolved(log).length;
+    expect(open).toBeGreaterThanOrEqual(4);
+    expect(open / log.problems.length).toBeLessThan(0.2);
+  });
+
+  it("has an active phase about four months ago, a quiet stretch and a recent block", () => {
+    expect(activeIn(142, 108).length).toBeGreaterThanOrEqual(12);
+    expect(activeIn(100, 50).length).toBeLessThanOrEqual(6);
+    expect(activeIn(44, 0).length).toBeGreaterThanOrEqual(18);
+    for (const ago of [0, 1, 2, 3]) expect(days.has(ago)).toBe(true);
+    expect(Math.min(...days)).toBe(0);
+  });
+
+  it("mixes Easy, Medium and Hard in the recent block", () => {
+    const recent = log.problems.filter((p) => p.createdAgo <= 44);
+    const count = (d: string) => recent.filter((p) => p.difficulty === d).length;
+    expect(count("Easy")).toBeGreaterThanOrEqual(5);
+    expect(count("Medium")).toBeGreaterThanOrEqual(8);
+    expect(count("Hard")).toBeGreaterThanOrEqual(2);
+  });
+
+  it("has exactly two Attempts with a redo date", () => {
+    expect(log.attempts.filter((a) => a.redoIn !== null)).toHaveLength(2);
+  });
+
+  it("includes the user's own Problems, which have no LeetCode number or URL", () => {
+    const custom = log.problems.filter((p) => p.leetcodeNumber === null);
+    expect(custom.length).toBeGreaterThanOrEqual(6);
+    expect(custom.every((p) => p.url === null)).toBe(true);
+    const real = log.problems.filter((p) => p.leetcodeNumber !== null);
+    expect(real.every((p) => p.url?.startsWith("https://leetcode.com/problems/"))).toBe(true);
+  });
+
+  it("carries reflections on a good share of Attempts", () => {
+    const withText = log.attempts.filter((a) => a.reflection).length;
+    expect(withText / log.attempts.length).toBeGreaterThan(0.4);
+  });
+});
+
+describe("the personas", () => {
+  const counts = Object.fromEntries(
+    PERSONAS.map((p) => [p.email, p.profile ? generateLog(p.profile).problems.length : 0]),
+  );
+
+  it("match the six on the sign-in form, with the same Problem counts", () => {
+    expect(DEV_PERSONAS.map((p) => p.email).sort()).toEqual(PERSONAS.map((p) => p.email).sort());
+    for (const persona of DEV_PERSONAS) expect(counts[persona.email]).toBe(persona.problems);
+  });
+
+  it("sit at the Plan's limit: Frank exactly 20, Fiona under, Larry over", () => {
+    expect(counts["frank@leetlog.test"]).toBe(20);
+    expect(counts["fiona@leetlog.test"]).toBeLessThan(20);
+    expect(counts["larry@leetlog.test"]).toBeGreaterThan(20);
+    expect(counts["peter@leetlog.test"]).toBeGreaterThan(20);
+    expect(counts["lulu@leetlog.test"]).toBeGreaterThan(20);
+  });
+
+  it("leave Emil Empty with no Problems at all", () => {
+    expect(PERSONAS.find((p) => p.email === "emil@leetlog.test")?.profile).toBeUndefined();
+  });
+
+  it("show Larry as lapsed: nothing logged in the last two months", () => {
+    expect(
+      Math.min(...personaLog("larry@leetlog.test").attempts.map((a) => a.ago)),
+    ).toBeGreaterThan(60);
+  });
+
+  it("keep everyone else active recently", () => {
+    for (const email of ["fiona", "frank", "peter", "lulu"]) {
+      const log = personaLog(`${email}@leetlog.test`);
+      expect(Math.min(...log.attempts.map((a) => a.ago))).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe("committed seed SQL", () => {
+  it("matches the generator (run `pnpm seed:generate`)", () => {
+    expect(read(DEMO_SEED_PATH)).toBe(buildDemoSeed(read(DEMO_SEED_PATH)));
+    expect(read(PERSONA_SEED_PATH)).toBe(buildPersonaSeed(read(PERSONA_SEED_PATH)));
+  });
+
+  it("uses day offsets, never absolute dates, so it stays fresh", () => {
+    const sql = read(DEMO_SEED_PATH);
+    expect(sql).toContain("current_date - v.ago");
+    expect(sql).not.toMatch(/'20\d\d-\d\d-\d\d'/);
+  });
+});
