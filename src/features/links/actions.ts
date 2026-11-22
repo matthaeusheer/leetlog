@@ -1,50 +1,69 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { type EntityRef, normalizeLink } from "@/lib/links";
-import { requireUser, requireWritableUser } from "@/lib/supabase/server";
+import { SIGNED_OUT_MESSAGE } from "@/lib/auth/messages";
+import { type EntityRef, isEntityRef, normalizeLink } from "@/lib/links";
+import { readableUser, requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult, EntityKind } from "@/lib/types";
+import { refsExist } from "./insert";
 import { type LinkedEntity, loadLinks } from "./queries";
 
+const INVALID: ActionResult<never> = { ok: false, error: "That is not something to link." };
+
 export async function getLinks(ref: EntityRef): Promise<ActionResult<LinkedEntity[]>> {
-  const { supabase } = await requireUser();
+  const viewer = await readableUser();
+  if (!viewer) return { ok: false, error: SIGNED_OUT_MESSAGE };
+  if (!isEntityRef(ref)) return INVALID;
   try {
-    return { ok: true, data: await loadLinks(supabase, ref) };
+    return { ok: true, data: await loadLinks(viewer.supabase, ref) };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Failed to load links" };
   }
 }
 
-export async function addLink(
-  from: EntityRef,
-  to: EntityRef,
-): Promise<ActionResult<{ id: string }>> {
+/**
+ * The pages that render links on the server. Revalidating any path also empties the browser's
+ * cache of every page, so the Tracker's sheet (which loads its links itself) is fresh too.
+ */
+function revalidateLinks() {
+  for (const path of ["/templates", "/patterns", "/graph"]) revalidatePath(path);
+}
+
+export async function addLink(from: EntityRef, to: EntityRef): Promise<ActionResult> {
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
+  if (!writable.ok) return writable;
+  if (!isEntityRef(from) || !isEntityRef(to)) return INVALID;
   if (from.kind === to.kind && from.id === to.id) {
     return { ok: false, error: "An entry can't link to itself." };
   }
-  const writable = await requireWritableUser();
-  if (!writable.ok) return writable;
-  const { supabase } = writable;
-  const { data, error } = await supabase
-    .from("links")
-    .upsert(normalizeLink(from, to), {
-      onConflict: "user_id,a_kind,a_id,b_kind,b_id",
-      ignoreDuplicates: false,
-    })
-    .select("id")
-    .single();
+  // A delete between this check and the insert can still leave one stray row (no FKs): the
+  // delete triggers have run by then. Accepted, see ADR 0007.
+  if (!(await refsExist(writable.supabase, [from, to]))) {
+    return { ok: false, error: "That item no longer exists." };
+  }
+  const { error } = await writable.supabase.from("links").upsert(normalizeLink(from, to), {
+    onConflict: "user_id,a_kind,a_id,b_kind,b_id",
+    ignoreDuplicates: true,
+  });
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/", "layout");
-  return { ok: true, data };
+  revalidateLinks();
+  return { ok: true, data: null };
 }
 
-export async function removeLink(linkId: string): Promise<ActionResult> {
-  const writable = await requireWritableUser();
+export async function removeLink(from: EntityRef, to: EntityRef): Promise<ActionResult> {
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
-  const { supabase } = writable;
-  const { error } = await supabase.from("links").delete().eq("id", linkId);
+  if (!isEntityRef(from) || !isEntityRef(to)) return INVALID;
+  const pair = normalizeLink(from, to);
+  const { error } = await writable.supabase
+    .from("links")
+    .delete()
+    .eq("a_kind", pair.a_kind)
+    .eq("a_id", pair.a_id)
+    .eq("b_kind", pair.b_kind)
+    .eq("b_id", pair.b_id);
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/", "layout");
+  revalidateLinks();
   return { ok: true, data: null };
 }
 
@@ -56,8 +75,11 @@ export type EntityOption = {
 };
 
 /** Title search across linkable entities, for the link picker. */
-export async function searchEntities(query: string): Promise<EntityOption[]> {
-  const { supabase } = await requireUser();
+export async function searchEntities(query: string): Promise<ActionResult<EntityOption[]>> {
+  const viewer = await readableUser();
+  if (!viewer) return { ok: false, error: SIGNED_OUT_MESSAGE };
+  const { supabase } = viewer;
+  if (typeof query !== "string") return { ok: true, data: [] };
   const needle = query.trim();
   const pattern = `%${needle.replace(/[%_]/g, (char) => `\\${char}`)}%`;
   const number = /^\d+$/.test(needle) ? Number(needle) : null;
@@ -78,23 +100,30 @@ export async function searchEntities(query: string): Promise<EntityOption[]> {
       .order("position")
       .limit(limit),
   ]);
-  return [
-    ...(problemRows.data ?? []).map((row) => ({
-      kind: "problem" as const,
-      id: row.id,
-      title: row.name,
-      detail: row.leetcode_number ? `#${row.leetcode_number}` : undefined,
-    })),
-    ...(templates.data ?? []).map((row) => ({
-      kind: "template" as const,
-      id: row.id,
-      title: row.name,
-    })),
-    ...(patterns.data ?? []).map((row) => ({
-      kind: "pattern" as const,
-      id: row.id,
-      title: row.title,
-    })),
-    ...(topics.data ?? []).map((row) => ({ kind: "topic" as const, id: row.id, title: row.name })),
-  ];
+  return {
+    ok: true,
+    data: [
+      ...(problemRows.data ?? []).map((row) => ({
+        kind: "problem" as const,
+        id: row.id,
+        title: row.name,
+        detail: row.leetcode_number ? `#${row.leetcode_number}` : undefined,
+      })),
+      ...(templates.data ?? []).map((row) => ({
+        kind: "template" as const,
+        id: row.id,
+        title: row.name,
+      })),
+      ...(patterns.data ?? []).map((row) => ({
+        kind: "pattern" as const,
+        id: row.id,
+        title: row.title,
+      })),
+      ...(topics.data ?? []).map((row) => ({
+        kind: "topic" as const,
+        id: row.id,
+        title: row.name,
+      })),
+    ],
+  };
 }

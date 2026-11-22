@@ -1,21 +1,15 @@
 "use client";
 
 import { Command as C } from "cmdk";
-import { BookOpen, Hash, Lightbulb, Link2, Table2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ENTITY_KINDS } from "@/lib/entity-kinds";
 import { Button } from "./button";
 import { CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./command";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 export type PickerKind = "problem" | "template" | "pattern" | "topic";
 export type PickerOption = { kind: PickerKind; id: string; title: string; detail?: string };
-
-const META: Record<PickerKind, { label: string; icon: typeof Table2 }> = {
-  problem: { label: "Problems", icon: Table2 },
-  template: { label: "Templates", icon: BookOpen },
-  pattern: { label: "Patterns", icon: Lightbulb },
-  topic: { label: "Topics", icon: Hash },
-};
 
 /** Search any entity and pick one to link. Data comes from `onSearch`. */
 export function LinkPicker({
@@ -24,7 +18,10 @@ export function LinkPicker({
   exclude = [],
   label = "Link",
 }: {
-  onSearch: (query: string) => Promise<PickerOption[]>;
+  /** Results, or why there are none (signed out, offline). */
+  onSearch: (
+    query: string,
+  ) => Promise<{ ok: true; data: PickerOption[] } | { ok: false; error: string }>;
   onPick: (option: PickerOption) => void;
   /** `kind:id` keys already linked (hidden from results). */
   exclude?: string[];
@@ -34,17 +31,26 @@ export function LinkPicker({
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<PickerOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setLoading(true);
     const timer = setTimeout(async () => {
-      const results = await onSearch(query);
-      if (!cancelled) {
-        setOptions(results);
-        setLoading(false);
+      let next: PickerOption[] = [];
+      let failed: string | null = null;
+      try {
+        const result = await onSearch(query);
+        if (result.ok) next = result.data;
+        else failed = result.error;
+      } catch {
+        failed = "Search is not reachable right now.";
       }
+      if (cancelled) return;
+      setOptions(next);
+      setProblem(failed);
+      setLoading(false);
     }, 150);
     return () => {
       cancelled = true;
@@ -68,7 +74,13 @@ export function LinkPicker({
           {label}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-sheet p-0">
+      <PopoverContent
+        align="end"
+        collisionPadding={8}
+        className="w-sheet p-0"
+        // Never wider than the screen (a phone).
+        style={{ maxWidth: "var(--radix-popover-content-available-width)" }}
+      >
         <C shouldFilter={false} loop>
           <CommandInput
             autoFocus
@@ -77,13 +89,14 @@ export function LinkPicker({
             placeholder="Search problems, templates, patterns, topics"
           />
           <CommandList>
-            {!loading && !visible.length ? <CommandEmpty>No matches</CommandEmpty> : null}
-            {(Object.keys(META) as PickerKind[]).map((kind) => {
+            {!loading && !visible.length ? (
+              <CommandEmpty>{problem ?? "No matches"}</CommandEmpty>
+            ) : null}
+            {ENTITY_KINDS.map(({ kind, label, icon: Icon }) => {
               const items = visible.filter((option) => option.kind === kind);
               if (!items.length) return null;
-              const Icon = META[kind].icon;
               return (
-                <CommandGroup key={kind} heading={META[kind].label}>
+                <CommandGroup key={kind} heading={label}>
                   {items.map((option) => (
                     <CommandItem
                       key={`${option.kind}:${option.id}`}

@@ -1,6 +1,5 @@
 /**
- * Seeds the Appendix A templates and Appendix B patterns (with their links)
- * using the same parsers and importer as the in-app "Paste Markdown" import.
+ * Seeds the Appendix A templates and Appendix B patterns (with their links).
  *
  *   pnpm seed:knowledge [--user you@example.com]
  */

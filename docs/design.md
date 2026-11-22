@@ -99,7 +99,8 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 ## Layout
 - **Left vertical nav** (220px): wordmark (links to the public page, `/home`), five views with `g d / g t / g e / g p / g g`, then user menu (Google profile picture, else the email's initial) and theme toggle at the bottom. Content column (`PageColumn`, max 72rem) to its right.
 - Below 1024px the nav collapses to icons (56px) with tooltips.
-- Tracker and graph run full-bleed.
+- The four list pages (Tracker, Templates, Patterns, Graph) are full-bleed with a 16px gutter and share `ListPageHeader`: a fixed 64px title row with the page's actions, a hairline, then the Filter bar. The page scrolls below it. Nothing may sit between the title row and the search field or make the row wrap, so both stay on the same pixels when switching pages; `scripts/header-check.mjs` measures it. The other pages use `PageColumn` and `PageHeader`.
+- **Overview and Editor** (Templates, Patterns): cards are for reading, the name (with a pencil) opens the Editor, a right-hand sheet of `max-w-article`. Nothing else on a card edits. Prose fields do not capture Tab; code fields do.
 
 ## Words
 Say less. A page has a title and actions, never a subtitle (`PageHeader` has no `description` prop). No helper sentences under headings, no "N items due" summaries, no counts that repeat what's visible. Counts appear only where they change something ("8 of 19" while filtering). Empty states are one short line.
@@ -188,4 +189,5 @@ It drives Playwright Chromium (dark scheme, 1280x800 at deviceScaleFactor 2, dem
 | `Markdown` | GFM + Shiki code blocks |
 | `CodeBlock` | Shiki dual theme + copy button |
 | `LinkPicker` | Search any entity and link it |
+| `CardLinks`, `LinksPanel` (`features/links`) | Links by kind: the first 4 on a card, 12 in a sheet, then "+N"; no counting sentence |
 | `Popover`, `Dialog`, `Tooltip`, `DropdownMenu`, `Command` | Radix / cmdk, restyled to tokens |

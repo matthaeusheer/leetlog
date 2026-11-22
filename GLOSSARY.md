@@ -127,6 +127,21 @@ _Avoid_: Category, tag, section (a section is the page layout for one Topic)
 **Topic section**:
 The block on the Templates and Patterns pages holding the items of one Topic: header with the Topic's name only (no count, no color dot), collapsible. An item with several Topics appears in each of their sections, so every badge has a section; items without a Topic are in a last "No topic" section.
 
+**Overview**:
+The Templates or Patterns page: every item as a card, in Topic sections. It is where items are read; there is no separate page for a single Template or Pattern.
+_Avoid_: Detail page, template page
+
+**Editor**:
+The sheet over the Overview in which one Template or Pattern is changed, opened by its name. A new item is a draft there until it is saved. In the Demo it opens read-only.
+_Avoid_: Edit mode, edit page
+
+**Card links**:
+The Templates, Patterns, Problems and Topics an item is linked to, shown on its card: one row per kind, the first few and then "+N". A Pattern's Topics are its badges instead.
+_Avoid_: Backlinks, linked-to summary
+
+**Page header**:
+The title row and Filter bar at the top of a list page (Tracker, Templates, Patterns, Graph). One design at the same position on all four, so nothing moves when switching between them.
+
 **Page search**:
 The fuzzy search field of a list page (Tracker, Templates, Patterns, Graph), focused with Cmd/Ctrl+K. Styled unmistakably as a search field: bordered, search icon, "Search <noun>..." placeholder and the shortcut badge at its right; the Filter button beside it is a separate bordered control. It filters what the page already has in the browser. There is no global search. On the Tracker it has the focus when the page opens (not on touch devices, nor when the link points at a Problem) and finds name, LeetCode number, Topic and Difficulty.
 _Avoid_: Global search, command palette

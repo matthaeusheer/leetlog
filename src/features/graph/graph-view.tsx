@@ -13,6 +13,7 @@ import {
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ListPageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import {
   EMPTY_KNOWLEDGE_FILTERS,
@@ -433,62 +434,72 @@ export function GraphView({ graph }: { graph: GraphData }) {
 
   return (
     <div className="flex h-viewport flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-        <h1 className="font-semibold text-20 tracking-tight">Graph</h1>
-        <div className="flex flex-wrap items-center gap-1">
-          {KINDS.map(({ kind, label }) => {
-            const on = kinds.has(kind);
-            return (
-              <button
-                key={kind}
-                type="button"
-                aria-pressed={on}
-                onClick={() =>
-                  setKinds((current) => {
-                    const next = new Set(current);
-                    if (next.has(kind)) next.delete(kind);
-                    else next.add(kind);
-                    return next;
-                  })
-                }
-                className={cn(
-                  "flex h-8 items-center gap-2 rounded-control px-3 text-13 transition-colors duration-150 ease-out",
-                  on ? "bg-gray-4 text-gray-12" : "text-gray-10 hover:bg-gray-3 hover:text-gray-12",
-                )}
-              >
-                <Glyph kind={kind} />
-                {label}
-                <span className="text-12 text-gray-11 tabular-nums">{counts[kind]}</span>
-              </button>
-            );
-          })}
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setPlaying(false);
-              setTime(times.max);
-              setKinds(new Set(KINDS.map((item) => item.kind)));
-              setFilters(EMPTY_KNOWLEDGE_FILTERS);
-              setHovered(null);
-              fit();
-            }}
-          >
-            <RotateCcw strokeWidth={1.5} />
-            Reset view
-          </Button>
-        </div>
-      </div>
-
-      <div className="border-gray-6 border-t">
-        <KnowledgeFilterBar
-          filters={filters}
-          onChange={setFilters}
-          topicOptions={topicOptions}
-          searchLabel="Search graph"
-          placeholder="Search graph..."
-          summary={isFiltering(filters) ? `${shownCount} of ${totalCount}` : null}
-        />
-      </div>
+      <ListPageHeader
+        title="Graph"
+        actions={
+          <div className="flex items-center gap-1">
+            {KINDS.map(({ kind, label }) => {
+              const on = kinds.has(kind);
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={`${label} ${counts[kind]}`}
+                  title={label}
+                  onClick={() =>
+                    setKinds((current) => {
+                      const next = new Set(current);
+                      if (next.has(kind)) next.delete(kind);
+                      else next.add(kind);
+                      return next;
+                    })
+                  }
+                  className={cn(
+                    "flex h-8 items-center gap-2 rounded-control px-2 text-13 transition-colors duration-150 ease-out sm:px-3",
+                    on
+                      ? "bg-gray-4 text-gray-12"
+                      : "text-gray-10 hover:bg-gray-3 hover:text-gray-12",
+                  )}
+                >
+                  <Glyph kind={kind} />
+                  <span className="hidden xl:inline">{label}</span>
+                  <span className="hidden text-12 text-gray-11 tabular-nums sm:inline">
+                    {counts[kind]}
+                  </span>
+                </button>
+              );
+            })}
+            <Button
+              variant="ghost"
+              className="px-2 sm:px-3"
+              aria-label="Reset view"
+              title="Reset view"
+              onClick={() => {
+                setPlaying(false);
+                setTime(times.max);
+                setKinds(new Set(KINDS.map((item) => item.kind)));
+                setFilters(EMPTY_KNOWLEDGE_FILTERS);
+                setHovered(null);
+                fit();
+              }}
+            >
+              <RotateCcw strokeWidth={1.5} />
+              <span className="hidden xl:inline">Reset view</span>
+            </Button>
+          </div>
+        }
+        filterBar={
+          <KnowledgeFilterBar
+            filters={filters}
+            onChange={setFilters}
+            topicOptions={topicOptions}
+            searchLabel="Search graph"
+            placeholder="Search graph..."
+            summary={isFiltering(filters) ? `${shownCount} of ${totalCount}` : null}
+          />
+        }
+      />
 
       <div ref={wrapRef} className="relative min-h-0 flex-1 bg-gray-1">
         <canvas

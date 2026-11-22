@@ -15,8 +15,31 @@ describe("safeNext", () => {
     "https://evil.com",
     "evil.com",
     "",
-  ])("rejects %s", (next) => {
+    "/\t/evil.com",
+    "/\n/evil.com",
+    "/\r/evil.com",
+    "/%09/evil.com",
+    "/%0a/evil.com",
+    "/%0d/evil.com",
+    "/%5c/evil.com",
+    "/%5C%5Cevil.com",
+    "/%2f/evil.com",
+    "/%2F%2Fevil.com",
+    "/\u0000/evil.com",
+    "javascript:alert(1)",
+    "/%E0%A4%A",
+  ])("rejects %j", (next) => {
     expect(safeNext(next)).toBe("/");
+  });
+
+  it("never leaves the site, whatever a browser makes of it", () => {
+    for (const next of ["/\t/evil.com", "/%09/evil.com", "/a/../\\evil.com"]) {
+      expect(new URL(safeNext(next), "https://leetlog.io").origin).toBe("https://leetlog.io");
+    }
+  });
+
+  it("keeps encoded characters that are harmless", () => {
+    expect(safeNext("/tracker?topic=a%20b")).toBe("/tracker?topic=a%20b");
   });
 
   it("falls back to the dashboard when missing", () => {

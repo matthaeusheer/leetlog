@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endsDemo, routeRequest } from "./route-request";
+import { endsDemo, isServerActionRequest, routeRequest } from "./route-request";
 
 describe("endsDemo", () => {
   it.each([
@@ -37,7 +37,75 @@ const signedOut = { signedIn: false, emailAllowed: false };
 const allowed = { signedIn: true, emailAllowed: true };
 const notAllowed = { signedIn: true, emailAllowed: false };
 
+describe("isServerActionRequest", () => {
+  it.each([
+    ["POST", true, true],
+    ["GET", true, false],
+    ["POST", false, false],
+    ["PUT", true, false],
+    ["DELETE", true, false],
+    ["PATCH", true, false],
+    ["HEAD", true, false],
+  ])("%s with next-action %s: %s", (method, hasActionHeader, expected) => {
+    expect(
+      isServerActionRequest({
+        method: method as string,
+        hasActionHeader: hasActionHeader as boolean,
+      }),
+    ).toBe(expected);
+  });
+});
+
 describe("routeRequest", () => {
+  it.each([
+    ["a GET", false],
+    ["a POST without next-action", false],
+  ])("still sends %s signed out to login", (_label, serverAction) => {
+    expect(routeRequest({ path: "/templates", search: "", serverAction, ...signedOut })).toEqual({
+      kind: "redirect",
+      to: "/login?next=%2Ftemplates",
+    });
+  });
+
+  it("never redirects a signed-in user off the site through next", () => {
+    for (const next of [
+      "%2F%09%2Fevil.com",
+      "%2F%5Cevil.com",
+      "%2F%2Fevil.com",
+      "%2F%0a%2Fevil.com",
+    ]) {
+      expect(routeRequest({ path: "/login", search: `?next=${next}`, ...allowed })).toEqual({
+        kind: "redirect",
+        to: "/",
+      });
+    }
+  });
+
+  it("lets a signed-out Server Action through: it answers for itself and the form keeps its text", () => {
+    expect(
+      routeRequest({ path: "/templates", search: "?template=x", serverAction: true, ...signedOut }),
+    ).toEqual({ kind: "continue" });
+  });
+
+  it("still sends a signed-out page request to login", () => {
+    expect(routeRequest({ path: "/templates", search: "", ...signedOut })).toEqual({
+      kind: "redirect",
+      to: "/login?next=%2Ftemplates",
+    });
+  });
+
+  it("still signs out a user who is not on the allowlist, Server Action or not", () => {
+    expect(
+      routeRequest({
+        path: "/templates",
+        search: "",
+        serverAction: true,
+        signedIn: true,
+        emailAllowed: false,
+      }),
+    ).toEqual({ kind: "signOutAndRedirect", to: "/login?error=not_allowed" });
+  });
+
   it.each([
     ["/tracker", "/login?next=%2Ftracker"],
     ["/patterns/two-pointers", "/login?next=%2Fpatterns%2Ftwo-pointers"],

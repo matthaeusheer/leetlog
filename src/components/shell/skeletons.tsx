@@ -1,6 +1,8 @@
+import type * as React from "react";
 import { Card, CardHeader } from "@/components/ui/card";
+import { FilterBarPlaceholder } from "@/components/ui/filter-bar-placeholder";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PageColumn, PageHeader } from "./page-header";
+import { ListPageHeader, PageColumn, PageHeader } from "./page-header";
 
 /**
  * The page shells shown at once on a sidebar click (and prefetched with the link),
@@ -60,39 +62,66 @@ export function DashboardSkeleton() {
   );
 }
 
+/** A list page's header while it loads: the real header with a placeholder search field. */
+function ListPageSkeleton({
+  title,
+  search,
+  actions,
+  children,
+}: {
+  title: string;
+  /** The search field's placeholder on the real page. */
+  search: string;
+  actions?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex h-viewport flex-col overflow-hidden">
+      <ListPageHeader
+        title={title}
+        actions={actions}
+        filterBar={<FilterBarPlaceholder placeholder={search} />}
+      />
+      <Loading />
+      {children}
+    </div>
+  );
+}
+
 export function TrackerSkeleton() {
   return (
-    <div className="flex h-viewport flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-        <h1 className="font-semibold text-20 tracking-tight">Tracker</h1>
-        <Skeleton className="h-8 w-full sm:w-sheet" />
-      </div>
-      <Loading />
-      <div className="flex flex-col gap-px border-gray-6 border-t">
-        <Skeleton className="h-8 rounded-none" />
+    <ListPageSkeleton
+      title="Tracker"
+      search="Search problems..."
+      actions={<Skeleton className="h-8 w-full max-w-sheet" />}
+    >
+      <div className="flex flex-col gap-px">
         {Array.from({ length: 18 }, (_, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows
-          <Skeleton key={index} className="h-8 rounded-none bg-gray-3" />
+          <Skeleton key={index} className="h-8 shrink-0 rounded-none bg-gray-3" />
         ))}
       </div>
-    </div>
+    </ListPageSkeleton>
   );
 }
 
 /** A list of cards (Templates, Patterns). */
 export function CardListSkeleton({ title }: { title: string }) {
   return (
-    <PageColumn className="max-w-none">
-      <PageHeader title={title} />
-      <Loading />
-      <div className="gap-4 lg:columns-2 2xl:columns-3">
+    <ListPageSkeleton title={title} search={`Search ${title.toLowerCase()}...`}>
+      <div className="gap-4 px-4 pt-4 lg:columns-2 2xl:columns-3">
         {Array.from({ length: 6 }, (_, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder cards
           <Skeleton key={index} className="mb-4 h-40 break-inside-avoid rounded-card" />
         ))}
       </div>
-    </PageColumn>
+    </ListPageSkeleton>
   );
+}
+
+/** The Graph: its header and an empty canvas. */
+export function GraphSkeleton() {
+  return <ListPageSkeleton title="Graph" search="Search graph..." />;
 }
 
 /** Any other page: a title-less column of blocks. */

@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { SIGNED_OUT_MESSAGE } from "@/lib/auth/messages";
 import type { Database } from "@/lib/database.types";
 import { getDemoClient } from "@/lib/demo/client";
 import {
@@ -112,8 +113,12 @@ export const sessionUserId = cache(async (): Promise<string | null> => {
 export const getViewer = cache(() => resolveViewer(true));
 const getQuickViewer = cache(() => resolveViewer(false));
 
-async function requireViewer(load: () => Promise<Viewer | null>): Promise<Viewer> {
-  let viewer: Viewer | null;
+const SIGNED_OUT = Symbol("signed out");
+
+async function requireViewer<V extends Viewer | typeof SIGNED_OUT>(
+  load: () => Promise<V | null>,
+): Promise<V> {
+  let viewer: V | null;
   try {
     viewer = await load();
   } catch (error) {
@@ -130,9 +135,18 @@ async function requireViewer(load: () => Promise<Viewer | null>): Promise<Viewer
  */
 export const requireUser = cache(() => requireViewer(getQuickViewer));
 
+/**
+ * For Server Actions that only read: the viewer (user or demo), or null when signed out, instead
+ * of a redirect that would take an open form with it.
+ */
+export async function readableUser(): Promise<Viewer | null> {
+  const viewer = await requireViewer(async () => (await getQuickViewer()) ?? SIGNED_OUT);
+  return viewer === SIGNED_OUT ? null : viewer;
+}
+
 export type WritableResult =
   | ({ ok: true } & Viewer)
-  | { ok: false; error: typeof DEMO_READONLY_MESSAGE };
+  | { ok: false; error: typeof DEMO_READONLY_MESSAGE | typeof SIGNED_OUT_MESSAGE };
 
 /**
  * Like `requireUser`, but refuses the demo viewer with a friendly failure
@@ -140,8 +154,16 @@ export type WritableResult =
  * the Auth server. Every Server Action calls this; the database refuses demo writes
  * regardless (restrictive RLS).
  */
-export async function requireWritableUser(): Promise<WritableResult> {
-  const viewer = await requireViewer(getViewer);
+export async function requireWritableUser({
+  redirectIfSignedOut = true,
+}: {
+  /** False for forms that must keep their text: answer `SIGNED_OUT_MESSAGE` instead of leaving. */
+  redirectIfSignedOut?: boolean;
+} = {}): Promise<WritableResult> {
+  const viewer = redirectIfSignedOut
+    ? await requireViewer(getViewer)
+    : await requireViewer(async () => (await getViewer()) ?? SIGNED_OUT);
+  if (viewer === SIGNED_OUT) return { ok: false, error: SIGNED_OUT_MESSAGE };
   if (viewer.kind === "demo") return { ok: false, error: DEMO_READONLY_MESSAGE };
   return { ok: true, ...viewer };
 }

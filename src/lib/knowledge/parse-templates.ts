@@ -6,7 +6,7 @@
  *      Space complexity | Variations | Pitfalls | Problems
  *   ### <Example title>   (under "Template", followed by a fenced code block)
  *
- * Several templates may be pasted at once; `---` separators and headings
+ * A file may hold several templates; `---` separators and headings
  * that don't introduce a template section (e.g. "# Appendix A") are ignored.
  */
 

@@ -82,21 +82,32 @@ check(
   "Create account replaces the user menu",
 );
 
-// Detail pages.
+// The Editor opens from a name, read-only.
 for (const [list, label] of [
   ["/templates", "template"],
   ["/patterns", "pattern"],
 ]) {
   await page.goto(base + list, { waitUntil: "networkidle" });
-  const href = await page.locator(`a[href^="${list}/"]`).first().getAttribute("href");
-  if (href) {
-    const response = await page.goto(base + href, { waitUntil: "networkidle" });
-    check((response?.status() ?? 500) < 500, `${label} detail renders`);
+  const name = page.locator("a[data-entry]").first();
+  if (await name.count()) {
+    await name.click();
+    const sheet = page.getByRole("dialog");
+    await sheet.waitFor();
     check(
-      await page.getByRole("button", { name: /^Edit$/ }).isDisabled(),
-      `${label} Edit is disabled`,
+      await sheet.getByRole("button", { name: "Save" }).isDisabled(),
+      `${label} editor: Save is disabled`,
     );
-    await shot(`${label}-detail`);
+    const fields = sheet.locator("input, textarea");
+    let readOnly = (await fields.count()) > 0;
+    for (let i = 0; i < (await fields.count()); i++) {
+      readOnly &&= !(await fields.nth(i).isEditable());
+    }
+    check(readOnly, `${label} editor: every field is read-only`);
+    check(
+      (await sheet.getByRole("button", { name: /delete|remove/i }).count()) === 0,
+      `${label} editor: no delete or remove`,
+    );
+    await shot(`${label}-editor`);
   } else check(false, `${list} has entries to open`);
 }
 

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { LEGACY_REDIRECTS } from "./src/lib/links";
 import { securityHeaders } from "./src/lib/security-headers";
 import { ICON_CACHE_CONTROL, ICON_SOURCES, IMAGE_QUALITIES } from "./src/lib/static-assets";
 
@@ -24,6 +25,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["100.92.170.15"],
   // 90 for the landing screenshots: small UI text blurs at the default 75.
   images: { qualities: [...IMAGE_QUALITIES], formats: ["image/avif", "image/webp"] },
+  async redirects() {
+    return LEGACY_REDIRECTS;
+  },
   async headers() {
     return [
       {

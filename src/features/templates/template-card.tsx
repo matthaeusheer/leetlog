@@ -1,104 +1,107 @@
-import Link from "next/link";
+"use client";
+
+import { useId, useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Markdown } from "@/components/ui/markdown";
+import { EntryTitle } from "@/features/knowledge/entry-title";
+import { ShowMore } from "@/features/knowledge/show-more";
+import { CardLinks } from "@/features/links/card-links";
 import type { Topic } from "@/lib/types";
-import type { TemplateCardData } from "./queries";
+import type { TemplateEntry } from "./queries";
+
+/** Lines of the first example shown on a closed card. */
+const CODE_LINES = 12;
 
 /**
- * A template at a glance: signals, the main code example, complexity,
- * pitfalls and linked problems. Variations and further examples live on
- * the template page.
+ * A template at a glance: signals, the start of its main example and complexity. Everything else
+ * (the whole example, further examples, data structures, variations, pitfalls) is one click away,
+ * in place.
  */
 export function TemplateCard({
   template,
   topic,
+  onOpen,
 }: {
-  template: TemplateCardData;
+  template: TemplateEntry;
   topic: Topic | null;
+  onOpen: (id: string) => void;
 }) {
-  const [first, ...more] = template.examples;
+  const [expanded, setExpanded] = useState(false);
+  const bodyId = useId();
+  const [first, ...others] = template.examples;
+  const longCode = (first?.code.split("\n").length ?? 0) > CODE_LINES;
+  const hidden = [
+    longCode || others.length ? "code" : null,
+    template.data_structures ? "data structures" : null,
+    template.variations ? "variations" : null,
+    template.pitfalls ? "pitfalls" : null,
+  ].filter(Boolean);
   return (
-    <article className="mb-4 flex break-inside-avoid flex-col gap-4 rounded-card border border-gray-6 p-4">
+    <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-4 rounded-card border border-gray-6 p-4">
       <header className="flex items-start justify-between gap-3">
-        <h2 className="font-semibold text-16 tracking-tight">
-          <Link prefetch={false} href={`/templates/${template.slug}`} className="hover:underline">
-            {template.name}
-          </Link>
-        </h2>
-        {topic ? <Chip tint={topic.hue}>{topic.name}</Chip> : null}
+        <EntryTitle kind="template" id={template.id} title={template.name} onOpen={onOpen} />
+        {topic ? (
+          <Chip tint={topic.hue} className="shrink-0">
+            {topic.name}
+          </Chip>
+        ) : null}
       </header>
 
-      {template.signals ? <Section label="Signals" body={template.signals} /> : null}
+      <div id={bodyId} className="flex flex-col gap-4 empty:hidden">
+        <Section label="Signals" body={template.signals} />
+        {expanded ? <Section label="Data structures" body={template.data_structures} /> : null}
 
-      {first ? (
-        <div className="flex flex-col gap-2">
-          <CodeBlock code={first.code} language={first.language} title={first.title} />
-          {more.length ? (
-            <Link
-              prefetch={false}
-              href={`/templates/${template.slug}`}
-              className="text-12 text-gray-11 hover:text-gray-12"
-            >
-              +{more.length} more example{more.length === 1 ? "" : "s"}
-            </Link>
-          ) : null}
-        </div>
+        {first ? (
+          <CodeBlock
+            code={first.code}
+            language={first.language}
+            title={first.title}
+            // The start of it; Copy still copies all of it.
+            className={expanded || !longCode ? undefined : "max-h-popover"}
+          />
+        ) : null}
+        {expanded
+          ? others.map((example) => (
+              <CodeBlock
+                key={example.id}
+                code={example.code}
+                language={example.language}
+                title={example.title}
+              />
+            ))
+          : null}
+
+        {template.time_complexity || template.space_complexity ? (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Section label="Time" body={template.time_complexity} />
+            <Section label="Space" body={template.space_complexity} />
+          </div>
+        ) : null}
+
+        {expanded ? <Section label="Variations" body={template.variations} /> : null}
+        {expanded ? <Section label="Pitfalls" body={template.pitfalls} /> : null}
+      </div>
+
+      {hidden.length ? (
+        <ShowMore
+          expanded={expanded}
+          onToggle={setExpanded}
+          controls={bodyId}
+          what={template.name}
+          hint={hidden.join(", ")}
+        />
       ) : null}
 
-      {template.time_complexity || template.space_complexity ? (
-        <dl className="grid grid-cols-1 gap-2 text-13 sm:grid-cols-2">
-          {template.time_complexity ? (
-            <div className="flex flex-col gap-1">
-              <dt className="font-medium text-12 text-gray-11">Time</dt>
-              <dd>
-                <Markdown className="text-13">{template.time_complexity}</Markdown>
-              </dd>
-            </div>
-          ) : null}
-          {template.space_complexity ? (
-            <div className="flex flex-col gap-1">
-              <dt className="font-medium text-12 text-gray-11">Space</dt>
-              <dd>
-                <Markdown className="text-13">{template.space_complexity}</Markdown>
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      ) : null}
-
-      {template.pitfalls ? <Section label="Pitfalls" body={template.pitfalls} /> : null}
-
-      {template.problems.length ? (
-        <div className="flex flex-col gap-1">
-          <span className="font-medium text-12 text-gray-11">Problems</span>
-          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-13">
-            {template.problems.map((problem) => (
-              <li key={problem.id}>
-                <Link
-                  prefetch={false}
-                  href={`/tracker?problem=${problem.id}`}
-                  className="text-gray-12 hover:underline"
-                >
-                  {problem.number ? (
-                    <span className="mr-1 font-mono text-12 text-gray-10 tabular-nums">
-                      {problem.number}
-                    </span>
-                  ) : null}
-                  {problem.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <CardLinks links={template.links} />
     </article>
   );
 }
 
-function Section({ label, body }: { label: string; body: string }) {
+function Section({ label, body }: { label: string; body: string | null }) {
+  if (!body) return null;
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <span className="font-medium text-12 text-gray-11">{label}</span>
       <Markdown className="text-13">{body}</Markdown>
     </div>

@@ -8,14 +8,9 @@ const topic = (id: string, name: string, position: number) =>
   ({ id, name, position, hue: null }) as unknown as Topic;
 const topics = [topic("t1", "Recursion", 1), topic("t2", "Trees", 2), topic("t3", "Graphs", 3)];
 
-const link = (kind: LinkedEntity["kind"], id: string): LinkedEntity => ({
-  linkId: `l-${id}`,
-  kind,
-  id,
-  title: id,
-  createdAt: null,
-});
+const link = (kind: LinkedEntity["kind"], id: string): LinkedEntity => ({ kind, id, title: id });
 const entry = (id: string, ...links: LinkedEntity[]): PatternEntry => ({
+  id,
   pattern: { id, title: id } as unknown as Pattern,
   links,
 });

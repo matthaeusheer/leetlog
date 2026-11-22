@@ -9,8 +9,7 @@ import type { ParsedTemplate, ProblemRef } from "./parse-templates";
 
 /**
  * Writes parsed templates/patterns (Appendix A/B format) to the database.
- * Shared by the in-app "Paste Markdown" import (RLS client, `userId` omitted)
- * and `pnpm seed:knowledge` (secret-key client, `userId` given).
+ * Used by `pnpm seed:knowledge` with the secret-key client, so every row and query names its user.
  * Re-running is idempotent: rows upsert by name/title and links are deduped.
  */
 
@@ -33,10 +32,6 @@ export type ImportSummary = {
   topicsCreated: number;
   links: number;
 };
-
-function owner(userId?: string) {
-  return userId ? { user_id: userId } : {};
-}
 
 function unwrap<T>(result: {
   data: T;
@@ -63,11 +58,11 @@ class Importer {
 
   constructor(
     private supabase: Client,
-    private userId?: string,
+    private userId: string,
   ) {}
 
   private scope<T extends { eq: (column: string, value: string) => T }>(query: T): T {
-    return this.userId ? query.eq("user_id", this.userId) : query;
+    return query.eq("user_id", this.userId);
   }
 
   async load() {
@@ -92,7 +87,7 @@ class Importer {
     const created = unwrap(
       await this.supabase
         .from("topics")
-        .insert({ ...owner(this.userId), name, hue: null, position: 100 + this.topics.size })
+        .insert({ user_id: this.userId, name, hue: null, position: 100 + this.topics.size })
         .select("id")
         .single(),
     );
@@ -115,7 +110,7 @@ class Importer {
       await this.supabase
         .from("problems")
         .insert({
-          ...owner(this.userId),
+          user_id: this.userId,
           name,
           leetcode_number: ref.number,
           difficulty: catalog?.difficulty ?? null,
@@ -149,7 +144,7 @@ class Importer {
         .from("templates")
         .upsert(
           {
-            ...owner(this.userId),
+            user_id: this.userId,
             name: template.name,
             topic_id: template.topic ? await this.topicId(template.topic) : null,
             signals: template.signals,
@@ -176,7 +171,7 @@ class Importer {
           .from("code_examples")
           .insert(
             template.examples.map((example, position) => ({
-              ...owner(this.userId),
+              user_id: this.userId,
               template_id: row.id,
               title: example.title,
               language: example.language,
@@ -193,7 +188,6 @@ class Importer {
       const problemId = await this.problemId(ref);
       if (problemId) this.link("template", row.id, "problem", problemId);
     }
-    return row.id;
   }
 
   async importPattern(pattern: ParsedPattern) {
@@ -202,7 +196,7 @@ class Importer {
         .from("patterns")
         .upsert(
           {
-            ...owner(this.userId),
+            user_id: this.userId,
             title: pattern.title,
             section: pattern.section,
             rule: pattern.rule,
@@ -227,7 +221,6 @@ class Importer {
       const problemId = await this.problemId({ name: null, number });
       if (problemId) this.link("pattern", row.id, "problem", problemId);
     }
-    return row.id;
   }
 
   async flushLinks() {
@@ -236,7 +229,7 @@ class Importer {
       await this.supabase
         .from("links")
         .upsert(
-          this.links.map((link) => ({ ...owner(this.userId), ...link })),
+          this.links.map((link) => ({ user_id: this.userId, ...link })),
           { onConflict: "user_id,a_kind,a_id,b_kind,b_id", ignoreDuplicates: true },
         )
         .select("id"),
@@ -249,17 +242,13 @@ class Importer {
 export async function importKnowledge(
   supabase: Client,
   input: { templates?: ParsedTemplate[]; patterns?: ParsedPattern[] },
-  userId?: string,
-): Promise<ImportSummary & { templateIds: string[]; patternIds: string[] }> {
+  userId: string,
+): Promise<ImportSummary> {
   const importer = new Importer(supabase, userId);
   await importer.load();
-  const templateIds: string[] = [];
-  const patternIds: string[] = [];
   // Templates first, so patterns can link to them by name.
-  for (const template of input.templates ?? [])
-    templateIds.push(await importer.importTemplate(template));
-  for (const pattern of input.patterns ?? [])
-    patternIds.push(await importer.importPattern(pattern));
+  for (const template of input.templates ?? []) await importer.importTemplate(template);
+  for (const pattern of input.patterns ?? []) await importer.importPattern(pattern);
   await importer.flushLinks();
-  return { ...importer.summary, templateIds, patternIds };
+  return importer.summary;
 }

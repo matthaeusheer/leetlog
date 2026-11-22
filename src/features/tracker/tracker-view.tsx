@@ -4,6 +4,7 @@ import { Table2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
+import { ListPageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -208,9 +209,9 @@ export function TrackerView({
 
   return (
     <div className="flex h-viewport flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-        <h1 className="font-semibold text-20 tracking-tight">Tracker</h1>
-        <div className="w-full sm:w-sheet">
+      <ListPageHeader
+        title="Tracker"
+        actions={
           <AddRow
             disabled={demo}
             problems={store.problems}
@@ -232,26 +233,32 @@ export function TrackerView({
               goToNewRow(logNewProblem(name));
             }}
           />
+        }
+        filterBar={
+          <FilterBar
+            filters={filters}
+            onChange={setFilters}
+            topicOptions={topicOptions}
+            editing={editingFilter}
+            onEditingChange={setEditingFilter}
+            pending={pendingFilters}
+            onPendingChange={setPendingFilters}
+            summary={filtering ? `${countSaved(groups)} of ${countSaved(allGroups)}` : null}
+            focusSearchOnOpen={focusSearch}
+            sortControl={
+              <SortControl sort={sort} onSort={(next) => setSortParam(formatSort(next))} />
+            }
+          />
+        }
+      />
+      {demo ? null : (
+        // Below the header, so its search stays where the other list pages have it. The notice
+        // has a top border; the header already ends with one.
+        <div className="-mt-px">
+          <LimitBar state={limit} />
         </div>
-      </div>
-      {demo ? null : <LimitBar state={limit} />}
+      )}
       {demo ? null : <LimitDialog state={limit} open={limitOpen} onOpenChange={setLimitOpen} />}
-      <div className="border-gray-6 border-t">
-        <FilterBar
-          filters={filters}
-          onChange={setFilters}
-          topicOptions={topicOptions}
-          editing={editingFilter}
-          onEditingChange={setEditingFilter}
-          pending={pendingFilters}
-          onPendingChange={setPendingFilters}
-          summary={filtering ? `${countSaved(groups)} of ${countSaved(allGroups)}` : null}
-          focusSearchOnOpen={focusSearch}
-          sortControl={
-            <SortControl sort={sort} onSort={(next) => setSortParam(formatSort(next))} />
-          }
-        />
-      </div>
       <UnsavedBar
         count={unsaved.filter((row) => row.status === "failed" || row.status === "unknown").length}
         onRetry={() => store.retry()}

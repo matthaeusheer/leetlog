@@ -1,3 +1,4 @@
+import { ENTITY_HREF } from "@/lib/links";
 import type { Tint } from "@/lib/tints";
 import type { EntityKind } from "@/lib/types";
 
@@ -30,7 +31,6 @@ type Input = {
   templates: {
     id: string;
     name: string;
-    slug: string | null;
     topic_id: string | null;
     created_at: string;
   }[];
@@ -73,7 +73,7 @@ export function buildGraph(input: Input): GraphData {
         kind: "topic",
         id: topic.id,
         title: topic.name,
-        href: `/patterns?topic=${topic.id}`,
+        href: ENTITY_HREF.topic(topic.id),
         hue: topic.hue,
       },
       topic.created_at,
@@ -88,7 +88,7 @@ export function buildGraph(input: Input): GraphData {
         kind: "problem",
         id: problem.id,
         title: problem.name,
-        href: `/tracker?problem=${problem.id}`,
+        href: ENTITY_HREF.problem(problem.id),
         hue: null,
       },
       problem.created_at,
@@ -101,7 +101,7 @@ export function buildGraph(input: Input): GraphData {
         kind: "template",
         id: template.id,
         title: template.name,
-        href: `/templates/${template.slug ?? template.id}`,
+        href: ENTITY_HREF.template(template.id),
         hue: null,
       },
       template.created_at,
@@ -114,7 +114,7 @@ export function buildGraph(input: Input): GraphData {
         kind: "pattern",
         id: pattern.id,
         title: pattern.title,
-        href: `/patterns/${pattern.id}`,
+        href: ENTITY_HREF.pattern(pattern.id),
         hue: null,
       },
       pattern.created_at,

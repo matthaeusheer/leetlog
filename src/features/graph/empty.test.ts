@@ -40,9 +40,7 @@ describe("isGraphEmpty", () => {
   it("is false once a Template exists", () => {
     const graph = buildGraph({
       ...base,
-      templates: [
-        { id: "x1", name: "BFS", slug: "bfs", topic_id: null, created_at: "2026-01-02T00:00:00Z" },
-      ],
+      templates: [{ id: "x1", name: "BFS", topic_id: null, created_at: "2026-01-02T00:00:00Z" }],
     });
     expect(isGraphEmpty(graph)).toBe(false);
   });
