@@ -1,4 +1,5 @@
 import type { GeneratedLog } from "./generate";
+import { type KnowledgeSelection, knowledgeLinks, PATTERNS, TEMPLATES } from "./knowledge";
 
 const text = (value: string | null) =>
   value === null ? "null::text" : `'${value.replaceAll("'", "''")}'`;
@@ -61,4 +62,95 @@ export function replaceBlock(file: string, name: string, body: string): string {
     throw new Error(`Missing generated block markers for "${name}"`);
   }
   return `${file.slice(0, start)}${begin}\n${body}\n${file.slice(stop)}`;
+}
+
+// Postgres escape-string literal: keeps real newlines readable in the TS source and exact in SQL.
+const e = (value: string) =>
+  `E'${value.replaceAll("\\", "\\\\").replaceAll("'", "''").replaceAll("\n", "\\n")}'`;
+const lines = (items: string[]) => e(items.map((item) => `- ${item}`).join("\n"));
+
+/**
+ * SQL for a persona's extra Templates, Patterns and links (on top of the two
+ * defaults the sign-up trigger creates), for the user in the plpgsql variable `uid`.
+ * Links to Problems only cover the Problems in `problemNames`.
+ */
+export function renderKnowledgeSql(
+  selection: KnowledgeSelection,
+  problemNames: string[],
+  indent = "  ",
+): string {
+  const templates = TEMPLATES.filter((t) => selection.templates.includes(t.name));
+  const patterns = PATTERNS.filter((p) => selection.patterns.includes(p.title));
+  const links = knowledgeLinks(selection, problemNames);
+  const out: string[] = [];
+  if (templates.length > 0) {
+    out.push(
+      `${indent}-- Templates (generated)`,
+      `${indent}insert into public.templates`,
+      `${indent}  (user_id, name, topic_id, signals, data_structures, time_complexity, space_complexity, variations, pitfalls)`,
+      `${indent}select uid, v.name, t.id, v.signals, v.ds, v.time, v.space, v.variations, v.pitfalls`,
+      `${indent}from (values`,
+      templates
+        .map(
+          (t) =>
+            `${indent}    (${text(t.name)}, ${text(t.topic)}, ${lines(t.signals)}, ${lines(t.dataStructures)}, ${text(t.time)}, ${text(t.space)}, ${lines(t.variations)}, ${lines(t.pitfalls)})`,
+        )
+        .join(",\n"),
+      `${indent}) as v (name, topic, signals, ds, time, space, variations, pitfalls)`,
+      `${indent}join public.topics t on t.user_id = uid and t.name = v.topic;`,
+      "",
+      `${indent}insert into public.code_examples (user_id, template_id, title, language, code, position)`,
+      `${indent}select uid, tpl.id, v.title, 'python', v.code, 0`,
+      `${indent}from (values`,
+      templates
+        .map(
+          (t) =>
+            `${indent}    (${text(t.name)}, ${text(t.example.title)}, ${e(t.example.code.join("\n"))})`,
+        )
+        .join(",\n"),
+      `${indent}) as v (template, title, code)`,
+      `${indent}join public.templates tpl on tpl.user_id = uid and tpl.name = v.template;`,
+    );
+  }
+  if (patterns.length > 0) {
+    out.push(
+      ...(out.length > 0 ? [""] : []),
+      `${indent}-- Patterns (generated)`,
+      `${indent}insert into public.patterns (user_id, title, section, rule, why, example, trap)`,
+      `${indent}values`,
+      patterns
+        .map(
+          (p) =>
+            `${indent}  (uid, ${text(p.title)}, ${text(p.section)}, ${text(p.rule)}, ${text(p.why)}, ${text(p.example)}, ${text(p.trap)})`,
+        )
+        .join(",\n") + ";",
+    );
+  }
+  if (links.length > 0) {
+    out.push(
+      "",
+      `${indent}-- Links (generated): resolved by name; the trigger normalises the order of each pair`,
+      `${indent}insert into public.links (user_id, a_kind, a_id, b_kind, b_id)`,
+      `${indent}select uid, a.k, a.id, b.k, b.id`,
+      `${indent}from (values`,
+      links
+        .map((l) => `${indent}    ('${l.a[0]}', ${text(l.a[1])}, '${l.b[0]}', ${text(l.b[1])})`)
+        .join(",\n"),
+      `${indent}) as v (ka, na, kb, nb)`,
+      `${indent}join (`,
+      `${indent}  select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid`,
+      `${indent}  union all select 'template', id, name from public.templates where user_id = uid`,
+      `${indent}  union all select 'pattern', id, title from public.patterns where user_id = uid`,
+      `${indent}  union all select 'topic', id, name from public.topics where user_id = uid`,
+      `${indent}) a on a.k = v.ka::public.entity_kind and a.name = v.na`,
+      `${indent}join (`,
+      `${indent}  select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid`,
+      `${indent}  union all select 'template', id, name from public.templates where user_id = uid`,
+      `${indent}  union all select 'pattern', id, title from public.patterns where user_id = uid`,
+      `${indent}  union all select 'topic', id, name from public.topics where user_id = uid`,
+      `${indent}) b on b.k = v.kb::public.entity_kind and b.name = v.nb`,
+      `${indent}on conflict do nothing;`,
+    );
+  }
+  return out.join("\n");
 }
