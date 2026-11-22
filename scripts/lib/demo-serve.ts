@@ -10,6 +10,9 @@ type Env = Record<string, string | undefined>;
 /** Its own build output, so it never touches the one `next dev` and `next build` use. */
 export const DEMO_DIST_DIR = ".next-demo";
 
+/** The only value `next.config.ts` accepts in `LEETLOG_DIST_DIR`. */
+export const DEMO_DIST_ENV = "LEETLOG_DIST_DIR";
+
 /**
  * Idle connections stay open longer than a browser keeps them (Chrome: 5 minutes), so the
  * browser is the side that closes. A port forward that loses the server's close leaves the
@@ -51,15 +54,30 @@ export function demoRefusals(env: Env): string[] {
       "NEXT_PUBLIC_SUPABASE_URL is not the local Supabase stack (run scripts/setup-local-env.sh)",
     );
   }
-  if (env.STRIPE_SECRET_KEY?.startsWith("sk_live_")) {
+  if (/^[sr]k_live_/.test(env.STRIPE_SECRET_KEY ?? "")) {
     refusals.push("STRIPE_SECRET_KEY is a live key: use a test key");
   }
   return refusals;
 }
 
 /**
+ * The env files that apply, first wins: the dev ones (so the build sees the local stack, as
+ * `next dev` does) and then every file `next build` and `next start` load themselves. All of
+ * them are read and checked, so a value that only sits in, say, `.env.production` cannot slip
+ * past `demoRefusals`.
+ */
+export const ENV_FILES = [
+  ".env.development.local",
+  ".env.production.local",
+  ".env.local",
+  ".env.development",
+  ".env.production",
+  ".env",
+] as const;
+
+/**
  * The environment of the build and the server: the shell, then `files` in order (first wins,
- * like `next dev`), plus what makes it the demo. `ALLOWED_EMAILS` is emptied so every persona
+ * like Next), plus what makes it the demo. `ALLOWED_EMAILS` is emptied so every persona
  * can sign in; set here it also beats the `.env` files Next loads itself.
  */
 export function demoEnv(shell: Env, ...files: Env[]): Env {
@@ -69,6 +87,6 @@ export function demoEnv(shell: Env, ...files: Env[]): Env {
     NODE_ENV: "production",
     NEXT_PUBLIC_DEV_LOGIN: "true",
     ALLOWED_EMAILS: "",
-    LEETLOG_DIST_DIR: DEMO_DIST_DIR,
+    [DEMO_DIST_ENV]: DEMO_DIST_DIR,
   };
 }

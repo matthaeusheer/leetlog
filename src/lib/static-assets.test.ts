@@ -20,11 +20,65 @@ describe("next/image", () => {
   });
 });
 
+/** GET handlers that act: a <Link> to one would run it when prefetched (scrolled into view). */
+const ACTING_ROUTES = ["/checkout", "/demo", "/demo/exit", "/auth/signout", "/auth/callback"];
+
+/** Every `<Link ...>` opening tag: its `href` source (literal, template or expression). */
+function linkHrefs(text: string) {
+  return [...text.matchAll(/<Link\b([^>]*?)>/g)].map((match) => ({
+    href: /\bhref=(\{[^}]*\}|"[^"]*")/.exec(match[1])?.[1] ?? "",
+    prefetchOff: /prefetch=\{false\}/.test(match[1]),
+  }));
+}
+
+/** An href that names an acting route exactly, or followed by `?`, `#` or `${`. */
+function actsOnPrefetch(href: string) {
+  return ACTING_ROUTES.some((route) => new RegExp(`["\`]${route}(["\`?#]|\\$\\{)`).test(href));
+}
+
+const linksIn = (text: string) =>
+  linkHrefs(text).filter(({ href, prefetchOff }) => !prefetchOff && actsOnPrefetch(href));
+
 describe("links", () => {
-  // A <Link> is prefetched when it scrolls into view. These are GET handlers that act
-  // (open a Stripe session, start or end the demo), so they must be plain <a> links.
-  it("never prefetch a route that does something", () => {
-    const acting = /<Link\b[^>]*href="\/(checkout|demo|auth\/)/;
-    expect(sources.filter(({ text }) => acting.test(text)).map(({ path }) => path)).toEqual([]);
+  it("never point a prefetching <Link> at a route that acts", () => {
+    const offenders = sources.flatMap(({ path, text }) =>
+      linksIn(text).map(({ href }) => `${path}: ${href}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("are reviewed when the target is computed: a variable could hold /checkout", () => {
+    // A new <Link href={someVariable}> fails here until it is checked and listed.
+    const REVIEWED = [
+      "components/shell/error-view.tsx", // a page path from the error boundary
+      "components/shell/nav.tsx", // the sidebar's fixed pages
+      "features/landing/pricing.tsx", // /checkout goes to a plain <a>, see the card
+      "features/landing/landing-footer.tsx", // fixed legal pages and mailto
+      "app/login/page.tsx", // the mode switch: /login?mode=...
+      "features/links/links-panel.tsx", // item pages
+    ];
+    const computed = sources.flatMap(({ path, text }) =>
+      linkHrefs(text)
+        .filter(({ href }) => /^\{[A-Za-z.[\]0-9]+\}$/.test(href))
+        .map(() => path),
+    );
+    expect([...new Set(computed)].filter((path) => !REVIEWED.includes(path))).toEqual([]);
+    const pricing = sources.find(({ path }) => path.endsWith("landing/pricing.tsx"))?.text;
+    expect(pricing).toMatch(/href\.startsWith\("\/checkout"\)/);
+  });
+
+  it.each([
+    ['<Link href="/checkout?plan=pro">', true],
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: JSX source under test
+    ["<Link href={`/checkout?plan=${plan}`}>", true],
+    ['<Link href="/checkout">', true],
+    ['<Link href="/demo/exit">', true],
+    ['<Link className="x" href="/auth/signout">', true],
+    ['<Link href="/demo-mode">', false],
+    ['<Link href="/democracy">', false],
+    ['<Link href="/checkouts">', false],
+    ['<Link prefetch={false} href="/checkout">', false],
+  ])("flag %s: %s", (tag, flagged) => {
+    expect(linksIn(tag).length > 0).toBe(flagged);
   });
 });

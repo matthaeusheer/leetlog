@@ -15,7 +15,10 @@ describe("lamp without JavaScript", () => {
   it("draws every lit cell exactly once, in its level", () => {
     for (const level of [1, 2, 3, 4] as const) {
       const step = LAMP_GRID.cell + LAMP_GRID.gap;
-      const drawn = [...cellsPath(level).matchAll(/M(\d+) (\d+)h7v7h-7z/g)].map(
+      const side = LAMP_GRID.cell - 2 * LAMP_GRID.radius;
+      const cell = new RegExp(`M(\\d+) (\\d+)h${side}v${side}h-${side}z`, "g");
+      expect(cellsPath(level).replaceAll(cell, "")).toBe("");
+      const drawn = [...cellsPath(level).matchAll(cell)].map(
         ([, x, y]) => `${(+x - LAMP_GRID.radius) / step}-${(+y - LAMP_GRID.radius) / step}`,
       );
       const lit = cells.filter((cell) => cell.level === level);

@@ -2,8 +2,14 @@ import type { NextConfig } from "next";
 import { securityHeaders } from "./src/lib/security-headers";
 import { ICON_CACHE_CONTROL, ICON_SOURCES, IMAGE_QUALITIES } from "./src/lib/static-assets";
 
-/** Set by `pnpm demo:serve` only: its own output and tsconfig, so it never touches `.next`. */
+/**
+ * Set by `pnpm demo:serve` only: its own output and tsconfig, so it never touches `.next`. Its
+ * build skips Next's type check (`pnpm check` runs tsc), so no other value is accepted.
+ */
 const demoDistDir = process.env.LEETLOG_DIST_DIR;
+if (demoDistDir !== undefined && demoDistDir !== ".next-demo") {
+  throw new Error("LEETLOG_DIST_DIR may only be .next-demo (set by pnpm demo:serve)");
+}
 
 const nextConfig: NextConfig = {
   ...(demoDistDir
