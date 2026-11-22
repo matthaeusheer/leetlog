@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attemptTop, blockTops, OVERSCAN, ROW_HEIGHT, visibleRange } from "./windowing";
+import { attemptTop, blockTops, OVERSCAN, ROW_HEIGHT, visibleRange, withPinned } from "./windowing";
 
 describe("blockTops", () => {
   it("stacks blocks by their row count", () => {
@@ -52,5 +52,52 @@ describe("attemptTop", () => {
     expect(attemptTop(groups, "a")).toBe(32);
     expect(attemptTop(groups, "e")).toBe(32 + 4 * 32);
     expect(attemptTop(groups, "gone")).toBeNull();
+  });
+});
+
+describe("withPinned", () => {
+  // Ten blocks of two rows each.
+  const tops = blockTops(Array.from({ length: 10 }, () => 2));
+
+  it("renders the window alone when nothing is pinned or the pinned block is in it", () => {
+    const plain = { before: null, after: null, gapBefore: 0, gapAfter: 0, top: 128, bottom: 256 };
+    expect(withPinned(tops, { start: 2, end: 6 }, null)).toEqual(plain);
+    expect(withPinned(tops, { start: 2, end: 6 }, 2)).toEqual(plain);
+    expect(withPinned(tops, { start: 2, end: 6 }, 5)).toEqual(plain);
+  });
+
+  it("keeps a pinned block that is scrolled past, at its own place", () => {
+    expect(withPinned(tops, { start: 4, end: 6 }, 1)).toEqual({
+      top: 64,
+      before: 1,
+      gapBefore: 128,
+      gapAfter: 0,
+      after: null,
+      bottom: 256,
+    });
+  });
+
+  it("keeps a pinned block that is further down", () => {
+    expect(withPinned(tops, { start: 0, end: 3 }, 8)).toEqual({
+      top: 0,
+      before: null,
+      gapBefore: 0,
+      gapAfter: 320,
+      after: 8,
+      bottom: 64,
+    });
+  });
+
+  it("never changes the height of the table", () => {
+    const height = (part: ReturnType<typeof withPinned>, start: number, end: number) =>
+      part.top +
+      part.gapBefore +
+      part.gapAfter +
+      part.bottom +
+      (tops[end] - tops[start]) +
+      (part.before === null ? 0 : 64) +
+      (part.after === null ? 0 : 64);
+    for (const pin of [null, 0, 3, 4, 5, 6, 9])
+      expect(height(withPinned(tops, { start: 4, end: 6 }, pin), 4, 6)).toBe(640);
   });
 });

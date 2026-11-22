@@ -39,10 +39,6 @@ export function ProblemSheet({
       {problem ? (
         <DialogContent
           side="right"
-          // Closed by "Log attempt": the new row takes the focus.
-          onCloseAutoFocus={(event) => {
-            if (store.draft && !store.draft.saved) event.preventDefault();
-          }}
           title={
             problem.leetcode_number ? `${problem.leetcode_number}. ${problem.name}` : problem.name
           }

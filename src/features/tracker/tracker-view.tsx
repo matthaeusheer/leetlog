@@ -18,6 +18,7 @@ import {
   activeFilterCount,
   EMPTY_FILTERS,
   groupAttempts,
+  type ProblemGroup,
   type TrackerFilters,
   trackerGroups,
 } from "./grouping";
@@ -25,6 +26,7 @@ import { ProblemSheet } from "./problem-sheet";
 import { formatSort, parseSort } from "./sort";
 import { SortControl } from "./sort-control";
 import { TrackerTable } from "./tracker-table";
+import { UnsavedBar } from "./unsaved-bar";
 import { useDraftRow } from "./use-draft-row";
 import { useGoToRow } from "./use-go-to-row";
 import { useTrackerStore } from "./use-tracker-store";
@@ -35,8 +37,10 @@ export function TrackerView({
   problems,
   attempts,
   plan,
+  userId,
 }: {
   plan: string;
+  userId: string;
   topics: Topic[];
   problems: Problem[];
   attempts: Attempt[];
@@ -45,12 +49,17 @@ export function TrackerView({
   const demo = useDemo();
   const store = useTrackerStore(
     { problems, attempts },
-    { onLimitReached: () => setLimitOpen(true), readOnly: demo },
+    { userId, onLimitReached: () => setLimitOpen(true), readOnly: demo },
   );
-  const { draft } = store;
-  // A Draft attempt's new Problem does not exist yet.
-  const unsavedProblem = draft?.newProblem && !draft.saved ? 1 : 0;
-  const limit = limitState(plan, store.problems.length - unsavedProblem);
+  const { draft, unsaved } = store;
+  // What is not saved counts nowhere.
+  const unsavedIds = useMemo(() => new Set(unsaved.map((row) => row.attempt.id)), [unsaved]);
+  const newProblems = unsaved.filter((row) => row.newProblem).length;
+  const limit = limitState(plan, store.problems.length - newProblems);
+  const withValues = useMemo(
+    () => new Set(unsaved.filter((row) => row.status !== "untouched").map((row) => row.attempt.id)),
+    [unsaved],
+  );
   // Only creating a Problem is ever blocked; the database is the real gate.
   const blocked = limit.kind === "at-limit" || limit.kind === "lapsed-over-limit";
   const searchParams = useSearchParams();
@@ -76,10 +85,11 @@ export function TrackerView({
   const attemptCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const attempt of store.attempts) {
+      if (unsavedIds.has(attempt.id)) continue;
       counts.set(attempt.problem_id, (counts.get(attempt.problem_id) ?? 0) + 1);
     }
     return counts;
-  }, [store.attempts]);
+  }, [store.attempts, unsavedIds]);
 
   const groups = useMemo(
     () =>
@@ -90,8 +100,9 @@ export function TrackerView({
         sort,
         topics: topicMap,
         draft,
+        alwaysList: withValues,
       }),
-    [store.problems, store.attempts, filters, sort, topicMap, draft],
+    [store.problems, store.attempts, filters, sort, topicMap, draft, withValues],
   );
   const clearFilters = useCallback(() => {
     setPendingFilters([]);
@@ -128,11 +139,12 @@ export function TrackerView({
     finishDraft();
     goTo({ attemptId: draft.attempt.id, log: false });
   };
-  const discard = () => {
+  const leaveByKey = () => {
     if (!draft) return;
-    if (draft.saved) return finish();
+    const untouched = unsavedIds.has(draft.attempt.id) && !withValues.has(draft.attempt.id);
     leaveDraft();
-    goTo(null);
+    goTo(untouched ? null : { attemptId: draft.attempt.id, log: false });
+    if (!untouched) return;
     // Back to where logging was started, or at least to the Problem.
     const before = focusBefore.current;
     if (before instanceof HTMLElement && before.isConnected && before !== document.body)
@@ -144,7 +156,7 @@ export function TrackerView({
       if (known) goTo({ attemptId: known.id, log: false });
     }
   };
-  useDraftRow(draft, { onDone: finish, onEscape: discard, onLeave: leaveDraft });
+  useDraftRow(draft, { onDone: finish, onEscape: leaveByKey, onLeave: leaveDraft });
 
   // `/tracker?log=<problemId>` logs a new attempt.
   const handledLog = useRef<string | null>(null);
@@ -182,6 +194,8 @@ export function TrackerView({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const countSaved = (list: ProblemGroup[]) =>
+    list.filter((group) => group.attempts.some((attempt) => !unsavedIds.has(attempt.id))).length;
   const allGroups = useMemo(
     () => groupAttempts(store.problems, store.attempts),
     [store.problems, store.attempts],
@@ -231,13 +245,17 @@ export function TrackerView({
           onEditingChange={setEditingFilter}
           pending={pendingFilters}
           onPendingChange={setPendingFilters}
-          summary={filtering ? `${groups.length} of ${allGroups.length}` : null}
+          summary={filtering ? `${countSaved(groups)} of ${countSaved(allGroups)}` : null}
           focusSearchOnOpen={focusSearch}
           sortControl={
             <SortControl sort={sort} onSort={(next) => setSortParam(formatSort(next))} />
           }
         />
       </div>
+      <UnsavedBar
+        count={unsaved.filter((row) => row.status === "failed" || row.status === "unknown").length}
+        onRetry={() => store.retry()}
+      />
       <output className="sr-only">
         {draft
           ? `Logging an attempt of ${draft.problem.name}. Control Enter when done, Escape to leave.`
@@ -259,7 +277,7 @@ export function TrackerView({
             onOpenProblem={setOpenProblemId}
             onLog={log}
             onDone={finish}
-            onDiscard={discard}
+            onDiscard={leaveByKey}
             scrollRef={scrollRef}
           />
         ) : (
@@ -301,9 +319,7 @@ export function TrackerView({
       <ProblemSheet
         problem={openProblem}
         attempts={store.attempts.filter(
-          (attempt) =>
-            attempt.problem_id === openProblemId &&
-            (draft?.saved || attempt.id !== draft?.attempt.id),
+          (attempt) => attempt.problem_id === openProblemId && !unsavedIds.has(attempt.id),
         )}
         topicOptions={topicOptions}
         store={store}

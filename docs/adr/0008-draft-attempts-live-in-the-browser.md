@@ -10,6 +10,10 @@ Status: accepted.
 
 A new Attempt starts as a **Draft attempt**: a row in the Tracker's browser state only, at most one at a time. The first value entered, or Done, inserts it with everything entered so far in one write. Esc, or leaving the row while it is untouched, forgets it; nothing was written, so nothing needs deleting. A new Problem is part of its draft. After the insert the row is an ordinary Attempt with per-cell saving; edits made while the insert is in flight wait for it.
 
+"Being logged" and "not saved" are separate. A row whose insert fails keeps its values and stays in the list, marked, until a later try saves it or the user deletes it: leaving, Esc, a filter or another draft do not remove it, and there may be several. A copy of it is kept in the tab (`sessionStorage`, per user), so leaving the Tracker or reloading does not lose it; the next visit tries again.
+
+Inserts can be repeated. The row's id is made in the browser, and when an insert is refused the server updates the caller's own row of that id if there is one. So a retry after a lost answer is safe.
+
 ## Considered options
 
 - **Insert at once, delete if untouched.** No new concept, but a closed tab, a crash or a lost connection leaves the litter, other devices see it meanwhile, and a Free user at 19 Problems hits the limit by looking.
@@ -17,6 +21,8 @@ A new Attempt starts as a **Draft attempt**: a row in the Tracker's browser stat
 
 ## Consequences
 
-- Closing the tab with an untouched draft loses nothing but the date. Values already entered are saved.
-- Anything reading Tracker state must know that one row may not exist in the database yet (the sheet's history and the limit count leave it out).
+- Closing the tab with an untouched draft loses nothing but the date. Values that were entered have been sent, but closing the tab before the server confirmed them, while it is unreachable, loses them: the copy lives as long as the tab. A value still being typed is not sent.
+- Only new rows are kept like this. A refused edit of a saved Attempt is undone with a message, as everywhere in the Tracker.
+- Anything reading Tracker state must know that some rows may not exist in the database (the sheet's history, the counts and the Problem limit leave them out).
+- Deleting a row after an unanswered insert has to reach the server, because it may be there.
 - The table's order is frozen while a draft is open, so entering a value never moves the row being typed in.

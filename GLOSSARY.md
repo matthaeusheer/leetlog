@@ -13,7 +13,7 @@ One sitting at a Problem on a given date, with its time, outcome and reflection.
 _Avoid_: Try, submission, log entry
 
 **Draft attempt**:
-An Attempt being logged that is not saved yet: the highlighted row in the Tracker with today's date. The first value entered, or Done, makes it an Attempt; Esc or leaving it untouched forgets it, together with its Problem when that is new too. At most one at a time, and it counts nowhere.
+An Attempt being logged that is not saved yet: the highlighted row in the Tracker with today's date. The first value entered, or Done, makes it an Attempt; Esc or leaving it untouched forgets it, together with its Problem when that is new too. At most one at a time, and it counts nowhere. An Attempt whose saving failed is not a draft any more but keeps its values in the Tracker, marked as not saved, until it is saved or deleted.
 _Avoid_: Empty attempt, placeholder, unsaved row
 
 **Sample Problem**:

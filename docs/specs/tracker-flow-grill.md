@@ -25,14 +25,20 @@ Interviewer vs. a daily user who logs the attempt right after solving, hands on 
 - **Q: A second "Log attempt" while one is open?**
   **A:** Same Problem and untouched: back to that row. Otherwise the open one ends as if left.
 - **Q: Saving fails?**
-  **A:** The row stays, with what was typed, still a draft; the toast says it was not saved; the next edit or Done tries again.
+  **A:** The row stays with what was typed, marked, whatever the user does next (leave it, log another, filter, reload), until a try succeeds or the user deletes it. Retry is on the row, and a bar above the table says how many are not saved and tries them all; an edit or Done tries again too. After leaving the Tracker the values wait in the tab and are sent on the next visit, quietly.
+- **Q: The answer was lost but the row was saved?**
+  **A:** Trying again updates it (own rows only). Deleting it asks the server too.
+- **Q: A second attempt of a Problem that is still being saved?**
+  **A:** It waits for the Problem, and stays (retryable) when the Problem is refused.
+- **Q: Looking something up in another window while typing?**
+  **A:** Not leaving and not a blur: the cursor and the half-typed value stay. The same when the row is scrolled out of view.
 - **Q: Entry points?**
   **A:** Sheet, "+" on a Problem's last row (also in its "..." menu, so keyboard and touch have it), "Log an attempt" at the top, the dashboard (through the sheet), and `/tracker?log=<problem>`. All call one function.
 
 ## Search
 
 - **Q: Focus on open?**
-  **A:** Yes, when the pointer is a mouse and the URL does not point at a Problem. Not on touch: the keyboard would cover the list.
+  **A:** Yes, when the pointer is a mouse, the URL does not point at a Problem, and the user is not already somewhere else by the time the page is ready. Not on touch: the keyboard would cover the list.
 - **Q: That swallows the `/` and `g` keys.**
   **A:** `/` in the empty search field still goes to "Log an attempt" (no Problem name starts with a slash). `g` navigation needs Esc first (Esc leaves an empty search field). Accepted: the focus was asked for.
 - **Q: What does it find?**
@@ -43,9 +49,9 @@ Interviewer vs. a daily user who logs the attempt right after solving, hands on 
 - **Q: How?**
   **A:** Click a column header: first direction, other direction, back to the default (newest first). `aria-sort` on the sorted column, an arrow, a faint arrow on hover for the others. Headers no longer open a menu: one click, one intent; filtering is the Filter button's job.
 - **Q: Reset?**
-  **A:** A "Sort" pill in the filter bar, like the filter pills, whenever the order is not the default; its X resets.
+  **A:** The Sort button in the filter bar turns into a pill, like the filter pills, whenever the order is not the default; its X resets. One element, so the keyboard focus stays.
 - **Q: Mobile?**
-  **A:** Most headers are off-screen. Below `lg` the filter bar also has a Sort button with the columns.
+  **A:** Most headers are off-screen; the Sort button lists the columns, at every width.
 - **Q: URL?**
   **A:** `?sort=topic` ascending, `?sort=-topic` descending, nothing for the default. Unknown values are ignored.
 - **Q: Ties?**

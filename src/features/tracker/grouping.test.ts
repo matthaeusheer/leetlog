@@ -209,14 +209,20 @@ describe("tracker groups while an attempt is being logged", () => {
     attempt("a3", "p3", "2026-03-03", { solved: "Yes" }),
   ];
   const fresh = attempt("new", "p1", "2026-03-10");
-  const view = (attempts: Attempt[], draft: { problem: Problem; attempt: Attempt } | null) =>
+  const view = (
+    attempts: Attempt[],
+    draft: { problem: Problem; attempt: Attempt } | null,
+    unsaved: string[] = [],
+    filters = EMPTY_FILTERS,
+  ) =>
     trackerGroups({
       problems,
       attempts,
-      filters: EMPTY_FILTERS,
+      filters,
       sort: { key: "date", desc: true },
       topics: new Map(),
       draft,
+      alwaysList: new Set(unsaved),
     });
   const ids = (groups: ReturnType<typeof view>) => groups.map((group) => group.problem.id);
 
@@ -233,5 +239,23 @@ describe("tracker groups while an attempt is being logged", () => {
     const after = view([...base, edited], null);
     expect(ids(after)).toEqual(["p3", "p2", "p1"]);
     expect(after[2].attempts.map((item) => item.id)).toEqual(["new", "a1"]);
+  });
+
+  it("lists a row that could not be saved whatever the filters say", () => {
+    const failed = { ...fresh, solved: "No" as const };
+    const filters = { ...EMPTY_FILTERS, solved: ["Yes" as const] };
+    const rows = (groups: ReturnType<typeof view>) =>
+      groups.flatMap((group) => group.attempts.map((item) => item.id));
+    expect(rows(view([...base, failed], null, [], filters))).toEqual(["a3", "a2", "a1"]);
+    // Beside the Problem's matching attempts...
+    expect(rows(view([...base, failed], null, ["new"], filters))).toEqual([
+      "a1",
+      "new",
+      "a3",
+      "a2",
+    ]);
+    // ...and alone when the Problem itself is filtered out.
+    const searched = { ...EMPTY_FILTERS, query: "c" };
+    expect(rows(view([...base, failed], null, ["new"], searched))).toEqual(["new", "a3"]);
   });
 });

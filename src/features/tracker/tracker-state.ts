@@ -4,12 +4,26 @@ import type { Attempt, Problem } from "@/lib/types";
 export type DraftStart = { attempt: Attempt; problem: Problem; newProblem: boolean };
 
 /**
- * The Draft attempt (docs/adr/0008): the one row being logged. `attempt` and `problem` are as they
- * were at the start; the live values are in the lists. `saved` once its insert has been sent.
+ * Where a row stands that the database is not known to have:
+ * - `untouched`: nothing entered; forgotten when the draft ends.
+ * - `saving`: its insert is under way.
+ * - `failed`: has values, the insert failed. Stays until it is saved or deleted.
+ * - `unknown`: like failed, but no answer came, so the database may have it.
  */
-export type Draft = DraftStart & { saved: boolean };
+export type UnsavedStatus = "untouched" | "saving" | "failed" | "unknown";
+export type UnsavedRow = DraftStart & { status: UnsavedStatus };
 
-export type TrackerState = { problems: Problem[]; attempts: Attempt[]; draft: Draft | null };
+/**
+ * `draft` is the one row being logged (docs/adr/0008), as it was at the start: that decides where
+ * it is listed. The live values are in the lists. Whether a row is saved is a separate matter:
+ * `unsaved` may hold rows that are no longer being logged.
+ */
+export type TrackerState = {
+  problems: Problem[];
+  attempts: Attempt[];
+  draft: DraftStart | null;
+  unsaved: UnsavedRow[];
+};
 
 export function blankAttempt(input: {
   id: string;
@@ -46,19 +60,44 @@ export function blankProblem(input: { id: string; name: string; now: string }): 
   };
 }
 
-function withoutRow(state: TrackerState, { attempt, problem, newProblem }: DraftStart) {
-  return {
-    ...state,
-    problems: newProblem ? state.problems.filter((item) => item.id !== problem.id) : state.problems,
-    attempts: state.attempts.filter((item) => item.id !== attempt.id),
-  };
+export function unsavedRow(state: TrackerState, attemptId: string): UnsavedRow | undefined {
+  return state.unsaved.find((row) => row.attempt.id === attemptId);
 }
 
-/** Ends the draft: one that was never saved is forgotten, with its Problem when that is new. */
+/** The unsaved row that brings this Problem along, when the Problem is not saved either. */
+export function ownerOfProblem(state: TrackerState, problemId: string): UnsavedRow | undefined {
+  return state.unsaved.find((row) => row.newProblem && row.problem.id === problemId);
+}
+
+/**
+ * Takes a row out of the Tracker, with its Problem when that is new too. Another unsaved row of the
+ * same new Problem brings the Problem along instead.
+ */
+export function dropRow(state: TrackerState, attemptId: string): TrackerState {
+  const row = unsavedRow(state, attemptId);
+  const rest: TrackerState = {
+    ...state,
+    attempts: state.attempts.filter((attempt) => attempt.id !== attemptId),
+    unsaved: state.unsaved.filter((item) => item !== row),
+    draft: state.draft?.attempt.id === attemptId ? null : state.draft,
+  };
+  if (!row?.newProblem) return rest;
+  const heir = rest.unsaved.find((item) => item.problem.id === row.problem.id);
+  return heir
+    ? {
+        ...rest,
+        unsaved: rest.unsaved.map((item) => (item === heir ? { ...item, newProblem: true } : item)),
+      }
+    : { ...rest, problems: rest.problems.filter((item) => item.id !== row.problem.id) };
+}
+
+/** Ends the draft. An untouched row is forgotten; anything else stays, saved or not. */
 export function endDraft(state: TrackerState): TrackerState {
   const { draft } = state;
   if (!draft) return state;
-  return { ...(draft.saved ? state : withoutRow(state, draft)), draft: null };
+  return unsavedRow(state, draft.attempt.id)?.status === "untouched"
+    ? dropRow(state, draft.attempt.id)
+    : { ...state, draft: null };
 }
 
 /** Adds the row to log into; a draft that was open ends first. */
@@ -67,22 +106,43 @@ export function startDraft(state: TrackerState, start: DraftStart): TrackerState
   return {
     problems: start.newProblem ? [...base.problems, start.problem] : base.problems,
     attempts: [...base.attempts, start.attempt],
-    draft: { ...start, saved: false },
+    draft: start,
+    unsaved: [...base.unsaved, { ...start, status: "untouched" }],
   };
 }
 
-export function markSaved(state: TrackerState, attemptId: string): TrackerState {
-  return state.draft?.attempt.id === attemptId
-    ? { ...state, draft: { ...state.draft, saved: true } }
-    : state;
+/** No-op for a row that is gone (deleted meanwhile): it must not come back. */
+export function setStatus(
+  state: TrackerState,
+  attemptId: string,
+  status: UnsavedStatus,
+): TrackerState {
+  return {
+    ...state,
+    unsaved: state.unsaved.map((row) => (row.attempt.id === attemptId ? { ...row, status } : row)),
+  };
 }
 
-/**
- * The insert failed: the row is a draft again, with everything typed into it, so it can be retried.
- * If another row is being logged by now, it is dropped instead: there is only one draft.
- */
-export function saveFailed(state: TrackerState, failed: DraftStart): TrackerState {
-  if (!state.attempts.some((attempt) => attempt.id === failed.attempt.id)) return state;
-  if (state.draft && state.draft.attempt.id !== failed.attempt.id) return withoutRow(state, failed);
-  return { ...state, draft: { ...failed, saved: false } };
+/** The database has the row now, and its Problem. */
+export function markSaved(state: TrackerState, attemptId: string): TrackerState {
+  return { ...state, unsaved: state.unsaved.filter((row) => row.attempt.id !== attemptId) };
+}
+
+/** Rows kept from an earlier visit (pending-rows.ts) come back with the values they had. */
+export function restoreRows(state: TrackerState, rows: DraftStart[]): TrackerState {
+  const put = <T extends { id: string }>(items: T[], item: T) => [
+    ...items.filter((other) => other.id !== item.id),
+    item,
+  ];
+  const restored = { ...state };
+  for (const row of rows) {
+    if (unsavedRow(restored, row.attempt.id)) continue;
+    const known = restored.problems.some((problem) => problem.id === row.problem.id);
+    // Its Problem is gone: deleted on another device, say. Nothing to log an attempt of.
+    if (!known && !row.newProblem) continue;
+    if (row.newProblem) restored.problems = put(restored.problems, row.problem);
+    restored.attempts = put(restored.attempts, row.attempt);
+    restored.unsaved = [...restored.unsaved, { ...row, status: "unknown" }];
+  }
+  return restored;
 }

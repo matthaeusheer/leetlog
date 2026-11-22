@@ -43,8 +43,9 @@ import { cellTriggerClass, InlineInputCell, ReflectionCell } from "./cells";
 import type { ProblemGroup } from "./grouping";
 import { nextSort, type Sort, type SortKey } from "./sort";
 import { SortArrow } from "./sort-control";
+import { ownerOfProblem, unsavedRow } from "./tracker-state";
 import type { TrackerStore } from "./use-tracker-store";
-import { ASSUMED_VIEWPORT, blockTops, ROW_HEIGHT, visibleRange } from "./windowing";
+import { ASSUMED_VIEWPORT, blockTops, ROW_HEIGHT, visibleRange, withPinned } from "./windowing";
 
 export const DIFFICULTY_OPTIONS: ChipOption<Difficulty>[] = DIFFICULTIES.map((value) => ({
   value,
@@ -220,17 +221,325 @@ export function TrackerTable({
       if (frame) cancelAnimationFrame(frame);
     };
   }, [scrollRef]);
-  const { start, end } = visibleRange(tops, scroll.top, scroll.height);
-  const spacer = (height: number) =>
+  const range = visibleRange(tops, scroll.top, scroll.height);
+  const draftProblemId = store.draft?.problem.id;
+  const draftIndex = draftProblemId
+    ? groups.findIndex((group) => group.problem.id === draftProblemId)
+    : -1;
+  const layout = withPinned(tops, range, draftIndex < 0 ? null : draftIndex);
+  const spacer = (key: string, height: number) =>
     height > 0 ? (
-      <tbody aria-hidden="true">
+      <tbody key={key} aria-hidden="true">
         <tr style={{ height }}>
           <td colSpan={COLUMNS.length + 1} className="p-0" />
         </tr>
       </tbody>
     ) : null;
 
-  let rowIndex = (tops[start] ?? 0) / ROW_HEIGHT;
+  const rows = table.getRowModel().rows;
+  const block = (index: number) => {
+    const { problem, attempts } = rows[index].original;
+    const start = tops[index] / ROW_HEIGHT;
+    const span = attempts.length;
+    const { draft } = store;
+    const logging = draft?.problem.id === problem.id;
+    // A new Problem that is not saved yet has no details to open.
+    const hasDetails = !ownerOfProblem(store, problem.id);
+    const rowBackground = (highlighted: boolean) =>
+      highlighted ? "bg-highlight" : "group-hover/problem:bg-gray-2";
+    const problemCell = cn(
+      "h-8 border-gray-6 border-b p-0 align-top",
+      rowBackground(logging && span === 1),
+    );
+    return (
+      // One tbody per problem: the whole block (merged cells included) highlights on hover.
+      <tbody key={problem.id} className="group/problem" onKeyDown={onKeyDown}>
+        {attempts.map((attempt, offset) => {
+          const r = start + offset;
+          const last = offset === span - 1;
+          const isDraft = logging && draft.attempt.id === attempt.id;
+          const status = unsavedRow(store, attempt.id)?.status;
+          const untouched = status === "untouched";
+          const failed = status === "failed" || status === "unknown";
+          const cellClass = cn(
+            "h-8 p-0",
+            failed && !isDraft ? "bg-danger-subtle" : rowBackground(isDraft),
+            last ? "border-gray-6 border-b" : "border-gray-4 border-b",
+          );
+          return (
+            <tr
+              key={attempt.id}
+              className="group/row"
+              data-problem={problem.id}
+              data-attempt={attempt.id}
+            >
+              {offset === 0 ? (
+                <>
+                  <td rowSpan={span} className={cn("sticky left-0 z-1 bg-gray-1", problemCell)}>
+                    <div className="group/name flex h-8 items-center">
+                      <InlineInputCell
+                        cell={`${r}:0`}
+                        disabled={demo}
+                        ariaLabel="Problem name"
+                        value={problem.name}
+                        display={
+                          <ProblemName name={problem.name} number={problem.leetcode_number} />
+                        }
+                        onSave={(name) =>
+                          name.trim() && store.patchProblem(problem.id, { name: name.trim() })
+                        }
+                        className="font-medium"
+                      />
+                      <div className="flex shrink-0 items-center pr-1 transition-opacity duration-150 group-hover/name:opacity-100 group-focus-within/name:opacity-100 sm:opacity-0">
+                        <Tooltip content="Open on LeetCode">
+                          <a
+                            href={leetcodeUrl(problem)}
+                            target="_blank"
+                            rel="noreferrer"
+                            tabIndex={-1}
+                            className="hidden size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12 sm:inline-flex"
+                            aria-label={`Open ${problem.name} on LeetCode`}
+                          >
+                            <ExternalLink className="size-4" strokeWidth={1.5} />
+                          </a>
+                        </Tooltip>
+                        {hasDetails ? (
+                          <Tooltip content="Details">
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              onClick={() => onOpenProblem(problem.id)}
+                              className="inline-flex size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12"
+                              aria-label={`Open details for ${problem.name}`}
+                            >
+                              <PanelRight className="size-4" strokeWidth={1.5} />
+                            </button>
+                          </Tooltip>
+                        ) : null}
+                      </div>
+                    </div>
+                  </td>
+                  <td rowSpan={span} className={problemCell}>
+                    <div className="h-8">
+                      <ChipSelect
+                        variant="cell"
+                        ariaLabel="Topic"
+                        className={cellTriggerClass}
+                        value={problem.topic_id}
+                        options={topicOptions}
+                        placeholder=""
+                        onChange={(value) => store.patchProblem(problem.id, { topic_id: value })}
+                        cell={`${r}:1`}
+                        disabled={demo}
+                      />
+                    </div>
+                  </td>
+                  <td rowSpan={span} className={problemCell}>
+                    <div className="h-8">
+                      <ChipSelect
+                        variant="cell"
+                        ariaLabel="Difficulty"
+                        className={cellTriggerClass}
+                        value={problem.difficulty}
+                        appearance="text"
+                        options={DIFFICULTY_OPTIONS}
+                        placeholder=""
+                        onChange={(value) => store.patchProblem(problem.id, { difficulty: value })}
+                        cell={`${r}:2`}
+                        disabled={demo}
+                      />
+                    </div>
+                  </td>
+                  <td rowSpan={span} className={cn(problemCell, "border-r")}>
+                    <div className="h-8">
+                      <ChipSelect
+                        variant="cell"
+                        ariaLabel="Solved before"
+                        className={cellTriggerClass}
+                        value={
+                          problem.solved_before === null
+                            ? null
+                            : problem.solved_before
+                              ? "Yes"
+                              : "No"
+                        }
+                        options={SOLVED_BEFORE_OPTIONS}
+                        appearance="text"
+                        placeholder=""
+                        onChange={(value) =>
+                          store.patchProblem(problem.id, {
+                            solved_before: value === null ? null : value === "Yes",
+                          })
+                        }
+                        cell={`${r}:3`}
+                        disabled={demo}
+                      />
+                    </div>
+                  </td>
+                </>
+              ) : null}
+              <td className={cellClass}>
+                <DatePicker
+                  variant="cell"
+                  ariaLabel="Date"
+                  className={cellTriggerClass}
+                  value={attempt.attempted_on}
+                  format={formatDateCompact}
+                  onChange={(value) =>
+                    value && store.patchAttempt(attempt.id, { attempted_on: value })
+                  }
+                  cell={`${r}:4`}
+                  disabled={demo}
+                />
+              </td>
+              <td className={cellClass}>
+                <InlineInputCell
+                  cell={`${r}:5`}
+                  disabled={demo}
+                  type="number"
+                  ariaLabel="Time taken in minutes"
+                  onEnter={isDraft ? () => attemptCell(attempt.id, "solved")?.focus() : undefined}
+                  value={attempt.time_taken_min?.toString() ?? ""}
+                  onSave={(value) => {
+                    const minutes = value.trim() === "" ? null : Number.parseInt(value, 10);
+                    if (minutes === null || (Number.isFinite(minutes) && minutes >= 0)) {
+                      store.patchAttempt(attempt.id, { time_taken_min: minutes });
+                    }
+                  }}
+                />
+              </td>
+              <td className={cellClass}>
+                <DatePicker
+                  variant="cell"
+                  ariaLabel="Redo date"
+                  dueHighlight={last}
+                  className={cellTriggerClass}
+                  value={attempt.redo_on}
+                  format={formatDateCompact}
+                  onChange={(value) => store.patchAttempt(attempt.id, { redo_on: value })}
+                  cell={`${r}:6`}
+                  disabled={demo}
+                />
+              </td>
+              <td className={cellClass}>
+                <ChipSelect
+                  variant="cell"
+                  ariaLabel="Solved"
+                  className={cellTriggerClass}
+                  value={attempt.solved}
+                  appearance="dot"
+                  options={SOLVED_OPTIONS}
+                  placeholder=""
+                  onChange={(value) => store.patchAttempt(attempt.id, { solved: value })}
+                  cell={`${r}:7`}
+                  disabled={demo}
+                />
+              </td>
+              <td className={cellClass}>
+                <ReflectionCell
+                  cell={`${r}:8`}
+                  readOnly={demo}
+                  value={attempt.reflection}
+                  onSave={(reflection) => store.patchAttempt(attempt.id, { reflection })}
+                />
+              </td>
+              <td
+                className={cn(
+                  cellClass,
+                  "px-1",
+                  // Within reach however far the table is scrolled sideways.
+                  (isDraft || failed) && "sticky right-0 z-1",
+                )}
+              >
+                <div
+                  className={cn(
+                    "flex items-center justify-end",
+                    !isDraft &&
+                      !failed &&
+                      "opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100",
+                  )}
+                >
+                  {untouched ? (
+                    <button
+                      type="button"
+                      // Keeps a value being typed from being saved by the click.
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={onDiscard}
+                      title="Discard (Esc)"
+                      aria-label="Discard attempt"
+                      className={rowButton}
+                    >
+                      <X className="size-4" strokeWidth={1.5} />
+                    </button>
+                  ) : null}
+                  {last && !demo && !isDraft && !failed ? (
+                    <Tooltip content="Log another attempt">
+                      <button
+                        type="button"
+                        onClick={() => onLog(problem.id)}
+                        className={rowButton}
+                        aria-label={`Log another attempt of ${problem.name}`}
+                      >
+                        <Plus className="size-4" strokeWidth={1.5} />
+                      </button>
+                    </Tooltip>
+                  ) : null}
+                  {untouched ? null : (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger className={rowButton} aria-label="Attempt actions">
+                        <MoreHorizontal className="size-4" strokeWidth={1.5} />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="end"
+                        // "Log attempt" moves the focus to the new row.
+                        onCloseAutoFocus={(event) => {
+                          const started = store.draft?.attempt.id;
+                          if (started && unsavedRow(store, started)) event.preventDefault();
+                        }}
+                      >
+                        {hasDetails ? (
+                          <DropdownMenuItem onSelect={() => onOpenProblem(problem.id)}>
+                            <PanelRight strokeWidth={1.5} />
+                            Problem details
+                          </DropdownMenuItem>
+                        ) : null}
+                        {demo ? null : (
+                          <>
+                            {isDraft ? null : (
+                              <DropdownMenuItem onSelect={() => onLog(problem.id)}>
+                                <Plus strokeWidth={1.5} />
+                                Log attempt
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem
+                              className="text-danger"
+                              onSelect={() => store.removeAttempt(attempt.id)}
+                            >
+                              <Trash2 strokeWidth={1.5} />
+                              Delete attempt
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                  {isDraft ? (
+                    <Button variant="primary" size="sm" title="Done (Ctrl+Enter)" onClick={onDone}>
+                      Done
+                    </Button>
+                  ) : failed ? (
+                    <Button size="sm" title="Not saved" onClick={() => store.retryRow(attempt.id)}>
+                      Retry
+                    </Button>
+                  ) : null}
+                </div>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    );
+  };
 
   return (
     <table className="w-full min-w-table-min table-fixed border-separate border-spacing-0 text-13">
@@ -290,318 +599,17 @@ export function TrackerTable({
           </tr>
         ))}
       </thead>
-      {spacer(tops[start] ?? 0)}
-      {table
-        .getRowModel()
-        .rows.slice(start, end)
-        .map((row) => {
-          const { problem, attempts } = row.original;
-          const start = rowIndex;
-          rowIndex += attempts.length;
-          const span = attempts.length;
-          const { draft } = store;
-          const logging = draft?.problem.id === problem.id;
-          // A new Problem that is not saved yet has no details to open.
-          const hasDetails = !(logging && draft.newProblem && !draft.saved);
-          const rowBackground = (highlighted: boolean) =>
-            highlighted ? "bg-highlight" : "group-hover/problem:bg-gray-2";
-          const problemCell = cn(
-            "h-8 border-gray-6 border-b p-0 align-top",
-            rowBackground(logging && span === 1),
-          );
-          return (
-            // One tbody per problem: the whole block (merged cells included) highlights on hover.
-            <tbody key={problem.id} className="group/problem" onKeyDown={onKeyDown}>
-              {attempts.map((attempt, offset) => {
-                const r = start + offset;
-                const last = offset === span - 1;
-                const isDraft = logging && draft.attempt.id === attempt.id;
-                const cellClass = cn(
-                  "h-8 p-0",
-                  rowBackground(isDraft),
-                  last ? "border-gray-6 border-b" : "border-gray-4 border-b",
-                );
-                return (
-                  <tr
-                    key={attempt.id}
-                    className="group/row"
-                    data-problem={problem.id}
-                    data-attempt={attempt.id}
-                  >
-                    {offset === 0 ? (
-                      <>
-                        <td
-                          rowSpan={span}
-                          className={cn("sticky left-0 z-1 bg-gray-1", problemCell)}
-                        >
-                          <div className="group/name flex h-8 items-center">
-                            <InlineInputCell
-                              cell={`${r}:0`}
-                              disabled={demo}
-                              ariaLabel="Problem name"
-                              value={problem.name}
-                              display={
-                                <ProblemName name={problem.name} number={problem.leetcode_number} />
-                              }
-                              onSave={(name) =>
-                                name.trim() && store.patchProblem(problem.id, { name: name.trim() })
-                              }
-                              className="font-medium"
-                            />
-                            <div className="flex shrink-0 items-center pr-1 transition-opacity duration-150 group-hover/name:opacity-100 group-focus-within/name:opacity-100 sm:opacity-0">
-                              <Tooltip content="Open on LeetCode">
-                                <a
-                                  href={leetcodeUrl(problem)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  tabIndex={-1}
-                                  className="hidden size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12 sm:inline-flex"
-                                  aria-label={`Open ${problem.name} on LeetCode`}
-                                >
-                                  <ExternalLink className="size-4" strokeWidth={1.5} />
-                                </a>
-                              </Tooltip>
-                              {hasDetails ? (
-                                <Tooltip content="Details">
-                                  <button
-                                    type="button"
-                                    tabIndex={-1}
-                                    onClick={() => onOpenProblem(problem.id)}
-                                    className="inline-flex size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12"
-                                    aria-label={`Open details for ${problem.name}`}
-                                  >
-                                    <PanelRight className="size-4" strokeWidth={1.5} />
-                                  </button>
-                                </Tooltip>
-                              ) : null}
-                            </div>
-                          </div>
-                        </td>
-                        <td rowSpan={span} className={problemCell}>
-                          <div className="h-8">
-                            <ChipSelect
-                              variant="cell"
-                              ariaLabel="Topic"
-                              className={cellTriggerClass}
-                              value={problem.topic_id}
-                              options={topicOptions}
-                              placeholder=""
-                              onChange={(value) =>
-                                store.patchProblem(problem.id, { topic_id: value })
-                              }
-                              cell={`${r}:1`}
-                              disabled={demo}
-                            />
-                          </div>
-                        </td>
-                        <td rowSpan={span} className={problemCell}>
-                          <div className="h-8">
-                            <ChipSelect
-                              variant="cell"
-                              ariaLabel="Difficulty"
-                              className={cellTriggerClass}
-                              value={problem.difficulty}
-                              appearance="text"
-                              options={DIFFICULTY_OPTIONS}
-                              placeholder=""
-                              onChange={(value) =>
-                                store.patchProblem(problem.id, { difficulty: value })
-                              }
-                              cell={`${r}:2`}
-                              disabled={demo}
-                            />
-                          </div>
-                        </td>
-                        <td rowSpan={span} className={cn(problemCell, "border-r")}>
-                          <div className="h-8">
-                            <ChipSelect
-                              variant="cell"
-                              ariaLabel="Solved before"
-                              className={cellTriggerClass}
-                              value={
-                                problem.solved_before === null
-                                  ? null
-                                  : problem.solved_before
-                                    ? "Yes"
-                                    : "No"
-                              }
-                              options={SOLVED_BEFORE_OPTIONS}
-                              appearance="text"
-                              placeholder=""
-                              onChange={(value) =>
-                                store.patchProblem(problem.id, {
-                                  solved_before: value === null ? null : value === "Yes",
-                                })
-                              }
-                              cell={`${r}:3`}
-                              disabled={demo}
-                            />
-                          </div>
-                        </td>
-                      </>
-                    ) : null}
-                    <td className={cellClass}>
-                      <DatePicker
-                        variant="cell"
-                        ariaLabel="Date"
-                        className={cellTriggerClass}
-                        value={attempt.attempted_on}
-                        format={formatDateCompact}
-                        onChange={(value) =>
-                          value && store.patchAttempt(attempt.id, { attempted_on: value })
-                        }
-                        cell={`${r}:4`}
-                        disabled={demo}
-                      />
-                    </td>
-                    <td className={cellClass}>
-                      <InlineInputCell
-                        cell={`${r}:5`}
-                        disabled={demo}
-                        type="number"
-                        ariaLabel="Time taken in minutes"
-                        onEnter={
-                          isDraft ? () => attemptCell(attempt.id, "solved")?.focus() : undefined
-                        }
-                        value={attempt.time_taken_min?.toString() ?? ""}
-                        onSave={(value) => {
-                          const minutes = value.trim() === "" ? null : Number.parseInt(value, 10);
-                          if (minutes === null || (Number.isFinite(minutes) && minutes >= 0)) {
-                            store.patchAttempt(attempt.id, { time_taken_min: minutes });
-                          }
-                        }}
-                      />
-                    </td>
-                    <td className={cellClass}>
-                      <DatePicker
-                        variant="cell"
-                        ariaLabel="Redo date"
-                        dueHighlight={last}
-                        className={cellTriggerClass}
-                        value={attempt.redo_on}
-                        format={formatDateCompact}
-                        onChange={(value) => store.patchAttempt(attempt.id, { redo_on: value })}
-                        cell={`${r}:6`}
-                        disabled={demo}
-                      />
-                    </td>
-                    <td className={cellClass}>
-                      <ChipSelect
-                        variant="cell"
-                        ariaLabel="Solved"
-                        className={cellTriggerClass}
-                        value={attempt.solved}
-                        appearance="dot"
-                        options={SOLVED_OPTIONS}
-                        placeholder=""
-                        onChange={(value) => store.patchAttempt(attempt.id, { solved: value })}
-                        cell={`${r}:7`}
-                        disabled={demo}
-                      />
-                    </td>
-                    <td className={cellClass}>
-                      <ReflectionCell
-                        cell={`${r}:8`}
-                        readOnly={demo}
-                        value={attempt.reflection}
-                        onSave={(reflection) => store.patchAttempt(attempt.id, { reflection })}
-                      />
-                    </td>
-                    <td
-                      className={cn(
-                        cellClass,
-                        "px-1",
-                        // Within reach however far the table is scrolled sideways.
-                        isDraft && "sticky right-0 z-1",
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "flex items-center justify-end",
-                          !isDraft &&
-                            "opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100",
-                        )}
-                      >
-                        {isDraft && !draft.saved ? (
-                          <button
-                            type="button"
-                            // Keeps a value being typed from being saved by the click.
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={onDiscard}
-                            title="Discard (Esc)"
-                            aria-label="Discard attempt"
-                            className={rowButton}
-                          >
-                            <X className="size-4" strokeWidth={1.5} />
-                          </button>
-                        ) : null}
-                        {last && !demo && !isDraft ? (
-                          <Tooltip content="Log another attempt">
-                            <button
-                              type="button"
-                              onClick={() => onLog(problem.id)}
-                              className={rowButton}
-                              aria-label={`Log another attempt of ${problem.name}`}
-                            >
-                              <Plus className="size-4" strokeWidth={1.5} />
-                            </button>
-                          </Tooltip>
-                        ) : null}
-                        {isDraft && !draft.saved ? null : (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger className={rowButton} aria-label="Attempt actions">
-                              <MoreHorizontal className="size-4" strokeWidth={1.5} />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent
-                              align="end"
-                              // "Log attempt" moves the focus to the new row.
-                              onCloseAutoFocus={(event) => {
-                                if (store.draft && !store.draft.saved) event.preventDefault();
-                              }}
-                            >
-                              <DropdownMenuItem onSelect={() => onOpenProblem(problem.id)}>
-                                <PanelRight strokeWidth={1.5} />
-                                Problem details
-                              </DropdownMenuItem>
-                              {demo ? null : (
-                                <>
-                                  {isDraft ? null : (
-                                    <DropdownMenuItem onSelect={() => onLog(problem.id)}>
-                                      <Plus strokeWidth={1.5} />
-                                      Log attempt
-                                    </DropdownMenuItem>
-                                  )}
-                                  <DropdownMenuItem
-                                    className="text-danger"
-                                    onSelect={() => store.removeAttempt(attempt.id)}
-                                  >
-                                    <Trash2 strokeWidth={1.5} />
-                                    Delete attempt
-                                  </DropdownMenuItem>
-                                </>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
-                        {isDraft ? (
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            title="Done (Ctrl+Enter)"
-                            onClick={onDone}
-                          >
-                            Done
-                          </Button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          );
-        })}
-      {spacer((tops[groups.length] ?? 0) - (tops[end] ?? 0))}
+      {/* One keyed list: the block being logged is never moved or taken out of it, which would
+          lose its focus. */}
+      {[
+        spacer("top", layout.top),
+        layout.before === null ? null : block(layout.before),
+        spacer("gap-before", layout.gapBefore),
+        ...rows.slice(range.start, range.end).map((_, offset) => block(range.start + offset)),
+        spacer("gap-after", layout.gapAfter),
+        layout.after === null ? null : block(layout.after),
+        spacer("bottom", layout.bottom),
+      ]}
     </table>
   );
 }

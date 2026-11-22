@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Draft } from "./tracker-state";
+import type { DraftStart } from "./tracker-state";
 
 /** Pickers, editors, menus and the sheet: they belong to whatever opened them. */
 const OVERLAY = '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]';
@@ -14,15 +14,16 @@ const CONTROL =
  * control leave the row. Switching tabs, scrolling and clicking empty space do not.
  */
 export function useDraftRow(
-  draft: Draft | null,
+  draft: DraftStart | null,
   actions: { onDone: () => void; onEscape: () => void; onLeave: () => void },
 ) {
   const latest = useRef(actions);
   latest.current = actions;
+  const attemptId = draft?.attempt.id;
   const problemId = draft?.problem.id;
 
   useEffect(() => {
-    if (!problemId) return;
+    if (!attemptId) return;
     // By the path the event took: what was clicked may be gone by now.
     const within = (event: Event, selector: string) =>
       event.composedPath().some((node) => node instanceof Element && node.matches(selector));
@@ -31,12 +32,24 @@ export function useDraftRow(
     const movedOn = (event: Event) =>
       within(event, CONTROL) && !within(event, `${own}, ${OVERLAY}`);
 
-    // With a pointer, leaving waits for the click to be delivered: the row may go, and what is
-    // being clicked must not move away under the pointer.
+    // With a pointer, leaving waits until the click was delivered: the row may go, and what is
+    // being clicked must not move away under the pointer. The press decides, not the click: a menu
+    // opens on the press, and then the click no longer reaches its button.
     let pointer = false;
-    const onPointerDown = () => {
+    let pressed = false;
+    let timer = 0;
+    const onPointerDown = (event: PointerEvent) => {
       pointer = true;
+      pressed = movedOn(event);
     };
+    const onPointerUp = () => {
+      if (pressed) timer = window.setTimeout(() => latest.current.onLeave(), 0);
+      pressed = false;
+    };
+    const onPointerCancel = () => {
+      pressed = false;
+    };
+    // Assistive technology clicks without a pointer.
     const onClick = (event: MouseEvent) => {
       if (movedOn(event)) latest.current.onLeave();
     };
@@ -53,14 +66,19 @@ export function useDraftRow(
       }
     };
     window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("pointerup", onPointerUp, true);
+    window.addEventListener("pointercancel", onPointerCancel, true);
     window.addEventListener("click", onClick);
     window.addEventListener("focusin", onFocusIn);
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("pointerup", onPointerUp, true);
+      window.removeEventListener("pointercancel", onPointerCancel, true);
       window.removeEventListener("click", onClick);
       window.removeEventListener("focusin", onFocusIn);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [problemId]);
+  }, [attemptId, problemId]);
 }

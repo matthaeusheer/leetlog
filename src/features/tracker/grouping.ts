@@ -192,6 +192,16 @@ export function sortGroups(
   });
 }
 
+/** `found`, plus the given attempts where a filter took them out. */
+function withAttempts(all: ProblemGroup[], found: ProblemGroup[], ids: ReadonlySet<string>) {
+  const kept = new Map(found.map((group) => [group.problem.id, group.attempts]));
+  return all.flatMap(({ problem, attempts }) => {
+    const shown = kept.get(problem.id) ?? [];
+    const list = attempts.filter((attempt) => shown.includes(attempt) || ids.has(attempt.id));
+    return list.length ? [{ problem, attempts: list }] : [];
+  });
+}
+
 /**
  * What the Tracker shows. While an attempt is being logged, the draft (the Attempt and its Problem
  * as they were when logging started) decides where the row belongs, and the live values are shown
@@ -204,6 +214,7 @@ export function trackerGroups({
   sort,
   topics,
   draft,
+  alwaysList,
 }: {
   problems: Problem[];
   attempts: Attempt[];
@@ -211,13 +222,14 @@ export function trackerGroups({
   sort: Sort;
   topics: Map<string, Topic>;
   draft: { problem: Problem; attempt: Attempt } | null;
+  /** Attempts no filter may hide: the ones that could not be saved. */
+  alwaysList: ReadonlySet<string>;
 }): ProblemGroup[] {
-  const arrange = (problemList: Problem[], attemptList: Attempt[]) =>
-    sortGroups(
-      filterGroups(groupAttempts(problemList, attemptList), filters, topics),
-      sort,
-      topics,
-    );
+  const arrange = (problemList: Problem[], attemptList: Attempt[]) => {
+    const all = groupAttempts(problemList, attemptList);
+    const found = filterGroups(all, filters, topics);
+    return sortGroups(alwaysList.size ? withAttempts(all, found, alwaysList) : found, sort, topics);
+  };
   if (!draft) return arrange(problems, attempts);
 
   const liveProblem = problems.find((problem) => problem.id === draft.problem.id);

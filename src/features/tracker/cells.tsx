@@ -13,7 +13,8 @@ export const cellTriggerClass =
 
 /**
  * Click (or Enter) to edit; Enter/blur saves, Escape cancels. An Escape that has nothing to cancel
- * and Ctrl/Cmd+Enter are passed on: they belong to the row being logged.
+ * and Ctrl/Cmd+Enter are passed on: they belong to the row being logged. Switching to another
+ * window is not a blur.
  */
 export function InlineInputCell({
   value,
@@ -76,7 +77,10 @@ export function InlineInputCell({
         onChange={(event) =>
           setDraft(type === "number" ? event.target.value.replace(/\D/g, "") : event.target.value)
         }
-        onBlur={commit}
+        onBlur={(event) => {
+          // Only the window lost the focus (a look at the LeetCode tab): still being typed.
+          if (document.activeElement !== event.currentTarget) commit();
+        }}
         onKeyDown={(event) => {
           const focusCell = () => triggerRef.current?.focus();
           let passOn = false;

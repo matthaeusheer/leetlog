@@ -48,6 +48,29 @@ export function visibleRange(
   return { start, end: Math.max(end, start + 1) };
 }
 
+/**
+ * The window plus one block that must stay rendered wherever it is (the row being logged: taking
+ * it out would lose the focus and a value being typed). `before` / `after` is the pinned block when
+ * it is outside the window, the rest are the heights of the spacers around everything.
+ */
+export function withPinned(
+  tops: readonly number[],
+  { start, end }: { start: number; end: number },
+  pinned: number | null,
+) {
+  const before = pinned !== null && pinned < start ? pinned : null;
+  const after = pinned !== null && pinned >= end ? pinned : null;
+  const at = (index: number) => tops[index] ?? 0;
+  return {
+    top: at(before ?? start),
+    before,
+    gapBefore: before === null ? 0 : at(start) - at(before + 1),
+    gapAfter: after === null ? 0 : at(after) - at(end),
+    after,
+    bottom: at(tops.length - 1) - (after === null ? at(end) : at(after + 1)),
+  };
+}
+
 /** Pixel offset of an attempt's row in the table, header included, or null when it is not listed. */
 export function attemptTop(
   groups: readonly { attempts: readonly { id: string }[] }[],
