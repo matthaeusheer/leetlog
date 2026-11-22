@@ -20,6 +20,9 @@ export type RouteDecision =
   | { kind: "redirect"; to: string }
   | { kind: "signOutAndRedirect"; to: string };
 
+/** Pages Supabase can send an OAuth `code` to when it ignores our `redirectTo` and uses the Site URL. */
+const STRAY_CODE_PATHS = ["/", "/home", "/login"];
+
 function isPublic(path: string): boolean {
   return PUBLIC_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
@@ -43,6 +46,17 @@ export function routeRequest({
   emailAllowed: boolean;
   demo?: boolean;
 }): RouteDecision {
+  if (!signedIn && STRAY_CODE_PATHS.includes(path)) {
+    // Supabase falls back to the Site URL (usually `/`) when `redirectTo` is not on its
+    // allowlist. Without this the code is dropped by the redirect to /home and the visitor
+    // lands on the landing page signed out. Hand the code to the callback instead.
+    const params = new URLSearchParams(search);
+    const code = params.get("code");
+    if (code) {
+      const to = new URLSearchParams({ code, next: safeNext(params.get("next")) });
+      return { kind: "redirect", to: `/auth/callback?${to}` };
+    }
+  }
   if (!signedIn && demo) {
     // The demo reads as a seeded user on the server, so there is no account to show.
     if (path === "/account" || path.startsWith("/account/")) return { kind: "redirect", to: "/" };

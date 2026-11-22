@@ -21,6 +21,39 @@ describe("routeRequest", () => {
   });
 
   it.each([
+    "/",
+    "/home",
+    "/login",
+  ])("forwards an OAuth code that lands signed-out on %s to the callback", (path) => {
+    expect(routeRequest({ path, search: "?code=abc123", ...signedOut })).toEqual({
+      kind: "redirect",
+      to: "/auth/callback?code=abc123&next=%2F",
+    });
+  });
+
+  it("keeps a safe next when forwarding a stray code, and drops an unsafe one", () => {
+    expect(routeRequest({ path: "/", search: "?code=c&next=%2Ftracker", ...signedOut })).toEqual({
+      kind: "redirect",
+      to: "/auth/callback?code=c&next=%2Ftracker",
+    });
+    expect(
+      routeRequest({ path: "/", search: "?code=c&next=%2F%2Fevil.test", ...signedOut }),
+    ).toEqual({
+      kind: "redirect",
+      to: "/auth/callback?code=c&next=%2F",
+    });
+  });
+
+  it("does not forward a stray code for a signed-in user or on other pages", () => {
+    expect(routeRequest({ path: "/", search: "?code=abc", ...allowed })).toEqual({
+      kind: "continue",
+    });
+    expect(routeRequest({ path: "/privacy", search: "?code=abc", ...signedOut })).toEqual({
+      kind: "continue",
+    });
+  });
+
+  it.each([
     "/home",
     "/login",
     "/auth/callback",
