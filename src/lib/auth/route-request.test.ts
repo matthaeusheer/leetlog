@@ -104,8 +104,11 @@ describe("routeRequest", () => {
       expect(routeRequest({ path, search: "", ...demo })).toEqual({ kind: "continue" });
     });
 
-    it("sends the demo visitor from /account to the dashboard", () => {
-      expect(routeRequest({ path: "/account", search: "", ...demo })).toEqual({
+    it.each([
+      "/account",
+      "/settings",
+    ])("sends the demo visitor from %s to the dashboard", (path) => {
+      expect(routeRequest({ path, search: "", ...demo })).toEqual({
         kind: "redirect",
         to: "/",
       });

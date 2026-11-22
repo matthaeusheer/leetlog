@@ -45,7 +45,9 @@ export function routeRequest({
 }): RouteDecision {
   if (!signedIn && demo) {
     // The demo reads as a seeded user on the server, so there is no account to show.
-    if (path === "/account" || path.startsWith("/account/")) return { kind: "redirect", to: "/" };
+    for (const page of ["/account", "/settings"]) {
+      if (path === page || path.startsWith(`${page}/`)) return { kind: "redirect", to: "/" };
+    }
     return { kind: "continue" };
   }
   if (!signedIn) {
