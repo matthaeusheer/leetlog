@@ -200,6 +200,17 @@ describe("demo user is read-only in the database", () => {
     expect(data).toMatchObject({ is_demo: true, plan: "lifetime" });
   });
 
+  it("fails closed: a signed-in user without a profile row cannot write", async () => {
+    const user = await createUser();
+    const ok = await user.client.from("topics").insert({ user_id: user.id, name: "before" });
+    expect(ok.error).toBeNull();
+    await admin.from("profiles").delete().eq("user_id", user.id);
+    const blocked = await user.client.from("topics").insert({ user_id: user.id, name: "after" });
+    expect(blocked.error).not.toBeNull();
+    const { data } = await user.client.rpc("is_demo");
+    expect(data).toBe(true);
+  });
+
   it("only exposes the expected functions to signed-in users", async () => {
     const rows = await sql<{ proname: string; prosecdef: boolean }>(
       `select p.proname, p.prosecdef
