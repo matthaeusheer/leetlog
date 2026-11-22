@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkAvatarBytes, generatedAvatar, sniffImageType } from "./avatar-image";
-import { applyGoalTotals, goalCaption, LEETCODE_TOTALS, parseGoal } from "./goal";
+import { goalCaption, LEETCODE_TOTALS, parseGoal } from "./goal";
+import { applyGoalTotals, NEETCODE_TOTALS } from "./goal-totals";
 import { checkUsername, defaultUsername, usernameChanged } from "./username";
 
 describe("checkUsername", () => {
@@ -83,9 +84,18 @@ describe("applyGoalTotals", () => {
     { difficulty: "Easy" as const, clean: 3, assisted: 1, total: 5 },
     { difficulty: "Hard" as const, clean: 0, assisted: 0, total: 2 },
   ];
-  it("leaves the database totals for the other goals", () => {
-    expect(applyGoalTotals(rows, "neetcode150")).toBe(rows);
+  it("leaves the database totals for the logged goal", () => {
     expect(applyGoalTotals(rows, "logged")).toBe(rows);
+  });
+  it("measures against the 150 NeetCode problems, whatever the user has logged", () => {
+    const result = applyGoalTotals(rows, "neetcode150");
+    expect(result.map((row) => row.total)).toEqual([
+      NEETCODE_TOTALS.Easy,
+      NEETCODE_TOTALS.Medium,
+      NEETCODE_TOTALS.Hard,
+    ]);
+    expect(NEETCODE_TOTALS.Easy + NEETCODE_TOTALS.Medium + NEETCODE_TOTALS.Hard).toBe(150);
+    expect(result[0]).toMatchObject({ clean: 3, assisted: 1 });
   });
   it("measures against all of LeetCode, keeping solved counts and filling gaps", () => {
     const result = applyGoalTotals(rows, "leetcode");

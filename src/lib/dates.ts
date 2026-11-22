@@ -54,6 +54,15 @@ export function formatDayOrdinal(iso: string): string {
   return `${month}${month === "May" ? "" : "."} ${day}${suffix}`;
 }
 
+/** `Sun, Nov. 22nd, 2026`: weekday, abbreviated month, ordinal day, year. */
+export function formatDayFull(iso: string): string {
+  const weekday = parseIsoDate(iso).toLocaleDateString("en-GB", {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  return `${weekday}, ${formatDayOrdinal(iso)}, ${iso.slice(0, 4)}`;
+}
+
 export function formatDateLong(iso: string): string {
   return parseIsoDate(iso).toLocaleDateString("en-GB", {
     weekday: "short",
