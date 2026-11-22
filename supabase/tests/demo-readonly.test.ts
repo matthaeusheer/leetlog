@@ -226,6 +226,7 @@ describe("demo user is read-only in the database", () => {
       "due_items",
       "headline_text",
       "is_demo",
+      "neetcode150_numbers",
       "search",
       "search_text",
       "to_prefix_query",
