@@ -4,6 +4,7 @@ import { type ProgressGoal, resolveGoal } from "@/lib/settings/goal";
 import { applyGoalTotals, applyTopicTotals } from "@/lib/settings/goal-totals";
 import { solveTimeTrend, trendStart } from "@/lib/solve-time";
 import type { DailyCount } from "@/lib/stats";
+import { readAllPages } from "@/lib/supabase/pages";
 import type { ServerClient } from "@/lib/supabase/server";
 import { type Tint, toTint } from "@/lib/tints";
 
@@ -55,20 +56,24 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
       .order("attempted_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(10),
-    supabase
-      .from("attempts")
-      .select("attempted_on, time_taken_min, solved, problems(difficulty)")
-      .not("time_taken_min", "is", null)
-      .gte("attempted_on", trendStart(today))
-      .lte("attempted_on", today)
-      .order("attempted_on", { ascending: false }),
+    // Every timed Attempt of the trend's window, past PostgREST's 1000-row cap.
+    readAllPages((from, to) =>
+      supabase
+        .from("attempts")
+        .select("attempted_on, time_taken_min, solved, problems(difficulty)")
+        .not("time_taken_min", "is", null)
+        .gte("attempted_on", trendStart(today))
+        .lte("attempted_on", today)
+        .order("attempted_on", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
     supabase.from("problems").select("id", { count: "exact", head: true }),
   ]);
   if (problemCount.error) throw problemCount.error;
   if (stats.error) throw stats.error;
   if (due.error) throw due.error;
   if (recent.error) throw recent.error;
-  if (timings.error) throw timings.error;
 
   const raw = stats.data as {
     daily: DailyCount[];
@@ -116,7 +121,7 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
       }),
     ),
     solveTimes: solveTimeTrend(
-      timings.data.map((row) => ({
+      timings.map((row) => ({
         date: row.attempted_on,
         minutes: row.time_taken_min,
         solved: row.solved,

@@ -80,12 +80,13 @@ function Panels({ data, today, demo }: { data: DashboardData; today: string; dem
       </Card>
       <Card className="flex flex-col xl:col-span-9">
         <CardHeader title="Recent" />
-        <div className="grid flex-1 grid-cols-1 px-4 pb-4 xl:grid-rows-3">
-          <div className={data.solveTimes ? "xl:row-span-2" : "xl:row-span-3"}>
+        {/* From xl the box is as tall as Topics: Recent two thirds, the chart one third. */}
+        <div className="flex flex-1 flex-col px-4 pb-4">
+          <div className="xl:flex-2">
             <Recent recent={data.recent} />
           </div>
           {data.solveTimes ? (
-            <div className="pt-6">
+            <div className="pt-6 xl:flex-1">
               <SolveTimeChart trend={data.solveTimes} />
             </div>
           ) : null}

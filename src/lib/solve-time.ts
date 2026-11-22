@@ -43,7 +43,8 @@ export function solveTimeTrend(rows: SolveTimeRow[], today: string): SolveTimeTr
   const start = trendStart(today);
   const minutes = new Map<Difficulty, number[][]>();
   for (const row of rows) {
-    if (!row.difficulty || row.minutes === null || row.solved === "No") continue;
+    // 0 minutes means the time was not entered, not a solve in no time.
+    if (!row.difficulty || !row.minutes || row.solved === "No") continue;
     const bucket = Math.floor(daysBetween(start, row.date) / BUCKET_DAYS);
     if (bucket < 0 || bucket >= BUCKET_COUNT) continue;
     const buckets = minutes.get(row.difficulty) ?? Array.from({ length: BUCKET_COUNT }, () => []);
@@ -93,6 +94,23 @@ export function monthTicks(buckets: TrendBucket[]): { label: string; at: number 
     }
     month.setUTCMonth(month.getUTCMonth() + 1);
   }
+}
+
+/** Room for the y axis: a third of a slow Hard on top of the highest median, between these. */
+const CEILING_MIN = 30;
+const CEILING_MAX = 180;
+const CEILING_OVER_MEDIAN = 1.5;
+
+/**
+ * The highest minutes the y axis must show: the highest 90th percentile, but
+ * at most 1.5 times the highest median (kept between 30 and 180), so one
+ * mistyped time cannot flatten every line. Whatever is above is clipped.
+ */
+export function trendCeiling(series: TrendSeries[]): number {
+  const points = series.flatMap(({ points }) => points.filter((point) => point !== null));
+  const highest = (key: "median" | "high") => Math.max(0, ...points.map((point) => point[key]));
+  const cap = Math.min(Math.max(highest("median") * CEILING_OVER_MEDIAN, CEILING_MIN), CEILING_MAX);
+  return Math.min(highest("high"), cap);
 }
 
 const STEPS = [5, 10, 15, 20, 30, 60, 120, 240];

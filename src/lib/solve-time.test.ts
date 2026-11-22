@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { addDays } from "./dates";
 import {
   BUCKET_COUNT,
   BUCKET_DAYS,
@@ -7,6 +8,7 @@ import {
   percentile,
   type SolveTimeRow,
   solveTimeTrend,
+  trendCeiling,
   trendShape,
   trendStart,
 } from "./solve-time";
@@ -76,6 +78,7 @@ describe("solveTimeTrend", () => {
       row(today, 90, { solved: "No" }),
       row(today, 80, { difficulty: null }),
       row(today, null),
+      row(today, 0), // no time entered, not a 0-minute solve
       row(today, 20, { solved: null }),
       row(today, 30, { solved: "With hints" }),
     ]);
@@ -109,6 +112,33 @@ describe("monthTicks", () => {
       expect(tick.at).toBeGreaterThanOrEqual(0);
       expect(tick.at).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("trendCeiling", () => {
+  const series = (...buckets: number[][]) => {
+    const trend = solveTimeTrend(
+      buckets.flatMap((minutes, index) =>
+        minutes.map((value) => row(addDays("2026-08-17", index * 14), value)),
+      ),
+      today,
+    );
+    return trend?.series ?? [];
+  };
+
+  it("follows the highest 90th percentile while it is close to the medians", () => {
+    expect(trendCeiling(series([20, 25, 30], [22, 28, 34]))).toBeCloseTo(32.8, 5);
+  });
+
+  it("is not stretched by one mistyped time: at most 1.5 times the highest median", () => {
+    // 600 typed instead of 60: the median stays 30, the 90th percentile jumps to 486.
+    expect(trendCeiling(series([25, 30, 600], [22, 28, 34]))).toBe(45);
+  });
+
+  it("keeps between 30 and 180 minutes of room", () => {
+    expect(trendCeiling(series([8, 10, 40]))).toBe(30);
+    expect(trendCeiling(series([600]))).toBe(180);
+    expect(trendCeiling(series([5]))).toBe(5);
   });
 });
 

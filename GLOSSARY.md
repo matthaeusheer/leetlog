@@ -21,7 +21,7 @@ The dashboard's activity grid: one square per day of a chosen calendar year, gro
 _Avoid_: Contribution graph, calendar
 
 **Solve time**:
-The minutes of an Attempt, unless its outcome is No (giving up is not a solve). A blank outcome counts.
+The minutes of an Attempt, unless its outcome is No (giving up is not a solve). A blank outcome counts, and so does With solutions (it is a solve with help, as everywhere else). 0 minutes means no time was entered.
 _Avoid_: Duration, attempt time
 
 **Solve time trend**:

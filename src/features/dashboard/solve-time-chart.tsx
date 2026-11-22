@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { formatDayOrdinal } from "@/lib/dates";
 import { type Difficulty, difficultyTint } from "@/lib/enums";
 import {
@@ -10,6 +10,7 @@ import {
   type TrendBucket,
   type TrendPoint,
   type TrendSeries,
+  trendCeiling,
   trendShape,
 } from "@/lib/solve-time";
 import { tintColor } from "@/lib/tints";
@@ -30,7 +31,7 @@ function Marker({ difficulty, ring = "none" }: { difficulty: Difficulty; ring?: 
     <svg
       viewBox="-8 -8 16 16"
       className="block size-4"
-      fill={tintColor(difficultyTint[difficulty])}
+      fill={tintColor(difficultyTint[difficulty], "line")}
       stroke={ring}
       strokeWidth={4}
       paintOrder="stroke"
@@ -87,18 +88,32 @@ export function SolveTimeChart({ trend }: { trend: SolveTimeTrend }) {
   const [active, setActive] = useState<number | null>(null);
   const [tabStop, setTabStop] = useState(last);
   const columns = useRef<(HTMLDivElement | null)[]>([]);
+  const clip = useId();
+  const root = useRef<HTMLDivElement>(null);
   const { show, hide, node } = useChartTooltip();
 
-  const ticks = minuteTicks(
-    Math.max(...series.flatMap(({ points }) => points.map((point) => point?.high ?? 0))),
-  );
+  // Touch has no "leave": a tap anywhere else closes the values.
+  useEffect(() => {
+    if (active === null) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) {
+        setActive(null);
+        hide();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [active, hide]);
+
+  const ticks = minuteTicks(trendCeiling(series));
   const top = ticks[ticks.length - 1];
   const x = (index: number) => (index / last) * SIZE;
   const y = (value: number) => SIZE - (value / top) * SIZE;
   const lines = series.map(({ difficulty, points }) => ({
     difficulty,
     points,
-    color: tintColor(difficultyTint[difficulty]),
+    band: tintColor(difficultyTint[difficulty]),
+    color: tintColor(difficultyTint[difficulty], "line"),
     ...trendShape(points, x, y),
   }));
 
@@ -128,6 +143,7 @@ export function SolveTimeChart({ trend }: { trend: SolveTimeTrend }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: a chart is not a fieldset; "group" keeps the focusable buckets exposed
     <div
+      ref={root}
       role="group"
       aria-label="Median solve time per difficulty, last 14 weeks"
       className="flex h-full min-h-chart flex-col text-12 text-gray-10 tabular-nums"
@@ -153,40 +169,46 @@ export function SolveTimeChart({ trend }: { trend: SolveTimeTrend }) {
             fill="none"
             aria-hidden="true"
           >
+            {/* Above the top gridline is clipped: an outlier stays in the hover box. */}
+            <clipPath id={clip}>
+              <rect x={-2} y={0} width={SIZE + 4} height={SIZE + 2} />
+            </clipPath>
             {active === null ? null : (
               <line
                 x1={x(active)}
                 x2={x(active)}
                 y1={0}
                 y2={SIZE}
-                stroke="var(--gray-8)"
+                stroke="var(--gray-10)"
                 vectorEffect="non-scaling-stroke"
               />
             )}
-            {lines.map(({ difficulty, color, stretches }) =>
-              stretches.map(({ gap, band }) => (
-                <path
-                  key={`${difficulty} ${band}`}
-                  d={band}
-                  fill={color}
-                  fillOpacity={gap ? 0.09 : 0.15}
-                />
-              )),
-            )}
-            {lines.map(({ difficulty, color, stretches }) =>
-              stretches.map(({ gap, line }) => (
-                <path
-                  key={`${difficulty} ${line}`}
-                  d={line}
-                  stroke={color}
-                  strokeWidth={gap ? 1 : 2}
-                  strokeOpacity={gap ? 0.5 : 1}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              )),
-            )}
+            <g clipPath={`url(#${clip})`}>
+              {lines.map(({ difficulty, band: fill, stretches }) =>
+                stretches.map(({ gap, band }) => (
+                  <path
+                    key={`${difficulty} ${band}`}
+                    d={band}
+                    fill={fill}
+                    fillOpacity={gap ? 0.09 : 0.15}
+                  />
+                )),
+              )}
+              {lines.map(({ difficulty, color, stretches }) =>
+                stretches.map(({ gap, line }) => (
+                  <path
+                    key={`${difficulty} ${line}`}
+                    d={line}
+                    stroke={color}
+                    strokeWidth={gap ? 1 : 2}
+                    strokeOpacity={gap ? 0.5 : 1}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )),
+              )}
+            </g>
           </svg>
           {lines.map(({ difficulty, points, markers }) =>
             points.map((point, index) =>
@@ -194,7 +216,7 @@ export function SolveTimeChart({ trend }: { trend: SolveTimeTrend }) {
                 <span
                   key={`${difficulty} ${buckets[index].from}`}
                   className="-translate-x-1/2 -translate-y-1/2 absolute"
-                  style={{ left: `${x(index)}%`, top: `${y(point.median)}%` }}
+                  style={{ left: `${x(index)}%`, top: `${Math.max(y(point.median), 0)}%` }}
                 >
                   <Marker difficulty={difficulty} ring="var(--gray-1)" />
                 </span>
@@ -210,15 +232,25 @@ export function SolveTimeChart({ trend }: { trend: SolveTimeTrend }) {
               role="img"
               aria-label={bucketLabel(trend, index)}
               tabIndex={index === tabStop ? 0 : -1}
-              className="absolute inset-y-0 outline-none"
-              style={{ left: `${x(index - 0.5)}%`, width: `${x(1)}%` }}
-              // A click does nothing special: no focus from the mouse.
+              className="absolute inset-y-0 rounded-control"
+              style={{
+                left: `${Math.max(x(index - 0.5), 0)}%`,
+                right: `${SIZE - Math.min(x(index + 0.5), SIZE)}%`,
+              }}
+              // A click or tap does nothing special: no focus from the pointer.
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={(event) => {
                 if (solvedIn(series, index).length) open(event, index);
                 else close();
               }}
-              onFocus={(event) => open(event, index)}
+              onFocus={(event) => {
+                setTabStop(index);
+                if (solvedIn(series, index).length) open(event, index);
+                else {
+                  hide();
+                  setActive(index);
+                }
+              }}
               onBlur={close}
               onKeyDown={(event) => onKeyDown(event, index)}
             />
