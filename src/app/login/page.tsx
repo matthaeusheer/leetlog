@@ -58,7 +58,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
               <p className="font-medium text-14 text-gray-12">LeetLog is in private beta</p>
               <p className="text-13 text-gray-11">
                 Your account isn't on the beta list yet. Email{" "}
-                <a href="mailto:support@leetlog.io" className="text-accent-text hover:underline">
+                <a
+                  href="mailto:support@leetlog.io"
+                  className="text-accent-text underline underline-offset-2"
+                >
                   support@leetlog.io
                 </a>{" "}
                 to request access.
@@ -76,7 +79,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
           <LoginForm next={next} devLogin={process.env.NEXT_PUBLIC_DEV_LOGIN === "true"}>
             <p className="text-center text-13 text-gray-11">
               {view.switchPrompt}{" "}
-              <Link href={view.switchHref} className="text-gray-12 hover:underline">
+              <Link href={view.switchHref} className="text-gray-12 underline underline-offset-2">
                 {view.switchLabel}
               </Link>
             </p>

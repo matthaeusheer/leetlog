@@ -54,9 +54,11 @@ async function scan(page, path, theme) {
   failures += bad.length;
 }
 
-async function run(label, pages, signIn) {
-  for (const theme of ["light", "dark"]) {
+async function run(label, pages, signIn, themes) {
+  for (const theme of themes) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    // The app reads its theme from localStorage (see src/components/shell/theme.tsx).
+    await ctx.addInitScript((t) => localStorage.setItem("leetlog-theme", t), theme);
     const page = await ctx.newPage();
     if (signIn) {
       await page.goto(`${base}/login`);
@@ -69,8 +71,9 @@ async function run(label, pages, signIn) {
   }
 }
 
-await run("signed out", publicPages, false);
-await run("signed in", appPages, true);
+// The marketing surface and login are dark-only, so one theme is enough there.
+await run("signed out", publicPages, false, ["dark"]);
+await run("signed in", appPages, true, ["light", "dark"]);
 await browser.close();
 console.log(`\n${failures} serious/critical violation(s)`);
 process.exit(failures ? 1 : 0);

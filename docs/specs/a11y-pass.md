@@ -13,7 +13,7 @@ Zero serious/critical axe-core violations (WCAG 2.1 A/AA + best-practice rules) 
 - signed out: `/home`, `/login`, `/privacy`, `/terms`
 - signed in (local dev persona Peter Pro, 35 problems): `/`, `/tracker`, `/patterns`, `/graph`, `/templates`, `/account`
 
-each in light and dark (the marketing surface is always dark). It exits 1 on serious/critical findings and prints the contrast ratio and a snippet of the offending HTML. Usage is in the script header (needs a running app, the local Supabase stack, and `axe-core` + `playwright-core` installed outside the repo via `A11Y_DEPS`).
+the signed-in pages in light and dark (the marketing surface and login are always dark, so scanned once). It exits 1 on serious/critical findings and prints the contrast ratio and a snippet of the offending HTML. Usage is in the script header (needs a running app, the local Supabase stack, and `axe-core` + `playwright-core` installed outside the repo via `A11Y_DEPS`).
 
 Baseline on `origin/main`: 38 serious/critical rule hits over 20 page/theme runs (details in the PR description).
 
