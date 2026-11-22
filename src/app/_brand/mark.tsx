@@ -54,7 +54,8 @@ export async function loadBrandFont() {
       join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans/Geist-Bold.ttf"),
     );
     return [{ name: "Geist", data, weight: 700 as const, style: "normal" as const }];
-  } catch {
+  } catch (error) {
+    console.warn("brand font not found, falling back to the default font", error);
     return undefined;
   }
 }

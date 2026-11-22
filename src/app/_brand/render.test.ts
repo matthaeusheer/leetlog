@@ -20,14 +20,13 @@ describe("app icons", () => {
   it.each([
     ["192", 192],
     ["512", 512],
-    ["maskable", 512],
   ])("icon %s renders at %ipx", async (id, px) => {
     const res = await Icon({ id: Promise.resolve(id) });
     expect(await pngSize(res)).toEqual({ width: px, height: px });
   });
 
   it("declares the same ids it can render", () => {
-    expect(generateImageMetadata().map((m) => m.id)).toEqual(["192", "512", "maskable"]);
+    expect(generateImageMetadata().map((m) => m.id)).toEqual(["192", "512"]);
   });
 });
 

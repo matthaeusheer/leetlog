@@ -9,6 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "LeetLog",
     description:
       "The right way to LeetCode: problems, templates and patterns, linked and searchable.",
+    id: "/",
     start_url: "/",
     display: "standalone",
     background_color: DARK,
@@ -17,7 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: "/icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon/512", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icon/maskable", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/maskable-icon", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

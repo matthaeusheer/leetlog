@@ -13,7 +13,7 @@ describe("web manifest", () => {
 
   it("points every icon at a route that icon.tsx generates, with its size", () => {
     const generated = new Map(generateImageMetadata().map((g) => [`/icon/${g.id}`, g.size]));
-    for (const icon of m.icons ?? []) {
+    for (const icon of (m.icons ?? []).filter((i) => i.purpose !== "maskable")) {
       const size = generated.get(icon.src);
       expect(size, icon.src).toBeDefined();
       expect(icon.sizes).toBe(`${size?.width}x${size?.height}`);

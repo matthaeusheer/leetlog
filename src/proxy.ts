@@ -63,6 +63,6 @@ export const config = {
   // Skipped: static assets and the generated brand files (share images, icons, manifest),
   // which crawlers and browsers fetch signed out and which carry no session.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|opengraph-image|twitter-image|apple-icon|icon/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|opengraph-image|twitter-image|apple-icon|maskable-icon|icon/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
