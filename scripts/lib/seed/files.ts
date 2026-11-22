@@ -1,6 +1,6 @@
 import { generateLog } from "./generate";
 import { DEMO_PROFILE, PERSONAS } from "./profiles";
-import { renderLogSql, replaceBlock } from "./render";
+import { renderKnowledgeSql, renderLogSql, replaceBlock } from "./render";
 
 export const DEMO_SEED_PATH = "supabase/demo-seed.sql";
 export const PERSONA_SEED_PATH = "supabase/seed.sql";
@@ -15,12 +15,20 @@ export function buildPersonaSeed(current: string): string {
   let file = current;
   for (const persona of PERSONAS) {
     if (!persona.profile) continue;
+    const log = generateLog(persona.profile);
+    const knowledge = persona.knowledge
+      ? renderKnowledgeSql(
+          persona.knowledge,
+          log.problems.map((p) => p.name),
+        )
+      : "";
     const body = [
       "do $persona$",
       "declare",
       `  uid uuid := '${persona.id}';`,
       "begin",
-      renderLogSql(generateLog(persona.profile)),
+      renderLogSql(log),
+      ...(knowledge ? ["", knowledge] : []),
       "end",
       "$persona$;",
     ].join("\n");

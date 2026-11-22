@@ -5,29 +5,39 @@
 -- Test personas for the "Dev sign-in" form (NEXT_PUBLIC_DEV_LOGIN=true), one per
 -- Plan state. They share the password `leetlog-dev-password`, have no Stripe ids.
 --
---   email                Plan             Problems
---   fiona@leetlog.test   Free              9
---   frank@leetlog.test   Free             20  (exactly at the Problem limit)
---   peter@leetlog.test   Pro              38
---   lulu@leetlog.test    Lifetime         47
---   larry@leetlog.test   Free (was Pro)   31  (Lapsed: over the limit, no recent activity)
---   emil@leetlog.test    Free              0  (no Problems; see below)
+--   email                Plan             Problems  Display Name
+--   fiona@leetlog.test   Free              9        (none: fiona)
+--   frank@leetlog.test   Free             20        (none: frank)  at the Problem limit
+--   peter@leetlog.test   Pro              38        Peter Pro
+--   lulu@leetlog.test    Lifetime         47        Lulu Lifetime
+--   larry@leetlog.test   Free (was Pro)   31        Larry Lapsed   Lapsed: over the limit
+--   emil@leetlog.test    Free              0        (none: emil)   empty dashboard
+--   newton@leetlog.test  Free              1        Newton New     brand-new account
 --
--- The Problems and Attempts of every persona come from a seeded, deterministic
--- generator (scripts/lib/seed/profiles.ts; run `pnpm seed:generate` after changing
--- it, never edit the GENERATED blocks below). Real LeetCode problems plus a few of
--- the persona's own, believable times, outcomes and reflections, dates as days
--- before today. A unit test fails if this file drifts from the generator.
+-- Some personas have a full Display Name seeded, the others none, so the
+-- default (the email's local part) is on the form too.
 --
--- Every new user gets a first-run sample Problem and one default Template and
--- one default Pattern ("Hash Map") from the sign-up trigger. The loop below deletes
--- the sample Problem so the counts above hold; the defaults stay, so EVERY persona
--- (Emil included) has exactly one Template and one Pattern. The other personas hold
--- nothing else there (the full library is a separate package; the demo has more).
+-- The Problems, Attempts, extra Templates, Patterns and links of the seasoned
+-- personas come from a seeded, deterministic generator (scripts/lib/seed; run
+-- `pnpm seed:generate` after changing it, never edit the GENERATED blocks below).
+-- Real LeetCode problems plus a few of the persona's own, believable times,
+-- outcomes and reflections, dates as days before today. A unit test fails if
+-- this file drifts from the generator.
+--
+-- Every new user gets a first-run sample Problem ("My First Problem") and one
+-- default Template and one default Pattern ("Hash Map") from the sign-up trigger.
+-- The loop below deletes the sample Problem of every persona except Newton New, so
+-- the counts above hold; the defaults stay. Newton New is exactly a new account.
 --
 -- Emil Empty is the way to see the empty tracker and dashboard. For the fully empty
 -- Templates and Patterns pages, sign in as Emil and delete the two defaults (they do
 -- not come back), or sign up a fresh user to see the first-run sample.
+--
+-- RE-RUNNABLE, SCOPED TO THE PERSONAS. Every persona is first deleted by its fixed
+-- id (auth.users cascades to everything it owns) and then created again, so
+--     psql -1 -v ON_ERROR_STOP=1 -f supabase/seed.sql
+-- refreshes the personas on a running database and touches no other user: not a
+-- real account, not the demo. (The id list is the only thing the deletes look at.)
 --
 -- Keep src/lib/dev-personas.ts in sync with this list (a test checks it).
 -- Topics and the (Free) profile row are created per user by the
@@ -40,15 +50,19 @@ declare
 begin
   for persona in
     select * from (values
-      ('d0000000-0000-4000-8000-000000000001'::uuid, 'fiona@leetlog.test', 'Fiona Free',    'free'),
-      ('d0000000-0000-4000-8000-000000000002'::uuid, 'frank@leetlog.test', 'Frank Full',    'free'),
-      ('d0000000-0000-4000-8000-000000000003'::uuid, 'peter@leetlog.test', 'Peter Pro',     'pro'),
-      ('d0000000-0000-4000-8000-000000000004'::uuid, 'lulu@leetlog.test',  'Lulu Lifetime', 'lifetime'),
-      ('d0000000-0000-4000-8000-000000000005'::uuid, 'larry@leetlog.test', 'Larry Lapsed',  'free'),
-      ('d0000000-0000-4000-8000-000000000006'::uuid, 'emil@leetlog.test',  'Emil Empty',    'free')
-    ) as p (id, email, name, plan)
+      ('d0000000-0000-4000-8000-000000000001'::uuid, 'fiona@leetlog.test',  'Fiona Free',    'free',     null::text,       false),
+      ('d0000000-0000-4000-8000-000000000002'::uuid, 'frank@leetlog.test',  'Frank Full',    'free',     null,             false),
+      ('d0000000-0000-4000-8000-000000000003'::uuid, 'peter@leetlog.test',  'Peter Pro',     'pro',      'Peter Pro',      false),
+      ('d0000000-0000-4000-8000-000000000004'::uuid, 'lulu@leetlog.test',   'Lulu Lifetime', 'lifetime', 'Lulu Lifetime',  false),
+      ('d0000000-0000-4000-8000-000000000005'::uuid, 'larry@leetlog.test',  'Larry Lapsed',  'free',     'Larry Lapsed',   false),
+      ('d0000000-0000-4000-8000-000000000006'::uuid, 'emil@leetlog.test',   'Emil Empty',    'free',     null,             false),
+      ('d0000000-0000-4000-8000-000000000007'::uuid, 'newton@leetlog.test', 'Newton New',    'free',     'Newton New',     true)
+    ) as p (id, email, name, plan, display_name, keep_sample)
   loop
     uid := persona.id;
+
+    -- Replace the persona, nothing else: by fixed id, cascading to its own rows.
+    delete from auth.users where id = uid;
 
     insert into auth.users (
       instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -71,10 +85,16 @@ begin
       'email', now(), now(), now()
     );
 
-    -- Drop the first-run sample Problem (and its Attempt, by cascade).
-    delete from public.problems where user_id = uid;
+    -- Drop the first-run sample Problem (and its Attempt, by cascade), except for the brand-new account.
+    if not persona.keep_sample then
+      delete from public.problems where user_id = uid;
+    end if;
 
     update public.profiles set plan = persona.plan where user_id = uid;
+    -- A seeded Display Name; none keeps the default derived from the email.
+    if persona.display_name is not null then
+      update public.profiles set username = persona.display_name where user_id = uid;
+    end if;
   end loop;
 end
 $seed$;
@@ -129,6 +149,55 @@ begin
       ('Two Sum', 0, 8, 'Yes', null::int, null::text)
   ) as v (name, ago, minutes, solved, redo, reflection)
   join public.problems p on p.user_id = uid and p.name = v.name;
+
+  -- Templates (generated)
+  insert into public.templates
+    (user_id, name, topic_id, signals, data_structures, time_complexity, space_complexity, variations, pitfalls)
+  select uid, v.name, t.id, v.signals, v.ds, v.time, v.space, v.variations, v.pitfalls
+  from (values
+      ('Two Pointers (opposite ends)', 'Two Pointers', E'- Sorted array, pair or triple with a target\n- "Palindrome", "container", "squares of a sorted array"\n- In-place compaction', E'- Array or string, two indices', 'O(n) after an optional O(n log n) sort.', 'O(1) extra.', E'- Same direction (slow/fast) for dedupe and partitions\n- Fix one element, run two pointers on the rest (3Sum)', E'- Skip duplicates after using a value\n- Decide which pointer moves from a proof, not a guess')
+  ) as v (name, topic, signals, ds, time, space, variations, pitfalls)
+  join public.topics t on t.user_id = uid and t.name = v.topic;
+
+  insert into public.code_examples (user_id, template_id, title, language, code, position)
+  select uid, tpl.id, v.title, 'python', v.code, 0
+  from (values
+      ('Two Pointers (opposite ends)', '3Sum', E'def three_sum(nums):\n    nums.sort()\n    out = []\n    for i, a in enumerate(nums):\n        if i and a == nums[i - 1]:\n            continue                     # skip duplicate anchors\n        lo, hi = i + 1, len(nums) - 1\n        while lo < hi:\n            total = a + nums[lo] + nums[hi]\n            if total < 0:\n                lo += 1\n            elif total > 0:\n                hi -= 1\n            else:\n                out.append([a, nums[lo], nums[hi]])\n                lo += 1\n                while lo < hi and nums[lo] == nums[lo - 1]:\n                    lo += 1\n    return out')
+  ) as v (template, title, code)
+  join public.templates tpl on tpl.user_id = uid and tpl.name = v.template;
+
+  -- Patterns (generated)
+  insert into public.patterns (user_id, title, section, rule, why, example, trap)
+  values
+    (uid, 'Sorted input hints at two pointers or binary search', 'Choosing a technique', 'If the input is sorted (or sorting does not hurt), reach for two pointers or binary search before a hash map.', 'Order gives you a monotonic decision: moving a pointer or halving the range provably never skips the answer.', '3Sum: sort once, anchor one value, converge two pointers. Search a 2D matrix: binary search on the flattened index.', 'Sorting destroys original indices (Two Sum asks for indices): use a hash map there.');
+
+  -- Links (generated): resolved by name; the trigger normalises the order of each pair
+  insert into public.links (user_id, a_kind, a_id, b_kind, b_id)
+  select uid, a.k, a.id, b.k, b.id
+  from (values
+      ('template', 'Two Pointers (opposite ends)', 'topic', 'Two Pointers'),
+      ('problem', 'Valid Palindrome', 'template', 'Two Pointers (opposite ends)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'topic', 'Two Pointers'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Two Pointers (opposite ends)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Valid Palindrome'),
+      ('problem', 'Two Sum', 'template', 'Hash Map'),
+      ('problem', 'Group Anagrams', 'template', 'Hash Map'),
+      ('problem', 'Contains Duplicate', 'template', 'Hash Map'),
+      ('problem', 'Valid Anagram', 'template', 'Hash Map')
+  ) as v (ka, na, kb, nb)
+  join (
+    select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid
+    union all select 'template', id, name from public.templates where user_id = uid
+    union all select 'pattern', id, title from public.patterns where user_id = uid
+    union all select 'topic', id, name from public.topics where user_id = uid
+  ) a on a.k = v.ka::public.entity_kind and a.name = v.na
+  join (
+    select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid
+    union all select 'template', id, name from public.templates where user_id = uid
+    union all select 'pattern', id, title from public.patterns where user_id = uid
+    union all select 'topic', id, name from public.topics where user_id = uid
+  ) b on b.k = v.kb::public.entity_kind and b.name = v.nb
+  on conflict do nothing;
 end
 $persona$;
 -- END GENERATED fiona@leetlog.test (pnpm seed:generate; do not edit by hand)
@@ -208,6 +277,79 @@ begin
       ('Number of Islands', 0, 21, 'Yes', null::int, null::text)
   ) as v (name, ago, minutes, solved, redo, reflection)
   join public.problems p on p.user_id = uid and p.name = v.name;
+
+  -- Templates (generated)
+  insert into public.templates
+    (user_id, name, topic_id, signals, data_structures, time_complexity, space_complexity, variations, pitfalls)
+  select uid, v.name, t.id, v.signals, v.ds, v.time, v.space, v.variations, v.pitfalls
+  from (values
+      ('Sliding Window (variable size)', 'Sliding Window', E'- "longest / shortest subarray or substring such that …"\n- A contiguous range with a constraint that can be checked incrementally\n- Array or string, all-positive numbers', E'- Two indices `left`, `right`\n- Hash map or counter for what is inside the window', 'O(n): each index moves right at most once.', 'O(k) for the window contents.', E'- Fixed size: shrink exactly when the window is longer than k\n- "At most K distinct": shrink while distinct > K\n- Minimum window: shrink while valid, record the best', E'- Update the answer **after** shrinking (longest) or **while valid** (shortest)\n- Negative numbers break the monotonic shrink logic'),
+      ('Two Pointers (opposite ends)', 'Two Pointers', E'- Sorted array, pair or triple with a target\n- "Palindrome", "container", "squares of a sorted array"\n- In-place compaction', E'- Array or string, two indices', 'O(n) after an optional O(n log n) sort.', 'O(1) extra.', E'- Same direction (slow/fast) for dedupe and partitions\n- Fix one element, run two pointers on the rest (3Sum)', E'- Skip duplicates after using a value\n- Decide which pointer moves from a proof, not a guess'),
+      ('Binary Search (on the answer)', 'Binary Search', E'- "Minimum X such that …" with a monotonic yes/no check\n- Sorted or rotated sorted input\n- n up to 10^9 or "minimise the maximum"', E'- Integers `lo`, `hi`; a feasibility function', 'O(log range × cost of the check).', 'O(1).', E'- Classic index search in a sorted array\n- Rotated array: compare mid with the right end\n- Search a 2D matrix as one flattened list', E'- Off-by-one in `lo`/`hi` updates: pick a loop invariant first\n- `mid = lo + (hi - lo) // 2` is safe in other languages')
+  ) as v (name, topic, signals, ds, time, space, variations, pitfalls)
+  join public.topics t on t.user_id = uid and t.name = v.topic;
+
+  insert into public.code_examples (user_id, template_id, title, language, code, position)
+  select uid, tpl.id, v.title, 'python', v.code, 0
+  from (values
+      ('Sliding Window (variable size)', 'Longest substring without repeating characters', E'def longest_unique(s):\n    seen, left, best = {}, 0, 0\n    for right, ch in enumerate(s):\n        if ch in seen and seen[ch] >= left:\n            left = seen[ch] + 1          # shrink past the repeat\n        seen[ch] = right\n        best = max(best, right - left + 1)\n    return best'),
+      ('Two Pointers (opposite ends)', '3Sum', E'def three_sum(nums):\n    nums.sort()\n    out = []\n    for i, a in enumerate(nums):\n        if i and a == nums[i - 1]:\n            continue                     # skip duplicate anchors\n        lo, hi = i + 1, len(nums) - 1\n        while lo < hi:\n            total = a + nums[lo] + nums[hi]\n            if total < 0:\n                lo += 1\n            elif total > 0:\n                hi -= 1\n            else:\n                out.append([a, nums[lo], nums[hi]])\n                lo += 1\n                while lo < hi and nums[lo] == nums[lo - 1]:\n                    lo += 1\n    return out'),
+      ('Binary Search (on the answer)', 'Koko eating bananas', E'def min_speed(piles, hours):\n    lo, hi = 1, max(piles)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if sum(-(-p // mid) for p in piles) <= hours:   # feasible: try slower\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo')
+  ) as v (template, title, code)
+  join public.templates tpl on tpl.user_id = uid and tpl.name = v.template;
+
+  -- Patterns (generated)
+  insert into public.patterns (user_id, title, section, rule, why, example, trap)
+  values
+    (uid, 'Sorted input hints at two pointers or binary search', 'Choosing a technique', 'If the input is sorted (or sorting does not hurt), reach for two pointers or binary search before a hash map.', 'Order gives you a monotonic decision: moving a pointer or halving the range provably never skips the answer.', '3Sum: sort once, anchor one value, converge two pointers. Search a 2D matrix: binary search on the flattened index.', 'Sorting destroys original indices (Two Sum asks for indices): use a hash map there.'),
+    (uid, 'Longest vs shortest window: where the update goes', 'Sliding window', 'Longest valid window: update the answer after the shrink loop. Shortest valid window: update inside the loop, while valid.', 'For "longest" the window is valid after shrinking; for "shortest" it is only valid until you shrink one step too far.', 'Longest Substring Without Repeating Characters (update after) vs Minimum Window Substring (update while valid).', 'Updating in the wrong place gives answers that are off by one element and pass the samples.'),
+    (uid, 'Matrix or graph traversal: mark visited when you push', 'Graphs', 'Mark a cell visited when it is added to the stack or queue, not when it is popped.', 'Otherwise the same cell is queued many times and BFS becomes exponential in the worst case.', 'Number of Islands: overwrite the cell with a sentinel as soon as it is discovered.', 'Mutating the input is fine in interviews if you say so; otherwise keep a `seen` set.');
+
+  -- Links (generated): resolved by name; the trigger normalises the order of each pair
+  insert into public.links (user_id, a_kind, a_id, b_kind, b_id)
+  select uid, a.k, a.id, b.k, b.id
+  from (values
+      ('template', 'Sliding Window (variable size)', 'topic', 'Sliding Window'),
+      ('problem', 'Longest Substring Without Repeating Characters', 'template', 'Sliding Window (variable size)'),
+      ('problem', 'Best Time to Buy and Sell Stock', 'template', 'Sliding Window (variable size)'),
+      ('template', 'Two Pointers (opposite ends)', 'topic', 'Two Pointers'),
+      ('problem', '3Sum', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Valid Palindrome', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Container With Most Water', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Two Sum II - Input Array Is Sorted', 'template', 'Two Pointers (opposite ends)'),
+      ('template', 'Binary Search (on the answer)', 'topic', 'Binary Search'),
+      ('problem', 'Binary Search', 'template', 'Binary Search (on the answer)'),
+      ('problem', 'Search a 2D Matrix', 'template', 'Binary Search (on the answer)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'topic', 'Two Pointers'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Two Pointers (opposite ends)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Binary Search (on the answer)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', '3Sum'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Two Sum II - Input Array Is Sorted'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Valid Palindrome'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'topic', 'Sliding Window'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'template', 'Sliding Window (variable size)'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'problem', 'Longest Substring Without Repeating Characters'),
+      ('pattern', 'Matrix or graph traversal: mark visited when you push', 'topic', 'Graphs'),
+      ('pattern', 'Matrix or graph traversal: mark visited when you push', 'problem', 'Number of Islands'),
+      ('problem', 'Two Sum', 'template', 'Hash Map'),
+      ('problem', 'Group Anagrams', 'template', 'Hash Map'),
+      ('problem', 'Contains Duplicate', 'template', 'Hash Map'),
+      ('problem', 'Valid Anagram', 'template', 'Hash Map'),
+      ('problem', 'Top K Frequent Elements', 'template', 'Hash Map')
+  ) as v (ka, na, kb, nb)
+  join (
+    select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid
+    union all select 'template', id, name from public.templates where user_id = uid
+    union all select 'pattern', id, title from public.patterns where user_id = uid
+    union all select 'topic', id, name from public.topics where user_id = uid
+  ) a on a.k = v.ka::public.entity_kind and a.name = v.na
+  join (
+    select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid
+    union all select 'template', id, name from public.templates where user_id = uid
+    union all select 'pattern', id, title from public.patterns where user_id = uid
+    union all select 'topic', id, name from public.topics where user_id = uid
+  ) b on b.k = v.kb::public.entity_kind and b.name = v.nb
+  on conflict do nothing;
 end
 $persona$;
 -- END GENERATED frank@leetlog.test (pnpm seed:generate; do not edit by hand)
@@ -331,6 +473,114 @@ begin
       ('Number of Islands', 0, 18, 'With hints', null::int, null::text)
   ) as v (name, ago, minutes, solved, redo, reflection)
   join public.problems p on p.user_id = uid and p.name = v.name;
+
+  -- Templates (generated)
+  insert into public.templates
+    (user_id, name, topic_id, signals, data_structures, time_complexity, space_complexity, variations, pitfalls)
+  select uid, v.name, t.id, v.signals, v.ds, v.time, v.space, v.variations, v.pitfalls
+  from (values
+      ('Sliding Window (variable size)', 'Sliding Window', E'- "longest / shortest subarray or substring such that …"\n- A contiguous range with a constraint that can be checked incrementally\n- Array or string, all-positive numbers', E'- Two indices `left`, `right`\n- Hash map or counter for what is inside the window', 'O(n): each index moves right at most once.', 'O(k) for the window contents.', E'- Fixed size: shrink exactly when the window is longer than k\n- "At most K distinct": shrink while distinct > K\n- Minimum window: shrink while valid, record the best', E'- Update the answer **after** shrinking (longest) or **while valid** (shortest)\n- Negative numbers break the monotonic shrink logic'),
+      ('Two Pointers (opposite ends)', 'Two Pointers', E'- Sorted array, pair or triple with a target\n- "Palindrome", "container", "squares of a sorted array"\n- In-place compaction', E'- Array or string, two indices', 'O(n) after an optional O(n log n) sort.', 'O(1) extra.', E'- Same direction (slow/fast) for dedupe and partitions\n- Fix one element, run two pointers on the rest (3Sum)', E'- Skip duplicates after using a value\n- Decide which pointer moves from a proof, not a guess'),
+      ('Binary Search (on the answer)', 'Binary Search', E'- "Minimum X such that …" with a monotonic yes/no check\n- Sorted or rotated sorted input\n- n up to 10^9 or "minimise the maximum"', E'- Integers `lo`, `hi`; a feasibility function', 'O(log range × cost of the check).', 'O(1).', E'- Classic index search in a sorted array\n- Rotated array: compare mid with the right end\n- Search a 2D matrix as one flattened list', E'- Off-by-one in `lo`/`hi` updates: pick a loop invariant first\n- `mid = lo + (hi - lo) // 2` is safe in other languages'),
+      ('Tree BFS (level-order)', 'Trees', E'- "Level by level", "right side view", "shortest path in an unweighted tree"\n- Anything asking for the depth or width of a level', E'- Queue (`collections.deque`)', 'O(n): every node is enqueued once.', 'O(w), the widest level.', E'- Zig-zag: reverse every other level\n- Multi-source BFS on grids (rotting oranges)', E'- Snapshot `len(queue)` before the level loop\n- `list.pop(0)` is O(n): use a deque'),
+      ('Intervals (sort, then sweep)', 'Intervals', E'- "Merge", "insert", "overlap", "meeting rooms", "calendar"\n- Ranges of time or numbers given as `[start, end]` pairs', E'- The list itself, sorted by start\n- Min-heap of end times for "how many at once"', 'O(n log n), dominated by the sort.', 'O(n) for the output.', E'- Merge: extend the last interval while the next one starts before it ends\n- Meeting Rooms II: heap of end times, or sort starts and ends separately', E'- Sort by **start**, then compare with the previous **end**\n- Touching intervals (`[1,2]`, `[2,3]`): decide whether they overlap'),
+      ('Monotonic Stack', 'Stack', E'- "Next greater / warmer / smaller element"\n- For each element, the nearest element on one side that beats it\n- Histogram and skyline style questions', E'- A list used as a stack, holding indices', 'O(n): every index is pushed and popped once.', 'O(n) for the stack.', E'- Decreasing stack for next greater; increasing for next smaller\n- Sentinel at the end to flush the stack (Largest Rectangle in Histogram)', E'- Store indices, not values, whenever the answer needs a distance\n- Decide whether equal values pop or stay'),
+      ('Top K with a Heap', 'Heap / Prio Queue', E'- "K largest / smallest / most frequent / closest"\n- A stream where you only need the best few\n- Sorting everything is O(n log n) and k is small', E'- `heapq` (a min-heap) of size k\n- Counter for frequencies', 'O(n log k).', 'O(k).', E'- Keep a min-heap of size k for the k largest\n- Negate values for a max-heap in Python\n- Bucket sort by frequency when counts are bounded by n', E'- `heapq` is a min-heap: the top is the smallest, not the largest\n- Push tuples `(priority, item)`; ties compare the second element')
+  ) as v (name, topic, signals, ds, time, space, variations, pitfalls)
+  join public.topics t on t.user_id = uid and t.name = v.topic;
+
+  insert into public.code_examples (user_id, template_id, title, language, code, position)
+  select uid, tpl.id, v.title, 'python', v.code, 0
+  from (values
+      ('Sliding Window (variable size)', 'Longest substring without repeating characters', E'def longest_unique(s):\n    seen, left, best = {}, 0, 0\n    for right, ch in enumerate(s):\n        if ch in seen and seen[ch] >= left:\n            left = seen[ch] + 1          # shrink past the repeat\n        seen[ch] = right\n        best = max(best, right - left + 1)\n    return best'),
+      ('Two Pointers (opposite ends)', '3Sum', E'def three_sum(nums):\n    nums.sort()\n    out = []\n    for i, a in enumerate(nums):\n        if i and a == nums[i - 1]:\n            continue                     # skip duplicate anchors\n        lo, hi = i + 1, len(nums) - 1\n        while lo < hi:\n            total = a + nums[lo] + nums[hi]\n            if total < 0:\n                lo += 1\n            elif total > 0:\n                hi -= 1\n            else:\n                out.append([a, nums[lo], nums[hi]])\n                lo += 1\n                while lo < hi and nums[lo] == nums[lo - 1]:\n                    lo += 1\n    return out'),
+      ('Binary Search (on the answer)', 'Koko eating bananas', E'def min_speed(piles, hours):\n    lo, hi = 1, max(piles)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if sum(-(-p // mid) for p in piles) <= hours:   # feasible: try slower\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo'),
+      ('Tree BFS (level-order)', 'Level by level', E'from collections import deque\n\ndef level_order(root):\n    if not root:\n        return []\n    out, queue = [], deque([root])\n    while queue:\n        level = []\n        for _ in range(len(queue)):      # snapshot the level size\n            node = queue.popleft()\n            level.append(node.val)\n            if node.left:\n                queue.append(node.left)\n            if node.right:\n                queue.append(node.right)\n        out.append(level)\n    return out'),
+      ('Intervals (sort, then sweep)', 'Merge intervals', E'def merge(intervals):\n    intervals.sort(key=lambda iv: iv[0])\n    out = []\n    for start, end in intervals:\n        if out and start <= out[-1][1]:      # overlaps the last one\n            out[-1][1] = max(out[-1][1], end)\n        else:\n            out.append([start, end])\n    return out'),
+      ('Monotonic Stack', 'Daily temperatures', E'def daily_temperatures(temps):\n    out = [0] * len(temps)\n    stack = []                           # indices, temperatures decreasing\n    for i, t in enumerate(temps):\n        while stack and temps[stack[-1]] < t:\n            j = stack.pop()\n            out[j] = i - j               # days until a warmer one\n        stack.append(i)\n    return out'),
+      ('Top K with a Heap', 'Kth largest element', E'import heapq\n\ndef kth_largest(nums, k):\n    heap = []                            # min-heap holding the k largest so far\n    for x in nums:\n        heapq.heappush(heap, x)\n        if len(heap) > k:\n            heapq.heappop(heap)\n    return heap[0]')
+  ) as v (template, title, code)
+  join public.templates tpl on tpl.user_id = uid and tpl.name = v.template;
+
+  -- Patterns (generated)
+  insert into public.patterns (user_id, title, section, rule, why, example, trap)
+  values
+    (uid, 'Sorted input hints at two pointers or binary search', 'Choosing a technique', 'If the input is sorted (or sorting does not hurt), reach for two pointers or binary search before a hash map.', 'Order gives you a monotonic decision: moving a pointer or halving the range provably never skips the answer.', '3Sum: sort once, anchor one value, converge two pointers. Search a 2D matrix: binary search on the flattened index.', 'Sorting destroys original indices (Two Sum asks for indices): use a hash map there.'),
+    (uid, 'Longest vs shortest window: where the update goes', 'Sliding window', 'Longest valid window: update the answer after the shrink loop. Shortest valid window: update inside the loop, while valid.', 'For "longest" the window is valid after shrinking; for "shortest" it is only valid until you shrink one step too far.', 'Longest Substring Without Repeating Characters (update after) vs Minimum Window Substring (update while valid).', 'Updating in the wrong place gives answers that are off by one element and pass the samples.'),
+    (uid, 'Binary search on the answer', 'Binary search', 'If you can write `feasible(x)` that is monotonic in x, binary search the smallest (or largest) x that works.', 'The search space is the answer range, not the input array.', 'Koko Eating Bananas: feasible(speed) = total hours <= h.', 'A non-monotonic check silently returns a wrong answer; test it on both ends first.'),
+    (uid, 'Monotonic stack: pop while the new value beats the top', 'Stack', 'Keep a stack of candidates in sorted order; each new element pops everything it dominates and resolves them.', 'Each index is pushed and popped once, so the whole scan is O(n) even though there is a loop inside the loop.', 'Daily Temperatures: store indices, pop while today is warmer, answer = today - popped index.', 'Store indices, not values, whenever the answer needs a distance.'),
+    (uid, 'Overlap questions start with a sort by start time', 'Choosing a technique', 'For anything about overlapping ranges, sort by start first; then one sweep comparing each start with the previous end is enough.', 'Once sorted, overlaps can only happen between neighbours, so no pair needs to be compared twice.', 'Merge Intervals, Meeting Rooms.', 'Sorting by end time is a different (greedy) problem: check what the question maximises.'),
+    (uid, 'Top K: keep a heap of size k, not a sorted copy', 'Heap', 'When only the best k matter, keep a min-heap of size k and evict the smallest when it grows past k.', 'Each push or pop costs O(log k), so n items cost O(n log k) instead of sorting all of them.', 'Kth Largest Element in an Array: the heap root is the answer.', 'A min-heap keeps the k LARGEST; reaching for a max-heap here is the usual mistake.');
+
+  -- Links (generated): resolved by name; the trigger normalises the order of each pair
+  insert into public.links (user_id, a_kind, a_id, b_kind, b_id)
+  select uid, a.k, a.id, b.k, b.id
+  from (values
+      ('template', 'Sliding Window (variable size)', 'topic', 'Sliding Window'),
+      ('problem', 'Longest Substring Without Repeating Characters', 'template', 'Sliding Window (variable size)'),
+      ('problem', 'Best Time to Buy and Sell Stock', 'template', 'Sliding Window (variable size)'),
+      ('template', 'Two Pointers (opposite ends)', 'topic', 'Two Pointers'),
+      ('problem', '3Sum', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Valid Palindrome', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Container With Most Water', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Two Sum II - Input Array Is Sorted', 'template', 'Two Pointers (opposite ends)'),
+      ('template', 'Binary Search (on the answer)', 'topic', 'Binary Search'),
+      ('problem', 'Binary Search', 'template', 'Binary Search (on the answer)'),
+      ('problem', 'Koko Eating Bananas', 'template', 'Binary Search (on the answer)'),
+      ('problem', 'Search a 2D Matrix', 'template', 'Binary Search (on the answer)'),
+      ('template', 'Tree BFS (level-order)', 'topic', 'Trees'),
+      ('problem', 'Binary Tree Level Order Traversal', 'template', 'Tree BFS (level-order)'),
+      ('problem', 'Binary Tree Right Side View', 'template', 'Tree BFS (level-order)'),
+      ('problem', 'Number of Islands', 'template', 'Tree BFS (level-order)'),
+      ('template', 'Intervals (sort, then sweep)', 'topic', 'Intervals'),
+      ('problem', 'Merge Intervals', 'template', 'Intervals (sort, then sweep)'),
+      ('template', 'Monotonic Stack', 'topic', 'Stack'),
+      ('problem', 'Daily Temperatures', 'template', 'Monotonic Stack'),
+      ('template', 'Top K with a Heap', 'topic', 'Heap / Prio Queue'),
+      ('problem', 'Kth Largest Element in an Array', 'template', 'Top K with a Heap'),
+      ('problem', 'K Closest Points to Origin', 'template', 'Top K with a Heap'),
+      ('problem', 'Top K Frequent Elements', 'template', 'Top K with a Heap'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'topic', 'Two Pointers'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Two Pointers (opposite ends)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Binary Search (on the answer)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', '3Sum'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Two Sum II - Input Array Is Sorted'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Valid Palindrome'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'topic', 'Sliding Window'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'template', 'Sliding Window (variable size)'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'problem', 'Longest Substring Without Repeating Characters'),
+      ('pattern', 'Binary search on the answer', 'topic', 'Binary Search'),
+      ('pattern', 'Binary search on the answer', 'template', 'Binary Search (on the answer)'),
+      ('pattern', 'Binary search on the answer', 'problem', 'Koko Eating Bananas'),
+      ('pattern', 'Monotonic stack: pop while the new value beats the top', 'topic', 'Stack'),
+      ('pattern', 'Monotonic stack: pop while the new value beats the top', 'template', 'Monotonic Stack'),
+      ('pattern', 'Monotonic stack: pop while the new value beats the top', 'problem', 'Daily Temperatures'),
+      ('pattern', 'Overlap questions start with a sort by start time', 'topic', 'Intervals'),
+      ('pattern', 'Overlap questions start with a sort by start time', 'template', 'Intervals (sort, then sweep)'),
+      ('pattern', 'Overlap questions start with a sort by start time', 'problem', 'Merge Intervals'),
+      ('pattern', 'Top K: keep a heap of size k, not a sorted copy', 'topic', 'Heap / Prio Queue'),
+      ('pattern', 'Top K: keep a heap of size k, not a sorted copy', 'template', 'Top K with a Heap'),
+      ('pattern', 'Top K: keep a heap of size k, not a sorted copy', 'problem', 'Kth Largest Element in an Array'),
+      ('pattern', 'Top K: keep a heap of size k, not a sorted copy', 'problem', 'Top K Frequent Elements'),
+      ('problem', 'Two Sum', 'template', 'Hash Map'),
+      ('problem', 'Group Anagrams', 'template', 'Hash Map'),
+      ('problem', 'Contains Duplicate', 'template', 'Hash Map'),
+      ('problem', 'Valid Anagram', 'template', 'Hash Map'),
+      ('problem', 'Top K Frequent Elements', 'template', 'Hash Map')
+  ) as v (ka, na, kb, nb)
+  join (
+    select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid
+    union all select 'template', id, name from public.templates where user_id = uid
+    union all select 'pattern', id, title from public.patterns where user_id = uid
+    union all select 'topic', id, name from public.topics where user_id = uid
+  ) a on a.k = v.ka::public.entity_kind and a.name = v.na
+  join (
+    select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid
+    union all select 'template', id, name from public.templates where user_id = uid
+    union all select 'pattern', id, title from public.patterns where user_id = uid
+    union all select 'topic', id, name from public.topics where user_id = uid
+  ) b on b.k = v.kb::public.entity_kind and b.name = v.nb
+  on conflict do nothing;
 end
 $persona$;
 -- END GENERATED peter@leetlog.test (pnpm seed:generate; do not edit by hand)
@@ -477,6 +727,160 @@ begin
       ('Combination Sum', 0, 24, 'With hints', null::int, null::text)
   ) as v (name, ago, minutes, solved, redo, reflection)
   join public.problems p on p.user_id = uid and p.name = v.name;
+
+  -- Templates (generated)
+  insert into public.templates
+    (user_id, name, topic_id, signals, data_structures, time_complexity, space_complexity, variations, pitfalls)
+  select uid, v.name, t.id, v.signals, v.ds, v.time, v.space, v.variations, v.pitfalls
+  from (values
+      ('Sliding Window (variable size)', 'Sliding Window', E'- "longest / shortest subarray or substring such that …"\n- A contiguous range with a constraint that can be checked incrementally\n- Array or string, all-positive numbers', E'- Two indices `left`, `right`\n- Hash map or counter for what is inside the window', 'O(n): each index moves right at most once.', 'O(k) for the window contents.', E'- Fixed size: shrink exactly when the window is longer than k\n- "At most K distinct": shrink while distinct > K\n- Minimum window: shrink while valid, record the best', E'- Update the answer **after** shrinking (longest) or **while valid** (shortest)\n- Negative numbers break the monotonic shrink logic'),
+      ('Two Pointers (opposite ends)', 'Two Pointers', E'- Sorted array, pair or triple with a target\n- "Palindrome", "container", "squares of a sorted array"\n- In-place compaction', E'- Array or string, two indices', 'O(n) after an optional O(n log n) sort.', 'O(1) extra.', E'- Same direction (slow/fast) for dedupe and partitions\n- Fix one element, run two pointers on the rest (3Sum)', E'- Skip duplicates after using a value\n- Decide which pointer moves from a proof, not a guess'),
+      ('Binary Search (on the answer)', 'Binary Search', E'- "Minimum X such that …" with a monotonic yes/no check\n- Sorted or rotated sorted input\n- n up to 10^9 or "minimise the maximum"', E'- Integers `lo`, `hi`; a feasibility function', 'O(log range × cost of the check).', 'O(1).', E'- Classic index search in a sorted array\n- Rotated array: compare mid with the right end\n- Search a 2D matrix as one flattened list', E'- Off-by-one in `lo`/`hi` updates: pick a loop invariant first\n- `mid = lo + (hi - lo) // 2` is safe in other languages'),
+      ('Tree BFS (level-order)', 'Trees', E'- "Level by level", "right side view", "shortest path in an unweighted tree"\n- Anything asking for the depth or width of a level', E'- Queue (`collections.deque`)', 'O(n): every node is enqueued once.', 'O(w), the widest level.', E'- Zig-zag: reverse every other level\n- Multi-source BFS on grids (rotting oranges)', E'- Snapshot `len(queue)` before the level loop\n- `list.pop(0)` is O(n): use a deque'),
+      ('Intervals (sort, then sweep)', 'Intervals', E'- "Merge", "insert", "overlap", "meeting rooms", "calendar"\n- Ranges of time or numbers given as `[start, end]` pairs', E'- The list itself, sorted by start\n- Min-heap of end times for "how many at once"', 'O(n log n), dominated by the sort.', 'O(n) for the output.', E'- Merge: extend the last interval while the next one starts before it ends\n- Meeting Rooms II: heap of end times, or sort starts and ends separately', E'- Sort by **start**, then compare with the previous **end**\n- Touching intervals (`[1,2]`, `[2,3]`): decide whether they overlap'),
+      ('Monotonic Stack', 'Stack', E'- "Next greater / warmer / smaller element"\n- For each element, the nearest element on one side that beats it\n- Histogram and skyline style questions', E'- A list used as a stack, holding indices', 'O(n): every index is pushed and popped once.', 'O(n) for the stack.', E'- Decreasing stack for next greater; increasing for next smaller\n- Sentinel at the end to flush the stack (Largest Rectangle in Histogram)', E'- Store indices, not values, whenever the answer needs a distance\n- Decide whether equal values pop or stay'),
+      ('Fast and Slow Pointers', 'Linked List', E'- "Cycle", "middle of the list", "nth from the end"\n- A linked list or a sequence that revisits itself\n- The brute force stores visited nodes in a set', E'- Two node references `slow` and `fast`', 'O(n).', 'O(1) extra.', E'- Middle: fast moves two, slow moves one\n- Nth from the end: advance one pointer n steps first\n- Cycle start: reset one pointer to the head after they meet', E'- Check `fast and fast.next` before moving two steps\n- A dummy head node removes the special case for deleting the first node'),
+      ('Top K with a Heap', 'Heap / Prio Queue', E'- "K largest / smallest / most frequent / closest"\n- A stream where you only need the best few\n- Sorting everything is O(n log n) and k is small', E'- `heapq` (a min-heap) of size k\n- Counter for frequencies', 'O(n log k).', 'O(k).', E'- Keep a min-heap of size k for the k largest\n- Negate values for a max-heap in Python\n- Bucket sort by frequency when counts are bounded by n', E'- `heapq` is a min-heap: the top is the smallest, not the largest\n- Push tuples `(priority, item)`; ties compare the second element'),
+      ('DFS on a Tree or Grid', 'Graphs', E'- "Connected region", "number of islands", "flood fill"\n- A grid where neighbours are the four directions\n- A tree question answered from the answers of the children', E'- Recursion, or an explicit stack\n- A `seen` set, or overwrite the cell', 'O(rows × cols) or O(n).', 'O(depth) for the recursion.', E'- Count regions: start a DFS at every unvisited land cell\n- Return a value up the tree (max depth, diameter)', E'- Mark a cell visited when you add it, not when you pop it\n- Deep recursion hits Python''s limit on large grids: use a stack'),
+      ('Backtracking (choose, explore, undo)', 'Backtracking', E'- "All subsets / permutations / combinations"\n- Build an answer one decision at a time and prune dead ends\n- n is small (up to about 20)', E'- A `path` list that grows and shrinks\n- A result list', 'O(2^n) or O(n!) in the worst case.', 'O(n) for the path and the recursion.', E'- Subsets: include or skip each element\n- Combination sum: pass the start index so order does not matter\n- Permutations: track which elements are used', E'- Append a **copy** of the path (`path[:]`), not the path itself\n- Always undo the choice after the recursive call'),
+      ('1-D DP (two states)', '1-D DP', E'- "Maximum / minimum / number of ways" with overlapping subproblems\n- The answer at i depends only on a few earlier answers\n- A recursive brute force that repeats the same calls', E'- Two variables, or an array `dp` of length n + 1', 'O(n) or O(n × amount) for coin-like problems.', 'O(1) with two variables, O(n) with a table.', E'- Fibonacci style: `dp[i] = dp[i-1] + dp[i-2]` (Climbing Stairs)\n- Take or skip: `dp[i] = max(dp[i-1], dp[i-2] + x)` (House Robber)\n- Unbounded choices over amounts (Coin Change)', E'- Write the array version first; compress only once it passes\n- Initialise with infinity for minimums, not zero')
+  ) as v (name, topic, signals, ds, time, space, variations, pitfalls)
+  join public.topics t on t.user_id = uid and t.name = v.topic;
+
+  insert into public.code_examples (user_id, template_id, title, language, code, position)
+  select uid, tpl.id, v.title, 'python', v.code, 0
+  from (values
+      ('Sliding Window (variable size)', 'Longest substring without repeating characters', E'def longest_unique(s):\n    seen, left, best = {}, 0, 0\n    for right, ch in enumerate(s):\n        if ch in seen and seen[ch] >= left:\n            left = seen[ch] + 1          # shrink past the repeat\n        seen[ch] = right\n        best = max(best, right - left + 1)\n    return best'),
+      ('Two Pointers (opposite ends)', '3Sum', E'def three_sum(nums):\n    nums.sort()\n    out = []\n    for i, a in enumerate(nums):\n        if i and a == nums[i - 1]:\n            continue                     # skip duplicate anchors\n        lo, hi = i + 1, len(nums) - 1\n        while lo < hi:\n            total = a + nums[lo] + nums[hi]\n            if total < 0:\n                lo += 1\n            elif total > 0:\n                hi -= 1\n            else:\n                out.append([a, nums[lo], nums[hi]])\n                lo += 1\n                while lo < hi and nums[lo] == nums[lo - 1]:\n                    lo += 1\n    return out'),
+      ('Binary Search (on the answer)', 'Koko eating bananas', E'def min_speed(piles, hours):\n    lo, hi = 1, max(piles)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if sum(-(-p // mid) for p in piles) <= hours:   # feasible: try slower\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo'),
+      ('Tree BFS (level-order)', 'Level by level', E'from collections import deque\n\ndef level_order(root):\n    if not root:\n        return []\n    out, queue = [], deque([root])\n    while queue:\n        level = []\n        for _ in range(len(queue)):      # snapshot the level size\n            node = queue.popleft()\n            level.append(node.val)\n            if node.left:\n                queue.append(node.left)\n            if node.right:\n                queue.append(node.right)\n        out.append(level)\n    return out'),
+      ('Intervals (sort, then sweep)', 'Merge intervals', E'def merge(intervals):\n    intervals.sort(key=lambda iv: iv[0])\n    out = []\n    for start, end in intervals:\n        if out and start <= out[-1][1]:      # overlaps the last one\n            out[-1][1] = max(out[-1][1], end)\n        else:\n            out.append([start, end])\n    return out'),
+      ('Monotonic Stack', 'Daily temperatures', E'def daily_temperatures(temps):\n    out = [0] * len(temps)\n    stack = []                           # indices, temperatures decreasing\n    for i, t in enumerate(temps):\n        while stack and temps[stack[-1]] < t:\n            j = stack.pop()\n            out[j] = i - j               # days until a warmer one\n        stack.append(i)\n    return out'),
+      ('Fast and Slow Pointers', 'Linked list cycle', E'def has_cycle(head):\n    slow = fast = head\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n        if slow is fast:\n            return True\n    return False'),
+      ('Top K with a Heap', 'Kth largest element', E'import heapq\n\ndef kth_largest(nums, k):\n    heap = []                            # min-heap holding the k largest so far\n    for x in nums:\n        heapq.heappush(heap, x)\n        if len(heap) > k:\n            heapq.heappop(heap)\n    return heap[0]'),
+      ('DFS on a Tree or Grid', 'Number of islands', E'def num_islands(grid):\n    rows, cols = len(grid), len(grid[0])\n\n    def sink(r, c):\n        if not (0 <= r < rows and 0 <= c < cols) or grid[r][c] != ''1'':\n            return\n        grid[r][c] = ''0''                 # mark visited on discovery\n        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            sink(r + dr, c + dc)\n\n    count = 0\n    for r in range(rows):\n        for c in range(cols):\n            if grid[r][c] == ''1'':\n                count += 1\n                sink(r, c)\n    return count'),
+      ('Backtracking (choose, explore, undo)', 'Subsets', E'def subsets(nums):\n    out, path = [], []\n\n    def go(i):\n        if i == len(nums):\n            out.append(path[:])          # copy, the path keeps changing\n            return\n        path.append(nums[i])             # choose\n        go(i + 1)\n        path.pop()                       # undo\n        go(i + 1)                        # skip\n\n    go(0)\n    return out'),
+      ('1-D DP (two states)', 'House Robber', E'def rob(nums):\n    take, skip = 0, 0                    # best with / without the previous house\n    for x in nums:\n        take, skip = skip + x, max(take, skip)\n    return max(take, skip)')
+  ) as v (template, title, code)
+  join public.templates tpl on tpl.user_id = uid and tpl.name = v.template;
+
+  -- Patterns (generated)
+  insert into public.patterns (user_id, title, section, rule, why, example, trap)
+  values
+    (uid, 'Sorted input hints at two pointers or binary search', 'Choosing a technique', 'If the input is sorted (or sorting does not hurt), reach for two pointers or binary search before a hash map.', 'Order gives you a monotonic decision: moving a pointer or halving the range provably never skips the answer.', '3Sum: sort once, anchor one value, converge two pointers. Search a 2D matrix: binary search on the flattened index.', 'Sorting destroys original indices (Two Sum asks for indices): use a hash map there.'),
+    (uid, 'Longest vs shortest window: where the update goes', 'Sliding window', 'Longest valid window: update the answer after the shrink loop. Shortest valid window: update inside the loop, while valid.', 'For "longest" the window is valid after shrinking; for "shortest" it is only valid until you shrink one step too far.', 'Longest Substring Without Repeating Characters (update after) vs Minimum Window Substring (update while valid).', 'Updating in the wrong place gives answers that are off by one element and pass the samples.'),
+    (uid, 'Binary search on the answer', 'Binary search', 'If you can write `feasible(x)` that is monotonic in x, binary search the smallest (or largest) x that works.', 'The search space is the answer range, not the input array.', 'Koko Eating Bananas: feasible(speed) = total hours <= h.', 'A non-monotonic check silently returns a wrong answer; test it on both ends first.'),
+    (uid, 'Monotonic stack: pop while the new value beats the top', 'Stack', 'Keep a stack of candidates in sorted order; each new element pops everything it dominates and resolves them.', 'Each index is pushed and popped once, so the whole scan is O(n) even though there is a loop inside the loop.', 'Daily Temperatures: store indices, pop while today is warmer, answer = today - popped index.', 'Store indices, not values, whenever the answer needs a distance.'),
+    (uid, 'Matrix or graph traversal: mark visited when you push', 'Graphs', 'Mark a cell visited when it is added to the stack or queue, not when it is popped.', 'Otherwise the same cell is queued many times and BFS becomes exponential in the worst case.', 'Number of Islands: overwrite the cell with a sentinel as soon as it is discovered.', 'Mutating the input is fine in interviews if you say so; otherwise keep a `seen` set.'),
+    (uid, 'Two states beat a full table in 1-D DP', '1-D DP', 'If dp[i] only needs dp[i-1] and dp[i-2], keep two variables instead of an array.', 'Space drops from O(n) to O(1) and the recurrence stays readable.', 'House Robber, Climbing Stairs.', 'Write the array version first; compress only once it passes.'),
+    (uid, 'Overlap questions start with a sort by start time', 'Choosing a technique', 'For anything about overlapping ranges, sort by start first; then one sweep comparing each start with the previous end is enough.', 'Once sorted, overlaps can only happen between neighbours, so no pair needs to be compared twice.', 'Merge Intervals, Meeting Rooms.', 'Sorting by end time is a different (greedy) problem: check what the question maximises.'),
+    (uid, 'Slow and fast pointers find what a set would remember', 'Linked list', 'When you would store visited nodes to detect a repeat, move two pointers at different speeds instead.', 'If there is a cycle the fast pointer laps the slow one, so no memory is needed.', 'Linked List Cycle, and the middle of a list in one pass.', 'Guard `fast.next` before `fast.next.next`, or the last node raises.'),
+    (uid, 'Top K: keep a heap of size k, not a sorted copy', 'Heap', 'When only the best k matter, keep a min-heap of size k and evict the smallest when it grows past k.', 'Each push or pop costs O(log k), so n items cost O(n log k) instead of sorting all of them.', 'Kth Largest Element in an Array: the heap root is the answer.', 'A min-heap keeps the k LARGEST; reaching for a max-heap here is the usual mistake.'),
+    (uid, 'Backtracking: the path is shared, so copy it when you record', 'Backtracking', 'Choose, recurse, undo. Record `path[:]`, never `path`.', 'The same list is mutated through the whole search; storing a reference stores the final, empty state.', 'Subsets, Permutations, Combination Sum.', 'Forgetting to undo the choice makes later branches inherit it.');
+
+  -- Links (generated): resolved by name; the trigger normalises the order of each pair
+  insert into public.links (user_id, a_kind, a_id, b_kind, b_id)
+  select uid, a.k, a.id, b.k, b.id
+  from (values
+      ('template', 'Sliding Window (variable size)', 'topic', 'Sliding Window'),
+      ('problem', 'Longest Substring Without Repeating Characters', 'template', 'Sliding Window (variable size)'),
+      ('problem', 'Best Time to Buy and Sell Stock', 'template', 'Sliding Window (variable size)'),
+      ('problem', 'Longest Repeating Character Replacement', 'template', 'Sliding Window (variable size)'),
+      ('template', 'Two Pointers (opposite ends)', 'topic', 'Two Pointers'),
+      ('problem', '3Sum', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Valid Palindrome', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Container With Most Water', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Two Sum II - Input Array Is Sorted', 'template', 'Two Pointers (opposite ends)'),
+      ('template', 'Binary Search (on the answer)', 'topic', 'Binary Search'),
+      ('problem', 'Binary Search', 'template', 'Binary Search (on the answer)'),
+      ('problem', 'Koko Eating Bananas', 'template', 'Binary Search (on the answer)'),
+      ('problem', 'Search a 2D Matrix', 'template', 'Binary Search (on the answer)'),
+      ('problem', 'Find Minimum in Rotated Sorted Array', 'template', 'Binary Search (on the answer)'),
+      ('template', 'Tree BFS (level-order)', 'topic', 'Trees'),
+      ('problem', 'Binary Tree Level Order Traversal', 'template', 'Tree BFS (level-order)'),
+      ('problem', 'Number of Islands', 'template', 'Tree BFS (level-order)'),
+      ('template', 'Intervals (sort, then sweep)', 'topic', 'Intervals'),
+      ('problem', 'Merge Intervals', 'template', 'Intervals (sort, then sweep)'),
+      ('template', 'Monotonic Stack', 'topic', 'Stack'),
+      ('problem', 'Daily Temperatures', 'template', 'Monotonic Stack'),
+      ('template', 'Fast and Slow Pointers', 'topic', 'Linked List'),
+      ('problem', 'Linked List Cycle', 'template', 'Fast and Slow Pointers'),
+      ('problem', 'Remove Nth Node From End of List', 'template', 'Fast and Slow Pointers'),
+      ('template', 'Top K with a Heap', 'topic', 'Heap / Prio Queue'),
+      ('problem', 'Kth Largest Element in an Array', 'template', 'Top K with a Heap'),
+      ('problem', 'K Closest Points to Origin', 'template', 'Top K with a Heap'),
+      ('problem', 'Top K Frequent Elements', 'template', 'Top K with a Heap'),
+      ('template', 'DFS on a Tree or Grid', 'topic', 'Graphs'),
+      ('problem', 'Number of Islands', 'template', 'DFS on a Tree or Grid'),
+      ('problem', 'Max Area of Island', 'template', 'DFS on a Tree or Grid'),
+      ('problem', 'Maximum Depth of Binary Tree', 'template', 'DFS on a Tree or Grid'),
+      ('problem', 'Invert Binary Tree', 'template', 'DFS on a Tree or Grid'),
+      ('template', 'Backtracking (choose, explore, undo)', 'topic', 'Backtracking'),
+      ('problem', 'Subsets', 'template', 'Backtracking (choose, explore, undo)'),
+      ('problem', 'Combination Sum', 'template', 'Backtracking (choose, explore, undo)'),
+      ('problem', 'Permutations', 'template', 'Backtracking (choose, explore, undo)'),
+      ('template', '1-D DP (two states)', 'topic', '1-D DP'),
+      ('problem', 'House Robber', 'template', '1-D DP (two states)'),
+      ('problem', 'Climbing Stairs', 'template', '1-D DP (two states)'),
+      ('problem', 'Coin Change', 'template', '1-D DP (two states)'),
+      ('problem', 'Longest Increasing Subsequence', 'template', '1-D DP (two states)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'topic', 'Two Pointers'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Two Pointers (opposite ends)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Binary Search (on the answer)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', '3Sum'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Two Sum II - Input Array Is Sorted'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Valid Palindrome'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'topic', 'Sliding Window'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'template', 'Sliding Window (variable size)'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'problem', 'Longest Substring Without Repeating Characters'),
+      ('pattern', 'Binary search on the answer', 'topic', 'Binary Search'),
+      ('pattern', 'Binary search on the answer', 'template', 'Binary Search (on the answer)'),
+      ('pattern', 'Binary search on the answer', 'problem', 'Koko Eating Bananas'),
+      ('pattern', 'Monotonic stack: pop while the new value beats the top', 'topic', 'Stack'),
+      ('pattern', 'Monotonic stack: pop while the new value beats the top', 'template', 'Monotonic Stack'),
+      ('pattern', 'Monotonic stack: pop while the new value beats the top', 'problem', 'Daily Temperatures'),
+      ('pattern', 'Matrix or graph traversal: mark visited when you push', 'topic', 'Graphs'),
+      ('pattern', 'Matrix or graph traversal: mark visited when you push', 'template', 'DFS on a Tree or Grid'),
+      ('pattern', 'Matrix or graph traversal: mark visited when you push', 'template', 'Tree BFS (level-order)'),
+      ('pattern', 'Matrix or graph traversal: mark visited when you push', 'problem', 'Number of Islands'),
+      ('pattern', 'Two states beat a full table in 1-D DP', 'topic', '1-D DP'),
+      ('pattern', 'Two states beat a full table in 1-D DP', 'template', '1-D DP (two states)'),
+      ('pattern', 'Two states beat a full table in 1-D DP', 'problem', 'House Robber'),
+      ('pattern', 'Two states beat a full table in 1-D DP', 'problem', 'Climbing Stairs'),
+      ('pattern', 'Overlap questions start with a sort by start time', 'topic', 'Intervals'),
+      ('pattern', 'Overlap questions start with a sort by start time', 'template', 'Intervals (sort, then sweep)'),
+      ('pattern', 'Overlap questions start with a sort by start time', 'problem', 'Merge Intervals'),
+      ('pattern', 'Slow and fast pointers find what a set would remember', 'topic', 'Linked List'),
+      ('pattern', 'Slow and fast pointers find what a set would remember', 'template', 'Fast and Slow Pointers'),
+      ('pattern', 'Slow and fast pointers find what a set would remember', 'problem', 'Linked List Cycle'),
+      ('pattern', 'Top K: keep a heap of size k, not a sorted copy', 'topic', 'Heap / Prio Queue'),
+      ('pattern', 'Top K: keep a heap of size k, not a sorted copy', 'template', 'Top K with a Heap'),
+      ('pattern', 'Top K: keep a heap of size k, not a sorted copy', 'problem', 'Kth Largest Element in an Array'),
+      ('pattern', 'Top K: keep a heap of size k, not a sorted copy', 'problem', 'Top K Frequent Elements'),
+      ('pattern', 'Backtracking: the path is shared, so copy it when you record', 'topic', 'Backtracking'),
+      ('pattern', 'Backtracking: the path is shared, so copy it when you record', 'template', 'Backtracking (choose, explore, undo)'),
+      ('pattern', 'Backtracking: the path is shared, so copy it when you record', 'problem', 'Subsets'),
+      ('pattern', 'Backtracking: the path is shared, so copy it when you record', 'problem', 'Permutations'),
+      ('problem', 'Two Sum', 'template', 'Hash Map'),
+      ('problem', 'Group Anagrams', 'template', 'Hash Map'),
+      ('problem', 'Contains Duplicate', 'template', 'Hash Map'),
+      ('problem', 'Valid Anagram', 'template', 'Hash Map'),
+      ('problem', 'Top K Frequent Elements', 'template', 'Hash Map'),
+      ('problem', 'Longest Consecutive Sequence', 'template', 'Hash Map')
+  ) as v (ka, na, kb, nb)
+  join (
+    select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid
+    union all select 'template', id, name from public.templates where user_id = uid
+    union all select 'pattern', id, title from public.patterns where user_id = uid
+    union all select 'topic', id, name from public.topics where user_id = uid
+  ) a on a.k = v.ka::public.entity_kind and a.name = v.na
+  join (
+    select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid
+    union all select 'template', id, name from public.templates where user_id = uid
+    union all select 'pattern', id, title from public.patterns where user_id = uid
+    union all select 'topic', id, name from public.topics where user_id = uid
+  ) b on b.k = v.kb::public.entity_kind and b.name = v.nb
+  on conflict do nothing;
 end
 $persona$;
 -- END GENERATED lulu@leetlog.test (pnpm seed:generate; do not edit by hand)
@@ -586,6 +990,91 @@ begin
       ('Subsets', 81, 22, 'With solutions', null::int, 'Faster than last time, but I forgot the base case first.')
   ) as v (name, ago, minutes, solved, redo, reflection)
   join public.problems p on p.user_id = uid and p.name = v.name;
+
+  -- Templates (generated)
+  insert into public.templates
+    (user_id, name, topic_id, signals, data_structures, time_complexity, space_complexity, variations, pitfalls)
+  select uid, v.name, t.id, v.signals, v.ds, v.time, v.space, v.variations, v.pitfalls
+  from (values
+      ('Sliding Window (variable size)', 'Sliding Window', E'- "longest / shortest subarray or substring such that …"\n- A contiguous range with a constraint that can be checked incrementally\n- Array or string, all-positive numbers', E'- Two indices `left`, `right`\n- Hash map or counter for what is inside the window', 'O(n): each index moves right at most once.', 'O(k) for the window contents.', E'- Fixed size: shrink exactly when the window is longer than k\n- "At most K distinct": shrink while distinct > K\n- Minimum window: shrink while valid, record the best', E'- Update the answer **after** shrinking (longest) or **while valid** (shortest)\n- Negative numbers break the monotonic shrink logic'),
+      ('Two Pointers (opposite ends)', 'Two Pointers', E'- Sorted array, pair or triple with a target\n- "Palindrome", "container", "squares of a sorted array"\n- In-place compaction', E'- Array or string, two indices', 'O(n) after an optional O(n log n) sort.', 'O(1) extra.', E'- Same direction (slow/fast) for dedupe and partitions\n- Fix one element, run two pointers on the rest (3Sum)', E'- Skip duplicates after using a value\n- Decide which pointer moves from a proof, not a guess'),
+      ('Binary Search (on the answer)', 'Binary Search', E'- "Minimum X such that …" with a monotonic yes/no check\n- Sorted or rotated sorted input\n- n up to 10^9 or "minimise the maximum"', E'- Integers `lo`, `hi`; a feasibility function', 'O(log range × cost of the check).', 'O(1).', E'- Classic index search in a sorted array\n- Rotated array: compare mid with the right end\n- Search a 2D matrix as one flattened list', E'- Off-by-one in `lo`/`hi` updates: pick a loop invariant first\n- `mid = lo + (hi - lo) // 2` is safe in other languages'),
+      ('Monotonic Stack', 'Stack', E'- "Next greater / warmer / smaller element"\n- For each element, the nearest element on one side that beats it\n- Histogram and skyline style questions', E'- A list used as a stack, holding indices', 'O(n): every index is pushed and popped once.', 'O(n) for the stack.', E'- Decreasing stack for next greater; increasing for next smaller\n- Sentinel at the end to flush the stack (Largest Rectangle in Histogram)', E'- Store indices, not values, whenever the answer needs a distance\n- Decide whether equal values pop or stay')
+  ) as v (name, topic, signals, ds, time, space, variations, pitfalls)
+  join public.topics t on t.user_id = uid and t.name = v.topic;
+
+  insert into public.code_examples (user_id, template_id, title, language, code, position)
+  select uid, tpl.id, v.title, 'python', v.code, 0
+  from (values
+      ('Sliding Window (variable size)', 'Longest substring without repeating characters', E'def longest_unique(s):\n    seen, left, best = {}, 0, 0\n    for right, ch in enumerate(s):\n        if ch in seen and seen[ch] >= left:\n            left = seen[ch] + 1          # shrink past the repeat\n        seen[ch] = right\n        best = max(best, right - left + 1)\n    return best'),
+      ('Two Pointers (opposite ends)', '3Sum', E'def three_sum(nums):\n    nums.sort()\n    out = []\n    for i, a in enumerate(nums):\n        if i and a == nums[i - 1]:\n            continue                     # skip duplicate anchors\n        lo, hi = i + 1, len(nums) - 1\n        while lo < hi:\n            total = a + nums[lo] + nums[hi]\n            if total < 0:\n                lo += 1\n            elif total > 0:\n                hi -= 1\n            else:\n                out.append([a, nums[lo], nums[hi]])\n                lo += 1\n                while lo < hi and nums[lo] == nums[lo - 1]:\n                    lo += 1\n    return out'),
+      ('Binary Search (on the answer)', 'Koko eating bananas', E'def min_speed(piles, hours):\n    lo, hi = 1, max(piles)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if sum(-(-p // mid) for p in piles) <= hours:   # feasible: try slower\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo'),
+      ('Monotonic Stack', 'Daily temperatures', E'def daily_temperatures(temps):\n    out = [0] * len(temps)\n    stack = []                           # indices, temperatures decreasing\n    for i, t in enumerate(temps):\n        while stack and temps[stack[-1]] < t:\n            j = stack.pop()\n            out[j] = i - j               # days until a warmer one\n        stack.append(i)\n    return out')
+  ) as v (template, title, code)
+  join public.templates tpl on tpl.user_id = uid and tpl.name = v.template;
+
+  -- Patterns (generated)
+  insert into public.patterns (user_id, title, section, rule, why, example, trap)
+  values
+    (uid, 'Sorted input hints at two pointers or binary search', 'Choosing a technique', 'If the input is sorted (or sorting does not hurt), reach for two pointers or binary search before a hash map.', 'Order gives you a monotonic decision: moving a pointer or halving the range provably never skips the answer.', '3Sum: sort once, anchor one value, converge two pointers. Search a 2D matrix: binary search on the flattened index.', 'Sorting destroys original indices (Two Sum asks for indices): use a hash map there.'),
+    (uid, 'Longest vs shortest window: where the update goes', 'Sliding window', 'Longest valid window: update the answer after the shrink loop. Shortest valid window: update inside the loop, while valid.', 'For "longest" the window is valid after shrinking; for "shortest" it is only valid until you shrink one step too far.', 'Longest Substring Without Repeating Characters (update after) vs Minimum Window Substring (update while valid).', 'Updating in the wrong place gives answers that are off by one element and pass the samples.'),
+    (uid, 'Binary search on the answer', 'Binary search', 'If you can write `feasible(x)` that is monotonic in x, binary search the smallest (or largest) x that works.', 'The search space is the answer range, not the input array.', 'Koko Eating Bananas: feasible(speed) = total hours <= h.', 'A non-monotonic check silently returns a wrong answer; test it on both ends first.'),
+    (uid, 'Monotonic stack: pop while the new value beats the top', 'Stack', 'Keep a stack of candidates in sorted order; each new element pops everything it dominates and resolves them.', 'Each index is pushed and popped once, so the whole scan is O(n) even though there is a loop inside the loop.', 'Daily Temperatures: store indices, pop while today is warmer, answer = today - popped index.', 'Store indices, not values, whenever the answer needs a distance.');
+
+  -- Links (generated): resolved by name; the trigger normalises the order of each pair
+  insert into public.links (user_id, a_kind, a_id, b_kind, b_id)
+  select uid, a.k, a.id, b.k, b.id
+  from (values
+      ('template', 'Sliding Window (variable size)', 'topic', 'Sliding Window'),
+      ('problem', 'Longest Substring Without Repeating Characters', 'template', 'Sliding Window (variable size)'),
+      ('problem', 'Minimum Window Substring', 'template', 'Sliding Window (variable size)'),
+      ('problem', 'Best Time to Buy and Sell Stock', 'template', 'Sliding Window (variable size)'),
+      ('template', 'Two Pointers (opposite ends)', 'topic', 'Two Pointers'),
+      ('problem', '3Sum', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Valid Palindrome', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Container With Most Water', 'template', 'Two Pointers (opposite ends)'),
+      ('problem', 'Two Sum II - Input Array Is Sorted', 'template', 'Two Pointers (opposite ends)'),
+      ('template', 'Binary Search (on the answer)', 'topic', 'Binary Search'),
+      ('problem', 'Binary Search', 'template', 'Binary Search (on the answer)'),
+      ('problem', 'Koko Eating Bananas', 'template', 'Binary Search (on the answer)'),
+      ('problem', 'Search a 2D Matrix', 'template', 'Binary Search (on the answer)'),
+      ('template', 'Monotonic Stack', 'topic', 'Stack'),
+      ('problem', 'Daily Temperatures', 'template', 'Monotonic Stack'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'topic', 'Two Pointers'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Two Pointers (opposite ends)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Binary Search (on the answer)'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', '3Sum'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Two Sum II - Input Array Is Sorted'),
+      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Valid Palindrome'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'topic', 'Sliding Window'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'template', 'Sliding Window (variable size)'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'problem', 'Minimum Window Substring'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'problem', 'Longest Substring Without Repeating Characters'),
+      ('pattern', 'Binary search on the answer', 'topic', 'Binary Search'),
+      ('pattern', 'Binary search on the answer', 'template', 'Binary Search (on the answer)'),
+      ('pattern', 'Binary search on the answer', 'problem', 'Koko Eating Bananas'),
+      ('pattern', 'Monotonic stack: pop while the new value beats the top', 'topic', 'Stack'),
+      ('pattern', 'Monotonic stack: pop while the new value beats the top', 'template', 'Monotonic Stack'),
+      ('pattern', 'Monotonic stack: pop while the new value beats the top', 'problem', 'Daily Temperatures'),
+      ('problem', 'Two Sum', 'template', 'Hash Map'),
+      ('problem', 'Group Anagrams', 'template', 'Hash Map'),
+      ('problem', 'Contains Duplicate', 'template', 'Hash Map'),
+      ('problem', 'Valid Anagram', 'template', 'Hash Map'),
+      ('problem', 'Top K Frequent Elements', 'template', 'Hash Map')
+  ) as v (ka, na, kb, nb)
+  join (
+    select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid
+    union all select 'template', id, name from public.templates where user_id = uid
+    union all select 'pattern', id, title from public.patterns where user_id = uid
+    union all select 'topic', id, name from public.topics where user_id = uid
+  ) a on a.k = v.ka::public.entity_kind and a.name = v.na
+  join (
+    select 'problem'::public.entity_kind as k, id, name from public.problems where user_id = uid
+    union all select 'template', id, name from public.templates where user_id = uid
+    union all select 'pattern', id, title from public.patterns where user_id = uid
+    union all select 'topic', id, name from public.topics where user_id = uid
+  ) b on b.k = v.kb::public.entity_kind and b.name = v.nb
+  on conflict do nothing;
 end
 $persona$;
 -- END GENERATED larry@leetlog.test (pnpm seed:generate; do not edit by hand)

@@ -17,12 +17,12 @@ const ITEM = "h-10 gap-3 px-3 text-15 [&_svg]:size-5";
 
 export function UserMenu({
   userId,
-  username,
+  displayName,
   email,
   avatarUrl,
 }: {
   userId: string;
-  username: string;
+  displayName: string;
   email: string;
   avatarUrl?: string;
 }) {
@@ -37,18 +37,18 @@ export function UserMenu({
           <Avatar
             key={avatarUrl}
             seed={userId}
-            name={username}
+            name={displayName}
             src={avatarUrl}
             className="size-6 text-13"
           />
           <span className="truncate max-lg:sr-only">
             <span className="sr-only">Account: </span>
-            {username}
+            {displayName}
           </span>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" className="min-w-popover p-2">
           <DropdownMenuLabel className="flex flex-col px-3 py-2">
-            <span className="font-medium text-15 text-gray-12">{username}</span>
+            <span className="font-medium text-15 text-gray-12">{displayName}</span>
             <span className="truncate text-13 text-gray-11">{email}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />

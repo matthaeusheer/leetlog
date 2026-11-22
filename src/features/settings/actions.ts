@@ -2,29 +2,30 @@
 
 import { revalidatePath } from "next/cache";
 import { checkAvatarBytes, MAX_AVATAR_BYTES } from "@/lib/settings/avatar-image";
+import { checkDisplayName } from "@/lib/settings/display-name";
 import { parseGoal } from "@/lib/settings/goal";
-import { checkUsername } from "@/lib/settings/username";
 import { requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
-import { clearAvatar, saveAvatar, saveGoal, saveUsername } from "./server";
+import { clearAvatar, saveAvatar, saveDisplayName, saveGoal } from "./server";
 
 const UNAVAILABLE = "Settings are unavailable right now. Try again later.";
 
 /** Every argument is untrusted: it is validated here, and the database checks it again. */
-export async function updateUsername(input: unknown): Promise<ActionResult<{ username: string }>> {
+export async function updateDisplayName(
+  input: unknown,
+): Promise<ActionResult<{ displayName: string }>> {
   const writable = await requireWritableUser();
   if (!writable.ok) return writable;
-  const checked = checkUsername(String(input ?? ""));
+  const checked = checkDisplayName(String(input ?? ""));
   if (!checked.ok) return checked;
   try {
-    const saved = await saveUsername(writable.user.id, checked.value);
-    if (!saved.ok) return saved;
+    await saveDisplayName(writable.user.id, checked.value);
   } catch (error) {
-    console.error("username update failed", error);
+    console.error("display name update failed", error);
     return { ok: false, error: UNAVAILABLE };
   }
   revalidatePath("/", "layout");
-  return { ok: true, data: { username: checked.value } };
+  return { ok: true, data: { displayName: checked.value } };
 }
 
 export async function updateProgressGoal(input: unknown): Promise<ActionResult> {

@@ -8,17 +8,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * service role, always filtered by the caller's own user id (ADR 0002).
  */
 
-export async function saveUsername(
-  userId: string,
-  username: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+/** The Display Name lives in `profiles.username` (the column kept its name; see migration 20261225). */
+export async function saveDisplayName(userId: string, displayName: string) {
   const { error } = await createAdminClient()
     .from("profiles")
-    .update({ username })
+    .update({ username: displayName })
     .eq("user_id", userId);
-  if (error?.code === "23505") return { ok: false, error: "That username is taken." };
   if (error) throw error;
-  return { ok: true };
 }
 
 export async function saveGoal(userId: string, goal: ProgressGoal) {

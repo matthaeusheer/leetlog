@@ -2,47 +2,6 @@ import { describe, expect, it } from "vitest";
 import { checkAvatarBytes, generatedAvatar, sniffImageType } from "./avatar-image";
 import { goalCaption, LEETCODE_TOTALS, parseGoal } from "./goal";
 import { applyGoalTotals, NEETCODE_TOTALS } from "./goal-totals";
-import { checkUsername, defaultUsername, usernameChanged } from "./username";
-
-describe("checkUsername", () => {
-  it("trims and keeps the case", () => {
-    expect(checkUsername("  Alice_1 ")).toEqual({ ok: true, value: "Alice_1" });
-  });
-  it.each(["a", "", "-x", "_x", "has space", "dot.name", "ä-ö"])("rejects %j", (name) => {
-    expect(checkUsername(name).ok).toBe(false);
-  });
-  it("rejects over 30 characters", () => {
-    expect(checkUsername("a".repeat(31)).ok).toBe(false);
-    expect(checkUsername("a".repeat(30)).ok).toBe(true);
-  });
-});
-
-describe("usernameChanged", () => {
-  it("counts a case-only rename as a change, so it can be saved", () => {
-    expect(usernameChanged("Peter", "peter")).toBe(true);
-    expect(checkUsername("Peter")).toEqual({ ok: true, value: "Peter" });
-  });
-  it("is false for the same name, ignoring surrounding spaces", () => {
-    expect(usernameChanged(" peter ", "peter")).toBe(false);
-  });
-  it("is true for any other name", () => {
-    expect(usernameChanged("pete", "peter")).toBe(true);
-  });
-});
-
-describe("defaultUsername", () => {
-  it("uses the email local part", () => {
-    expect(defaultUsername("Matt.Heer@example.com")).toBe("matt-heer");
-  });
-  it("falls back when too short", () => {
-    expect(defaultUsername("+@example.com")).toBe("user");
-  });
-  it("always passes the username check", () => {
-    for (const email of ["a@b.c", "x.y+tag@z.io", "___@z.io", `${"q".repeat(60)}@z.io`]) {
-      expect(checkUsername(defaultUsername(email)).ok).toBe(true);
-    }
-  });
-});
 
 describe("avatar bytes", () => {
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
@@ -66,7 +25,7 @@ describe("avatar bytes", () => {
 });
 
 describe("generatedAvatar", () => {
-  it("is stable for a username and uses its initial", () => {
+  it("is stable for a name and uses its initial", () => {
     expect(generatedAvatar("id-1", "zoe")).toEqual(generatedAvatar("id-1", "zoe"));
     expect(generatedAvatar("id-1", "zoe").initial).toBe("Z");
   });

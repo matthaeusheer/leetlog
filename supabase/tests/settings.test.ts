@@ -20,38 +20,45 @@ afterAll(async () => {
   for (const id of cleanup) await admin.auth.admin.deleteUser(id);
 });
 
-describe("username", () => {
+describe("display name", () => {
   it("defaults to the email local part", async () => {
     const user = await createUser();
     const { data } = await user.client.from("profiles").select("username").single();
     expect(data?.username).toBe(user.email.split("@")[0]?.toLowerCase().slice(0, 24));
   });
 
-  it("is unique ignoring case", async () => {
+  it("is not unique: two users may share one, in any case", async () => {
     const [a, b] = [await createUser(), await createUser()];
-    const { data } = await a.client.from("profiles").select("username").single();
-    const { error } = await admin
-      .from("profiles")
-      .update({ username: data?.username as string })
-      .eq("user_id", b.id);
-    expect(error?.code).toBe("23505");
-  });
-
-  it("keeps typed case and is still unique ignoring case", async () => {
-    const [a, b] = [await createUser(), await createUser()];
-    const name = `MiXed${randomUUID().slice(0, 8)}`;
+    const name = `Peter Pan ${randomUUID().slice(0, 4)}`;
     const first = await admin.from("profiles").update({ username: name }).eq("user_id", a.id);
-    expect(first.error).toBeNull();
-    const { data } = await admin.from("profiles").select("username").eq("user_id", a.id).single();
-    expect(data?.username).toBe(name);
-    const clash = await admin
+    const second = await admin.from("profiles").update({ username: name }).eq("user_id", b.id);
+    const lower = await admin
       .from("profiles")
       .update({ username: name.toLowerCase() })
       .eq("user_id", b.id);
-    expect(clash.error?.code).toBe("23505");
+    expect(first.error).toBeNull();
+    expect(second.error).toBeNull();
+    expect(lower.error).toBeNull();
   });
 
-  it("appends a number when the email local part is taken", async () => {
+  it("keeps the typed case and accepts single inner spaces and non-ASCII letters", async () => {
+    const user = await createUser();
+    for (const name of ["Peter Pan", "MiXed Case", "José Álvarez", "O'Brien"]) {
+      const { error } = await admin
+        .from("profiles")
+        .update({ username: name })
+        .eq("user_id", user.id);
+      expect(error, name).toBeNull();
+      const { data } = await admin
+        .from("profiles")
+        .select("username")
+        .eq("user_id", user.id)
+        .single();
+      expect(data?.username).toBe(name);
+    }
+  });
+
+  it("does not append a number when the email local part is shared", async () => {
     const local = `collide-${randomUUID().slice(0, 8)}`;
     const names: (string | null | undefined)[] = [];
     for (const domain of ["a.test", "b.test"]) {
@@ -68,17 +75,25 @@ describe("username", () => {
         .single();
       names.push(profile?.username);
     }
-    expect(names).toEqual([local, `${local}2`]);
+    expect(names).toEqual([local, local]);
   });
 
-  it("rejects bad formats", async () => {
+  it("rejects bad formats: too short or long, stray whitespace, control characters", async () => {
     const user = await createUser();
-    for (const bad of ["a", "Has Space", "-lead", "x".repeat(31)]) {
+    for (const bad of [
+      "a",
+      " Peter",
+      "Peter ",
+      "Peter  Pan",
+      "Peter\tPan",
+      "Peter\nPan",
+      "x".repeat(31),
+    ]) {
       const { error } = await admin
         .from("profiles")
         .update({ username: bad })
         .eq("user_id", user.id);
-      expect(error, bad).not.toBeNull();
+      expect(error, JSON.stringify(bad)).not.toBeNull();
     }
   });
 
