@@ -1,0 +1,21 @@
+# UI and working rules
+
+- Cleanness first. No unnecessary titles, sub-titles, captions or helper text. If a control explains itself, say nothing.
+- No narration: "Saved.", "Uppercase is fine.", "Linked to 1 pattern". Show state in the UI itself (a greyed Save button, a highlighted row).
+- One obvious click per intent. A name opens the thing. No detail page between a list and its editor.
+- Simple choices save on change. No Save button for a radio or toggle.
+- One vocabulary everywhere: Log in / Log out, Display Name, Progress Goal, LeetLog, Read-only.
+- Same things line up on every page: titles, search bars, gutters. Measure it, don't eyeball it.
+- Each list page has its own search, focused with Cmd/Ctrl+K, that looks like a search field and not a filter. Filters work the same everywhere.
+- No hover boxes nobody asked for. Tooltips only on data, and short.
+- Lists stay compact: no counts, dots or badges on titles. Long link lists collapse (first 4, then +N).
+- Prefer a minimal chart over raw numbers, with axes only and no legend or caption.
+- Never lose typed work. A failed save keeps the text and offers retry.
+- New things appear where the eye is: highlight the new row, focus the next field, say when done.
+- Seed data looks real: realistic dates and mixes, real names, never "Sample" or "Test".
+- The demo is clearly marked, read-only, and never leaks into a real session.
+- Everything looks right from the first frame. Fade in together once ready, with no flash of another state.
+- Don't touch what's loved: the landing hero animation.
+- Check light, dark and 390px, and open the screenshot yourself before saying it works.
+- Say plainly what was verified, what was covered only by a test and what wasn't checked.
+- Never skip stages, never `db reset` the dev database, never touch `:3000`, never `pkill`.
