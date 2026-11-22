@@ -23,24 +23,9 @@ export function parseGoal(value: unknown): ProgressGoal | null {
  */
 export const LEETCODE_TOTALS = { Easy: 900, Medium: 1900, Hard: 850 } as const;
 
-type Solved = {
-  difficulty: keyof typeof LEETCODE_TOTALS;
-  clean: number;
-  assisted: number;
-  total: number;
-};
-
-/**
- * The per-difficulty rows measured against the goal in effect. Only the
- * LeetCode goal needs the app: the database counts it against logged Problems
- * and the totals come from `LEETCODE_TOTALS`.
- */
-export function applyGoalTotals<T extends Solved>(rows: T[], goal: ProgressGoal): T[] {
-  if (goal !== "leetcode") return rows;
-  return (["Easy", "Medium", "Hard"] as const).map((difficulty) => {
-    const row = rows.find((candidate) => candidate.difficulty === difficulty);
-    return { clean: 0, assisted: 0, ...row, difficulty, total: LEETCODE_TOTALS[difficulty] } as T;
-  });
+/** The goal in effect: a missing or unknown setting means NeetCode 150, the default. */
+export function resolveGoal(value: unknown): ProgressGoal {
+  return parseGoal(value) ?? "neetcode150";
 }
 
 const GOAL_CAPTION: Record<ProgressGoal, string> = {
