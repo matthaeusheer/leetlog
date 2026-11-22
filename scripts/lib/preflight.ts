@@ -1,0 +1,308 @@
+/**
+ * Pure launch checks (no process state, no real network): see scripts/launch-preflight.ts.
+ * Results carry variable NAMES and verdicts only. Never put a variable's value in a message.
+ */
+
+export type Level = "pass" | "warn" | "fail";
+export type Result = { id: string; level: Level; message: string };
+export type Target = "production" | "staging";
+type Env = Record<string, string | undefined>;
+
+const result = (id: string, level: Level, message: string): Result => ({ id, level, message });
+
+const REQUIRED = [
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_SECRET_KEY",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "STRIPE_PRICE_PRO",
+  "STRIPE_PRICE_LIFETIME",
+  "NEXT_PUBLIC_SITE_URL",
+] as const;
+
+const FORBIDDEN = ["NEXT_PUBLIC_DEV_LOGIN"];
+const SECRET_LOOKING = /SECRET|SERVICE_ROLE|PRIVATE/;
+const LOCAL_HOST = /^(localhost|127\.|0\.0\.0\.0|\[?::1)/;
+
+function prefixCheck(env: Env, name: string, prefixes: string[], hint: string): Result {
+  const value = env[name] ?? "";
+  if (!value) return result(`format:${name}`, "pass", `${name} not set (reported above)`);
+  return prefixes.some((p) => value.startsWith(p))
+    ? result(`format:${name}`, "pass", `${name} has the expected format`)
+    : result(`format:${name}`, "fail", `${name} has the wrong format: ${hint}`);
+}
+
+function checkSiteUrl(raw: string | undefined, target: Target): Result {
+  if (!raw) return result("site-url", "pass", "NEXT_PUBLIC_SITE_URL not set (reported above)");
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return result("site-url", "fail", "NEXT_PUBLIC_SITE_URL is not a valid URL");
+  }
+  if (url.protocol !== "https:") {
+    return result("site-url", "fail", "NEXT_PUBLIC_SITE_URL must be https");
+  }
+  if (url.pathname !== "/" || url.search || url.hash || raw.endsWith("/")) {
+    return result(
+      "site-url",
+      "fail",
+      "NEXT_PUBLIC_SITE_URL must be the bare origin, e.g. https://leetlog.io",
+    );
+  }
+  if (LOCAL_HOST.test(url.hostname)) {
+    return result("site-url", "fail", "NEXT_PUBLIC_SITE_URL points at localhost");
+  }
+  if (target === "production" && url.hostname.endsWith(".vercel.app")) {
+    return result(
+      "site-url",
+      "fail",
+      "NEXT_PUBLIC_SITE_URL is a vercel.app address; use the real domain",
+    );
+  }
+  if (url.hostname.startsWith("www.")) {
+    return result(
+      "site-url",
+      "warn",
+      "NEXT_PUBLIC_SITE_URL uses www; make sure the apex redirects to it",
+    );
+  }
+  return result("site-url", "pass", "NEXT_PUBLIC_SITE_URL is an https origin");
+}
+
+export function checkEnv(env: Env, target: Target): Result[] {
+  const out: Result[] = [];
+  for (const name of REQUIRED) {
+    out.push(
+      env[name]
+        ? result(`env:${name}`, "pass", `${name} is set`)
+        : result(`env:${name}`, "fail", `${name} is missing`),
+    );
+  }
+  for (const name of FORBIDDEN) {
+    if (env[name] !== undefined) {
+      out.push(
+        result(
+          `forbidden:${name}`,
+          "fail",
+          `${name} must not be set (it enables the dev sign-in form)`,
+        ),
+      );
+    }
+  }
+  for (const name of Object.keys(env)) {
+    if (name.startsWith("NEXT_PUBLIC_") && SECRET_LOOKING.test(name)) {
+      out.push(
+        result(
+          `public-secret:${name}`,
+          "fail",
+          `${name} is public (NEXT_PUBLIC_) but its name looks like a secret`,
+        ),
+      );
+    }
+  }
+
+  const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  if (supabaseUrl) {
+    let ok = false;
+    try {
+      const u = new URL(supabaseUrl);
+      ok = u.protocol === "https:" && !LOCAL_HOST.test(u.hostname);
+    } catch {
+      ok = false;
+    }
+    out.push(
+      ok
+        ? result(
+            "format:NEXT_PUBLIC_SUPABASE_URL",
+            "pass",
+            "NEXT_PUBLIC_SUPABASE_URL is a remote https URL",
+          )
+        : result(
+            "format:NEXT_PUBLIC_SUPABASE_URL",
+            "fail",
+            "NEXT_PUBLIC_SUPABASE_URL must be the https URL of a hosted project, not local",
+          ),
+    );
+  }
+  out.push(
+    prefixCheck(
+      env,
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+      ["sb_publishable_"],
+      "expected sb_publishable_...",
+    ),
+  );
+  out.push(prefixCheck(env, "SUPABASE_SECRET_KEY", ["sb_secret_"], "expected sb_secret_..."));
+  out.push(
+    target === "production"
+      ? prefixCheck(
+          env,
+          "STRIPE_SECRET_KEY",
+          ["sk_live_", "rk_live_"],
+          "production needs a LIVE key (sk_live_...)",
+        )
+      : prefixCheck(
+          env,
+          "STRIPE_SECRET_KEY",
+          ["sk_test_", "sk_live_", "rk_test_", "rk_live_"],
+          "expected sk_test_... or sk_live_...",
+        ),
+  );
+  out.push(prefixCheck(env, "STRIPE_WEBHOOK_SECRET", ["whsec_"], "expected whsec_..."));
+  out.push(prefixCheck(env, "STRIPE_PRICE_PRO", ["price_"], "expected price_..."));
+  out.push(prefixCheck(env, "STRIPE_PRICE_LIFETIME", ["price_"], "expected price_..."));
+  if (env.STRIPE_PRICE_PRO && env.STRIPE_PRICE_PRO === env.STRIPE_PRICE_LIFETIME) {
+    out.push(
+      result(
+        "prices-differ",
+        "fail",
+        "STRIPE_PRICE_PRO and STRIPE_PRICE_LIFETIME are the same price",
+      ),
+    );
+  }
+  out.push(checkSiteUrl(env.NEXT_PUBLIC_SITE_URL, target));
+  out.push(
+    env.ALLOWED_EMAILS?.trim()
+      ? result(
+          "allowlist",
+          "warn",
+          "ALLOWED_EMAILS is set: sign-ups are restricted to that list (fine for staging, not for an open launch)",
+        )
+      : result("allowlist", "pass", "ALLOWED_EMAILS is empty: anyone can sign in"),
+  );
+  return out.filter((r) => !r.message.endsWith("(reported above)"));
+}
+
+/** Source-text heuristic: the invented testimonials carry a "PLACEHOLDERS" header comment. */
+export function checkTestimonials(source: string | null): Result[] {
+  if (source === null) {
+    return [
+      result(
+        "testimonials",
+        "warn",
+        "testimonials-data.ts not found; run from the repo root or pass --repo",
+      ),
+    ];
+  }
+  return /PLACEHOLDERS/.test(source)
+    ? [
+        result(
+          "testimonials",
+          "fail",
+          "LAUNCH BLOCKER: testimonials-data.ts still has the PLACEHOLDERS marker (invented testimonials)",
+        ),
+      ]
+    : [result("testimonials", "pass", "testimonials-data.ts has no PLACEHOLDERS marker")];
+}
+
+type Res = { status: number; headers: { get(name: string): string | null } };
+export type Fetch = (url: string, init?: { method?: string; redirect?: "manual" }) => Promise<Res>;
+
+/** HTTP-only smoke test of a deployed site: no login, no cookies, no state-changing request. */
+export async function checkRemote(
+  siteUrl: string,
+  opts: { fetch: Fetch; demo?: "on" | "off" },
+): Promise<Result[]> {
+  const site = new URL(siteUrl);
+  const origin = site.origin;
+  const call = async (url: string, method = "GET"): Promise<Res | Error> => {
+    try {
+      return await opts.fetch(url, { method, redirect: "manual" });
+    } catch (e) {
+      return e instanceof Error ? e : new Error(String(e));
+    }
+  };
+  const out: Result[] = [];
+  const add = (
+    id: string,
+    ok: boolean,
+    good: string,
+    bad: string,
+    res: Res | Error,
+    level: Level = "fail",
+  ) => {
+    if (res instanceof Error) {
+      out.push(result(`remote:${id}`, "fail", `${bad} (request failed: ${res.message})`));
+    } else {
+      out.push(
+        result(`remote:${id}`, ok ? "pass" : level, ok ? good : `${bad} (got ${res.status})`),
+      );
+    }
+  };
+  const is = (res: Res | Error, status: number) => !(res instanceof Error) && res.status === status;
+  const redirectsTo = (res: Res | Error, ...prefixes: string[]) =>
+    !(res instanceof Error) &&
+    res.status >= 300 &&
+    res.status < 400 &&
+    prefixes.some((p) => (res.headers.get("location") ?? "").startsWith(p));
+
+  const pages = [
+    ["home", "/home"],
+    ["login", "/login"],
+    ["robots", "/robots.txt"],
+    ["sitemap", "/sitemap.xml"],
+  ] as const;
+  for (const [id, path] of pages) {
+    const res = await call(`${origin}${path}`);
+    add(id, is(res, 200), `${path} answers 200`, `${path} should answer 200`, res);
+  }
+  const guarded = [
+    ["account-guard", "/account"],
+    ["checkout-guard", "/checkout?plan=pro"],
+  ] as const;
+  for (const [id, path] of guarded) {
+    const res = await call(`${origin}${path}`);
+    add(
+      id,
+      redirectsTo(res, "/login", `${origin}/login`),
+      `${path} sends signed-out visitors to /login`,
+      `${path} should redirect to /login`,
+      res,
+    );
+  }
+  const hook = await call(`${origin}/api/stripe/webhook`, "POST");
+  add(
+    "webhook",
+    is(hook, 400),
+    "webhook rejects unsigned requests (400)",
+    "webhook should answer 400 to an unsigned POST",
+    hook,
+  );
+
+  const http = await call(`http://${site.host}/home`);
+  add(
+    "https-redirect",
+    redirectsTo(http, `${origin}/`),
+    "http redirects to https",
+    "http should redirect to the https origin",
+    http,
+  );
+
+  const other = site.hostname.startsWith("www.") ? site.hostname.slice(4) : `www.${site.hostname}`;
+  const alt = await call(`https://${other}/home`);
+  add(
+    "host-redirect",
+    redirectsTo(alt, `${origin}/`),
+    `${other} redirects to ${site.hostname}`,
+    `${other} should redirect to ${site.hostname}`,
+    alt,
+    "warn",
+  );
+
+  if (opts.demo) {
+    const demo = await call(`${origin}/demo`);
+    const live = is(demo, 200);
+    add(
+      "demo",
+      opts.demo === "on" ? live : !live,
+      `/demo is ${opts.demo} as intended`,
+      opts.demo === "on"
+        ? "/demo should answer 200 (demo is on)"
+        : "/demo should not answer 200 (demo is off)",
+      demo,
+    );
+  }
+  return out;
+}

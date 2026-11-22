@@ -22,7 +22,8 @@
     "seed:neetcode": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/seed-neetcode.ts",
     "prepare": "husky",
     "catalog:build": "tsx scripts/build-leetcode-catalog.ts",
-    "seed:local": "./scripts/seed-local.sh"
+    "seed:local": "./scripts/seed-local.sh",
+    "preflight": "tsx scripts/launch-preflight.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
