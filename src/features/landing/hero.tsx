@@ -37,14 +37,9 @@ export async function Hero() {
           </h1>
           <div className="flex flex-wrap gap-3">
             {user ? (
-              <>
-                <Button asChild variant="primary" className={PILL}>
-                  <Link href="/">Open app</Link>
-                </Button>
-                <Button asChild variant="secondary" className={PILL}>
-                  <a href="#product-shot">See it in action</a>
-                </Button>
-              </>
+              <Button asChild variant="primary" className={PILL}>
+                <Link href="/">Open app</Link>
+              </Button>
             ) : (
               <>
                 <Button asChild variant="primary" className={PILL}>

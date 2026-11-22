@@ -448,9 +448,12 @@ export function HeatmapLamp() {
     reduced.addEventListener("change", sync);
     draw();
     sync();
-    // The first frame is on the canvas: fade it in. Nothing is shown before
+    // The first frame is on the canvas: reveal the light and the "L" together
+    // (the mark root's `data-ready` drives the L). Nothing is shown before
     // this, so the hero never changes its look after it appears.
     element.dataset.ready = "";
+    const root = element.closest<HTMLElement>("[data-lamp-root]");
+    if (root) root.dataset.ready = "";
 
     return () => {
       stop();
