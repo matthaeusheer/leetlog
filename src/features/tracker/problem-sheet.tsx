@@ -8,7 +8,7 @@ import { Chip } from "@/components/ui/chip";
 import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
-import { Markdown } from "@/components/ui/markdown";
+import { LazyMarkdown } from "@/components/ui/lazy-markdown";
 import { EditableLinks } from "@/features/links/editable-links";
 import { formatDate } from "@/lib/dates";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
@@ -186,7 +186,7 @@ function SheetBody({
                   ) : null}
                 </div>
                 {attempt.reflection ? (
-                  <Markdown className="text-13">{attempt.reflection}</Markdown>
+                  <LazyMarkdown className="text-13">{attempt.reflection}</LazyMarkdown>
                 ) : null}
               </li>
             ))}
