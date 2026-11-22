@@ -47,3 +47,9 @@ I ran a production build with `CSP_MODE=enforce` against the local stack and loa
 - **Adding Stripe.js, analytics or error monitoring** (P-09) needs new CSP entries (`script-src`, `connect-src`, `frame-src`); update `src/lib/security-headers.ts` and its test with the tool.
 - **No application-level rate limiting**: relies on Supabase Auth limits and Vercel's firewall.
 - A fresh `supabase db reset` applies default privileges from migrations; on a hosted project, `alter default privileges` affects objects created later by the `postgres` role only.
+
+## Notes for PR #32 (found by the code review of this stack, not changed here)
+
+- `src/lib/demo/app-url.ts` builds redirect targets from `X-Forwarded-Host`/`Host`; prefer the request origin or `NEXT_PUBLIC_SITE_URL` (low risk behind Vercel, which sets these headers itself).
+- Sign-out does not clear the httpOnly `ll_demo` cookie, so a user who entered the demo before signing up lands back in the demo after signing out.
+- `dropDemoSession()` is never called, so a rotated demo password leaves a dead cached token for up to an hour.
