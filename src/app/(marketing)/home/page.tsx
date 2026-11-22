@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Demo } from "@/features/landing/demo";
 import { Hero } from "@/features/landing/hero";
+import { PLANS } from "@/features/landing/plans";
 import { Pricing } from "@/features/landing/pricing";
 import { Testimonials } from "@/features/landing/testimonials";
+import { jsonLdString, softwareApplicationJsonLd } from "@/lib/seo/json-ld";
+import { siteUrl } from "@/lib/seo/site";
 
 const title = "LeetLog: The right way to LeetCode";
 const description =
@@ -17,8 +20,18 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
+  const jsonLd = softwareApplicationJsonLd({
+    url: new URL("/home", siteUrl()).href,
+    description,
+    plans: PLANS,
+  });
   return (
     <>
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: escaped JSON-LD built from static data
+        dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
+      />
       <Hero />
       <Demo />
       <Pricing />
