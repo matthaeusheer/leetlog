@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { friendlyDbError } from "@/lib/limits";
 import { requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult, Pattern } from "@/lib/types";
 
@@ -32,7 +33,10 @@ export async function savePattern(id: string, fields: PatternFields): Promise<Ac
   if (error) {
     return {
       ok: false,
-      error: error.code === "23505" ? "A pattern with that title already exists." : error.message,
+      error:
+        error.code === "23505"
+          ? "A pattern with that title already exists."
+          : friendlyDbError(error),
     };
   }
   revalidatePath("/patterns");
@@ -56,7 +60,7 @@ export async function createPattern(): Promise<ActionResult<{ id: string }>> {
     .insert({ title, rule: "If … → do …" })
     .select("id")
     .single();
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: friendlyDbError(error) };
   revalidatePath("/patterns");
   return { ok: true, data: { id: data.id } };
 }
@@ -66,7 +70,7 @@ export async function deletePattern(id: string): Promise<ActionResult> {
   if (!writable.ok) return writable;
   const { supabase } = writable;
   const { error } = await supabase.from("patterns").delete().eq("id", id);
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: friendlyDbError(error) };
   revalidatePath("/patterns");
   return { ok: true, data: null };
 }
