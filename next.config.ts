@@ -20,6 +20,12 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  experimental: {
+    // Keep a page's data in the browser for 30 s, so going back to a view is instant and
+    // the sidebar's prefetched data is still there when clicked. Writes clear it again
+    // (server actions that revalidate, and `router.refresh()` after Tracker edits).
+    staleTimes: { dynamic: 30, static: 30 },
+  },
   turbopack: {
     rules: {
       "*.css": {

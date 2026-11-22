@@ -27,6 +27,7 @@ import {
 import { ProblemSheet } from "./problem-sheet";
 import { TrackerTable } from "./tracker-table";
 import { useTrackerStore } from "./use-tracker-store";
+import { blockTop, ROW_HEIGHT } from "./windowing";
 
 export function TrackerView({
   topics,
@@ -95,10 +96,26 @@ export function TrackerView({
     [pathname, router, searchParams],
   );
 
+  // The table renders only the rows near the viewport, so scroll to the block by its
+  // computed offset first, then let the browser nudge the real row into view.
+  const groupsRef = useRef(groups);
+  groupsRef.current = groups;
   const reveal = useCallback((problemId: string) => {
     requestAnimationFrame(() => {
-      const row = scrollRef.current?.querySelector(`[data-problem="${problemId}"]`);
-      row?.scrollIntoView({ block: "nearest" });
+      const scroller = scrollRef.current;
+      if (!scroller) return;
+      const top = blockTop(groupsRef.current, problemId);
+      if (
+        top !== null &&
+        (top < scroller.scrollTop ||
+          top > scroller.scrollTop + scroller.clientHeight - ROW_HEIGHT * 2)
+      )
+        scroller.scrollTop = Math.max(0, top - scroller.clientHeight / 2);
+      requestAnimationFrame(() => {
+        scroller
+          .querySelector(`[data-problem="${problemId}"]`)
+          ?.scrollIntoView({ block: "nearest" });
+      });
     });
   }, []);
 
@@ -192,6 +209,7 @@ export function TrackerView({
             sorting={sorting}
             onSortingChange={setSorting}
             onOpenProblem={(id) => setParam("problem", id)}
+            scrollRef={scrollRef}
             onFilter={(field) => {
               setPendingFilters((list) => (list.includes(field) ? list : [...list, field]));
               setTimeout(() => setEditingFilter(field), 0);

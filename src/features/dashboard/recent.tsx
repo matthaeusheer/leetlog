@@ -24,6 +24,7 @@ export function Recent({
               {formatDateShort(attempt.date)}
             </span>
             <Link
+              prefetch={false}
               href={`/tracker?problem=${attempt.problemId}`}
               className="min-w-0 flex-1 hover:underline"
             >

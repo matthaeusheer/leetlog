@@ -22,7 +22,7 @@ export function TemplateCard({
     <article className="mb-4 flex break-inside-avoid flex-col gap-4 rounded-card border border-gray-6 p-4">
       <header className="flex items-start justify-between gap-3">
         <h2 className="font-semibold text-16 tracking-tight">
-          <Link href={`/templates/${template.slug}`} className="hover:underline">
+          <Link prefetch={false} href={`/templates/${template.slug}`} className="hover:underline">
             {template.name}
           </Link>
         </h2>
@@ -36,6 +36,7 @@ export function TemplateCard({
           <CodeBlock code={first.code} language={first.language} title={first.title} />
           {more.length ? (
             <Link
+              prefetch={false}
               href={`/templates/${template.slug}`}
               className="text-12 text-gray-11 hover:text-gray-12"
             >
@@ -75,6 +76,7 @@ export function TemplateCard({
             {template.problems.map((problem) => (
               <li key={problem.id}>
                 <Link
+                  prefetch={false}
                   href={`/tracker?problem=${problem.id}`}
                   className="text-gray-12 hover:underline"
                 >

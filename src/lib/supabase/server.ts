@@ -43,42 +43,81 @@ export type Viewer = {
   user: User;
 };
 
+/** What a page needs from the signed-in user, readable from the access token alone. */
+export function userFromClaims(claims: {
+  sub: string;
+  email?: string;
+  user_metadata?: Record<string, unknown>;
+  app_metadata?: Record<string, unknown>;
+}): User {
+  return {
+    id: claims.sub,
+    email: claims.email,
+    user_metadata: claims.user_metadata ?? {},
+    app_metadata: claims.app_metadata ?? {},
+    aud: "authenticated",
+    created_at: "",
+  };
+}
+
 /**
  * Who the server is acting for: the signed-in user, or (flag on, `ll_demo`
  * cookie, no session) the seeded demo user through a server-only client.
  * A real session always wins. Null when nobody. Cached per request.
  * Throws `DemoUnavailableError` if the demo user cannot sign in.
+ *
+ * `verify: false` reads the user from the session's access token, which `getClaims()`
+ * checks locally against the project's signing keys (about 3 ms; it falls back to Auth
+ * for projects on a shared secret). `verify: true` asks the Auth server (`getUser()`,
+ * about 90 ms), which also catches a session revoked since the token was issued.
+ * Reads can take the quick path: RLS still scopes every query by the same token.
+ * Writes verify.
  */
-export const getViewer = cache(async (): Promise<Viewer | null> => {
+async function resolveViewer(verify: boolean): Promise<Viewer | null> {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  let user: User | null;
+  if (verify) {
+    user = (await supabase.auth.getUser()).data.user;
+  } else {
+    const { data } = await supabase.auth.getClaims();
+    user = data?.claims ? userFromClaims(data.claims) : null;
+  }
   const cookieStore = await cookies();
   const kind = pickViewerKind({
-    hasSession: Boolean(data.user),
+    hasSession: Boolean(user),
     demoCookie: cookieStore.has(DEMO_COOKIE),
     demoEnabled: isDemoEnabled(),
   });
-  if (kind === "user" && data.user) return { kind, supabase, user: data.user };
+  if (kind === "user" && user) return { kind, supabase, user };
   if (kind === "demo") {
     const demo = await getDemoClient();
     // The demo client is a plain supabase-js client; it is structurally the same API.
     return { kind, supabase: demo.supabase as unknown as ServerClient, user: demo.user };
   }
   return null;
-});
+}
 
-/** The viewer (user or demo), or a redirect to /login (or the "Demo unavailable" page). */
-export const requireUser = cache(async (): Promise<Viewer> => {
+/** The viewer with the session verified by the Auth server. */
+export const getViewer = cache(() => resolveViewer(true));
+const getQuickViewer = cache(() => resolveViewer(false));
+
+async function requireViewer(load: () => Promise<Viewer | null>): Promise<Viewer> {
   let viewer: Viewer | null;
   try {
-    viewer = await getViewer();
+    viewer = await load();
   } catch (error) {
     if (error instanceof DemoUnavailableError) redirect("/demo/unavailable");
     throw error;
   }
   if (!viewer) redirect("/login");
   return viewer;
-});
+}
+
+/**
+ * The viewer (user or demo), or a redirect to /login (or the "Demo unavailable" page).
+ * For rendering pages: the session is read from its token, not re-verified (see above).
+ */
+export const requireUser = cache(() => requireViewer(getQuickViewer));
 
 export type WritableResult =
   | ({ ok: true } & Viewer)
@@ -86,11 +125,12 @@ export type WritableResult =
 
 /**
  * Like `requireUser`, but refuses the demo viewer with a friendly failure
- * (`{ ok: false, error }`, shaped like an `ActionResult`). Every Server Action
- * calls this; the database refuses demo writes regardless (restrictive RLS).
+ * (`{ ok: false, error }`, shaped like an `ActionResult`), and verifies the session with
+ * the Auth server. Every Server Action calls this; the database refuses demo writes
+ * regardless (restrictive RLS).
  */
 export async function requireWritableUser(): Promise<WritableResult> {
-  const viewer = await requireUser();
+  const viewer = await requireViewer(getViewer);
   if (viewer.kind === "demo") return { ok: false, error: DEMO_READONLY_MESSAGE };
   return { ok: true, ...viewer };
 }

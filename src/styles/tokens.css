@@ -385,6 +385,17 @@
     animation: none;
   }
 }
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@utility animate-skeleton {
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
 @utility animate-pop-in {
   animation: pop-in 150ms var(--ease-out);
   @media (prefers-reduced-motion: reduce) {

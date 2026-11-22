@@ -1,0 +1,62 @@
+/**
+ * Row windowing for the Tracker table. Every attempt row is a fixed 32 px high
+ * and a Problem's block is `attempts * 32` px, so which blocks are on screen is
+ * pure arithmetic on the scroll offset: no measuring, and the server can render
+ * the first screenful without knowing the viewport.
+ */
+
+/** `h-8` on every row, and on the header. */
+export const ROW_HEIGHT = 32;
+export const HEADER_HEIGHT = 32;
+/** Pixels of rows rendered beyond the visible edge on each side. */
+export const OVERSCAN = 480;
+/** Viewport height assumed before the browser has measured one (server render, first paint). */
+export const ASSUMED_VIEWPORT = 900;
+
+/** `tops[i]` = pixel offset of block `i` from the first row; `tops[n]` = total height. */
+export function blockTops(rowCounts: readonly number[]): number[] {
+  const tops = new Array<number>(rowCounts.length + 1);
+  tops[0] = 0;
+  for (let i = 0; i < rowCounts.length; i++) tops[i + 1] = tops[i] + rowCounts[i] * ROW_HEIGHT;
+  return tops;
+}
+
+/** Index of the last block whose top is at or above `offset` (binary search). */
+function blockAt(tops: readonly number[], offset: number): number {
+  let low = 0;
+  let high = tops.length - 2;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (tops[mid] <= offset) low = mid;
+    else high = mid - 1;
+  }
+  return Math.max(0, low);
+}
+
+/** Half-open range `[start, end)` of blocks to render for a scroll position. */
+export function visibleRange(
+  tops: readonly number[],
+  scrollTop: number,
+  viewport: number,
+): { start: number; end: number } {
+  const count = tops.length - 1;
+  if (count <= 0) return { start: 0, end: 0 };
+  const from = Math.max(0, scrollTop - HEADER_HEIGHT - OVERSCAN);
+  const to = scrollTop - HEADER_HEIGHT + viewport + OVERSCAN;
+  const start = blockAt(tops, from);
+  const end = Math.min(count, blockAt(tops, to) + 1);
+  return { start, end: Math.max(end, start + 1) };
+}
+
+/** Pixel offset of a Problem's block from the first row, or null when it is not listed. */
+export function blockTop(
+  groups: readonly { problem: { id: string }; attempts: readonly unknown[] }[],
+  problemId: string,
+): number | null {
+  let top = HEADER_HEIGHT;
+  for (const group of groups) {
+    if (group.problem.id === problemId) return top;
+    top += group.attempts.length * ROW_HEIGHT;
+  }
+  return null;
+}

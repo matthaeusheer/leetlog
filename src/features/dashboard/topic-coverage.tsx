@@ -21,6 +21,7 @@ export function TopicCoverage({ topics }: { topics: Topic[] }) {
           const pct = (value: number) => `${(value / topic.total) * 100}%`;
           return (
             <Link
+              prefetch={false}
               key={topic.id}
               href={`/tracker?topic=${topic.id}`}
               style={tintStyle(topic.hue)}
