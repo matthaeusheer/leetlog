@@ -222,6 +222,11 @@
   --spacing-10: 2.5rem; /* 40px menu rows and large fields */
   --spacing-12: 3rem;
   --spacing-16: 4rem;
+  --spacing-24: 6rem; /* error and notice pages, skeleton blocks */
+  --spacing-32: 8rem;
+  --spacing-40: 10rem;
+  --spacing-48: 12rem;
+  --spacing-64: 16rem;
 
   /* Named component sizes (layout, not spacing) */
   --spacing-nav: 13.75rem;
