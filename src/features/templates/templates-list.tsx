@@ -8,6 +8,7 @@ import { TemplateCard } from "./template-card";
 import { TemplateEditor } from "./template-editor";
 
 const topicIdsOf = (template: TemplateEntry) => (template.topic_id ? [template.topic_id] : []);
+const versionOf = (template: TemplateEntry) => template.updated_at;
 const searchText = (template: TemplateEntry) => ({
   title: template.name,
   others: [
@@ -40,6 +41,7 @@ export function TemplatesList({
           "A template is a reusable code skeleton for a kind of problem, such as BFS or sliding window, with the signals that tell you when to reach for it.",
       }}
       topicIdsOf={topicIdsOf}
+      versionOf={versionOf}
       searchText={searchText}
       renderCard={(template, onOpen) => (
         <TemplateCard

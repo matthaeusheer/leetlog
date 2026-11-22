@@ -62,6 +62,7 @@ export async function proxy(request: NextRequest) {
     signedIn: Boolean(user),
     emailAllowed: isEmailAllowed(user?.email, parseAllowlist(process.env.ALLOWED_EMAILS)),
     demo,
+    serverAction: request.method === "POST" && request.headers.has("next-action"),
   });
 
   if (decision.kind === "continue") {

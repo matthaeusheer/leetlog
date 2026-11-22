@@ -6,6 +6,9 @@ import { friendlyDbError } from "@/lib/limits";
 import type { EntityRef } from "@/lib/links";
 import { requireWritableUser, type ServerClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
+import { type ExampleInput, exampleRows } from "./examples";
+
+export type { ExampleInput };
 
 export type TemplateFields = {
   name: string;
@@ -17,8 +20,6 @@ export type TemplateFields = {
   variations: string | null;
   pitfalls: string | null;
 };
-
-export type ExampleInput = { id?: string; title: string; language: string; code: string };
 
 const blankToNull = (value: string | null) => (value?.trim() ? value : null);
 
@@ -46,23 +47,22 @@ const saveError = (error: { message: string; code?: string }) =>
       ? "This template no longer exists."
       : friendlyDbError(error);
 
-/** Stores the examples in order; existing ones keep their ids. */
+/** Stores the examples in order, then drops the ones no longer there. Returns the error, if any. */
 async function storeExamples(
   supabase: ServerClient,
   templateId: string,
   examples: ExampleInput[],
 ): Promise<string | null> {
-  if (!examples.length) return null;
-  const { error } = await supabase.from("code_examples").upsert(
-    examples.map((example, position) => ({
-      ...(example.id ? { id: example.id } : {}),
-      template_id: templateId,
-      title: example.title.trim() || `Example ${position + 1}`,
-      language: example.language || "python",
-      code: example.code,
-      position,
-    })),
-  );
+  const rows = exampleRows(templateId, examples);
+  if (rows.length) {
+    const { error } = await supabase.from("code_examples").upsert(rows);
+    if (error) return friendlyDbError(error);
+  }
+  const keep = rows.map((row) => row.id);
+  const remove = supabase.from("code_examples").delete().eq("template_id", templateId);
+  const { error } = keep.length
+    ? await remove.not("id", "in", `(${keep.join(",")})`)
+    : await remove;
   return error ? friendlyDbError(error) : null;
 }
 
@@ -70,26 +70,29 @@ export async function saveTemplate(
   id: string,
   fields: TemplateFields,
   examples: ExampleInput[],
-): Promise<ActionResult<{ id: string }>> {
-  const writable = await requireWritableUser();
+): Promise<ActionResult<{ id: string; version: string }>> {
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
   const { supabase } = writable;
   const row = toRow(fields);
   if (!row) return REQUIRED;
-  // `single` fails when there is nothing to update (deleted in another tab), so no text is lost.
-  const { error } = await supabase.from("templates").update(row).eq("id", id).select("id").single();
+  // The fields first: they fail most often (a taken name, or deleted in another tab), and then
+  // nothing has changed. `single` fails when there is no row to update.
+  const { data, error } = await supabase
+    .from("templates")
+    .update(row)
+    .eq("id", id)
+    .select("id, updated_at")
+    .single();
+  // Deleted elsewhere: refresh the page too, so the Editor can say so.
+  if (error?.code === "PGRST116") revalidatePath("/templates");
   if (error) return { ok: false, error: saveError(error) };
-
-  const keep = examples.filter((example) => example.id).map((example) => example.id as string);
-  const remove = supabase.from("code_examples").delete().eq("template_id", id);
-  const { error: deleteError } = keep.length
-    ? await remove.not("id", "in", `(${keep.join(",")})`)
-    : await remove;
-  if (deleteError) return { ok: false, error: deleteError.message };
   const exampleError = await storeExamples(supabase, id, examples);
-  if (exampleError) return { ok: false, error: exampleError };
   revalidatePath("/templates");
-  return { ok: true, data: { id } };
+  if (exampleError) {
+    return { ok: false, error: `Saved, except the code examples: ${exampleError}` };
+  }
+  return { ok: true, data: { id, version: data.updated_at } };
 }
 
 /** Stores a new template with the examples and links added while writing it. */
@@ -97,13 +100,17 @@ export async function createTemplate(
   fields: TemplateFields,
   examples: ExampleInput[],
   links: EntityRef[],
-): Promise<ActionResult<{ id: string }>> {
-  const writable = await requireWritableUser();
+): Promise<ActionResult<{ id: string; version: string }>> {
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
   const { supabase } = writable;
   const row = toRow(fields);
   if (!row) return REQUIRED;
-  const { data, error } = await supabase.from("templates").insert(row).select("id").single();
+  const { data, error } = await supabase
+    .from("templates")
+    .insert(row)
+    .select("id, updated_at")
+    .single();
   if (error) return { ok: false, error: saveError(error) };
   const failed =
     (await storeExamples(supabase, data.id, examples)) ??
@@ -114,11 +121,11 @@ export async function createTemplate(
     return { ok: false, error: failed };
   }
   revalidatePath("/templates");
-  return { ok: true, data: { id: data.id } };
+  return { ok: true, data: { id: data.id, version: data.updated_at } };
 }
 
 export async function deleteTemplate(id: string): Promise<ActionResult> {
-  const writable = await requireWritableUser();
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
   const { supabase } = writable;
   const { error } = await supabase.from("templates").delete().eq("id", id);

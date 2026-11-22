@@ -38,6 +38,31 @@ const allowed = { signedIn: true, emailAllowed: true };
 const notAllowed = { signedIn: true, emailAllowed: false };
 
 describe("routeRequest", () => {
+  it("lets a signed-out Server Action through: it answers for itself and the form keeps its text", () => {
+    expect(
+      routeRequest({ path: "/templates", search: "?template=x", serverAction: true, ...signedOut }),
+    ).toEqual({ kind: "continue" });
+  });
+
+  it("still sends a signed-out page request to login", () => {
+    expect(routeRequest({ path: "/templates", search: "", ...signedOut })).toEqual({
+      kind: "redirect",
+      to: "/login?next=%2Ftemplates",
+    });
+  });
+
+  it("still signs out a user who is not on the allowlist, Server Action or not", () => {
+    expect(
+      routeRequest({
+        path: "/templates",
+        search: "",
+        serverAction: true,
+        signedIn: true,
+        emailAllowed: false,
+      }),
+    ).toEqual({ kind: "signOutAndRedirect", to: "/login?error=not_allowed" });
+  });
+
   it.each([
     ["/tracker", "/login?next=%2Ftracker"],
     ["/patterns/two-pointers", "/login?next=%2Fpatterns%2Ftwo-pointers"],

@@ -65,13 +65,21 @@ export function routeRequest({
   signedIn,
   emailAllowed,
   demo = false,
+  serverAction = false,
 }: {
   path: string;
   search: string;
   signedIn: boolean;
   emailAllowed: boolean;
   demo?: boolean;
+  /**
+   * A Server Action call (POST with `next-action`). Signed out it is let through: every action
+   * checks the session itself (`requireWritableUser`, pinned by a test) and RLS scopes the data,
+   * and an answer instead of a redirect lets an open form keep its text.
+   */
+  serverAction?: boolean;
 }): RouteDecision {
+  if (!signedIn && serverAction) return { kind: "continue" };
   if (!signedIn && STRAY_CODE_PATHS.includes(path)) {
     // Supabase falls back to the Site URL (usually `/`) when `redirectTo` is not on its
     // allowlist. Without this the code is dropped by the redirect to /home and the visitor

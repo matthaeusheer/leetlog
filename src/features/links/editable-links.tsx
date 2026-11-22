@@ -1,7 +1,6 @@
 "use client";
 
 import { Link2, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
@@ -13,21 +12,20 @@ import { addLink, getLinks, removeLink, searchEntities } from "./actions";
 import { LinksPanel } from "./links-panel";
 import type { LinkedEntity } from "./queries";
 
-const toLink = (option: PickerOption): LinkedEntity => ({
-  linkId: null,
+const toLink = (option: PickerOption, pending = false): LinkedEntity => ({
   kind: option.kind,
   id: option.id,
   title: option.title,
-  createdAt: null,
+  ...(pending ? { pending } : {}),
 });
 
 /**
  * Links + backlinks of a stored entity, saved as they change: a picker to add, a button to
- * remove. Pass `initial` from the server, or omit it to fetch on mount.
+ * remove. Pass `initial` from the server, or omit it to fetch on mount. The action's response
+ * already carries the refreshed page, so nothing is fetched again here.
  */
 export function EditableLinks({ self, initial }: { self: EntityRef; initial?: LinkedEntity[] }) {
   const [links, setLinks] = useState<LinkedEntity[]>(initial ?? []);
-  const router = useRouter();
   const { notify } = useToast();
 
   const { kind, id } = self;
@@ -42,27 +40,22 @@ export function EditableLinks({ self, initial }: { self: EntityRef; initial?: Li
       links={links}
       self={self}
       onAdd={async (option) => {
-        const optimistic = toLink(option);
+        const optimistic = toLink(option, true);
         setLinks((list) => [...list, optimistic]);
         const result = await addLink(self, { kind: option.kind, id: option.id });
         if (!result.ok) {
           setLinks((list) => list.filter((link) => link !== optimistic));
           return notify(`Not linked: ${result.error}`, "danger");
         }
-        const refreshed = await getLinks(self);
-        if (refreshed.ok) setLinks(refreshed.data);
-        router.refresh();
+        setLinks((list) => list.map((link) => (link === optimistic ? toLink(option) : link)));
       }}
       onRemove={async (link) => {
-        // Not stored yet: the refresh after adding brings its id.
-        if (!link.linkId) return;
-        const before = links;
-        setLinks((list) => list.filter((item) => item.linkId !== link.linkId));
-        const result = await removeLink(link.linkId);
+        setLinks((list) => list.filter((item) => item !== link));
+        const result = await removeLink(self, { kind: link.kind, id: link.id });
         if (!result.ok) {
-          setLinks(before);
+          setLinks((list) => [...list, link]);
           notify(`Not removed: ${result.error}`, "danger");
-        } else router.refresh();
+        }
       }}
     />
   );
@@ -118,7 +111,8 @@ function LinksEditor({
         )
       }
       renderRemove={(link) =>
-        demo ? null : (
+        // Still being stored: removing it now would race the add.
+        demo || link.pending ? null : (
           <button
             type="button"
             aria-label={`Remove link to ${link.title}`}

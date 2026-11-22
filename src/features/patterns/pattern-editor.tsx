@@ -20,7 +20,7 @@ const fieldsOf = (pattern: Pattern | null): PatternFields => ({
 });
 
 /** The Editor's form for a pattern. */
-export function PatternEditor({ entry, editor }: EditorProps<PatternEntry>) {
+export function PatternEditor({ entry, editor, gone }: EditorProps<PatternEntry>) {
   const demo = useDemo();
   const pattern = entry?.pattern ?? null;
   const [fields, setFields] = useState(() => fieldsOf(pattern));
@@ -35,6 +35,7 @@ export function PatternEditor({ entry, editor }: EditorProps<PatternEntry>) {
       name={pattern?.title ?? ""}
       value={[fields, draftLinks]}
       editor={editor}
+      gone={gone}
       onSave={() =>
         pattern
           ? savePattern(pattern.id, fields)

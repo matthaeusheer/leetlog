@@ -5,18 +5,19 @@ import { type Tint, toTint } from "@/lib/tints";
 import type { EntityKind } from "@/lib/types";
 import { type LinkRow, linkRefs } from "./group";
 
+/** The other end of a link, as cards and the links panel show it. */
 export type LinkedEntity = {
-  linkId: string | null;
   kind: EntityKind;
   id: string;
   title: string;
   tint?: Tint;
   difficulty?: string | null;
   number?: number | null;
-  createdAt: string | null;
+  /** Added in the browser, not stored yet. */
+  pending?: boolean;
 };
 
-const LINK_COLUMNS = "id, a_kind, a_id, b_kind, b_id, created_at";
+const LINK_COLUMNS = "a_kind, a_id, b_kind, b_id";
 /** PostgREST returns at most this many rows per request. */
 const PAGE = 1000;
 /** Ids per request: a few hundred uuids no longer fit in one URL. */
@@ -61,24 +62,18 @@ export async function loadLinksByOwner(
     const entity = entities.get(ref.id);
     if (!entity) continue;
     const list = byOwner.get(ref.owner) ?? [];
-    list.push({ ...entity, linkId: ref.linkId, createdAt: ref.createdAt });
+    list.push(entity);
     byOwner.set(ref.owner, list);
   }
   return byOwner;
 }
 
-async function resolveEntities(
-  supabase: ServerClient,
-  refs: { linkId: string; kind: EntityKind; id: string; createdAt: string | null }[],
-): Promise<LinkedEntity[]> {
+async function resolveEntities(supabase: ServerClient, refs: EntityRef[]): Promise<LinkedEntity[]> {
   const entities = await loadEntities(supabase, refs);
-  return refs.flatMap((ref) => {
-    const entity = entities.get(ref.id);
-    return entity ? [{ ...entity, linkId: ref.linkId, createdAt: ref.createdAt }] : [];
-  });
+  return refs.flatMap((ref) => entities.get(ref.id) ?? []);
 }
 
-type Entity = Omit<LinkedEntity, "linkId" | "createdAt">;
+type Entity = LinkedEntity;
 
 /** Titles and details of the referenced entities, by id. */
 async function loadEntities(supabase: ServerClient, refs: EntityRef[]) {
@@ -112,8 +107,9 @@ async function loadEntities(supabase: ServerClient, refs: EntityRef[]) {
       kind: "problem",
       id: row.id,
       title: row.name,
-      difficulty: row.difficulty,
-      number: row.leetcode_number,
+      // Left out when empty: every link is sent to the browser.
+      ...(row.difficulty ? { difficulty: row.difficulty } : {}),
+      ...(row.leetcode_number ? { number: row.leetcode_number } : {}),
     });
   for (const row of templates) byId.set(row.id, { kind: "template", id: row.id, title: row.name });
   for (const row of patterns) byId.set(row.id, { kind: "pattern", id: row.id, title: row.title });

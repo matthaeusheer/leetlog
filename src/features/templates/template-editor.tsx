@@ -14,13 +14,8 @@ import type { LinkedEntity } from "@/features/links/queries";
 import { newId } from "@/lib/id";
 import { templateToMarkdown } from "@/lib/knowledge/parse-templates";
 import type { Topic } from "@/lib/types";
-import {
-  createTemplate,
-  deleteTemplate,
-  type ExampleInput,
-  saveTemplate,
-  type TemplateFields,
-} from "./actions";
+import { createTemplate, deleteTemplate, saveTemplate, type TemplateFields } from "./actions";
+import type { ExampleInput } from "./examples";
 import type { TemplateEntry } from "./queries";
 
 type EditableExample = ExampleInput & { key: string };
@@ -40,6 +35,7 @@ const fieldsOf = (template: TemplateEntry | null): TemplateFields => ({
 export function TemplateEditor({
   entry: template,
   editor,
+  gone,
   topics,
 }: EditorProps<TemplateEntry> & { topics: Topic[] }) {
   const demo = useDemo();
@@ -101,19 +97,20 @@ export function TemplateEditor({
         );
   };
 
-  const copyMarkdown = async (source: TemplateEntry) => {
+  // What the form holds now, not what was stored.
+  const copyMarkdown = async (links: TemplateEntry["links"]) => {
     await navigator.clipboard.writeText(
       templateToMarkdown({
-        name: source.name,
-        topic: topics.find((topic) => topic.id === source.topic_id)?.name ?? null,
-        signals: source.signals,
-        dataStructures: source.data_structures,
-        timeComplexity: source.time_complexity,
-        spaceComplexity: source.space_complexity,
-        variations: source.variations,
-        pitfalls: source.pitfalls,
-        examples: source.examples.map(({ title, language, code }) => ({ title, language, code })),
-        problems: source.links
+        name: fields.name,
+        topic: topics.find((topic) => topic.id === fields.topic_id)?.name ?? null,
+        signals: fields.signals,
+        dataStructures: fields.data_structures,
+        timeComplexity: fields.time_complexity,
+        spaceComplexity: fields.space_complexity,
+        variations: fields.variations,
+        pitfalls: fields.pitfalls,
+        examples: examples.map(({ title, language, code }) => ({ title, language, code })),
+        problems: links
           .filter((link) => link.kind === "problem")
           .map((link) => ({ name: link.title, number: link.number ?? null })),
       }),
@@ -128,6 +125,7 @@ export function TemplateEditor({
       name={template?.name ?? ""}
       value={[fields, examples, draftLinks]}
       editor={editor}
+      gone={gone}
       onSave={save}
       onDelete={() => deleteTemplate(template?.id ?? "")}
       actions={
@@ -136,7 +134,7 @@ export function TemplateEditor({
             variant="ghost"
             className="px-2 sm:px-3"
             aria-label="Copy as Markdown"
-            onClick={() => copyMarkdown(template)}
+            onClick={() => copyMarkdown(template.links)}
           >
             <Copy strokeWidth={1.5} />
             <span className="hidden sm:inline">Copy as Markdown</span>

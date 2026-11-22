@@ -35,30 +35,41 @@ const saveError = (error: { message: string; code?: string }) =>
 export async function savePattern(
   id: string,
   fields: PatternFields,
-): Promise<ActionResult<{ id: string }>> {
-  const writable = await requireWritableUser();
+): Promise<ActionResult<{ id: string; version: string }>> {
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
   const { supabase } = writable;
   const row = toRow(fields);
   if (!row) return REQUIRED;
   // `single` fails when there is nothing to update (deleted in another tab), so no text is lost.
-  const { error } = await supabase.from("patterns").update(row).eq("id", id).select("id").single();
+  const { data, error } = await supabase
+    .from("patterns")
+    .update(row)
+    .eq("id", id)
+    .select("updated_at")
+    .single();
+  // Deleted elsewhere: refresh the page too, so the Editor can say so.
+  if (error?.code === "PGRST116") revalidatePath("/patterns");
   if (error) return { ok: false, error: saveError(error) };
   revalidatePath("/patterns");
-  return { ok: true, data: { id } };
+  return { ok: true, data: { id, version: data.updated_at } };
 }
 
 /** Stores a new pattern with the links picked while writing it. */
 export async function createPattern(
   fields: PatternFields,
   links: EntityRef[],
-): Promise<ActionResult<{ id: string }>> {
-  const writable = await requireWritableUser();
+): Promise<ActionResult<{ id: string; version: string }>> {
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
   const { supabase } = writable;
   const row = toRow(fields);
   if (!row) return REQUIRED;
-  const { data, error } = await supabase.from("patterns").insert(row).select("id").single();
+  const { data, error } = await supabase
+    .from("patterns")
+    .insert(row)
+    .select("id, updated_at")
+    .single();
   if (error) return { ok: false, error: saveError(error) };
   const failed = await insertLinks(supabase, { kind: "pattern", id: data.id }, links);
   if (failed) {
@@ -67,11 +78,11 @@ export async function createPattern(
     return { ok: false, error: failed };
   }
   revalidatePath("/patterns");
-  return { ok: true, data: { id: data.id } };
+  return { ok: true, data: { id: data.id, version: data.updated_at } };
 }
 
 export async function deletePattern(id: string): Promise<ActionResult> {
-  const writable = await requireWritableUser();
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
   const { supabase } = writable;
   const { error } = await supabase.from("patterns").delete().eq("id", id);

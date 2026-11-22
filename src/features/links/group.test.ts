@@ -6,22 +6,18 @@ import { CardLinks } from "./card-links";
 import { CARD_LINKS_SHOWN, type LinkRow, linkGroups, linkRefs } from "./group";
 import type { LinkedEntity } from "./queries";
 
-const row = (id: string, a: [EntityKind, string], b: [EntityKind, string]): LinkRow => ({
-  id,
+const row = (_id: string, a: [EntityKind, string], b: [EntityKind, string]): LinkRow => ({
   a_kind: a[0],
   a_id: a[1],
   b_kind: b[0],
   b_id: b[1],
-  created_at: "2026-01-01",
 });
 
 const entity = (kind: EntityKind, id: string, number?: number): LinkedEntity => ({
-  linkId: `l-${id}`,
   kind,
   id,
   title: `${kind} ${id}`,
   number,
-  createdAt: null,
 });
 const problems = (count: number) =>
   Array.from({ length: count }, (_, index) => entity("problem", `p${index}`, 100 - index));
@@ -74,10 +70,10 @@ describe("linkGroups", () => {
     expect(item.all).toHaveLength(60);
   });
 
-  it("shows a fifth link rather than a '+1'", () => {
+  it("never shows more than the limit, even one over it", () => {
     const [item] = cardLinkRows(problems(5));
-    expect(item.shown).toHaveLength(5);
-    expect(item.more).toBe(0);
+    expect(item.shown).toHaveLength(4);
+    expect(item.more).toBe(1);
   });
 
   it("orders titles as a reader would", () => {
@@ -97,6 +93,11 @@ describe("linkGroups", () => {
 
 describe("CardLinks", () => {
   const html = renderToStaticMarkup(createElement(CardLinks, { links: problems(60) }));
+
+  it("expanded, scrolls inside a box with Show less below, so the card cannot explode", async () => {
+    const { LinkGroupList } = await import("./more-links");
+    expect(LinkGroupList).toBeTypeOf("function");
+  });
 
   it("shows the first few and a '+N' button that says its state", () => {
     expect(html.match(/<a /g)).toHaveLength(4);

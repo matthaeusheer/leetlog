@@ -23,6 +23,13 @@ export function withEditor(search: string, kind: EditorKind, target: string | nu
   return query ? `?${query}` : "";
 }
 
+/** Whether a form's content is unchanged; an emptied field counts as never filled. */
+export function sameDraft(a: unknown, b: unknown): boolean {
+  const text = (value: unknown) =>
+    JSON.stringify(value, (_key, part) => (part === null ? "" : part));
+  return text(a) === text(b);
+}
+
 export function findEntry<T extends { id: string; slug?: string | null }>(
   entries: T[],
   target: string | null,

@@ -5,13 +5,18 @@ import { Chip } from "@/components/ui/chip";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Markdown } from "@/components/ui/markdown";
 import { EntryTitle } from "@/features/knowledge/entry-title";
+import { ShowMore } from "@/features/knowledge/show-more";
 import { CardLinks } from "@/features/links/card-links";
 import type { Topic } from "@/lib/types";
 import type { TemplateEntry } from "./queries";
 
+/** Lines of the first example shown on a closed card. */
+const CODE_LINES = 12;
+
 /**
- * A template at a glance: signals, the main code example, complexity, pitfalls and links. Data
- * structures, variations and further examples are one click away, in place.
+ * A template at a glance: signals, the start of its main example and complexity. Everything else
+ * (the whole example, further examples, data structures, variations, pitfalls) is one click away,
+ * in place.
  */
 export function TemplateCard({
   template,
@@ -24,10 +29,14 @@ export function TemplateCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const bodyId = useId();
-  const examples = expanded ? template.examples : template.examples.slice(0, 1);
-  const hasMore = Boolean(
-    template.data_structures || template.variations || template.examples.length > 1,
-  );
+  const [first, ...others] = template.examples;
+  const longCode = (first?.code.split("\n").length ?? 0) > CODE_LINES;
+  const hidden = [
+    longCode || others.length ? "code" : null,
+    template.data_structures ? "data structures" : null,
+    template.variations ? "variations" : null,
+    template.pitfalls ? "pitfalls" : null,
+  ].filter(Boolean);
   return (
     <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-4 rounded-card border border-gray-6 p-4">
       <header className="flex items-start justify-between gap-3">
@@ -43,14 +52,25 @@ export function TemplateCard({
         <Section label="Signals" body={template.signals} />
         {expanded ? <Section label="Data structures" body={template.data_structures} /> : null}
 
-        {examples.map((example) => (
+        {first ? (
           <CodeBlock
-            key={example.id}
-            code={example.code}
-            language={example.language}
-            title={example.title}
+            code={first.code}
+            language={first.language}
+            title={first.title}
+            // The start of it; Copy still copies all of it.
+            className={expanded || !longCode ? undefined : "max-h-popover"}
           />
-        ))}
+        ) : null}
+        {expanded
+          ? others.map((example) => (
+              <CodeBlock
+                key={example.id}
+                code={example.code}
+                language={example.language}
+                title={example.title}
+              />
+            ))
+          : null}
 
         {template.time_complexity || template.space_complexity ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -60,25 +80,17 @@ export function TemplateCard({
         ) : null}
 
         {expanded ? <Section label="Variations" body={template.variations} /> : null}
-        <Section label="Pitfalls" body={template.pitfalls} />
+        {expanded ? <Section label="Pitfalls" body={template.pitfalls} /> : null}
       </div>
 
-      {hasMore ? (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls={bodyId}
-          onClick={(event) => {
-            setExpanded(!expanded);
-            // The columns reflow with the card's height: keep the card that was clicked in view.
-            const card = event.currentTarget.closest("article");
-            requestAnimationFrame(() => card?.scrollIntoView({ block: "nearest" }));
-          }}
-          className="self-start rounded-chip text-13 text-gray-11 hover:text-gray-12 hover:underline"
-        >
-          {expanded ? "Show less" : "Show more"}
-          <span className="sr-only"> of {template.name}</span>
-        </button>
+      {hidden.length ? (
+        <ShowMore
+          expanded={expanded}
+          onToggle={setExpanded}
+          controls={bodyId}
+          what={template.name}
+          hint={hidden.join(", ")}
+        />
       ) : null}
 
       <CardLinks links={template.links} />

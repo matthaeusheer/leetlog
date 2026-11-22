@@ -1,21 +1,15 @@
 "use client";
 
 import { Command as C } from "cmdk";
-import { BookOpen, Hash, Lightbulb, Link2, Table2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ENTITY_KINDS } from "@/lib/entity-kinds";
 import { Button } from "./button";
 import { CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./command";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 export type PickerKind = "problem" | "template" | "pattern" | "topic";
 export type PickerOption = { kind: PickerKind; id: string; title: string; detail?: string };
-
-const META: Record<PickerKind, { label: string; icon: typeof Table2 }> = {
-  problem: { label: "Problems", icon: Table2 },
-  template: { label: "Templates", icon: BookOpen },
-  pattern: { label: "Patterns", icon: Lightbulb },
-  topic: { label: "Topics", icon: Hash },
-};
 
 /** Search any entity and pick one to link. Data comes from `onSearch`. */
 export function LinkPicker({
@@ -84,12 +78,11 @@ export function LinkPicker({
           />
           <CommandList>
             {!loading && !visible.length ? <CommandEmpty>No matches</CommandEmpty> : null}
-            {(Object.keys(META) as PickerKind[]).map((kind) => {
+            {ENTITY_KINDS.map(({ kind, label, icon: Icon }) => {
               const items = visible.filter((option) => option.kind === kind);
               if (!items.length) return null;
-              const Icon = META[kind].icon;
               return (
-                <CommandGroup key={kind} heading={META[kind].label}>
+                <CommandGroup key={kind} heading={label}>
                   {items.map((option) => (
                     <CommandItem
                       key={`${option.kind}:${option.id}`}

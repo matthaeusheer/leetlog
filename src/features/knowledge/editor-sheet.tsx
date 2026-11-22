@@ -7,14 +7,28 @@ import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { SIGNED_OUT_MESSAGE } from "@/lib/auth/messages";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import type { ActionResult } from "@/lib/types";
-import type { EditorKind } from "./editor-url";
+import { type EditorKind, readEditor, sameDraft } from "./editor-url";
 import { showEntry } from "./entry-title";
 import type { EntryEditor } from "./use-entry-editor";
 
-/** What every form in the Editor is given. `entry` is null for a new item. */
-export type EditorProps<T> = { entry: T | null; editor: EntryEditor };
+/**
+ * What every form in the Editor is given. `entry` is null for a new item; `gone` means it was
+ * deleted elsewhere while open (the form keeps its text so it can be copied).
+ */
+export type EditorProps<T> = { entry: T | null; editor: EntryEditor; gone: boolean };
+
+type Problem = { message: string; signIn?: boolean };
+
+/** Why a save did not happen, as the user can act on it. */
+function problemOf(error: unknown): Problem {
+  if (error === SIGNED_OUT_MESSAGE) return { message: SIGNED_OUT_MESSAGE, signIn: true };
+  if (typeof error === "string") return { message: error };
+  // A request that never got an answer: offline, or the app was updated while this tab was open.
+  return { message: "Not saved: the server could not be reached. Your text is still here." };
+}
 
 /**
  * The Editor: a sheet over the Overview with one item's form. It owns saving, deleting and the
@@ -26,6 +40,7 @@ export function EditorSheet({
   name,
   value,
   editor,
+  gone,
   onSave,
   onDelete,
   actions,
@@ -34,13 +49,14 @@ export function EditorSheet({
   kind: EditorKind;
   /** Null for a new item. */
   id: string | null;
-  /** The stored name, for the delete question. */
+  /** The stored name: the sheet's title and the delete question. */
   name: string;
   /** Everything the user can change: unsaved while it differs from what it was on opening. */
   value: unknown;
   editor: EntryEditor;
-  /** Stores the fields and returns the item's id. */
-  onSave: () => Promise<ActionResult<{ id: string }>>;
+  gone: boolean;
+  /** Stores the fields; returns the item's id and its new version. */
+  onSave: () => Promise<ActionResult<{ id: string; version: string }>>;
   onDelete: () => Promise<ActionResult>;
   /** Further actions, beside Delete. */
   actions?: ReactNode;
@@ -49,23 +65,22 @@ export function EditorSheet({
   const demo = useDemo();
   const confirm = useConfirm();
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [saving, startTransition] = useTransition();
+  const [deleting, setDeleting] = useState(false);
+  const busy = saving || deleting;
   const contentRef = useRef<HTMLDivElement>(null);
   /** The name that opened the Editor. */
   const opener = useRef<Element | null>(null);
   const created = useRef<string | null>(null);
 
-  const label = kind === "template" ? "Template" : "Pattern";
-  const title = demo ? label : id ? `Edit ${kind}` : `New ${kind}`;
-
-  const json = JSON.stringify(value);
-  const [initial] = useState(json);
-  const { setDirty, close, mayLeave } = editor;
+  const [initial] = useState(value);
+  const dirty = !sameDraft(value, initial);
+  const { setDirty, close, mayLeave, switchTo } = editor;
   useEffect(() => {
-    setDirty(json !== initial);
+    setDirty(dirty);
     return () => setDirty(false);
-  }, [json, initial, setDirty]);
+  }, [dirty, setDirty]);
 
   // The text is only known to be gone once the question is answered, so hand the focus back.
   const requestClose = async () => {
@@ -74,22 +89,47 @@ export function EditorSheet({
   };
 
   const save = () => {
-    if (demo || pending) return;
+    if (demo || busy || gone) return;
+    const acting = editor.target;
     startTransition(async () => {
-      setError(null);
-      const result = await onSave();
-      if (!result.ok) return setError(result.error);
-      if (!id) created.current = editor.reveal.current = result.data.id;
-      await close({ force: true });
+      setProblem(null);
+      let result: ActionResult<{ id: string; version: string }>;
+      try {
+        result = await onSave();
+      } catch (error) {
+        setProblem(problemOf(error));
+        return;
+      }
+      if (!result.ok) return setProblem(problemOf(result.error));
+      const saved = result.data;
+      if (!id) created.current = editor.reveal.current = saved.id;
+      await close({
+        force: true,
+        expect: acting,
+        settled: id ? { id, version: saved.version } : { id: saved.id, added: true },
+      });
     });
   };
 
   const remove = async () => {
-    if (!(await confirm({ title: `Delete “${name}”?` }))) return contentRef.current?.focus();
-    const result = await onDelete();
-    if (!result.ok) return setError(result.error);
-    await close({ force: true });
+    if (!id || !(await confirm({ title: `Delete “${name}”?` }))) return contentRef.current?.focus();
+    const acting = editor.target;
+    setDeleting(true);
+    setProblem(null);
+    try {
+      const result = await onDelete();
+      if (!result.ok) return setProblem(problemOf(result.error));
+      await close({ force: true, expect: acting, settled: { id, gone: true } });
+    } catch (error) {
+      setProblem(problemOf(error));
+    } finally {
+      setDeleting(false);
+    }
   };
+
+  const noun = kind === "template" ? "template" : "pattern";
+  const here =
+    typeof window === "undefined" ? "/" : window.location.pathname + window.location.search;
 
   return (
     <Dialog open onOpenChange={(open) => !open && requestClose()}>
@@ -97,7 +137,8 @@ export function EditorSheet({
         ref={contentRef}
         side="right"
         className="max-w-article"
-        title={title}
+        title={id ? name : `New ${noun}`}
+        description={demo ? `${noun}, read-only` : id ? `Edit ${noun}` : `New ${noun}`}
         onOpenAutoFocus={(event) => {
           opener.current = document.activeElement;
           // A new item starts in its name; an existing one is read first, so no field is grabbed
@@ -116,7 +157,9 @@ export function EditorSheet({
           else document.getElementById("main")?.focus();
         }}
         onKeyDown={(event) => {
-          if (event.key === "s" && (event.metaKey || event.ctrlKey)) {
+          const save =
+            (event.key === "s" || event.key === "Enter") && (event.metaKey || event.ctrlKey);
+          if (save) {
             event.preventDefault();
             contentRef.current?.querySelector("form")?.requestSubmit();
           }
@@ -125,32 +168,63 @@ export function EditorSheet({
         }}
         onClickCapture={async (event) => {
           const link = (event.target as HTMLElement).closest?.("a[href^='/']");
-          if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          if (!link || link.getAttribute("target") === "_blank") return;
+          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
           event.stopPropagation();
-          const href = link.getAttribute("href") as string;
-          if (await mayLeave()) router.push(href);
-          else contentRef.current?.focus();
+          const href = new URL(link.getAttribute("href") as string, window.location.href);
+          if (!(await mayLeave())) return contentRef.current?.focus();
+          if (href.pathname !== window.location.pathname)
+            return router.push(href.pathname + href.search);
+          // This page: another item opens in the Editor's place, a Topic filter replaces it, so
+          // Back still leads to the Overview.
+          const next = readEditor(href.searchParams, kind);
+          if (next) switchTo(next);
+          else router.replace(href.pathname + href.search, { scroll: false });
         }}
       >
         <form
           className="flex min-h-full flex-col"
+          onKeyDown={(event) => {
+            // Enter in a one-line field does not save (Cmd/Ctrl+Enter or Cmd/Ctrl+S does).
+            const field = event.target as HTMLElement;
+            if (
+              event.key === "Enter" &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              field instanceof HTMLInputElement &&
+              event.currentTarget.contains(field)
+            )
+              event.preventDefault();
+          }}
           onSubmit={(event) => {
             event.preventDefault();
             save();
           }}
         >
-          <div className="flex flex-1 flex-col gap-6 p-4">{children}</div>
+          {gone ? (
+            <p
+              role="alert"
+              className="mx-4 mt-4 rounded-control bg-danger-subtle px-3 py-2 text-13 text-danger"
+            >
+              This {noun} no longer exists (deleted elsewhere). Copy what you need, then close.
+            </p>
+          ) : null}
+          {/* Read-only while saving: what is sent is what stays on screen. */}
+          <fieldset disabled={busy} className="flex flex-1 flex-col gap-6 p-4">
+            {children}
+          </fieldset>
           <footer className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-gray-6 border-t bg-gray-1 px-4 py-3">
-            {id && !demo ? (
+            {id && !demo && !gone ? (
               <Button
                 variant="danger"
                 className="px-2 sm:px-3"
                 aria-label="Delete"
+                disabled={busy}
                 onClick={remove}
               >
                 <Trash2 strokeWidth={1.5} />
-                <span className="hidden sm:inline">Delete</span>
+                <span className="hidden sm:inline">{deleting ? "Deleting…" : "Delete"}</span>
               </Button>
             ) : null}
             {actions}
@@ -161,15 +235,29 @@ export function EditorSheet({
               <Button
                 type="submit"
                 variant="primary"
-                disabled={pending || demo}
+                disabled={busy || demo || gone}
                 title={demo ? DEMO_DISABLED_HINT : undefined}
               >
-                {pending ? "Saving…" : "Save"}
+                {saving ? "Saving…" : "Save"}
               </Button>
             </div>
-            {error ? (
+            {problem ? (
               <p role="alert" className="w-full text-13 text-danger">
-                {error}
+                {problem.message}
+                {problem.signIn ? (
+                  <>
+                    {" "}
+                    <a
+                      href={`/login?next=${encodeURIComponent(here)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline"
+                    >
+                      Sign in in a new tab
+                    </a>
+                    , then save again. Your text stays here.
+                  </>
+                ) : null}
               </p>
             ) : null}
           </footer>

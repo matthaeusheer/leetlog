@@ -36,6 +36,7 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
   title,
   empty,
   topicIdsOf,
+  versionOf,
   searchText,
   renderCard,
   renderEditor,
@@ -49,6 +50,8 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
   /** Shown while there are no items at all. */
   empty: { icon: LucideIcon; description: string };
   topicIdsOf: (item: T) => string[];
+  /** Changes with every save (`updated_at`): the Editor closes once the list shows the save. */
+  versionOf: (item: T) => string;
   /** The title (matched fuzzily) and the other text the search looks through. */
   searchText: (item: T) => { title: string; others: string[] };
   renderCard: (item: T, onOpen: (id: string) => void) => ReactNode;
@@ -57,9 +60,13 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
   const noun = `${kind}s`;
   const demo = useDemo();
   const { notify } = useToast();
-  const editor = useEntryEditor(kind);
+  const editor = useEntryEditor(kind, items, versionOf);
   const { target, open, close } = editor;
-  const entry = findEntry(items, target);
+  const found = findEntry(items, target);
+  // Deleted elsewhere while open: keep showing it, so the text in the Editor is not lost.
+  const lastOpen = useRef<T | null>(null);
+  if (found) lastOpen.current = found;
+  const entry = found ?? (lastOpen.current ? findEntry([lastOpen.current], target) : null);
 
   // A link to an item that is gone (deleted, or never ours). Only on arrival: while the Editor is
   // open, the item may leave the list because it was just deleted there.
@@ -134,16 +141,19 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
     [sections, filtering, renderCard, open],
   );
 
-  // A new item, once the list has it.
+  // A new item, once the Editor has closed (it waits for the list to have it). Tried once: the
+  // focus must not jump there later, out of the search field.
   const { reveal } = editor;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the list or the Editor changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the Editor closes
   useEffect(() => {
-    if (!reveal.current || target !== null) return;
-    const name = document.querySelector<HTMLElement>(`a[data-entry="${reveal.current}"]`);
-    if (!name) return;
+    const id = reveal.current;
+    if (!id || target !== null) return;
     reveal.current = null;
-    showEntry(name);
-  }, [cards, target]);
+    const name = document.querySelector<HTMLElement>(`a[data-entry="${id}"]`);
+    if (name) showEntry(name);
+    else if (items.some((item) => item.id === id))
+      notify(`Saved. The search or filter hides the new ${kind}.`);
+  }, [target]);
 
   const newButton = (
     <Button
@@ -199,9 +209,9 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
         )}
       </div>
       {target === NEW_ENTRY && !demo ? (
-        <Fragment key={NEW_ENTRY}>{renderEditor({ entry: null, editor })}</Fragment>
+        <Fragment key={NEW_ENTRY}>{renderEditor({ entry: null, editor, gone: false })}</Fragment>
       ) : entry ? (
-        <Fragment key={entry.id}>{renderEditor({ entry, editor })}</Fragment>
+        <Fragment key={entry.id}>{renderEditor({ entry, editor, gone: !found })}</Fragment>
       ) : null}
     </div>
   );

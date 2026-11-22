@@ -7,6 +7,7 @@ import { PatternCard } from "./pattern-card";
 import { PatternEditor } from "./pattern-editor";
 import { type PatternEntry, patternTopicIds } from "./topics";
 
+const versionOf = ({ pattern }: PatternEntry) => pattern.updated_at;
 const searchText = ({ pattern, links }: PatternEntry) => ({
   title: pattern.title,
   others: [
@@ -40,6 +41,7 @@ export function PatternsList({
           "A pattern is a rule you learned the hard way, such as a language trap or an edge case, written down once so you stop repeating the mistake.",
       }}
       topicIdsOf={patternTopicIds}
+      versionOf={versionOf}
       searchText={searchText}
       renderCard={({ pattern, links }, onOpen) => (
         <PatternCard pattern={pattern} links={links} onOpen={onOpen} />

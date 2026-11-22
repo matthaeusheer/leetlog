@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ENTITY_HREF } from "@/lib/links";
 import nextConfig from "../../../next.config";
-import { findEntry, NEW_ENTRY, readEditor, withEditor } from "./editor-url";
+import { findEntry, NEW_ENTRY, readEditor, sameDraft, withEditor } from "./editor-url";
 
 const read = (query: string, kind: "template" | "pattern" = "template") =>
   readEditor(new URLSearchParams(query), kind);
@@ -34,6 +34,16 @@ describe("the Editor's address", () => {
     const search = (href: string) => new URL(href, "http://x").search;
     expect(read(search(ENTITY_HREF.template("id-1")))).toBe("id-1");
     expect(read(search(ENTITY_HREF.pattern("id-2")), "pattern")).toBe("id-2");
+  });
+});
+
+describe("sameDraft", () => {
+  it("treats an emptied field like one that was never filled", () => {
+    expect(sameDraft({ why: "" }, { why: null })).toBe(true);
+  });
+  it("sees a real change", () => {
+    expect(sameDraft({ why: "x" }, { why: null })).toBe(false);
+    expect(sameDraft([{ title: "a" }], [{ title: "a" }, { title: "b" }])).toBe(false);
   });
 });
 

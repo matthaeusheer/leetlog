@@ -1,5 +1,6 @@
 import type * as React from "react";
 import { Card, CardHeader } from "@/components/ui/card";
+import { FilterBarPlaceholder } from "@/components/ui/filter-bar-placeholder";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ListPageHeader, PageColumn, PageHeader } from "./page-header";
 
@@ -64,10 +65,13 @@ export function DashboardSkeleton() {
 /** A list page's header while it loads: the real header with a placeholder search field. */
 function ListPageSkeleton({
   title,
+  search,
   actions,
   children,
 }: {
   title: string;
+  /** The search field's placeholder on the real page. */
+  search: string;
   actions?: React.ReactNode;
   children?: React.ReactNode;
 }) {
@@ -76,12 +80,7 @@ function ListPageSkeleton({
       <ListPageHeader
         title={title}
         actions={actions}
-        filterBar={
-          <div className="flex min-h-12 flex-wrap items-center gap-2 border-gray-6 border-b px-4 py-2">
-            <Skeleton className="h-8 w-full sm:w-search" />
-            <Skeleton className="h-6 w-16 sm:hidden" />
-          </div>
-        }
+        filterBar={<FilterBarPlaceholder placeholder={search} />}
       />
       <Loading />
       {children}
@@ -91,7 +90,11 @@ function ListPageSkeleton({
 
 export function TrackerSkeleton() {
   return (
-    <ListPageSkeleton title="Tracker" actions={<Skeleton className="h-8 w-full max-w-sheet" />}>
+    <ListPageSkeleton
+      title="Tracker"
+      search="Search name or number..."
+      actions={<Skeleton className="h-8 w-full max-w-sheet" />}
+    >
       <div className="flex flex-col gap-px">
         {Array.from({ length: 18 }, (_, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows
@@ -105,7 +108,7 @@ export function TrackerSkeleton() {
 /** A list of cards (Templates, Patterns). */
 export function CardListSkeleton({ title }: { title: string }) {
   return (
-    <ListPageSkeleton title={title}>
+    <ListPageSkeleton title={title} search={`Search ${title.toLowerCase()}...`}>
       <div className="gap-4 px-4 pt-4 lg:columns-2 2xl:columns-3">
         {Array.from({ length: 6 }, (_, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder cards
@@ -118,7 +121,7 @@ export function CardListSkeleton({ title }: { title: string }) {
 
 /** The Graph: its header and an empty canvas. */
 export function GraphSkeleton() {
-  return <ListPageSkeleton title="Graph" />;
+  return <ListPageSkeleton title="Graph" search="Search graph..." />;
 }
 
 /** Any other page: a title-less column of blocks. */

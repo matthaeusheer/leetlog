@@ -1,12 +1,16 @@
+"use client";
+
+import { useId, useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { Markdown } from "@/components/ui/markdown";
 import { EntryTitle } from "@/features/knowledge/entry-title";
+import { ShowMore } from "@/features/knowledge/show-more";
 import { CardLinks } from "@/features/links/card-links";
 import type { LinkedEntity } from "@/features/links/queries";
 import type { Pattern } from "@/lib/types";
 import { topicLinks } from "./topics";
 
-/** A pattern at full length: rule up front, then why, example, trap and links. */
+/** A pattern: its rule up front; why, example and trap one click away, in place. */
 export function PatternCard({
   pattern,
   links,
@@ -16,7 +20,16 @@ export function PatternCard({
   links: LinkedEntity[];
   onOpen: (id: string) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const bodyId = useId();
   const topics = topicLinks(links);
+  const details = (
+    [
+      ["Why", pattern.why],
+      ["Example", pattern.example],
+      ["Trap", pattern.trap],
+    ] as const
+  ).filter(([, body]) => body);
 
   return (
     <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-3 rounded-card border border-gray-6 p-4">
@@ -37,20 +50,25 @@ export function PatternCard({
         <Markdown className="text-14">{pattern.rule}</Markdown>
       </div>
 
-      {(
-        [
-          ["Why", pattern.why],
-          ["Example", pattern.example],
-          ["Trap", pattern.trap],
-        ] as const
-      ).map(([label, body]) =>
-        body ? (
-          <div key={label} className="flex flex-col gap-1">
-            <span className="font-medium text-12 text-gray-11">{label}</span>
-            <Markdown className="text-13">{body}</Markdown>
-          </div>
-        ) : null,
-      )}
+      {expanded ? (
+        <div id={bodyId} className="flex flex-col gap-3">
+          {details.map(([label, body]) => (
+            <div key={label} className="flex flex-col gap-1">
+              <span className="font-medium text-12 text-gray-11">{label}</span>
+              <Markdown className="text-13">{body as string}</Markdown>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {details.length ? (
+        <ShowMore
+          expanded={expanded}
+          onToggle={setExpanded}
+          controls={bodyId}
+          what={pattern.title}
+          hint={details.map(([label]) => label.toLowerCase()).join(", ")}
+        />
+      ) : null}
 
       {/* Topics are the badges above. */}
       <CardLinks links={links} hide={["topic"]} />

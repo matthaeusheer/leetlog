@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { type EntityRef, normalizeLink } from "@/lib/links";
+import { type EntityRef, linkPairFilter, normalizeLink } from "@/lib/links";
 import { requireUser, requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult, EntityKind } from "@/lib/types";
 import { type LinkedEntity, loadLinks } from "./queries";
@@ -15,36 +15,50 @@ export async function getLinks(ref: EntityRef): Promise<ActionResult<LinkedEntit
   }
 }
 
-export async function addLink(
-  from: EntityRef,
-  to: EntityRef,
-): Promise<ActionResult<{ id: string }>> {
+/**
+ * The pages that render links on the server. Revalidating any path also empties the browser's
+ * cache of every page, so the Tracker's sheet (which loads its links itself) is fresh too.
+ */
+function revalidateLinks() {
+  for (const path of ["/templates", "/patterns", "/graph"]) revalidatePath(path);
+}
+
+const TABLE = {
+  problem: "problems",
+  template: "templates",
+  pattern: "patterns",
+  topic: "topics",
+} as const satisfies Record<EntityKind, string>;
+
+export async function addLink(from: EntityRef, to: EntityRef): Promise<ActionResult> {
   if (from.kind === to.kind && from.id === to.id) {
     return { ok: false, error: "An entry can't link to itself." };
   }
-  const writable = await requireWritableUser();
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
-  const { supabase } = writable;
-  const { data, error } = await supabase
-    .from("links")
-    .upsert(normalizeLink(from, to), {
-      onConflict: "user_id,a_kind,a_id,b_kind,b_id",
-      ignoreDuplicates: false,
-    })
-    .select("id")
-    .single();
+  // Links have no foreign keys (either end can be any table): refuse an end deleted meanwhile.
+  for (const ref of [from, to]) {
+    const { count } = await writable.supabase
+      .from(TABLE[ref.kind])
+      .select("id", { count: "exact", head: true })
+      .eq("id", ref.id);
+    if (!count) return { ok: false, error: "That item no longer exists." };
+  }
+  const { error } = await writable.supabase.from("links").upsert(normalizeLink(from, to), {
+    onConflict: "user_id,a_kind,a_id,b_kind,b_id",
+    ignoreDuplicates: true,
+  });
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/", "layout");
-  return { ok: true, data };
+  revalidateLinks();
+  return { ok: true, data: null };
 }
 
-export async function removeLink(linkId: string): Promise<ActionResult> {
-  const writable = await requireWritableUser();
+export async function removeLink(from: EntityRef, to: EntityRef): Promise<ActionResult> {
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
-  const { supabase } = writable;
-  const { error } = await supabase.from("links").delete().eq("id", linkId);
+  const { error } = await writable.supabase.from("links").delete().or(linkPairFilter(from, to));
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/", "layout");
+  revalidateLinks();
   return { ok: true, data: null };
 }
 
