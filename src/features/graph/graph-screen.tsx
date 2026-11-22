@@ -3,6 +3,8 @@
 import { Share2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { ListPageHeader } from "@/components/shell/page-header";
+import { GraphSkeleton } from "@/components/shell/skeletons";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { GraphData } from "./build";
@@ -15,12 +17,14 @@ import { isGraphEmpty } from "./empty";
  */
 function GraphLoadFailed() {
   return (
-    <EmptyState
-      className="px-6 py-10"
-      icon={Share2}
-      title="The graph could not load"
-      description="Reload the page to try again."
-    />
+    <>
+      <ListPageHeader title="Graph" />
+      <EmptyState
+        icon={Share2}
+        title="The graph could not load"
+        description="Reload the page to try again."
+      />
+    </>
   );
 }
 
@@ -33,14 +37,8 @@ const GraphView = dynamic(
     ),
   {
     ssr: false,
-    // The page title paints at once, in the spot the real one takes over.
-    loading: () => (
-      <div className="flex h-viewport flex-col">
-        <div className="flex min-h-8 items-center px-4 py-4">
-          <h1 className="font-semibold text-20 tracking-tight">Graph</h1>
-        </div>
-      </div>
-    ),
+    // The header paints at once, in the spot the real one takes over.
+    loading: () => <GraphSkeleton />,
   },
 );
 
@@ -48,22 +46,24 @@ const GraphView = dynamic(
 export function GraphScreen({ graph }: { graph: GraphData }) {
   if (isGraphEmpty(graph)) {
     return (
-      <EmptyState
-        className="px-6 py-10"
-        icon={Share2}
-        title="Nothing to graph yet"
-        description="The graph connects your Problems, templates and patterns by topic and by the links you add, and replays how your knowledge grew. Log an attempt, or add a template or pattern, to put the first node on it."
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="primary">
-              <Link href="/tracker">Open the tracker</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/templates">Add a template</Link>
-            </Button>
-          </div>
-        }
-      />
+      <>
+        <ListPageHeader title="Graph" />
+        <EmptyState
+          icon={Share2}
+          title="Nothing to graph yet"
+          description="The graph connects your Problems, templates and patterns by topic and by the links you add, and replays how your knowledge grew. Log an attempt, or add a template or pattern, to put the first node on it."
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button asChild variant="primary">
+                <Link href="/tracker">Open the tracker</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/templates">Add a template</Link>
+              </Button>
+            </div>
+          }
+        />
+      </>
     );
   }
   return <GraphView graph={graph} />;

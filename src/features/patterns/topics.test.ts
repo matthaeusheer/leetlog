@@ -16,6 +16,7 @@ const link = (kind: LinkedEntity["kind"], id: string): LinkedEntity => ({
   createdAt: null,
 });
 const entry = (id: string, ...links: LinkedEntity[]): PatternEntry => ({
+  id,
   pattern: { id, title: id } as unknown as Pattern,
   links,
 });

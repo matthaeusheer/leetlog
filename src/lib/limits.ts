@@ -26,9 +26,6 @@ export const COLUMN_LIMITS: Record<string, number> = {
   "patterns.trap": 20000,
 };
 
-/** Raw "Paste Markdown" import size cap, in characters. */
-export const MAX_IMPORT_CHARS = 1_000_000;
-
 export const TOO_LONG_ERROR = "That text is too long. Please shorten it and try again.";
 
 /**

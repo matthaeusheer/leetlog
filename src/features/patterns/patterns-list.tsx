@@ -1,8 +1,10 @@
 "use client";
 
+import { Lightbulb } from "lucide-react";
 import { KnowledgeList } from "@/features/knowledge/knowledge-list";
 import type { Topic } from "@/lib/types";
 import { PatternCard } from "./pattern-card";
+import { PatternEditor } from "./pattern-editor";
 import { type PatternEntry, patternTopicIds } from "./topics";
 
 const searchText = ({ pattern, links }: PatternEntry) => ({
@@ -15,7 +17,6 @@ const searchText = ({ pattern, links }: PatternEntry) => ({
     ...links.filter((link) => link.kind !== "topic").map((link) => link.title),
   ],
 });
-const keyOf = ({ pattern }: PatternEntry) => pattern.id;
 
 export function PatternsList({
   patterns,
@@ -31,11 +32,19 @@ export function PatternsList({
       items={patterns}
       topics={topics}
       initialTopic={initialTopic}
-      noun="patterns"
+      kind="pattern"
+      title="Patterns"
+      empty={{
+        icon: Lightbulb,
+        description:
+          "A pattern is a rule you learned the hard way, such as a language trap or an edge case, written down once so you stop repeating the mistake.",
+      }}
       topicIdsOf={patternTopicIds}
       searchText={searchText}
-      keyOf={keyOf}
-      renderCard={({ pattern, links }) => <PatternCard pattern={pattern} links={links} />}
+      renderCard={({ pattern, links }, onOpen) => (
+        <PatternCard pattern={pattern} links={links} onOpen={onOpen} />
+      )}
+      renderEditor={(props) => <PatternEditor {...props} />}
     />
   );
 }

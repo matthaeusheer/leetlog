@@ -1,46 +1,74 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { Fragment, type ReactNode, useMemo, useState } from "react";
+import { ChevronDown, type LucideIcon, Plus } from "lucide-react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
+import { useDemo } from "@/components/shell/demo";
+import { ListPageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { fuzzyScoreFields } from "@/lib/fuzzy";
 import { groupByTopic, type TopicSection } from "@/lib/topic-groups";
 import type { Topic } from "@/lib/types";
+import type { EditorProps } from "./editor-sheet";
+import { type EditorKind, findEntry, NEW_ENTRY } from "./editor-url";
 import {
   EMPTY_KNOWLEDGE_FILTERS,
   isFiltering,
   KnowledgeFilterBar,
   type KnowledgeFilters,
 } from "./knowledge-filter-bar";
+import { useEntryEditor } from "./use-entry-editor";
 
 /**
- * The Templates and Patterns pages: search and Topic filter, then one section per Topic. Cards
- * are laid out here and only the matching ones are in the DOM; nothing is fetched.
+ * The Overview of Templates or Patterns: search and Topic filter, then one section per Topic, with
+ * the Editor over it. Cards are laid out here and only the matching ones are in the DOM; nothing
+ * is fetched.
  */
-export function KnowledgeList<T>({
+export function KnowledgeList<T extends { id: string; slug?: string | null }>({
   items,
   topics,
   initialTopic,
-  noun,
+  kind,
+  title,
+  empty,
   topicIdsOf,
   searchText,
-  keyOf,
   renderCard,
+  renderEditor,
 }: {
   items: T[];
   topics: Topic[];
   /** `?topic=<id>` from a link elsewhere in the app. */
   initialTopic: string | null;
-  /** Plural, lowercase: "templates". */
-  noun: string;
+  kind: EditorKind;
+  title: string;
+  /** Shown while there are no items at all. */
+  empty: { icon: LucideIcon; description: string };
   topicIdsOf: (item: T) => string[];
   /** The title (matched fuzzily) and the other text the search looks through. */
   searchText: (item: T) => { title: string; others: string[] };
-  keyOf: (item: T) => string;
-  renderCard: (item: T) => ReactNode;
+  renderCard: (item: T, onOpen: (id: string) => void) => ReactNode;
+  renderEditor: (props: EditorProps<T>) => ReactNode;
 }) {
+  const noun = `${kind}s`;
+  const demo = useDemo();
+  const { notify } = useToast();
+  const editor = useEntryEditor(kind);
+  const { target, open, close } = editor;
+  const entry = findEntry(items, target);
+
+  // A link to an item that is gone (deleted, or never ours). Only on arrival: while the Editor is
+  // open, the item may leave the list because it was just deleted there.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: checked once per target
+  useEffect(() => {
+    if (target === null || target === NEW_ENTRY || entry) return;
+    notify(`That ${kind} no longer exists.`, "danger");
+    close({ force: true });
+  }, [target]);
+
   const [filters, setFilters] = useState<KnowledgeFilters>({
     ...EMPTY_KNOWLEDGE_FILTERS,
     topics: initialTopic && topics.some((topic) => topic.id === initialTopic) ? [initialTopic] : [],
@@ -79,41 +107,72 @@ export function KnowledgeList<T>({
     [visible, topics, topicIdsOf],
   );
 
+  const newButton = (
+    <Button
+      variant="primary"
+      disabled={demo}
+      title={demo ? DEMO_DISABLED_HINT : undefined}
+      onClick={() => open(NEW_ENTRY)}
+    >
+      <Plus strokeWidth={1.5} />
+      New {kind}
+    </Button>
+  );
+
   return (
-    <>
-      <div className="-mx-4 lg:-mx-8">
-        <KnowledgeFilterBar
-          filters={filters}
-          onChange={setFilters}
-          topicOptions={topicOptions}
-          className="px-2 lg:px-6"
-          searchLabel={`Search ${noun}`}
-          placeholder={`Search ${noun}...`}
-          summary={filtering ? `${visible.length} of ${items.length}` : null}
-        />
+    <div className="flex h-viewport flex-col">
+      <ListPageHeader
+        title={title}
+        actions={items.length ? newButton : null}
+        filterBar={
+          items.length ? (
+            <KnowledgeFilterBar
+              filters={filters}
+              onChange={setFilters}
+              topicOptions={topicOptions}
+              searchLabel={`Search ${noun}`}
+              placeholder={`Search ${noun}...`}
+              summary={filtering ? `${visible.length} of ${items.length}` : null}
+            />
+          ) : null
+        }
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {!items.length ? (
+          <EmptyState
+            icon={empty.icon}
+            title={`No ${noun} yet`}
+            description={empty.description}
+            action={newButton}
+          />
+        ) : sections.length ? (
+          <div className="flex flex-col gap-10 px-4 pt-2 pb-16">
+            {sections.map((section) => (
+              <Section key={section.key} section={section} filtering={filtering}>
+                {section.items.map((item) => (
+                  <Fragment key={item.id}>{renderCard(item, open)}</Fragment>
+                ))}
+              </Section>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title={`No ${noun} match`}
+            description="Try fewer words or remove a filter."
+            action={
+              <Button size="sm" onClick={() => setFilters(EMPTY_KNOWLEDGE_FILTERS)}>
+                Clear filters
+              </Button>
+            }
+          />
+        )}
       </div>
-      {sections.length ? (
-        <div className="flex flex-col gap-10 pt-6">
-          {sections.map((section) => (
-            <Section key={section.key} section={section} filtering={filtering}>
-              {section.items.map((item) => (
-                <Fragment key={keyOf(item)}>{renderCard(item)}</Fragment>
-              ))}
-            </Section>
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          title={`No ${noun} match`}
-          description="Try fewer words or remove a filter."
-          action={
-            <Button size="sm" onClick={() => setFilters(EMPTY_KNOWLEDGE_FILTERS)}>
-              Clear filters
-            </Button>
-          }
-        />
-      )}
-    </>
+      {target === NEW_ENTRY && !demo ? (
+        <Fragment key={NEW_ENTRY}>{renderEditor({ entry: null, editor })}</Fragment>
+      ) : entry ? (
+        <Fragment key={entry.id}>{renderEditor({ entry, editor })}</Fragment>
+      ) : null}
+    </div>
   );
 }
 

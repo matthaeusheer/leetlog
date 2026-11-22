@@ -5,6 +5,7 @@ import { Table2 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
+import { ListPageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -154,9 +155,9 @@ export function TrackerView({
 
   return (
     <div className="flex h-viewport flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-        <h1 className="font-semibold text-20 tracking-tight">Tracker</h1>
-        <div className="w-full sm:w-sheet">
+      <ListPageHeader
+        title="Tracker"
+        actions={
           <AddRow
             disabled={demo}
             problems={store.problems}
@@ -184,22 +185,28 @@ export function TrackerView({
               store.addProblem(name).then((id) => id && reveal(id));
             }}
           />
+        }
+        filterBar={
+          <FilterBar
+            filters={filters}
+            onChange={setFilters}
+            topicOptions={topicOptions}
+            editing={editingFilter}
+            onEditingChange={setEditingFilter}
+            pending={pendingFilters}
+            onPendingChange={setPendingFilters}
+            summary={filtering ? `${groups.length} of ${allGroups.length}` : null}
+          />
+        }
+      />
+      {demo ? null : (
+        // Below the header, so its search stays where the other list pages have it. The notice
+        // has a top border; the header already ends with one.
+        <div className="-mt-px">
+          <LimitBar state={limit} />
         </div>
-      </div>
-      {demo ? null : <LimitBar state={limit} />}
+      )}
       {demo ? null : <LimitDialog state={limit} open={limitOpen} onOpenChange={setLimitOpen} />}
-      <div className="border-gray-6 border-t">
-        <FilterBar
-          filters={filters}
-          onChange={setFilters}
-          topicOptions={topicOptions}
-          editing={editingFilter}
-          onEditingChange={setEditingFilter}
-          pending={pendingFilters}
-          onPendingChange={setPendingFilters}
-          summary={filtering ? `${groups.length} of ${allGroups.length}` : null}
-        />
-      </div>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
         {groups.length ? (
           <TrackerTable

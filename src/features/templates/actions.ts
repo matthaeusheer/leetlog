@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { friendlyDbError } from "@/lib/limits";
-import { requireWritableUser } from "@/lib/supabase/server";
+import { type EntityRef, normalizeLink } from "@/lib/links";
+import { requireWritableUser, type ServerClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
 export type TemplateFields = {
@@ -20,80 +21,99 @@ export type ExampleInput = { id?: string; title: string; language: string; code:
 
 const blankToNull = (value: string | null) => (value?.trim() ? value : null);
 
+const REQUIRED: ActionResult<never> = { ok: false, error: "Name is required." };
+
+/** The columns to write, or null when the name is empty. */
+function toRow(fields: TemplateFields) {
+  if (!fields.name.trim()) return null;
+  return {
+    name: fields.name.trim(),
+    topic_id: fields.topic_id,
+    signals: blankToNull(fields.signals),
+    data_structures: blankToNull(fields.data_structures),
+    time_complexity: blankToNull(fields.time_complexity),
+    space_complexity: blankToNull(fields.space_complexity),
+    variations: blankToNull(fields.variations),
+    pitfalls: blankToNull(fields.pitfalls),
+  };
+}
+
+const saveError = (error: { message: string; code?: string }) =>
+  error.code === "23505" ? "A template with that name already exists." : friendlyDbError(error);
+
+/** Stores the examples in order; existing ones keep their ids. */
+async function storeExamples(
+  supabase: ServerClient,
+  templateId: string,
+  examples: ExampleInput[],
+): Promise<string | null> {
+  if (!examples.length) return null;
+  const { error } = await supabase.from("code_examples").upsert(
+    examples.map((example, position) => ({
+      ...(example.id ? { id: example.id } : {}),
+      template_id: templateId,
+      title: example.title.trim() || `Example ${position + 1}`,
+      language: example.language || "python",
+      code: example.code,
+      position,
+    })),
+  );
+  return error ? friendlyDbError(error) : null;
+}
+
 export async function saveTemplate(
   id: string,
   fields: TemplateFields,
   examples: ExampleInput[],
-): Promise<ActionResult<{ slug: string }>> {
+): Promise<ActionResult<{ id: string }>> {
   const writable = await requireWritableUser();
   if (!writable.ok) return writable;
   const { supabase } = writable;
-  if (!fields.name.trim()) return { ok: false, error: "Name is required." };
-  const { data, error } = await supabase
-    .from("templates")
-    .update({
-      name: fields.name.trim(),
-      topic_id: fields.topic_id,
-      signals: blankToNull(fields.signals),
-      data_structures: blankToNull(fields.data_structures),
-      time_complexity: blankToNull(fields.time_complexity),
-      space_complexity: blankToNull(fields.space_complexity),
-      variations: blankToNull(fields.variations),
-      pitfalls: blankToNull(fields.pitfalls),
-    })
-    .eq("id", id)
-    .select("slug")
-    .single();
-  if (error) {
-    return {
-      ok: false,
-      error:
-        error.code === "23505"
-          ? "A template with that name already exists."
-          : friendlyDbError(error),
-    };
-  }
+  const row = toRow(fields);
+  if (!row) return REQUIRED;
+  const { error } = await supabase.from("templates").update(row).eq("id", id);
+  if (error) return { ok: false, error: saveError(error) };
 
-  // Replace the examples in order; keeps ids of existing ones.
   const keep = examples.filter((example) => example.id).map((example) => example.id as string);
   const remove = supabase.from("code_examples").delete().eq("template_id", id);
   const { error: deleteError } = keep.length
     ? await remove.not("id", "in", `(${keep.join(",")})`)
     : await remove;
   if (deleteError) return { ok: false, error: deleteError.message };
-  if (examples.length) {
-    const { error: upsertError } = await supabase.from("code_examples").upsert(
-      examples.map((example, position) => ({
-        ...(example.id ? { id: example.id } : {}),
-        template_id: id,
-        title: example.title.trim() || `Example ${position + 1}`,
-        language: example.language || "python",
-        code: example.code,
-        position,
-      })),
-    );
-    if (upsertError) return { ok: false, error: friendlyDbError(upsertError) };
-  }
+  const exampleError = await storeExamples(supabase, id, examples);
+  if (exampleError) return { ok: false, error: exampleError };
   revalidatePath("/templates");
-  return { ok: true, data: { slug: data.slug ?? "" } };
+  return { ok: true, data: { id } };
 }
 
-/** Creates "Untitled template" (or "… 2", "… 3") to be named on its edit page. */
-export async function createTemplate(): Promise<ActionResult<{ slug: string }>> {
+/** Stores a new template with the examples and links added while writing it. */
+export async function createTemplate(
+  fields: TemplateFields,
+  examples: ExampleInput[],
+  links: EntityRef[],
+): Promise<ActionResult<{ id: string }>> {
   const writable = await requireWritableUser();
   if (!writable.ok) return writable;
   const { supabase } = writable;
-  const { data: existing } = await supabase
-    .from("templates")
-    .select("name")
-    .ilike("name", "Untitled template%");
-  const taken = new Set((existing ?? []).map((row) => row.name));
-  let name = "Untitled template";
-  for (let index = 2; taken.has(name); index++) name = `Untitled template ${index}`;
-  const { data, error } = await supabase.from("templates").insert({ name }).select("slug").single();
-  if (error) return { ok: false, error: friendlyDbError(error) };
+  const row = toRow(fields);
+  if (!row) return REQUIRED;
+  const { data, error } = await supabase.from("templates").insert(row).select("id").single();
+  if (error) return { ok: false, error: saveError(error) };
+  const self = { kind: "template" as const, id: data.id };
+  let failed = await storeExamples(supabase, data.id, examples);
+  if (!failed && links.length) {
+    const { error: linkError } = await supabase
+      .from("links")
+      .insert(links.map((link) => normalizeLink(self, link)));
+    failed = linkError ? friendlyDbError(linkError) : null;
+  }
+  if (failed) {
+    // All or nothing, so saving again does not meet its own half-stored copy.
+    await supabase.from("templates").delete().eq("id", data.id);
+    return { ok: false, error: failed };
+  }
   revalidatePath("/templates");
-  return { ok: true, data: { slug: data.slug ?? "" } };
+  return { ok: true, data: { id: data.id } };
 }
 
 export async function deleteTemplate(id: string): Promise<ActionResult> {

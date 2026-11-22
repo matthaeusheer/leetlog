@@ -15,9 +15,23 @@ export function linkPairFilter(first: EntityRef, second: EntityRef) {
   return `and(a_kind.eq.${a_kind},a_id.eq.${a_id},b_kind.eq.${b_kind},b_id.eq.${b_id})`;
 }
 
-export const ENTITY_HREF: Record<EntityKind, (id: string, slug?: string | null) => string> = {
+/**
+ * Where a link to an entity goes: the Tracker's sheet for a problem, the Editor over the overview
+ * for a template or pattern (ids, so links survive a rename).
+ */
+export const ENTITY_HREF: Record<EntityKind, (id: string) => string> = {
   problem: (id) => `/tracker?problem=${id}`,
-  template: (id, slug) => `/templates/${slug ?? id}`,
-  pattern: (id) => `/patterns/${id}`,
+  template: (id) => `/templates?template=${id}`,
+  pattern: (id) => `/patterns?pattern=${id}`,
   topic: (id) => `/patterns?topic=${id}`,
 };
+
+/**
+ * Templates and patterns once had a page each. Bookmarks to those open the Editor (a template's
+ * old address used its slug, which still resolves). Temporary: browsers keep a permanent redirect
+ * for good. They run before the proxy, so a signed-out visitor keeps the target through login.
+ */
+export const LEGACY_REDIRECTS = [
+  { source: "/templates/:ref", destination: "/templates?template=:ref", permanent: false },
+  { source: "/patterns/:ref", destination: "/patterns?pattern=:ref", permanent: false },
+];

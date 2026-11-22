@@ -8,7 +8,7 @@ export async function loadGraph(supabase: ServerClient) {
     supabase.from("topics").select("id, name, hue, created_at"),
     supabase.from("problems").select("id, name, topic_id, created_at"),
     supabase.from("attempts").select("problem_id, attempted_on, solved"),
-    supabase.from("templates").select("id, name, slug, topic_id, created_at"),
+    supabase.from("templates").select("id, name, topic_id, created_at"),
     supabase.from("patterns").select("id, title, created_at"),
     supabase.from("links").select("a_kind, a_id, b_kind, b_id, created_at"),
   ]);

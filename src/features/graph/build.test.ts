@@ -11,9 +11,7 @@ describe("graph", () => {
       { id: "p2", name: "Unattempted", topic_id: "t1", created_at: t("01") },
     ],
     firstAttempt: new Map([["p1", "2026-11-05"]]),
-    templates: [
-      { id: "tp1", name: "Tree DFS", slug: "tree-dfs", topic_id: "t1", created_at: t("03") },
-    ],
+    templates: [{ id: "tp1", name: "Tree DFS", topic_id: "t1", created_at: t("03") }],
     patterns: [{ id: "pt1", title: "Helper", created_at: t("08") }],
     links: [
       { a_kind: "pattern", a_id: "pt1", b_kind: "template", b_id: "tp1", created_at: t("09") },
@@ -43,9 +41,7 @@ describe("graph", () => {
         { id: "p2", name: "Unattempted", topic_id: "t1", created_at: t("20") },
       ],
       firstAttempt: new Map([["p1", "2026-11-05"]]),
-      templates: [
-        { id: "tp1", name: "Tree DFS", slug: "tree-dfs", topic_id: "t1", created_at: t("20") },
-      ],
+      templates: [{ id: "tp1", name: "Tree DFS", topic_id: "t1", created_at: t("20") }],
       patterns: [{ id: "pt1", title: "Helper", created_at: t("20") }],
       links: [
         { a_kind: "problem", a_id: "p1", b_kind: "template", b_id: "tp1", created_at: t("20") },

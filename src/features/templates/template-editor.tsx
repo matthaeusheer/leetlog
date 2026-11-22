@@ -1,0 +1,268 @@
+"use client";
+
+import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useDemo } from "@/components/shell/demo";
+import { Button } from "@/components/ui/button";
+import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
+import { Input, Label, Textarea } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
+import { type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
+import { MarkdownField } from "@/features/knowledge/markdown-field";
+import { DraftLinks, EditableLinks } from "@/features/links/editable-links";
+import type { LinkedEntity } from "@/features/links/queries";
+import { newId } from "@/lib/id";
+import { templateToMarkdown } from "@/lib/knowledge/parse-templates";
+import type { Topic } from "@/lib/types";
+import {
+  createTemplate,
+  deleteTemplate,
+  type ExampleInput,
+  saveTemplate,
+  type TemplateFields,
+} from "./actions";
+import type { TemplateEntry } from "./queries";
+
+type EditableExample = ExampleInput & { key: string };
+
+const fieldsOf = (template: TemplateEntry | null): TemplateFields => ({
+  name: template?.name ?? "",
+  topic_id: template?.topic_id ?? null,
+  signals: template?.signals ?? null,
+  data_structures: template?.data_structures ?? null,
+  time_complexity: template?.time_complexity ?? null,
+  space_complexity: template?.space_complexity ?? null,
+  variations: template?.variations ?? null,
+  pitfalls: template?.pitfalls ?? null,
+});
+
+/** The Editor's form for a template. */
+export function TemplateEditor({
+  entry: template,
+  editor,
+  topics,
+}: EditorProps<TemplateEntry> & { topics: Topic[] }) {
+  const demo = useDemo();
+  const { notify } = useToast();
+  const [fields, setFields] = useState(() => fieldsOf(template));
+  const [examples, setExamples] = useState<EditableExample[]>(() =>
+    template
+      ? template.examples.map(({ id, title, language, code }) => ({
+          key: id,
+          id,
+          title,
+          language,
+          code,
+        }))
+      : [{ key: newId(), title: "", language: "python", code: "" }],
+  );
+  const [draftLinks, setDraftLinks] = useState<LinkedEntity[]>([]);
+  const topicOptions: ChipOption[] = topics.map((topic) => ({
+    value: topic.id,
+    label: topic.name,
+    tint: topic.hue,
+  }));
+
+  const set = (key: keyof TemplateFields, value: string | null) =>
+    setFields((current) => ({ ...current, [key]: value }));
+  const field = (
+    key: Exclude<keyof TemplateFields, "name" | "topic_id">,
+    label: string,
+    rows = 4,
+  ) => (
+    <MarkdownField
+      label={label}
+      rows={rows}
+      readOnly={demo}
+      value={fields[key]}
+      onChange={(value) => set(key, value)}
+    />
+  );
+  const update = (key: string, patch: Partial<EditableExample>) =>
+    setExamples((list) => list.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+  const move = (index: number, delta: number) =>
+    setExamples((list) => {
+      const next = [...list];
+      const [item] = next.splice(index, 1);
+      next.splice(index + delta, 0, item);
+      return next;
+    });
+
+  const save = () => {
+    const stored = examples
+      .filter((example) => example.id || example.title.trim() || example.code.trim())
+      .map(({ id, title, language, code }) => ({ id, title, language, code }));
+    return template
+      ? saveTemplate(template.id, fields, stored)
+      : createTemplate(
+          fields,
+          stored,
+          draftLinks.map(({ kind, id }) => ({ kind, id })),
+        );
+  };
+
+  const copyMarkdown = async (source: TemplateEntry) => {
+    await navigator.clipboard.writeText(
+      templateToMarkdown({
+        name: source.name,
+        topic: topics.find((topic) => topic.id === source.topic_id)?.name ?? null,
+        signals: source.signals,
+        dataStructures: source.data_structures,
+        timeComplexity: source.time_complexity,
+        spaceComplexity: source.space_complexity,
+        variations: source.variations,
+        pitfalls: source.pitfalls,
+        examples: source.examples.map(({ title, language, code }) => ({ title, language, code })),
+        problems: source.links
+          .filter((link) => link.kind === "problem")
+          .map((link) => ({ name: link.title, number: link.number ?? null })),
+      }),
+    );
+    notify("Copied as Markdown");
+  };
+
+  return (
+    <EditorSheet
+      kind="template"
+      id={template?.id ?? null}
+      name={template?.name ?? ""}
+      value={[fields, examples, draftLinks]}
+      editor={editor}
+      onSave={save}
+      onDelete={() => deleteTemplate(template?.id ?? "")}
+      actions={
+        template ? (
+          <Button
+            variant="ghost"
+            className="px-2 sm:px-3"
+            aria-label="Copy as Markdown"
+            onClick={() => copyMarkdown(template)}
+          >
+            <Copy strokeWidth={1.5} />
+            <span className="hidden sm:inline">Copy as Markdown</span>
+          </Button>
+        ) : null
+      }
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="template-name">Name</Label>
+          <Input
+            id="template-name"
+            data-autofocus
+            required
+            readOnly={demo}
+            value={fields.name}
+            onChange={(event) => set("name", event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label>Topic</Label>
+          <ChipSelect
+            ariaLabel="Topic"
+            value={fields.topic_id}
+            options={topicOptions}
+            disabled={demo}
+            onChange={(value) => set("topic_id", value)}
+          />
+        </div>
+      </div>
+
+      {field("signals", "Signals")}
+      {field("data_structures", "Data structures")}
+
+      <section aria-label="Code examples" className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <h3 className="font-medium text-12 text-gray-11">Code examples</h3>
+          {demo ? null : (
+            <Button
+              size="sm"
+              onClick={() =>
+                setExamples((list) => [
+                  ...list,
+                  { key: newId(), title: "", language: "python", code: "" },
+                ])
+              }
+            >
+              <Plus strokeWidth={1.5} />
+              Add example
+            </Button>
+          )}
+        </div>
+        {examples.map((item, index) => (
+          <div key={item.key} className="flex flex-col gap-2 rounded-card border border-gray-6 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                aria-label="Example title"
+                placeholder={`Example ${index + 1}`}
+                className="w-auto min-w-0 flex-1"
+                readOnly={demo}
+                value={item.title}
+                onChange={(event) => update(item.key, { title: event.target.value })}
+              />
+              <Input
+                aria-label="Language"
+                className="w-col-sm"
+                readOnly={demo}
+                value={item.language}
+                onChange={(event) => update(item.key, { language: event.target.value })}
+              />
+              {demo ? null : (
+                <div className="flex">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Move up"
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                  >
+                    <ArrowUp strokeWidth={1.5} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Move down"
+                    disabled={index === examples.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
+                    <ArrowDown strokeWidth={1.5} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Remove example"
+                    onClick={() =>
+                      setExamples((list) => list.filter((entry) => entry.key !== item.key))
+                    }
+                  >
+                    <Trash2 strokeWidth={1.5} />
+                  </Button>
+                </div>
+              )}
+            </div>
+            <Textarea
+              mono
+              tabIndents={!demo}
+              aria-label="Code"
+              wrap="off"
+              readOnly={demo}
+              rows={Math.min(24, Math.max(6, item.code.split("\n").length + 1))}
+              value={item.code}
+              onChange={(event) => update(item.key, { code: event.target.value })}
+            />
+          </div>
+        ))}
+      </section>
+
+      {field("time_complexity", "Time complexity", 2)}
+      {field("space_complexity", "Space complexity", 2)}
+      {field("variations", "Variations")}
+      {field("pitfalls", "Pitfalls")}
+      {template ? (
+        <EditableLinks self={{ kind: "template", id: template.id }} initial={template.links} />
+      ) : (
+        <DraftLinks links={draftLinks} onChange={setDraftLinks} />
+      )}
+    </EditorSheet>
+  );
+}
