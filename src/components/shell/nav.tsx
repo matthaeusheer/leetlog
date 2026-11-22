@@ -21,7 +21,7 @@ export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 flex h-dvh w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 lg:w-nav"
+      className="sticky top-0 flex h-viewport w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 lg:w-nav"
     >
       <Link
         href="/home"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDemoEnabled, pickViewerKind } from "./config";
+import { DEMO_RESPONSE_HEADERS, isDemoEnabled, pickViewerKind } from "./config";
 
 describe("isDemoEnabled", () => {
   it("is off unless explicitly enabled", () => {
@@ -23,5 +23,12 @@ describe("pickViewerKind", () => {
     expect(pickViewerKind({ hasSession: false, demoCookie: true, demoEnabled: true })).toBe("demo");
     expect(pickViewerKind({ hasSession: false, demoCookie: true, demoEnabled: false })).toBeNull();
     expect(pickViewerKind({ hasSession: false, demoCookie: false, demoEnabled: true })).toBeNull();
+  });
+});
+
+describe("DEMO_RESPONSE_HEADERS", () => {
+  it("keeps demo pages out of shared caches and search indexes", () => {
+    expect(DEMO_RESPONSE_HEADERS["Cache-Control"]).toBe("private, no-store");
+    expect(DEMO_RESPONSE_HEADERS["X-Robots-Tag"]).toBe("noindex");
   });
 });

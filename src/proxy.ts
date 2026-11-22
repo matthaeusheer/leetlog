@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
 import { routeRequest } from "@/lib/auth/route-request";
-import { DEMO_COOKIE, isDemoEnabled } from "@/lib/demo/config";
+import { DEMO_COOKIE, DEMO_RESPONSE_HEADERS, isDemoEnabled } from "@/lib/demo/config";
 
 /**
  * Refreshes the Supabase session cookie on every request and carries out the
@@ -53,8 +53,9 @@ export async function proxy(request: NextRequest) {
   if (decision.kind === "continue") {
     // No shared cache may keep demo pages, and search engines must not index them.
     if (demo) {
-      response.headers.set("Cache-Control", "private, no-store");
-      response.headers.set("X-Robots-Tag", "noindex");
+      for (const [key, value] of Object.entries(DEMO_RESPONSE_HEADERS)) {
+        response.headers.set(key, value);
+      }
     }
     return response;
   }

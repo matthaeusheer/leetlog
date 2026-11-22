@@ -132,7 +132,7 @@ export function TrackerView({
   );
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-viewport flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
         <h1 className="font-semibold text-20 tracking-tight">Tracker</h1>
         <div className="w-full sm:w-sheet">
