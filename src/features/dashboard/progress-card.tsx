@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { DIFFICULTIES, type Difficulty, difficultyTint } from "@/lib/enums";
+import { goalCaption, type ProgressGoal } from "@/lib/settings/goal";
 import { tintColor, tintStyle } from "@/lib/tints";
 import type { SolvedByDifficulty } from "./queries";
 
@@ -28,7 +30,17 @@ function arc(from: number, to: number) {
 type Stat = { label: string; value: string };
 
 /** Solved per difficulty (ring + list) and streak stats, in one quiet card. */
-export function ProgressCard({ solved, stats }: { solved: SolvedByDifficulty[]; stats: Stat[] }) {
+export function ProgressCard({
+  solved,
+  stats,
+  goal,
+  canChangeGoal = true,
+}: {
+  solved: SolvedByDifficulty[];
+  stats: Stat[];
+  goal: ProgressGoal;
+  canChangeGoal?: boolean;
+}) {
   const [active, setActive] = useState<Difficulty | null>(null);
   const rows = DIFFICULTIES.map(
     (difficulty) =>
@@ -87,7 +99,7 @@ export function ProgressCard({ solved, stats }: { solved: SolvedByDifficulty[]; 
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           className="size-col-md"
           role="img"
-          aria-label={`${solvedCount} of ${total} solved`}
+          aria-label={`${solvedCount} solved ${goalCaption(goal)}`}
           onMouseLeave={() => setActive(null)}
         >
           {total === 0 ? (
@@ -148,6 +160,19 @@ export function ProgressCard({ solved, stats }: { solved: SolvedByDifficulty[]; 
           <span className="text-13 text-gray-11 tabular-nums">/{focus ? focus.total : total}</span>
           <span className="text-13 text-gray-11">{focus ? focus.difficulty : "Solved"}</span>
         </div>
+        <p className="mt-2 text-center text-12 text-gray-11">
+          {canChangeGoal ? (
+            <Link
+              href="/settings"
+              className="rounded-control underline decoration-gray-7 underline-offset-2 hover:text-gray-12"
+              aria-label={`${goalCaption(goal)}. Change progress goal`}
+            >
+              {goalCaption(goal)}
+            </Link>
+          ) : (
+            goalCaption(goal)
+          )}
+        </p>
       </div>
 
       <dl className="flex min-w-col-md flex-col gap-2 text-14 sm:border-gray-6 sm:border-l sm:pl-6">

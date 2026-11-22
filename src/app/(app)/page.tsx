@@ -16,7 +16,8 @@ import { viewerToday } from "@/lib/timezone";
 const days = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
 
 export default async function DashboardPage() {
-  const { supabase } = await requireUser();
+  const { supabase, kind } = await requireUser();
+  const demo = kind === "demo";
   const today = await viewerToday();
   const data = await loadDashboard(supabase, today);
 
@@ -34,13 +35,13 @@ export default async function DashboardPage() {
       {isFirstRun({ problemCount: data.problemCount, totalAttempts: data.totalAttempts }) ? (
         <Welcome />
       ) : (
-        <Panels data={data} today={today} />
+        <Panels data={data} today={today} demo={demo} />
       )}
     </PageColumn>
   );
 }
 
-function Panels({ data, today }: { data: DashboardData; today: string }) {
+function Panels({ data, today, demo }: { data: DashboardData; today: string; demo: boolean }) {
   const activeDays = data.daily.map((entry) => entry.day);
   const year = today.slice(0, 4);
   return (
@@ -48,6 +49,8 @@ function Panels({ data, today }: { data: DashboardData; today: string }) {
       <Card className="p-6 xl:col-span-11">
         <ProgressCard
           solved={data.solved}
+          goal={data.goal}
+          canChangeGoal={!demo}
           stats={[
             { label: "Streak", value: days(currentStreak(activeDays, today)) },
             { label: "Best streak", value: days(longestStreak(activeDays)) },

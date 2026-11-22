@@ -258,34 +258,49 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_data: string | null
+          avatar_type: string | null
+          avatar_updated_at: string | null
           created_at: string
           current_period_end: string | null
           is_demo: boolean
           plan: string
+          progress_goal: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           updated_at: string
           user_id: string
+          username: string | null
         }
         Insert: {
+          avatar_data?: string | null
+          avatar_type?: string | null
+          avatar_updated_at?: string | null
           created_at?: string
           current_period_end?: string | null
           is_demo?: boolean
           plan?: string
+          progress_goal?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
           user_id: string
+          username?: string | null
         }
         Update: {
+          avatar_data?: string | null
+          avatar_type?: string | null
+          avatar_updated_at?: string | null
           created_at?: string
           current_period_end?: string | null
           is_demo?: boolean
           plan?: string
+          progress_goal?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
           user_id?: string
+          username?: string | null
         }
         Relationships: []
       }

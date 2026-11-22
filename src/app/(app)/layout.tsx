@@ -8,13 +8,25 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { avatarUrl } from "@/lib/auth/avatar";
 import { DEMO_BANNER_HEIGHT } from "@/lib/demo/config";
+import { defaultUsername } from "@/lib/settings/username";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, kind } = await requireUser();
+  const { user, kind, supabase } = await requireUser();
   const demo = kind === "demo";
+  // Never the picture itself: only whether there is one, and its cache key.
+  const { data: profile } = demo
+    ? { data: null }
+    : await supabase
+        .from("profiles")
+        .select("username, avatar_type, avatar_updated_at")
+        .eq("user_id", user.id)
+        .maybeSingle();
+  const uploadedAvatar = profile?.avatar_type
+    ? `/settings/avatar?v=${encodeURIComponent(profile.avatar_updated_at ?? "")}`
+    : undefined;
   return (
     <DemoProvider demo={demo}>
       <ToastProvider>
@@ -43,8 +55,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                       <DemoAccountButton />
                     ) : (
                       <UserMenu
+                        username={profile?.username ?? defaultUsername(user.email ?? "")}
                         email={user.email ?? "Signed in"}
-                        avatarUrl={avatarUrl(user.user_metadata)}
+                        avatarUrl={uploadedAvatar ?? avatarUrl(user.user_metadata)}
                       />
                     )
                   }
