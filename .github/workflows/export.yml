@@ -35,6 +35,7 @@ jobs:
           set -euo pipefail
           if [ -z "${DATABASE_URL}" ]; then echo "SUPABASE_DB_URL secret is not set"; exit 1; fi
           mkdir -p exports
+          # The demo user's rows (profiles.is_demo) are never part of the backup.
           export_query() {
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "\copy ($2) to 'exports/$1.csv' with csv header"
           }
@@ -47,24 +48,36 @@ jobs:
             from public.attempts a
             join public.problems p on p.id = a.problem_id
             left join public.topics t on t.id = p.topic_id
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = a.user_id)
             order by a.attempted_on, a.created_at"
           export_query problems "
             select p.id, p.name, p.leetcode_number, p.url, t.name as topic, p.difficulty,
                    p.solved_before, p.catalog_position, p.created_at, p.updated_at
             from public.problems p left join public.topics t on t.id = p.topic_id
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = p.user_id)
             order by p.name"
-          export_query topics "select id, name, hue, position, created_at from public.topics order by position, name"
+          export_query topics "select id, name, hue, position, created_at from public.topics t
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = t.user_id)
+            order by position, name"
           export_query templates "
             select id, name, slug, topic_id, signals, data_structures, time_complexity,
                    space_complexity, variations, pitfalls, created_at, updated_at
-            from public.templates order by name"
+            from public.templates t
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = t.user_id)
+            order by name"
           export_query code_examples "
             select id, template_id, position, title, language, code, created_at
-            from public.code_examples order by template_id, position"
+            from public.code_examples c
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = c.user_id)
+            order by template_id, position"
           export_query patterns "
             select id, title, section, rule, why, example, trap, created_at, updated_at
-            from public.patterns order by created_at, title"
-          export_query links "select id, a_kind, a_id, b_kind, b_id, created_at from public.links order by created_at"
+            from public.patterns p
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = p.user_id)
+            order by created_at, title"
+          export_query links "select id, a_kind, a_id, b_kind, b_id, created_at from public.links l
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = l.user_id)
+            order by created_at"
           ls -l exports
 
       - name: Commit changes

@@ -1,0 +1,44 @@
+name: demo-reset
+
+# Re-applies the demo seed (supabase/demo-seed.sql): defines public.reset_demo() and runs it, so
+# the demo log gets fresh relative dates every night and after the seed changes. See
+# docs/specs/demo-mode.md. Reuses the SUPABASE_DB_URL secret of the nightly export.
+#
+# Ships dark: does nothing until the repository variable DEMO_RESET_ENABLED is "true"
+# (Settings -> Secrets and variables -> Actions -> Variables), after scripts/seed-demo.sh has
+# created the demo user in production.
+
+on:
+  schedule:
+    - cron: "43 2 * * *" # a quiet hour, before the nightly export (03:17)
+  push:
+    branches: [main]
+    paths: [supabase/demo-seed.sql]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    if: ${{ vars.DEMO_RESET_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install psql
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Reset the demo data
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL}" ]; then echo "SUPABASE_DB_URL secret is not set"; exit 1; fi
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q \
+            -f supabase/demo-seed.sql \
+            -c "select public.reset_demo()"
