@@ -5,10 +5,12 @@ import { Table2 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
+import { Button } from "@/components/ui/button";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
 import { limitState } from "@/lib/billing/limit";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import { AddRow } from "./add-row";
@@ -199,8 +201,26 @@ export function TrackerView({
           <EmptyState
             icon={Table2}
             title={store.attempts.length ? "No matches" : "No attempts yet"}
+            description={
+              store.attempts.length
+                ? undefined
+                : "Type a problem name in the box above. Pick it from the LeetCode list or add your own, and each attempt is logged with its date, outcome and notes."
+            }
             action={
-              filtering ? (
+              !store.attempts.length && !filtering ? (
+                <Button
+                  variant="primary"
+                  disabled={demo}
+                  title={demo ? DEMO_DISABLED_HINT : undefined}
+                  onClick={() =>
+                    document
+                      .querySelector<HTMLInputElement>('input[aria-label="Log an attempt"]')
+                      ?.focus()
+                  }
+                >
+                  Log your first attempt
+                </Button>
+              ) : filtering ? (
                 <button
                   type="button"
                   className="text-13 text-accent-text hover:underline"
