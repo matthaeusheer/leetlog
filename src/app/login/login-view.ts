@@ -1,12 +1,15 @@
 import { safeNext } from "@/lib/auth/safe-next";
 
-/** What /login shows for its search params: heading, mode switch link, and notice. */
+/**
+ * What /login shows for its search params: heading, mode switch link, and notice.
+ * `not_allowed` only occurs on deployments that set `ALLOWED_EMAILS` (e.g. staging).
+ */
 export type LoginView = {
   heading: string;
   switchPrompt: string;
   switchLabel: string;
   switchHref: string;
-  notice: { kind: "beta" } | { kind: "error"; message: string } | null;
+  notice: { kind: "not_allowed" } | { kind: "error"; message: string } | null;
 };
 
 const ERRORS: Record<string, string> = {
@@ -44,7 +47,7 @@ export function loginView({
     notice: !error
       ? null
       : error === "not_allowed"
-        ? { kind: "beta" }
+        ? { kind: "not_allowed" }
         : { kind: "error", message: ERRORS[error] ?? "Something went wrong." },
   };
 }
