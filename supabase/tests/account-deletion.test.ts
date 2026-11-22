@@ -14,9 +14,9 @@ const USER_TABLES = [
   "profiles",
 ] as const;
 
-async function must<T>(result: PromiseLike<{ data: T; error: unknown }>): Promise<T> {
+async function must<T>(result: PromiseLike<{ data: T; error: unknown }>): Promise<NonNullable<T>> {
   const { data, error } = await result;
-  if (error) throw error;
+  if (error || data == null) throw error ?? new Error("no row returned");
   return data;
 }
 

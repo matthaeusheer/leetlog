@@ -13,6 +13,10 @@ export type DeleteAccountDeps = {
 
 export type DeleteAccountResult = { ok: true } | { ok: false; error: string };
 
+/** Whether the typed text is the account email (trimmed, case-insensitive). Shared with the dialog. */
+export const confirmationMatches = (typed: string, email: string) =>
+  typed.trim().toLowerCase() === email.toLowerCase();
+
 const isMissing = (error: unknown) =>
   typeof error === "object" &&
   error !== null &&
@@ -37,7 +41,7 @@ export async function deleteAccount(
   input: { user: { id: string; email: string | undefined }; confirmation: string },
 ): Promise<DeleteAccountResult> {
   const { user, confirmation } = input;
-  if (!user.email || confirmation.trim().toLowerCase() !== user.email.toLowerCase()) {
+  if (!user.email || !confirmationMatches(confirmation, user.email)) {
     return { ok: false, error: "Type your account email to confirm." };
   }
 

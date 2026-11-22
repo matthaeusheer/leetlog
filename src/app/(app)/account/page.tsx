@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
+import { DeleteAccountDialog } from "@/features/account/delete-account-dialog";
 import { BillingButtons } from "@/features/billing/billing-buttons";
 import { billingView } from "@/lib/billing/policy";
 import { requireUser } from "@/lib/supabase/server";
@@ -54,6 +55,15 @@ export default async function AccountPage({
             showPortal={view.showPortal}
             lifetimeNotice={view.lifetimeNotice}
           />
+        </div>
+      </Card>
+      <Card className="mt-4">
+        <CardHeader title="Danger zone" />
+        <div className="flex flex-col items-start gap-3 border-gray-6 border-t p-4">
+          <p className="text-13 text-gray-11">
+            Delete your account and everything in it. This cannot be undone.
+          </p>
+          <DeleteAccountDialog email={user.email ?? ""} />
         </div>
       </Card>
     </PageColumn>
