@@ -7,7 +7,7 @@ import { LandingContainer } from "./landing-container";
  * changes `DEMO_MEDIA`; the frame and layout stay the same as long as the
  * width and height (the aspect ratio) match.
  */
-type DemoMedia =
+type ShotMedia =
   | { kind: "image"; src: string; alt: string; width: number; height: number }
   | {
       kind: "video";
@@ -19,7 +19,7 @@ type DemoMedia =
       height: number;
     };
 
-const DEMO_MEDIA: DemoMedia = {
+const SHOT_MEDIA: ShotMedia = {
   kind: "image",
   src: "/landing/dashboard-dark.png",
   alt: "The LeetLog dashboard in dark mode",
@@ -31,7 +31,7 @@ const DEMO_MEDIA: DemoMedia = {
 /** The frame's width at full landing width: 75rem column minus 2 × 2rem gutter. */
 const MEDIA_SIZES = "(min-width: 75rem) 71rem, 100vw";
 
-function DemoMediaView({ media }: { media: DemoMedia }) {
+function ShotMediaView({ media }: { media: ShotMedia }) {
   if (media.kind === "video") {
     return (
       <video
@@ -85,13 +85,13 @@ function BrowserFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The app itself, right below the hero; "See it in action" scrolls here. */
-export function Demo() {
+/** Static screenshot of the app right below the hero; "See it in action" scrolls here. */
+export function ProductShot() {
   return (
-    <section id="demo" aria-label="Demo" className="py-16">
+    <section id="product-shot" aria-label="Product screenshot" className="py-16">
       <LandingContainer>
         <BrowserFrame>
-          <DemoMediaView media={DEMO_MEDIA} />
+          <ShotMediaView media={SHOT_MEDIA} />
         </BrowserFrame>
       </LandingContainer>
     </section>

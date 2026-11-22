@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { isDemoEnabled } from "@/lib/demo/config";
 import { GlowMark } from "./glow-mark";
 import { LandingContainer } from "./landing-container";
 
@@ -17,6 +18,7 @@ const PITCH = [
  * vercel.com/home). Stacks to one column below `lg`.
  */
 export function Hero() {
+  const demo = isDemoEnabled();
   return (
     <section
       id="hero"
@@ -32,9 +34,16 @@ export function Hero() {
             <Button asChild variant="primary" className={PILL}>
               <Link href="/login?mode=signup">Start free</Link>
             </Button>
-            <Button asChild variant="secondary" className={PILL}>
-              <a href="#demo">See it in action</a>
-            </Button>
+            {demo ? (
+              <Button asChild variant="secondary" className={PILL}>
+                {/* A plain link: /demo is a route handler that sets the demo cookie. */}
+                <a href="/demo">Try the demo</a>
+              </Button>
+            ) : (
+              <Button asChild variant="secondary" className={PILL}>
+                <a href="#product-shot">See it in action</a>
+              </Button>
+            )}
           </div>
         </div>
         <GlowMark className="mx-auto size-hero-mark-sm lg:size-hero-mark" />

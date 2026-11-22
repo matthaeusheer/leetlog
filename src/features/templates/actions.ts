@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/supabase/server";
+import { requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
 export type TemplateFields = {
@@ -24,7 +24,9 @@ export async function saveTemplate(
   fields: TemplateFields,
   examples: ExampleInput[],
 ): Promise<ActionResult<{ slug: string }>> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   if (!fields.name.trim()) return { ok: false, error: "Name is required." };
   const { data, error } = await supabase
     .from("templates")
@@ -74,7 +76,9 @@ export async function saveTemplate(
 
 /** Creates "Untitled template" (or "… 2", "… 3") to be named on its edit page. */
 export async function createTemplate(): Promise<ActionResult<{ slug: string }>> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { data: existing } = await supabase
     .from("templates")
     .select("name")
@@ -89,7 +93,9 @@ export async function createTemplate(): Promise<ActionResult<{ slug: string }>> 
 }
 
 export async function deleteTemplate(id: string): Promise<ActionResult> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { error } = await supabase.from("templates").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/templates");

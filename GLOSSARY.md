@@ -37,3 +37,13 @@ _Avoid_: Downgrade, expire
 
 **Refund window**:
 The 14 days after a first purchase (first Pro payment or Lifetime) in which a user can ask for their money back. There is no trial; Free serves that purpose.
+
+## Demo
+
+**Demo**:
+A read-only visit to the real app, started with "Try the demo", showing the Demo user's log instead of the visitor's own. It needs no account and cannot change any data. Switched on and off with `DEMO_ENABLED`.
+_Avoid_: Sandbox, preview, trial (there is no trial; Free serves that purpose)
+
+**Demo user**:
+The seeded account the server reads as during a Demo, marked `profiles.is_demo`, on the Lifetime Plan, reset nightly to a believable log with dates relative to today. Visitors never hold its session; only the server does.
+_Avoid_: Guest, anonymous user, demo account

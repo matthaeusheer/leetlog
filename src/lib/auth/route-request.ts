@@ -9,6 +9,8 @@ const PUBLIC_PATHS = [
   "/auth/callback",
   "/auth/signout",
   "/api/stripe/webhook",
+  // Demo entry, exit and "unavailable" page. `/demo` itself answers 404 while the flag is off.
+  "/demo",
 ];
 
 export type RouteDecision =
@@ -23,19 +25,27 @@ function isPublic(path: string): boolean {
 /**
  * Decides where a request goes, given who is asking. `search` is the raw
  * query string ("" or "?…"); `to` is a path plus query string.
- * `emailAllowed` is only consulted when `signedIn`.
+ * `emailAllowed` is only consulted when `signedIn`. `demo` means the demo cookie
+ * is present and the flag is on; a real session always wins over it.
  */
 export function routeRequest({
   path,
   search,
   signedIn,
   emailAllowed,
+  demo = false,
 }: {
   path: string;
   search: string;
   signedIn: boolean;
   emailAllowed: boolean;
+  demo?: boolean;
 }): RouteDecision {
+  if (!signedIn && demo) {
+    // The demo reads as a seeded user on the server, so there is no account to show.
+    if (path === "/account" || path.startsWith("/account/")) return { kind: "redirect", to: "/" };
+    return { kind: "continue" };
+  }
   if (!signedIn) {
     if (path === "/") return { kind: "redirect", to: "/home" };
     if (isPublic(path)) return { kind: "continue" };
