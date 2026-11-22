@@ -138,7 +138,7 @@ export function Showcase() {
                     width={view.width}
                     height={view.height}
                     sizes={MEDIA_SIZES}
-                    quality={85}
+                    quality={90}
                     loading="lazy"
                     className="block h-auto w-full"
                   />
