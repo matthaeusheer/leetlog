@@ -49,6 +49,26 @@ async function snapshot(id: string) {
 }
 
 describe("reset_demo()", () => {
+  it('gives every Pattern and Template a Topic, so no page shows a "No topic" section', async () => {
+    const user = await demoUser();
+    await reset(user.id);
+    const noTopicPatterns = await sql(
+      `select p.title from public.patterns p
+        where p.user_id = $1 and not exists (
+          select 1 from public.links l
+          where l.user_id = $1 and (
+            (l.a_kind = 'pattern' and l.a_id = p.id and l.b_kind = 'topic') or
+            (l.b_kind = 'pattern' and l.b_id = p.id and l.a_kind = 'topic')))`,
+      [user.id],
+    );
+    expect(noTopicPatterns).toEqual([]);
+    const noTopicTemplates = await sql(
+      "select name from public.templates where user_id = $1 and topic_id is null",
+      [user.id],
+    );
+    expect(noTopicTemplates).toEqual([]);
+  });
+
   it("builds a populated log and is idempotent, keeping the user id and Lifetime Plan", async () => {
     const user = await demoUser();
     await reset(user.id);
