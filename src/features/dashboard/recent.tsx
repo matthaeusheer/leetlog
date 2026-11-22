@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Chip } from "@/components/ui/chip";
 import { ProblemName } from "@/components/ui/problem-name";
-import { formatDateShort } from "@/lib/dates";
+import { formatDateCompact } from "@/lib/dates";
 import { difficultyTint } from "@/lib/enums";
 import type { RecentAttempt } from "./queries";
 
@@ -11,8 +11,8 @@ export function Recent({ recent }: { recent: RecentAttempt[] }) {
     <ul className="flex h-full flex-col divide-y divide-gray-4">
       {recent.map((attempt) => (
         <li key={attempt.id} className="flex max-h-10 min-h-8 flex-1 items-center gap-3 text-13">
-          <span className="w-12 shrink-0 text-12 text-gray-10 tabular-nums">
-            {formatDateShort(attempt.date)}
+          <span className="w-16 shrink-0 text-12 text-gray-10 tabular-nums">
+            {formatDateCompact(attempt.date)}
           </span>
           <Link
             prefetch={false}
