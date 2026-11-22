@@ -120,32 +120,39 @@ export function FilterBar<F extends string>({
       ))}
 
       {available.length ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm">
-              <ListFilter strokeWidth={1.5} />
-              Filter
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            // Focus goes to the new filter's editor, not back to this button.
-            onCloseAutoFocus={(event) => event.preventDefault()}
-          >
-            {available.map((field) => (
-              <DropdownMenuItem
-                key={field.id}
-                onSelect={() => {
-                  onPendingChange([...pending, field.id]);
-                  // Open after the menu has closed and the pill exists.
-                  setTimeout(() => onEditingChange(field.id), 0);
-                }}
-              >
-                {field.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <>
+          <span
+            aria-hidden="true"
+            data-filter-divider
+            className="mx-1 hidden h-4 w-px bg-gray-6 sm:block"
+          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="secondary" size="sm">
+                <ListFilter strokeWidth={1.5} />
+                Filter
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              // Focus goes to the new filter's editor, not back to this button.
+              onCloseAutoFocus={(event) => event.preventDefault()}
+            >
+              {available.map((field) => (
+                <DropdownMenuItem
+                  key={field.id}
+                  onSelect={() => {
+                    onPendingChange([...pending, field.id]);
+                    // Open after the menu has closed and the pill exists.
+                    setTimeout(() => onEditingChange(field.id), 0);
+                  }}
+                >
+                  {field.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
       ) : null}
 
       {anything ? (

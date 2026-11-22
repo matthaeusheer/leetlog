@@ -485,7 +485,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
           onChange={setFilters}
           topicOptions={topicOptions}
           searchLabel="Search graph"
-          placeholder="Search graph"
+          placeholder="Search graph..."
           summary={isFiltering(filters) ? `${shownCount} of ${totalCount}` : null}
         />
       </div>

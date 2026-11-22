@@ -56,7 +56,7 @@ export function PageSearch({
   return (
     <label
       className={cn(
-        "flex h-8 w-col-lg items-center gap-2 rounded-control px-2 text-gray-9 focus-within:bg-gray-3 hover:bg-gray-3",
+        "flex h-8 w-full items-center gap-2 rounded-control border border-gray-6 bg-gray-1 px-2 text-gray-9 transition-colors duration-150 ease-out focus-within:border-accent hover:border-gray-7 sm:w-search",
         className,
       )}
     >
@@ -90,7 +90,7 @@ export function PageSearch({
           <X className="size-3" strokeWidth={1.5} />
         </button>
       ) : (
-        <span aria-hidden="true" className="hidden shrink-0 gap-1 lg:flex">
+        <span aria-hidden="true" data-search-hint className="hidden shrink-0 gap-1 lg:flex">
           {keys.map((key) => (
             <Kbd key={key}>{key}</Kbd>
           ))}

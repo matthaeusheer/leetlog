@@ -222,6 +222,7 @@
   --spacing-col-sm: 7rem;
   --spacing-col-md: 10rem;
   --spacing-col-lg: 16rem;
+  --spacing-search: 20rem;
 
   /* Tracker columns: compact data columns, the reflection takes the rest. */
   --spacing-col-name: 17rem;
