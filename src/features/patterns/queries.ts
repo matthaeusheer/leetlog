@@ -4,7 +4,8 @@ import type { ServerClient } from "@/lib/supabase/server";
 import type { Pattern } from "@/lib/types";
 import type { PatternEntry } from "./topics";
 
-const PATTERN_COLUMNS = "id, title, section, rule, why, example, trap, created_at, updated_at";
+const PATTERN_COLUMNS =
+  "id, title, section, rule, why, example, trap, library_item_id, why_note, touched_at, created_at, updated_at";
 
 /** All patterns with their links, everything the Patterns page and its Editor show. */
 export async function loadPatterns(supabase: ServerClient): Promise<PatternEntry[]> {

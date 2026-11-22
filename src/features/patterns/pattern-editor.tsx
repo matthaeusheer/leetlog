@@ -5,6 +5,7 @@ import { useDemo } from "@/components/shell/demo";
 import { Input, Label } from "@/components/ui/input";
 import { type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
+import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
 import { DraftLinks, EditableLinks } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
 import type { Pattern } from "@/lib/types";
@@ -45,6 +46,9 @@ export function PatternEditor({ entry, editor, gone }: EditorProps<PatternEntry>
             )
       }
       onDelete={() => deletePattern(pattern?.id ?? "")}
+      banner={
+        pattern && !demo && isUntouched(pattern) ? <MakeItYours whyNote={pattern.why_note} /> : null
+      }
     >
       <div className="flex flex-col gap-1">
         <Label htmlFor="pattern-title">Title</Label>

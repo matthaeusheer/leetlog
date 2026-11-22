@@ -1,4 +1,4 @@
-// Measures the page header of the four list pages (Tracker, Templates, Patterns, Graph): the title
+// Measures the page header of the five list pages (Tracker, Templates, Patterns, Graph, Library): the title
 // and the search field must sit on exactly the same pixels on all of them, at every width, also
 // for a Free user who sees the problem-limit notice, and in each page's loading shell (shown on a
 // sidebar click while the data is held back). Exits 1 on any difference. One-off tool, not
@@ -14,7 +14,7 @@ const base = process.argv[2] ?? "http://localhost:3000";
 const require = createRequire(`${process.env.PLAYWRIGHT_MODULE_DIR ?? process.cwd()}/`);
 const { chromium } = require("playwright");
 
-const PAGES = ["/tracker", "/templates", "/patterns", "/graph"];
+const PAGES = ["/tracker", "/templates", "/patterns", "/graph", "/library"];
 const WIDTHS = [390, 768, 1024, 1280, 1680];
 const PERSONAS = ["peter@leetlog.test", "frank@leetlog.test"];
 

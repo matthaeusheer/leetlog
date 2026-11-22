@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, type LucideIcon, Plus } from "lucide-react";
+import Link from "next/link";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { ListPageHeader } from "@/components/shell/page-header";
@@ -192,7 +193,16 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
             icon={empty.icon}
             title={`No ${noun} yet`}
             description={empty.description}
-            action={newButton}
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                {newButton}
+                <Button asChild variant="ghost">
+                  <Link href="/library" prefetch={false}>
+                    Browse the library
+                  </Link>
+                </Button>
+              </div>
+            }
           />
         ) : sections.length ? (
           cards

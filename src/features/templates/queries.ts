@@ -6,7 +6,7 @@ import type { CodeExample, Template } from "@/lib/types";
 export type TemplateEntry = Template & { examples: CodeExample[]; links: LinkedEntity[] };
 
 const TEMPLATE_COLUMNS =
-  "id, name, slug, topic_id, signals, data_structures, time_complexity, space_complexity, variations, pitfalls, created_at, updated_at";
+  "id, name, slug, topic_id, signals, data_structures, time_complexity, space_complexity, variations, pitfalls, library_item_id, why_note, touched_at, created_at, updated_at";
 
 /** All templates with their examples and links: everything the page and its Editor show. */
 export async function loadTemplates(supabase: ServerClient): Promise<TemplateEntry[]> {

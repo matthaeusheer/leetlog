@@ -11,7 +11,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
 import { limitState } from "@/lib/billing/limit";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
-import { leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
+import {
+  type LeetcodeProblem,
+  leetcodeProblemUrl,
+  loadLeetcodeCatalog,
+} from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import { AddRow } from "./add-row";
 import { FilterBar, type FilterField, SEARCH_LABEL } from "./filter-bar";
@@ -75,7 +79,7 @@ export function TrackerView({
   const [openProblemId, setOpenProblemId] = useUrlParam("problem");
   const [logParam, setLogParam] = useUrlParam("log");
   // A link to a Problem or to a new attempt decides where the focus goes.
-  const [focusSearch] = useState(() => !openProblemId && !logParam);
+  const [focusSearch] = useState(() => !openProblemId && !logParam && !searchParams.get("add"));
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const topicMap = useMemo(() => new Map(topics.map((topic) => [topic.id, topic])), [topics]);
@@ -207,6 +211,36 @@ export function TrackerView({
     [topics],
   );
 
+  const pickCatalog = (entry: LeetcodeProblem) => {
+    if (blocked) return setLimitOpen(true);
+    goToNewRow(
+      logNewProblem(entry.title, {
+        leetcode_number: entry.number,
+        difficulty: entry.difficulty,
+        url: leetcodeProblemUrl(entry.slug),
+        topic_id: entry.topic ? (topicByName.get(entry.topic) ?? null) : null,
+      }),
+    );
+  };
+
+  // `/tracker?add=<LeetCode number>` (from the Library) logs an attempt on that problem: yours
+  // when it is in the log, else a new one from the catalog.
+  const [addParam, setAddParam] = useUrlParam("add");
+  const handledAdd = useRef<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per link
+  useEffect(() => {
+    if (!addParam || handledAdd.current === addParam) return;
+    handledAdd.current = addParam;
+    setAddParam(null);
+    const number = Number(addParam);
+    const mine = store.problems.find((problem) => problem.leetcode_number === number);
+    if (mine) return log(mine.id);
+    loadLeetcodeCatalog().then((catalog) => {
+      const entry = catalog.find((candidate) => candidate.number === number);
+      if (entry) pickCatalog(entry);
+    });
+  }, [addParam]);
+
   return (
     <div className="flex h-viewport flex-col">
       <ListPageHeader
@@ -217,17 +251,7 @@ export function TrackerView({
             problems={store.problems}
             attemptCounts={attemptCounts}
             onPickExisting={(problem) => log(problem.id)}
-            onPickCatalog={(entry) => {
-              if (blocked) return setLimitOpen(true);
-              goToNewRow(
-                logNewProblem(entry.title, {
-                  leetcode_number: entry.number,
-                  difficulty: entry.difficulty,
-                  url: leetcodeProblemUrl(entry.slug),
-                  topic_id: entry.topic ? (topicByName.get(entry.topic) ?? null) : null,
-                }),
-              );
-            }}
+            onPickCatalog={pickCatalog}
             onCreateCustom={(name) => {
               if (blocked) return setLimitOpen(true);
               goToNewRow(logNewProblem(name));

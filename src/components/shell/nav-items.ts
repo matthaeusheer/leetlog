@@ -1,4 +1,12 @@
-import { BookOpen, LayoutGrid, Lightbulb, type LucideIcon, Share2, Table2 } from "lucide-react";
+import {
+  BookOpen,
+  LayoutGrid,
+  Library,
+  Lightbulb,
+  type LucideIcon,
+  Share2,
+  Table2,
+} from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -15,6 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/templates", label: "Templates", icon: BookOpen, key: "e", warm: true },
   { href: "/patterns", label: "Patterns", icon: Lightbulb, key: "p", warm: true },
   { href: "/graph", label: "Graph", icon: Share2, key: "g", warm: false },
+  { href: "/library", label: "Library", icon: Library, key: "l", warm: false },
 ];
 
 export function isActive(pathname: string, href: string) {

@@ -9,6 +9,7 @@ import { Input, Label, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
+import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
 import { DraftLinks, EditableLinks } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
 import { newId } from "@/lib/id";
@@ -128,6 +129,11 @@ export function TemplateEditor({
       gone={gone}
       onSave={save}
       onDelete={() => deleteTemplate(template?.id ?? "")}
+      banner={
+        template && !demo && isUntouched(template) ? (
+          <MakeItYours whyNote={template.why_note} />
+        ) : null
+      }
       actions={
         template ? (
           <Button

@@ -44,6 +44,7 @@ export function EditorSheet({
   onSave,
   onDelete,
   actions,
+  banner,
   children,
 }: {
   kind: EditorKind;
@@ -60,6 +61,8 @@ export function EditorSheet({
   onDelete: () => Promise<ActionResult>;
   /** Further actions, beside Delete. */
   actions?: ReactNode;
+  /** A note above the form (the "make it yours" nudge of a copy from the Library). */
+  banner?: ReactNode;
   children: ReactNode;
 }) {
   const demo = useDemo();
@@ -226,6 +229,7 @@ export function EditorSheet({
               This {noun} no longer exists (deleted elsewhere). Copy what you need, then close.
             </p>
           ) : null}
+          {banner}
           {/* Read-only while saving: what is sent is what stays on screen. */}
           <fieldset disabled={busy} className="flex flex-1 flex-col gap-6 p-4">
             {children}

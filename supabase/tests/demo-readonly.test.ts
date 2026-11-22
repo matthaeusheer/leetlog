@@ -222,15 +222,25 @@ describe("demo user is read-only in the database", () => {
     // Read-only helpers. A new entry fails this test on purpose: review it for demo safety first
     // (a SECURITY DEFINER function bypasses RLS, so it could write as the demo user).
     expect(rows.map((row) => row.proname)).toEqual([
+      "adopt_library_item",
       "dashboard_stats",
       "due_items",
       "headline_text",
       "is_demo",
+      "library_item_body",
+      "library_record_recall",
       "neetcode150_numbers",
       "search",
       "search_text",
       "to_prefix_query",
     ]);
-    expect(rows.filter((row) => row.prosecdef).map((row) => row.proname)).toEqual(["is_demo"]);
+    // The Library's definer functions: adoption and recall refuse the demo user themselves (tested in
+    // library.test.ts); library_item_body only reads.
+    expect(rows.filter((row) => row.prosecdef).map((row) => row.proname)).toEqual([
+      "adopt_library_item",
+      "is_demo",
+      "library_item_body",
+      "library_record_recall",
+    ]);
   });
 });

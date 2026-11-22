@@ -131,6 +131,133 @@ export type Database = {
           },
         ]
       }
+      library_adoptions: {
+        Row: {
+          created_at: string
+          entity_id: string
+          entity_kind: Database["public"]["Enums"]["entity_kind"]
+          id: string
+          library_item_id: string
+          library_version: number
+          recall_text: string | null
+          unlock_via: string
+          user_id: string
+          why_note: string | null
+        }
+        Insert: {
+          created_at?: string
+          entity_id: string
+          entity_kind: Database["public"]["Enums"]["entity_kind"]
+          id?: string
+          library_item_id: string
+          library_version: number
+          recall_text?: string | null
+          unlock_via: string
+          user_id?: string
+          why_note?: string | null
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string
+          entity_kind?: Database["public"]["Enums"]["entity_kind"]
+          id?: string
+          library_item_id?: string
+          library_version?: number
+          recall_text?: string | null
+          unlock_via?: string
+          user_id?: string
+          why_note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_adoptions_library_item_id_fkey"
+            columns: ["library_item_id"]
+            isOneToOne: false
+            referencedRelation: "library_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_items: {
+        Row: {
+          body: Json
+          code: Json
+          created_at: string
+          id: string
+          is_default: boolean
+          kind: string
+          published: boolean
+          related_leetcode: number[]
+          slug: string
+          summary: string
+          title: string
+          topic: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          body: Json
+          code?: Json
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          kind: string
+          published?: boolean
+          related_leetcode?: number[]
+          slug: string
+          summary: string
+          title: string
+          topic: string
+          updated_at?: string
+          version: number
+        }
+        Update: {
+          body?: Json
+          code?: Json
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          kind?: string
+          published?: boolean
+          related_leetcode?: number[]
+          slug?: string
+          summary?: string
+          title?: string
+          topic?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      library_recalls: {
+        Row: {
+          created_at: string
+          library_item_id: string
+          recall_text: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          library_item_id: string
+          recall_text: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          library_item_id?: string
+          recall_text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_recalls_library_item_id_fkey"
+            columns: ["library_item_id"]
+            isOneToOne: false
+            referencedRelation: "library_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       links: {
         Row: {
           a_id: string
@@ -167,41 +294,61 @@ export type Database = {
           example: string | null
           fts: unknown
           id: string
+          library_item_id: string | null
+          library_version: number | null
           rule: string
           section: string | null
           title: string
+          touched_at: string | null
           trap: string | null
           updated_at: string
           user_id: string
           why: string | null
+          why_note: string | null
         }
         Insert: {
           created_at?: string
           example?: string | null
           fts?: unknown
           id?: string
+          library_item_id?: string | null
+          library_version?: number | null
           rule: string
           section?: string | null
           title: string
+          touched_at?: string | null
           trap?: string | null
           updated_at?: string
           user_id?: string
           why?: string | null
+          why_note?: string | null
         }
         Update: {
           created_at?: string
           example?: string | null
           fts?: unknown
           id?: string
+          library_item_id?: string | null
+          library_version?: number | null
           rule?: string
           section?: string | null
           title?: string
+          touched_at?: string | null
           trap?: string | null
           updated_at?: string
           user_id?: string
           why?: string | null
+          why_note?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "patterns_library_item_id_fkey"
+            columns: ["library_item_id"]
+            isOneToOne: false
+            referencedRelation: "library_items"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       problems: {
         Row: {
@@ -328,6 +475,8 @@ export type Database = {
           data_structures: string | null
           fts: unknown
           id: string
+          library_item_id: string | null
+          library_version: number | null
           name: string
           pitfalls: string | null
           signals: string | null
@@ -335,15 +484,19 @@ export type Database = {
           space_complexity: string | null
           time_complexity: string | null
           topic_id: string | null
+          touched_at: string | null
           updated_at: string
           user_id: string
           variations: string | null
+          why_note: string | null
         }
         Insert: {
           created_at?: string
           data_structures?: string | null
           fts?: unknown
           id?: string
+          library_item_id?: string | null
+          library_version?: number | null
           name: string
           pitfalls?: string | null
           signals?: string | null
@@ -351,15 +504,19 @@ export type Database = {
           space_complexity?: string | null
           time_complexity?: string | null
           topic_id?: string | null
+          touched_at?: string | null
           updated_at?: string
           user_id?: string
           variations?: string | null
+          why_note?: string | null
         }
         Update: {
           created_at?: string
           data_structures?: string | null
           fts?: unknown
           id?: string
+          library_item_id?: string | null
+          library_version?: number | null
           name?: string
           pitfalls?: string | null
           signals?: string | null
@@ -367,11 +524,20 @@ export type Database = {
           space_complexity?: string | null
           time_complexity?: string | null
           topic_id?: string | null
+          touched_at?: string | null
           updated_at?: string
           user_id?: string
           variations?: string | null
+          why_note?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "templates_library_item_id_fkey"
+            columns: ["library_item_id"]
+            isOneToOne: false
+            referencedRelation: "library_items"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "templates_topic_id_fkey"
             columns: ["topic_id"]
@@ -413,7 +579,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      adopt_library_item: {
+        Args: { p_problem_ids?: string[]; p_slug: string; p_why: string }
+        Returns: Json
+      }
       dashboard_stats: { Args: never; Returns: Json }
+      derive_username: {
+        Args: { email: string; exclude_user?: string }
+        Returns: string
+      }
       due_items: {
         Args: { today?: string }
         Returns: {
@@ -430,7 +604,18 @@ export type Database = {
       }
       headline_text: { Args: { value: string }; Returns: string }
       is_demo: { Args: never; Returns: boolean }
-      reset_demo: { Args: never; Returns: undefined }
+      library_copy_item: {
+        Args: { item_id: string; p_why: string; target_user: string }
+        Returns: string
+      }
+      library_item_body: { Args: { p_slug: string }; Returns: Json }
+      library_record_recall: {
+        Args: { p_slug: string; p_text: string }
+        Returns: undefined
+      }
+      library_unlock_via: { Args: { item: string }; Returns: string }
+      neetcode150_numbers: { Args: never; Returns: number[] }
+      reset_demo: { Args: { demo_user?: string }; Returns: undefined }
       search: {
         Args: { max_results?: number; q: string }
         Returns: {
@@ -443,6 +628,14 @@ export type Database = {
         }[]
       }
       search_text: { Args: { value: string }; Returns: string }
+      seed_default_knowledge_for_user: {
+        Args: { target_user: string }
+        Returns: undefined
+      }
+      seed_sample_problem_for_user: {
+        Args: { target_user: string }
+        Returns: undefined
+      }
       seed_topics_for_user: {
         Args: { target_user: string }
         Returns: undefined

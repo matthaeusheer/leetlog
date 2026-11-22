@@ -6,6 +6,7 @@ import { CodeBlock } from "@/components/ui/code-block";
 import { Markdown } from "@/components/ui/markdown";
 import { EntryTitle } from "@/features/knowledge/entry-title";
 import { ShowMore } from "@/features/knowledge/show-more";
+import { isUntouched, UntouchedMark } from "@/features/library/make-it-yours";
 import { CardLinks } from "@/features/links/card-links";
 import type { Topic } from "@/lib/types";
 import type { TemplateEntry } from "./queries";
@@ -41,11 +42,14 @@ export function TemplateCard({
     <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-4 rounded-card border border-gray-6 p-4">
       <header className="flex items-start justify-between gap-3">
         <EntryTitle kind="template" id={template.id} title={template.name} onOpen={onOpen} />
-        {topic ? (
-          <Chip tint={topic.hue} className="shrink-0">
-            {topic.name}
-          </Chip>
-        ) : null}
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+          {isUntouched(template) ? <UntouchedMark /> : null}
+          {topic ? (
+            <Chip tint={topic.hue} className="shrink-0">
+              {topic.name}
+            </Chip>
+          ) : null}
+        </div>
       </header>
 
       <div id={bodyId} className="flex flex-col gap-4 empty:hidden">
