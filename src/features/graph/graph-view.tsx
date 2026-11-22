@@ -11,6 +11,7 @@ import {
   type SimulationNodeDatum,
 } from "d3-force";
 import { Pause, Play, RotateCcw, Share2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/cn";
 import type { EntityKind } from "@/lib/types";
 import { type GraphData, type GraphNode, visibleAt } from "./build";
+import { isGraphEmpty } from "./empty";
 
 /**
  * The knowledge graph as a color wheel: topics sit on a ring at their hue
@@ -384,8 +386,25 @@ export function GraphView({ graph }: { graph: GraphData }) {
     null,
   );
 
-  if (!graph.nodes.length) {
-    return <EmptyState icon={Share2} title="Nothing to graph yet" />;
+  if (isGraphEmpty(graph)) {
+    return (
+      <EmptyState
+        className="px-6 py-10"
+        icon={Share2}
+        title="Nothing to graph yet"
+        description="The graph connects your Problems, templates and patterns by topic and by the links you add, and replays how your knowledge grew. Log an attempt, or add a template or pattern, to put the first node on it."
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="primary">
+              <Link href="/tracker">Open the tracker</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/templates">Add a template</Link>
+            </Button>
+          </div>
+        }
+      />
+    );
   }
 
   const counts = Object.fromEntries(

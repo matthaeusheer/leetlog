@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ImportDialog } from "@/features/knowledge/import-dialog";
 import { NewEntryButton } from "@/features/knowledge/new-entry-button";
 import { TopicFilter } from "@/features/knowledge/topic-filter";
 import { loadTemplateCards } from "@/features/templates/queries";
@@ -52,7 +53,12 @@ export default async function TemplatesPage({
                 />
               </Suspense>
             ) : null}
-            <NewEntryButton kind="template" />
+            {templates.length ? (
+              <>
+                <ImportDialog kind="templates" />
+                <NewEntryButton kind="template" />
+              </>
+            ) : null}
           </>
         }
       />
@@ -70,6 +76,19 @@ export default async function TemplatesPage({
         <EmptyState
           icon={BookOpen}
           title={templates.length ? "No templates for this topic" : "No templates yet"}
+          description={
+            templates.length
+              ? undefined
+              : "A template is a reusable code skeleton for a kind of problem, such as BFS or sliding window, with the signals that tell you when to reach for it."
+          }
+          action={
+            templates.length ? undefined : (
+              <div className="flex flex-wrap items-center gap-2">
+                <NewEntryButton kind="template" />
+                <ImportDialog kind="templates" />
+              </div>
+            )
+          }
         />
       )}
     </PageColumn>
