@@ -376,3 +376,59 @@
     animation: none;
   }
 }
+
+/* Marketing surface only: the hero lamp's server-rendered first paint (see
+   LampStatic). Sizes are in cqw of the mark (1 mark unit = 5cqw), so it scales
+   with the mark. The canvas takes over with a short cross-fade. */
+@utility lamp-root {
+  container-type: inline-size;
+}
+@utility lamp-static {
+  position: absolute;
+  inset: 0;
+  transition: opacity 300ms var(--ease-out);
+  &[data-ready] {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+@utility lamp-static-glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 2.5cqw rgb(255 255 255 / 0.85))
+    drop-shadow(0 0 7cqw rgb(255 255 255 / 0.45)) drop-shadow(0 0 20cqw rgb(255 255 255 / 0.3));
+}
+@utility lamp-static-band {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 230cqw;
+  transform: translate(-50%, -50%);
+  /* The cells the light reaches: an ellipse leaning up from the mark's centre. */
+  -webkit-mask-image: radial-gradient(
+    ellipse 70cqw 55cqw at 50% calc(50% - 10cqw),
+    #000 0%,
+    rgb(0 0 0 / 0.8) 40%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 70cqw 55cqw at 50% calc(50% - 10cqw),
+    #000 0%,
+    rgb(0 0 0 / 0.8) 40%,
+    transparent 100%
+  );
+}
+@utility lamp-canvas {
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+  &[data-ready] {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
