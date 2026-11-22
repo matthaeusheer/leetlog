@@ -13,8 +13,12 @@ One sitting at a Problem on a given date, with its time, outcome and reflection.
 _Avoid_: Try, submission, log entry
 
 **Sample Problem**:
-The one Problem ("First Sample Problem", Easy, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. Templates and patterns start empty. It counts toward the Free Problem limit until deleted.
+The one Problem ("First Sample Problem", Easy, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. It counts toward the Free Problem limit until deleted.
 _Avoid_: Starter problem, tutorial problem, onboarding problem
+
+**Default knowledge**:
+The one Template ("Hash Map", with a code example) and one Pattern ("Hash Map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Every test persona has exactly these two and nothing more (Emil Empty included); only the Demo user has a larger library.
+_Avoid_: Starter template, starter pattern, onboarding content
 
 ## Plans
 
@@ -49,7 +53,7 @@ A read-only visit to the real app, started with "Try the demo", showing the Demo
 _Avoid_: Sandbox, preview, trial (there is no trial; Free serves that purpose)
 
 **Demo user**:
-The seeded account the server reads as during a Demo, marked `profiles.is_demo`, on the Lifetime Plan, reset nightly to a believable log with dates relative to today. Visitors never hold its session; only the server does.
+The seeded account the server reads as during a Demo, marked `profiles.is_demo`, on the Lifetime Plan, reset nightly to a believable log with dates relative to today: a data-minded product manager's months of practice (an active phase about four months back, a quiet stretch, a recent streak, a few Problems still unsolved, only two redo dates, some of their own non-LeetCode Problems), produced by a seeded deterministic generator. Visitors never hold its session; only the server does.
 _Avoid_: Guest, anonymous user, demo account
 
 ## Settings
