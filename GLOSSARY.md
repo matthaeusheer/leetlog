@@ -20,6 +20,14 @@ _Avoid_: Starter problem, tutorial problem, onboarding problem
 The dashboard's activity grid: one square per day of a chosen calendar year, grouped in a block per month, coloured by how many Attempts happened that day. Month names are centred over their block, and the header holds only the year dropdown (no statistics: those live on the progress card). Hovering a day lists the Problems attempted (up to 5, then "...").
 _Avoid_: Contribution graph, calendar
 
+**Solve time**:
+The minutes of an Attempt, unless its outcome is No (giving up is not a solve). A blank outcome counts, and so does With solutions (it is a solve with help, as everywhere else). 0 minutes means no time was entered.
+_Avoid_: Duration, attempt time
+
+**Solve time trend**:
+The dashboard's chart under Recent: one line per difficulty of the median Solve time in two-week buckets over the last 14 weeks, the last bucket ending today, on a lighter band from the 10th to the 90th percentile. Buckets without a solve have no point. Months and minutes are its only text.
+_Avoid_: Median chart, speed graph
+
 **Active day**:
 A day with at least one Attempt.
 

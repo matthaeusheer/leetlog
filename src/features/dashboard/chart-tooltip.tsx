@@ -10,17 +10,21 @@ const MARGIN = 8;
 
 /**
  * Hover tooltip rendered in a portal with fixed positioning, so scroll
- * containers can't clip it. It sits above the pointer and is clamped to the
- * viewport on all sides.
+ * containers can't clip it. It sits above the pointer (or above the hovered
+ * element, with `anchor: "target"`) and is clamped to the viewport on all sides.
  */
 export function useChartTooltip() {
   const [state, setState] = useState<State>(null);
 
   const show = useCallback(
-    (event: React.MouseEvent | React.FocusEvent, content: React.ReactNode) => {
+    (
+      event: React.MouseEvent | React.FocusEvent,
+      content: React.ReactNode,
+      anchor: "pointer" | "target" = "pointer",
+    ) => {
       let x: number;
       let y: number;
-      if ("clientX" in event && event.clientX) {
+      if (anchor === "pointer" && "clientX" in event && event.clientX) {
         x = event.clientX;
         y = event.clientY;
       } else {

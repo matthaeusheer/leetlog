@@ -2,7 +2,9 @@ import "server-only";
 import type { Difficulty } from "@/lib/enums";
 import { type ProgressGoal, resolveGoal } from "@/lib/settings/goal";
 import { applyGoalTotals, applyTopicTotals } from "@/lib/settings/goal-totals";
+import { solveTimeTrend, trendStart } from "@/lib/solve-time";
 import type { DailyCount } from "@/lib/stats";
+import { readAllPages } from "@/lib/supabase/pages";
 import type { ServerClient } from "@/lib/supabase/server";
 import { type Tint, toTint } from "@/lib/tints";
 
@@ -54,10 +56,18 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
       .order("attempted_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(10),
-    supabase
-      .from("attempts")
-      .select("time_taken_min, problems(difficulty)")
-      .not("time_taken_min", "is", null),
+    // Every timed Attempt of the trend's window, past PostgREST's 1000-row cap.
+    readAllPages((from, to) =>
+      supabase
+        .from("attempts")
+        .select("attempted_on, time_taken_min, solved, problems(difficulty)")
+        .not("time_taken_min", "is", null)
+        .gte("attempted_on", trendStart(today))
+        .lte("attempted_on", today)
+        .order("attempted_on", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
     supabase.from("problems").select("id", { count: "exact", head: true }),
   ]);
   if (problemCount.error) throw problemCount.error;
@@ -74,13 +84,6 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
     goal?: string;
   };
   const goal: ProgressGoal = resolveGoal(raw.goal);
-
-  const minutesByDifficulty: Record<Difficulty, number[]> = { Easy: [], Medium: [], Hard: [] };
-  for (const row of timings.data ?? []) {
-    const difficulty = row.problems?.difficulty;
-    if (difficulty && row.time_taken_min !== null)
-      minutesByDifficulty[difficulty].push(row.time_taken_min);
-  }
 
   return {
     daily: raw.daily,
@@ -117,7 +120,15 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
         difficulty: row.problems?.difficulty ?? null,
       }),
     ),
-    minutesByDifficulty,
+    solveTimes: solveTimeTrend(
+      timings.map((row) => ({
+        date: row.attempted_on,
+        minutes: row.time_taken_min,
+        solved: row.solved,
+        difficulty: row.problems?.difficulty ?? null,
+      })),
+      today,
+    ),
   };
 }
 
