@@ -3,7 +3,7 @@ import { Faq } from "@/features/landing/faq";
 import { Hero } from "@/features/landing/hero";
 import { PLANS } from "@/features/landing/plans";
 import { Pricing } from "@/features/landing/pricing";
-import { ProductShot } from "@/features/landing/product-shot";
+import { Showcase } from "@/features/landing/showcase";
 import { Testimonials } from "@/features/landing/testimonials";
 import { jsonLdString, softwareApplicationJsonLd } from "@/lib/seo/json-ld";
 import { siteUrl } from "@/lib/seo/site";
@@ -34,7 +34,7 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
       />
       <Hero />
-      <ProductShot />
+      <Showcase />
       <Pricing />
       <Faq />
       <Testimonials />
