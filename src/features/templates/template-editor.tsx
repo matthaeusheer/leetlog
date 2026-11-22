@@ -209,24 +209,28 @@ export function TemplateEditor({
               />
               {demo ? null : (
                 <div className="flex">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Move up"
-                    disabled={index === 0}
-                    onClick={() => move(index, -1)}
-                  >
-                    <ArrowUp strokeWidth={1.5} />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Move down"
-                    disabled={index === examples.length - 1}
-                    onClick={() => move(index, 1)}
-                  >
-                    <ArrowDown strokeWidth={1.5} />
-                  </Button>
+                  {examples.length > 1 ? (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Move up"
+                        disabled={index === 0}
+                        onClick={() => move(index, -1)}
+                      >
+                        <ArrowUp strokeWidth={1.5} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Move down"
+                        disabled={index === examples.length - 1}
+                        onClick={() => move(index, 1)}
+                      >
+                        <ArrowDown strokeWidth={1.5} />
+                      </Button>
+                    </>
+                  ) : null}
                   <Button
                     variant="ghost"
                     size="icon"

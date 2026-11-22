@@ -27,8 +27,8 @@ erDiagram
 
 - **Normalized pairs**: a `before insert` trigger (`normalize_link`) swaps the ends so that `(a_kind, a_id) < (b_kind, b_id)`, compared byte-wise with `collate "C"`. A `check` constraint enforces the order, and `unique (user_id, a_kind, a_id, b_kind, b_id)` makes linking idempotent. `src/lib/links.ts` → `normalizeLink()` mirrors the same ordering in TypeScript.
 - **No foreign keys** on `a_id`/`b_id`, because they point to different tables. Instead, `after delete` triggers on each entity table (`delete_entity_links('problem')`, …) remove dangling links.
-- **Reading**: `src/features/links/queries.ts` → `loadLinks()` fetches rows where the entity is on either side and resolves the other side's title with one query per kind.
-- **Writing**: `src/features/links/actions.ts` → `addLink` / `removeLink`. The UI uses `LinkPicker` (`src/components/ui/link-picker.tsx`) inside `EditableLinks`.
+- **Reading**: `src/features/links/queries.ts` → `loadLinks()` fetches rows where the entity is on either side and resolves the other side's title with one query per kind; `loadLinksByOwner()` does it for every template or pattern at once (cards and Editor). Ids are sent in batches of 100, because a few hundred uuids do not fit in one URL.
+- **Writing**: `src/features/links/actions.ts` → `addLink` / `removeLink`. The UI uses `LinkPicker` (`src/components/ui/link-picker.tsx`) inside `EditableLinks`; an item that is not stored yet keeps its links in the form (`DraftLinks`) and stores them with it (`insertLinks`).
 - **Implicit edges**: `problems.topic_id` and `templates.topic_id` stay real columns, because the tracker filters on them. The graph draws them as dashed edges.
 
 ## Time replay

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { type EditorKind, readEditor, withEditor } from "./editor-url";
 
@@ -15,6 +15,8 @@ export type EntryEditor = {
   mayLeave: () => Promise<boolean>;
   /** The open form reports whether it holds unsaved changes. */
   setDirty: (dirty: boolean) => void;
+  /** An item just stored: shown once the refreshed list has it. */
+  reveal: RefObject<string | null>;
 };
 
 /**
@@ -30,12 +32,14 @@ export function useEntryEditor(kind: EditorKind): EntryEditor {
   const [target, setTarget] = useState(wanted);
   const dirty = useRef(false);
   const asking = useRef(false);
+  const reveal = useRef<string | null>(null);
   /** The target of the history entry we added, so closing it can step back instead of piling up. */
   const pushed = useRef<string | null>(null);
 
   const push = useCallback(
     (next: string) => {
       pushed.current = next;
+      reveal.current = null;
       const query = withEditor(window.location.search, kind, next);
       window.history.pushState(null, "", `${pathname}${query}`);
     },
@@ -85,7 +89,9 @@ export function useEntryEditor(kind: EditorKind): EntryEditor {
       else if (!(await mayLeave())) return;
       const current = readEditor(new URLSearchParams(window.location.search), kind);
       if (current === null) return;
-      if (pushed.current === current) {
+      // After a write, replace the entry instead: stepping back shows the page as it was before
+      // and only then the refreshed one, while this waits for the refresh.
+      if (!force && pushed.current === current) {
         pushed.current = null;
         window.history.back();
         return;
@@ -100,5 +106,5 @@ export function useEntryEditor(kind: EditorKind): EntryEditor {
     dirty.current = value;
   }, []);
 
-  return { target, open: push, close, mayLeave, setDirty };
+  return { target, open: push, close, mayLeave, setDirty, reveal };
 }

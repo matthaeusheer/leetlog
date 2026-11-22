@@ -10,12 +10,11 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import type { ActionResult } from "@/lib/types";
 import type { EditorKind } from "./editor-url";
+import { showEntry } from "./entry-title";
 import type { EntryEditor } from "./use-entry-editor";
 
 /** What every form in the Editor is given. `entry` is null for a new item. */
 export type EditorProps<T> = { entry: T | null; editor: EntryEditor };
-
-const FORM_ID = "entry-editor";
 
 /**
  * The Editor: a sheet over the Overview with one item's form. It owns saving, deleting and the
@@ -53,9 +52,12 @@ export function EditorSheet({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const contentRef = useRef<HTMLDivElement>(null);
-  /** The name that opened the Editor, and the item to show once it closes. */
+  /** The name that opened the Editor. */
   const opener = useRef<Element | null>(null);
-  const focusId = useRef(id);
+  const created = useRef<string | null>(null);
+
+  const label = kind === "template" ? "Template" : "Pattern";
+  const title = demo ? label : id ? `Edit ${kind}` : `New ${kind}`;
 
   const json = JSON.stringify(value);
   const [initial] = useState(json);
@@ -77,7 +79,7 @@ export function EditorSheet({
       setError(null);
       const result = await onSave();
       if (!result.ok) return setError(result.error);
-      focusId.current = result.data.id;
+      if (!id) created.current = editor.reveal.current = result.data.id;
       await close({ force: true });
     });
   };
@@ -95,13 +97,7 @@ export function EditorSheet({
         ref={contentRef}
         side="right"
         className="max-w-article"
-        title={
-          demo
-            ? `${kind === "template" ? "Template" : "Pattern"}`
-            : id
-              ? `Edit ${kind}`
-              : `New ${kind}`
-        }
+        title={title}
         onOpenAutoFocus={(event) => {
           opener.current = document.activeElement;
           // A new item starts in its name; an existing one is read first, so no field is grabbed
@@ -113,10 +109,11 @@ export function EditorSheet({
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           const names = [...document.querySelectorAll<HTMLElement>("a[data-entry]")];
-          const same = names.filter((element) => element.dataset.entry === focusId.current);
+          const same = names.filter((element) => element.dataset.entry === (id ?? created.current));
           // An item with several Topics is listed more than once: back to the one clicked.
           const back = same.find((element) => element === opener.current) ?? same[0];
-          (back ?? document.getElementById("main"))?.focus();
+          if (back) showEntry(back);
+          else document.getElementById("main")?.focus();
         }}
         onKeyDown={(event) => {
           if (event.key === "s" && (event.metaKey || event.ctrlKey)) {
@@ -137,7 +134,6 @@ export function EditorSheet({
         }}
       >
         <form
-          id={FORM_ID}
           className="flex min-h-full flex-col"
           onSubmit={(event) => {
             event.preventDefault();

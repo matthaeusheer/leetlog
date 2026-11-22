@@ -27,7 +27,8 @@ const rect = async (page, selector) => {
   });
 };
 
-const browser = await chromium.launch();
+// Real scrollbars: a page that scrolls itself would push its right edge in.
+const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
 let failures = 0;
 for (const persona of PERSONAS) {
   const context = await browser.newContext();

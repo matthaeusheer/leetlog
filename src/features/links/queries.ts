@@ -72,12 +72,10 @@ async function resolveEntities(
   refs: { linkId: string; kind: EntityKind; id: string; createdAt: string | null }[],
 ): Promise<LinkedEntity[]> {
   const entities = await loadEntities(supabase, refs);
-  return refs
-    .flatMap((ref) => {
-      const entity = entities.get(ref.id);
-      return entity ? [{ ...entity, linkId: ref.linkId, createdAt: ref.createdAt }] : [];
-    })
-    .sort((a, b) => a.kind.localeCompare(b.kind) || a.title.localeCompare(b.title));
+  return refs.flatMap((ref) => {
+    const entity = entities.get(ref.id);
+    return entity ? [{ ...entity, linkId: ref.linkId, createdAt: ref.createdAt }] : [];
+  });
 }
 
 type Entity = Omit<LinkedEntity, "linkId" | "createdAt">;

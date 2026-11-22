@@ -8,7 +8,7 @@ import { CardListSkeleton, GraphSkeleton, TrackerSkeleton } from "./skeletons";
 
 /** The part of the title row before the actions: everything that decides where the title is. */
 const titleRow = (html: string) => {
-  const found = /<header[^>]*><div[^>]*><h1[^>]*>/.exec(html);
+  const found = /<header[^>]*><div[^>]*><div[^>]*><h1[^>]*>/.exec(html);
   if (!found) throw new Error("no page header");
   return found[0];
 };

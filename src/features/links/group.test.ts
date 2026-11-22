@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EntityKind } from "@/lib/types";
 import { CardLinks } from "./card-links";
-import { cardLinkRows, type LinkRow, linkRefs } from "./group";
+import { CARD_LINKS_SHOWN, type LinkRow, linkGroups, linkRefs } from "./group";
 import type { LinkedEntity } from "./queries";
 
 const row = (id: string, a: [EntityKind, string], b: [EntityKind, string]): LinkRow => ({
@@ -50,7 +50,10 @@ describe("linkRefs", () => {
   });
 });
 
-describe("cardLinkRows", () => {
+const cardLinkRows = (links: LinkedEntity[], hide?: EntityKind[]) =>
+  linkGroups(links, CARD_LINKS_SHOWN, hide);
+
+describe("linkGroups", () => {
   it("has one row per kind, templates before patterns before problems", () => {
     const rows = cardLinkRows([
       entity("problem", "p"),
@@ -75,6 +78,11 @@ describe("cardLinkRows", () => {
     const [item] = cardLinkRows(problems(5));
     expect(item.shown).toHaveLength(5);
     expect(item.more).toBe(0);
+  });
+
+  it("orders titles as a reader would", () => {
+    const [item] = cardLinkRows([entity("pattern", "10"), entity("pattern", "2")]);
+    expect(item.all.map((link) => link.id)).toEqual(["2", "10"]);
   });
 
   it("orders problems by number, unnumbered last", () => {

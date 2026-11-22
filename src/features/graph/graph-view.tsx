@@ -445,7 +445,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
                   key={kind}
                   type="button"
                   aria-pressed={on}
-                  aria-label={label}
+                  aria-label={`${label} ${counts[kind]}`}
                   title={label}
                   onClick={() =>
                     setKinds((current) => {

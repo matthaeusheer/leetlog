@@ -19,7 +19,7 @@ export function PatternCard({
   const topics = topicLinks(links);
 
   return (
-    <article className="mb-4 flex break-inside-avoid flex-col gap-3 rounded-card border border-gray-6 p-4">
+    <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-3 rounded-card border border-gray-6 p-4">
       <header className="flex flex-col gap-2">
         <EntryTitle kind="pattern" id={pattern.id} title={pattern.title} onOpen={onOpen} />
         {topics.length ? (

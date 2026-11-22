@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, type LucideIcon, Plus } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { ListPageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { groupByTopic, type TopicSection } from "@/lib/topic-groups";
 import type { Topic } from "@/lib/types";
 import type { EditorProps } from "./editor-sheet";
 import { type EditorKind, findEntry, NEW_ENTRY } from "./editor-url";
+import { showEntry } from "./entry-title";
 import {
   EMPTY_KNOWLEDGE_FILTERS,
   isFiltering,
@@ -62,9 +63,11 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
 
   // A link to an item that is gone (deleted, or never ours). Only on arrival: while the Editor is
   // open, the item may leave the list because it was just deleted there.
+  const missing = useRef<string | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: checked once per target
   useEffect(() => {
-    if (target === null || target === NEW_ENTRY || entry) return;
+    if (target === null || target === NEW_ENTRY || entry || missing.current === target) return;
+    missing.current = target;
     notify(`That ${kind} no longer exists.`, "danger");
     close({ force: true });
   }, [target]);
@@ -73,6 +76,13 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
     ...EMPTY_KNOWLEDGE_FILTERS,
     topics: initialTopic && topics.some((topic) => topic.id === initialTopic) ? [initialTopic] : [],
   });
+  // A Topic link followed from the Editor changes the query of the page we are already on.
+  const [seenTopic, setSeenTopic] = useState(initialTopic);
+  if (initialTopic !== seenTopic) {
+    setSeenTopic(initialTopic);
+    if (topics.some((topic) => topic.id === initialTopic))
+      setFilters({ ...EMPTY_KNOWLEDGE_FILTERS, topics: [initialTopic as string] });
+  }
   const topicName = useMemo(() => new Map(topics.map((topic) => [topic.id, topic.name])), [topics]);
 
   const topicOptions = useMemo(
@@ -107,6 +117,33 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
     [visible, topics, topicIdsOf],
   );
 
+  // Rendering every card takes a while; opening and closing the Editor must not.
+  const cards = useMemo(
+    () => (
+      <div className="flex flex-col gap-10 px-4 pt-2 pb-16">
+        {sections.map((section) => (
+          <Section key={section.key} section={section} filtering={filtering}>
+            {section.items.map((item) => (
+              <Fragment key={item.id}>{renderCard(item, open)}</Fragment>
+            ))}
+          </Section>
+        ))}
+      </div>
+    ),
+    [sections, filtering, renderCard, open],
+  );
+
+  // A new item, once the list has it.
+  const { reveal } = editor;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the list or the Editor changes
+  useEffect(() => {
+    if (!reveal.current || target !== null) return;
+    const name = document.querySelector<HTMLElement>(`a[data-entry="${reveal.current}"]`);
+    if (!name) return;
+    reveal.current = null;
+    showEntry(name);
+  }, [cards, target]);
+
   const newButton = (
     <Button
       variant="primary"
@@ -137,7 +174,8 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
           ) : null
         }
       />
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {/* `relative` keeps the visually hidden text inside from stretching the document. */}
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
         {!items.length ? (
           <EmptyState
             icon={empty.icon}
@@ -146,15 +184,7 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
             action={newButton}
           />
         ) : sections.length ? (
-          <div className="flex flex-col gap-10 px-4 pt-2 pb-16">
-            {sections.map((section) => (
-              <Section key={section.key} section={section} filtering={filtering}>
-                {section.items.map((item) => (
-                  <Fragment key={item.id}>{renderCard(item, open)}</Fragment>
-                ))}
-              </Section>
-            ))}
-          </div>
+          cards
         ) : (
           <EmptyState
             title={`No ${noun} match`}

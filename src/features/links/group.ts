@@ -34,21 +34,25 @@ export function sortLinks(links: LinkedEntity[]): LinkedEntity[] {
   return [...links].sort(
     (a, b) =>
       (a.number ?? Number.MAX_SAFE_INTEGER) - (b.number ?? Number.MAX_SAFE_INTEGER) ||
-      a.title.localeCompare(b.title),
+      a.title.localeCompare(b.title, undefined, { numeric: true }),
   );
 }
 
+/** Links of one kind shown before "+N": on a card, and in the Editor or a Problem's sheet. */
 export const CARD_LINKS_SHOWN = 4;
+export const PANEL_LINKS_SHOWN = 12;
 
 /**
- * The rows of a card's links: one per kind that has any, the first few of each and how many more
- * there are. A row one over the limit is shown whole: "+1" would take the same space.
+ * Links by kind, for kinds that have any: the first few of each and how many more there are. One
+ * over the limit is shown whole: "+1" would take the same space.
  */
-export function cardLinkRows(links: LinkedEntity[], hide: EntityKind[] = []) {
+export function linkGroups(links: LinkedEntity[], limit: number, hide: EntityKind[] = []) {
   return ENTITY_KINDS.filter(({ kind }) => !hide.includes(kind)).flatMap((meta) => {
     const all = sortLinks(links.filter((link) => link.kind === meta.kind));
     if (!all.length) return [];
-    const shown = all.length > CARD_LINKS_SHOWN + 1 ? all.slice(0, CARD_LINKS_SHOWN) : all;
+    const shown = all.length > limit + 1 ? all.slice(0, limit) : all;
     return [{ ...meta, all, shown, more: all.length - shown.length }];
   });
 }
+
+export type LinkGroup = ReturnType<typeof linkGroups>[number];

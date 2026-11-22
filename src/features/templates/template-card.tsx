@@ -1,3 +1,5 @@
+"use client";
+
 import { useId, useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { CodeBlock } from "@/components/ui/code-block";
@@ -27,7 +29,7 @@ export function TemplateCard({
     template.data_structures || template.variations || template.examples.length > 1,
   );
   return (
-    <article className="mb-4 flex break-inside-avoid flex-col gap-4 rounded-card border border-gray-6 p-4">
+    <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-4 rounded-card border border-gray-6 p-4">
       <header className="flex items-start justify-between gap-3">
         <EntryTitle kind="template" id={template.id} title={template.name} onOpen={onOpen} />
         {topic ? (

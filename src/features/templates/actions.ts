@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { insertLinks } from "@/features/links/insert";
 import { friendlyDbError } from "@/lib/limits";
-import { type EntityRef, normalizeLink } from "@/lib/links";
+import type { EntityRef } from "@/lib/links";
 import { requireWritableUser, type ServerClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
@@ -39,7 +40,11 @@ function toRow(fields: TemplateFields) {
 }
 
 const saveError = (error: { message: string; code?: string }) =>
-  error.code === "23505" ? "A template with that name already exists." : friendlyDbError(error);
+  error.code === "23505"
+    ? "A template with that name already exists."
+    : error.code === "PGRST116"
+      ? "This template no longer exists."
+      : friendlyDbError(error);
 
 /** Stores the examples in order; existing ones keep their ids. */
 async function storeExamples(
@@ -71,7 +76,8 @@ export async function saveTemplate(
   const { supabase } = writable;
   const row = toRow(fields);
   if (!row) return REQUIRED;
-  const { error } = await supabase.from("templates").update(row).eq("id", id);
+  // `single` fails when there is nothing to update (deleted in another tab), so no text is lost.
+  const { error } = await supabase.from("templates").update(row).eq("id", id).select("id").single();
   if (error) return { ok: false, error: saveError(error) };
 
   const keep = examples.filter((example) => example.id).map((example) => example.id as string);
@@ -99,14 +105,9 @@ export async function createTemplate(
   if (!row) return REQUIRED;
   const { data, error } = await supabase.from("templates").insert(row).select("id").single();
   if (error) return { ok: false, error: saveError(error) };
-  const self = { kind: "template" as const, id: data.id };
-  let failed = await storeExamples(supabase, data.id, examples);
-  if (!failed && links.length) {
-    const { error: linkError } = await supabase
-      .from("links")
-      .insert(links.map((link) => normalizeLink(self, link)));
-    failed = linkError ? friendlyDbError(linkError) : null;
-  }
+  const failed =
+    (await storeExamples(supabase, data.id, examples)) ??
+    (await insertLinks(supabase, { kind: "template", id: data.id }, links));
   if (failed) {
     // All or nothing, so saving again does not meet its own half-stored copy.
     await supabase.from("templates").delete().eq("id", data.id);

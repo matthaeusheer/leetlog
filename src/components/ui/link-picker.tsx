@@ -68,7 +68,13 @@ export function LinkPicker({
           {label}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-sheet p-0">
+      <PopoverContent
+        align="end"
+        collisionPadding={8}
+        className="w-sheet p-0"
+        // Never wider than the screen (a phone).
+        style={{ maxWidth: "var(--radix-popover-content-available-width)" }}
+      >
         <C shouldFilter={false} loop>
           <CommandInput
             autoFocus

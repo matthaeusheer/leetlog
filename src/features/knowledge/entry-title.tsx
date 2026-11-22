@@ -5,6 +5,12 @@ import { useDemo } from "@/components/shell/demo";
 import { ENTITY_HREF } from "@/lib/links";
 import type { EditorKind } from "./editor-url";
 
+/** Moves the focus to an item's name and its card into view. */
+export function showEntry(name: HTMLElement) {
+  name.focus({ preventScroll: true });
+  name.closest("article")?.scrollIntoView({ block: "nearest" });
+}
+
 /**
  * An item's name on its card: the one thing to click to change it. A real link, so it can be
  * opened in a new tab; a plain click opens the Editor without a request.
@@ -31,7 +37,7 @@ export function EntryTitle({
           event.preventDefault();
           onOpen(id);
         }}
-        className="group/title rounded-chip hover:underline"
+        className="group/title inline-block max-w-full rounded-chip hover:underline"
       >
         <span className="sr-only">{demo ? "Open " : "Edit "}</span>
         {title}

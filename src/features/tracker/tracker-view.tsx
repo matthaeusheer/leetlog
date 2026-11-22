@@ -207,7 +207,7 @@ export function TrackerView({
         </div>
       )}
       {demo ? null : <LimitDialog state={limit} open={limitOpen} onOpenChange={setLimitOpen} />}
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
+      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-auto">
         {groups.length ? (
           <TrackerTable
             groups={groups}

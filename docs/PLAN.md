@@ -120,16 +120,14 @@ The schema follows handover §3, with these changes:
 - Sort, filter (topic, difficulty, solved status, date range), sticky header, and arrow-key cell navigation.
 - Edits update the table immediately (optimistic updates through server actions) and roll back on error.
 
-**Templates (`/templates`, `/templates/[slug]`)**:
+**Templates (`/templates`)** (later changed: no page per item and no import, see ADR 0007):
 - The list has a topic filter.
 - The detail page uses the handover's fixed sections. Code examples are highlighted with Shiki and have a copy button.
 - Editing is Markdown with a live preview. The code textarea uses 4-space tabs.
-- A "Paste Markdown" import uses the Appendix A format.
 - A Links panel shows links and backlinks.
 
-**Patterns (`/patterns`, `/patterns/[id]`)**:
+**Patterns (`/patterns`)** (later changed: see ADR 0007):
 - A grid of cards with a topic filter. Each card shows the title and rule, and expands to Why / Example / Trap / Links.
-- Import uses the Appendix B format.
 
 **Graph (`/graph`)**:
 - Force-directed. Node shape and color mark the kind: topic = large and hued; template, pattern and problem are smaller and neutral, with a kind glyph.

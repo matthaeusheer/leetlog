@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { insertLinks } from "@/features/links/insert";
 import { friendlyDbError } from "@/lib/limits";
-import { type EntityRef, normalizeLink } from "@/lib/links";
+import type { EntityRef } from "@/lib/links";
 import { requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult, Pattern } from "@/lib/types";
 
@@ -25,7 +26,11 @@ function toRow(fields: PatternFields) {
 }
 
 const saveError = (error: { message: string; code?: string }) =>
-  error.code === "23505" ? "A pattern with that title already exists." : friendlyDbError(error);
+  error.code === "23505"
+    ? "A pattern with that title already exists."
+    : error.code === "PGRST116"
+      ? "This pattern no longer exists."
+      : friendlyDbError(error);
 
 export async function savePattern(
   id: string,
@@ -36,7 +41,8 @@ export async function savePattern(
   const { supabase } = writable;
   const row = toRow(fields);
   if (!row) return REQUIRED;
-  const { error } = await supabase.from("patterns").update(row).eq("id", id);
+  // `single` fails when there is nothing to update (deleted in another tab), so no text is lost.
+  const { error } = await supabase.from("patterns").update(row).eq("id", id).select("id").single();
   if (error) return { ok: false, error: saveError(error) };
   revalidatePath("/patterns");
   return { ok: true, data: { id } };
@@ -54,16 +60,11 @@ export async function createPattern(
   if (!row) return REQUIRED;
   const { data, error } = await supabase.from("patterns").insert(row).select("id").single();
   if (error) return { ok: false, error: saveError(error) };
-  if (links.length) {
-    const self = { kind: "pattern" as const, id: data.id };
-    const { error: linkError } = await supabase
-      .from("links")
-      .insert(links.map((link) => normalizeLink(self, link)));
-    if (linkError) {
-      // All or nothing, so saving again does not meet its own half-stored copy.
-      await supabase.from("patterns").delete().eq("id", data.id);
-      return { ok: false, error: friendlyDbError(linkError) };
-    }
+  const failed = await insertLinks(supabase, { kind: "pattern", id: data.id }, links);
+  if (failed) {
+    // All or nothing, so saving again does not meet its own half-stored copy.
+    await supabase.from("patterns").delete().eq("id", data.id);
+    return { ok: false, error: failed };
   }
   revalidatePath("/patterns");
   return { ok: true, data: { id: data.id } };

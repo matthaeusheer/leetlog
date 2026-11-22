@@ -39,11 +39,13 @@ export function ListPageHeader({
 }) {
   return (
     <header data-page-header className="shrink-0">
-      <div className="flex h-16 items-center gap-3 border-gray-6 border-b px-4">
-        <h1 className="shrink-0 font-semibold text-20 text-gray-12 tracking-tight">{title}</h1>
-        {actions ? (
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2">{actions}</div>
-        ) : null}
+      <div className="border-gray-6 border-b">
+        <div className="flex h-16 items-center gap-3 px-4">
+          <h1 className="shrink-0 font-semibold text-20 text-gray-12 tracking-tight">{title}</h1>
+          {actions ? (
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-2">{actions}</div>
+          ) : null}
+        </div>
       </div>
       {filterBar}
     </header>
