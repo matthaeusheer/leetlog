@@ -2,6 +2,7 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata } from "next";
 import { themeScript } from "@/components/shell/theme";
+import { WebVitals } from "@/components/shell/web-vitals";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { siteUrl } from "@/lib/seo/site";
 import "./globals.css";
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
+        <WebVitals />
         <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
       </body>
     </html>
