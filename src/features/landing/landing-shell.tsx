@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { isDemoEnabled } from "@/lib/demo/config";
 import { createClient } from "@/lib/supabase/server";
 import { LandingFooter } from "./landing-footer";
 import { LandingNav } from "./landing-nav";
@@ -23,7 +24,7 @@ export async function LandingShell({ children }: { children: React.ReactNode }) 
       data-surface="marketing"
       className="dark flex min-h-dvh flex-col overflow-x-clip bg-gray-1 text-gray-12"
     >
-      <LandingNav signedIn={Boolean(user)} />
+      <LandingNav signedIn={Boolean(user)} demo={isDemoEnabled()} />
       <main className="flex-1">{children}</main>
       <LandingFooter />
     </div>

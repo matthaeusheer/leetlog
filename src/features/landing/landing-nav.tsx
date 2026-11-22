@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { LandingContainer } from "./landing-container";
 
 /** Logo on the left; Log In / Sign Up, or Log Out / Dashboard when signed in, on the right. */
-export function LandingNav({ signedIn }: { signedIn: boolean }) {
+export function LandingNav({ signedIn, demo = false }: { signedIn: boolean; demo?: boolean }) {
   return (
     <header className="sticky top-0 z-10 border-gray-6 border-b bg-gray-1">
       <LandingContainer className="flex h-16 items-center justify-between gap-4">
@@ -31,6 +31,11 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
             </>
           ) : (
             <>
+              {demo ? (
+                <Button asChild variant="ghost">
+                  <a href="/demo">Try the demo</a>
+                </Button>
+              ) : null}
               <Button asChild variant="ghost">
                 <Link href="/login">Log In</Link>
               </Button>

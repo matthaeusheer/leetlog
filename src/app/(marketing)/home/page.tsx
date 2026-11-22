@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Demo } from "@/features/landing/demo";
 import { Hero } from "@/features/landing/hero";
 import { Pricing } from "@/features/landing/pricing";
+import { ProductShot } from "@/features/landing/product-shot";
 import { Testimonials } from "@/features/landing/testimonials";
 
 const title = "LeetLog: The right way to LeetCode";
@@ -19,7 +19,7 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <Demo />
+      <ProductShot />
       <Pricing />
       <Testimonials />
     </>
