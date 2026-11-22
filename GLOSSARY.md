@@ -16,6 +16,16 @@ _Avoid_: Try, submission, log entry
 The one Problem ("First Sample Problem", Easy, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. It counts toward the Free Problem limit until deleted.
 _Avoid_: Starter problem, tutorial problem, onboarding problem
 
+**Heatmap**:
+The dashboard's activity grid: one square per day of a chosen calendar year, grouped in a block per month, coloured by how many Attempts happened that day. Hovering a day lists the Problems attempted (up to 5, then "...").
+_Avoid_: Contribution graph, calendar
+
+**Active day**:
+A day with at least one Attempt.
+
+**Streak**:
+A run of consecutive Active days. The current streak ends today, or yesterday while today has no Attempt yet (it stays alive until midnight); the max streak is the longest run. The Heatmap header shows both for the year chosen: a past year's current streak counts back from 31 December.
+
 **Default knowledge**:
 The one Template ("Hash Map", with a code example) and one Pattern ("Hash Map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Every test persona has exactly these two and nothing more (Emil Empty included); only the Demo user has a larger library.
 _Avoid_: Starter template, starter pattern, onboarding content
