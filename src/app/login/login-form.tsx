@@ -126,7 +126,7 @@ export function LoginForm({
             <Input id="password" name="password" type="password" required />
           </div>
           <Button type="submit" disabled={pending !== null}>
-            {pending === "dev" ? "Signing in…" : "Sign in"}
+            {pending === "dev" ? "Logging in…" : "Log in"}
           </Button>
         </form>
       ) : null}

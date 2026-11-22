@@ -37,7 +37,7 @@ export function DisplayNameCard({ displayName }: { displayName: string }) {
 
   return (
     <form onSubmit={submit}>
-      <CardBody title="Display Name" description="How you appear in the menu.">
+      <CardBody title="Display Name">
         <label htmlFor={id} className="sr-only">
           Display Name
         </label>

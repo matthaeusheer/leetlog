@@ -270,7 +270,7 @@ export function EditorSheet({
                       rel="noreferrer"
                       className="underline"
                     >
-                      Sign in in a new tab
+                      Log in in a new tab
                     </a>
                     , then save again. Your text stays here.
                   </>

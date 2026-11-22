@@ -46,7 +46,7 @@ export default async function AccountPage({
           title="Billing"
           description={
             <>
-              Current Plan: <span className="font-medium text-gray-12">{view.label}</span>
+              Current plan: <span className="font-medium text-gray-12">{view.label}</span>
               {periodEnd ? ` · current period ends ${periodEnd}` : null}
             </>
           }

@@ -11,8 +11,8 @@ export function Welcome() {
       <EmptyState
         className="px-6 py-10"
         icon={ListPlus}
-        title="Welcome to leetlog"
-        description="Log the LeetCode problems you work on and when you solve them. This dashboard fills in with your streak, redo reminders, topic coverage and a heatmap as you go."
+        title="Welcome to LeetLog"
+        description="Log a problem you worked on and this page fills with your streak, heatmap and redo reminders."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="primary">
