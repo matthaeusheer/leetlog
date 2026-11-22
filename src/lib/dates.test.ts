@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDayOrdinal } from "./dates";
+import { formatDayFull, formatDayOrdinal } from "./dates";
 
 describe("formatDayOrdinal", () => {
   it("writes the month and the day with an ordinal suffix", () => {
@@ -13,5 +13,13 @@ describe("formatDayOrdinal", () => {
     expect(formatDayOrdinal("2026-05-11")).toBe("May 11th");
     expect(formatDayOrdinal("2026-05-12")).toBe("May 12th");
     expect(formatDayOrdinal("2026-05-13")).toBe("May 13th");
+  });
+});
+
+describe("formatDayFull", () => {
+  it("writes weekday, month, ordinal day and year", () => {
+    expect(formatDayFull("2026-11-22")).toBe("Sun, Nov. 22nd, 2026");
+    expect(formatDayFull("2026-11-01")).toBe("Sun, Nov. 1st, 2026");
+    expect(formatDayFull("2026-05-12")).toBe("Tue, May 12th, 2026");
   });
 });
