@@ -61,7 +61,7 @@ export function UsernameCard({ username }: { username: string }) {
             {error}
           </p>
         ) : (
-          <output>{done ? "Saved." : "Between 2 and 30 characters, lowercase."}</output>
+          <output>{done ? "Saved." : "Between 2 and 30 characters. Uppercase is fine."}</output>
         )}
         <Button type="submit" variant="primary" disabled={!dirty || pending}>
           {pending ? "Saving…" : "Save"}

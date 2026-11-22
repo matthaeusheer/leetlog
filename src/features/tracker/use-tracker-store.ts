@@ -7,6 +7,7 @@ import { LIMIT_ERROR } from "@/lib/billing/limit";
 import { todayIso } from "@/lib/dates";
 import { DEMO_READONLY_MESSAGE } from "@/lib/demo/config";
 import type { Difficulty } from "@/lib/enums";
+import { newId } from "@/lib/id";
 import type { ActionResult, Attempt, Problem } from "@/lib/types";
 import {
   createAttempt,
@@ -122,7 +123,7 @@ export function useTrackerStore(
 
   const addAttempt = useCallback(
     (problemId: string) => {
-      const id = crypto.randomUUID();
+      const id = newId();
       const date = todayIso();
       return run(
         (current) => ({
@@ -142,8 +143,8 @@ export function useTrackerStore(
       catalog?: { number: number; difficulty: Difficulty; url: string; topic: string | null },
       topicId: string | null = null,
     ) => {
-      const problemId = crypto.randomUUID();
-      const attemptId = crypto.randomUUID();
+      const problemId = newId();
+      const attemptId = newId();
       const date = todayIso();
       const now = new Date().toISOString();
       const problem: Problem = {

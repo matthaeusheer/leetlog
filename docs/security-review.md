@@ -51,5 +51,5 @@ I ran a production build with `CSP_MODE=enforce` against the local stack and loa
 ## Notes for PR #32 (found by the code review of this stack, not changed here)
 
 - `src/lib/demo/app-url.ts` builds redirect targets from `X-Forwarded-Host`/`Host`; prefer the request origin or `NEXT_PUBLIC_SITE_URL` (low risk behind Vercel, which sets these headers itself).
-- Sign-out does not clear the httpOnly `ll_demo` cookie, so a user who entered the demo before signing up lands back in the demo after signing out.
+- Log-out did not clear the httpOnly `ll_demo` cookie, so a user who entered the demo before signing up lands back in the demo after logging out.
 - `dropDemoSession()` is never called, so a rotated demo password leaves a dead cached token for up to an hour.

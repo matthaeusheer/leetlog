@@ -158,7 +158,7 @@ export function ProgressCard({
             {focus ? focus.clean + focus.assisted : solvedCount}
           </span>
           <span className="text-13 text-gray-11 tabular-nums">/{focus ? focus.total : total}</span>
-          <span className="text-13 text-gray-11">{focus ? focus.difficulty : "Solved"}</span>
+          <span className="text-13 text-gray-11">{focus ? focus.difficulty : "solved"}</span>
         </div>
         <p className="mt-2 text-center text-12 text-gray-11">
           {canChangeGoal ? (
