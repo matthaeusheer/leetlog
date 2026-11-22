@@ -16,7 +16,10 @@ function getHighlighter() {
       import("shiki/engine/javascript"),
     ]);
     return createHighlighterCore({
-      themes: [import("shiki/themes/github-light.mjs"), import("shiki/themes/github-dark.mjs")],
+      themes: [
+        import("shiki/themes/github-light-high-contrast.mjs"),
+        import("shiki/themes/github-dark-high-contrast.mjs"),
+      ],
       langs: [
         import("shiki/langs/python.mjs"),
         import("shiki/langs/typescript.mjs"),
@@ -57,7 +60,7 @@ export function CodeBlock({
       setHtml(
         highlighter.codeToHtml(code, {
           lang,
-          themes: { light: "github-light", dark: "github-dark" },
+          themes: { light: "github-light-high-contrast", dark: "github-dark-high-contrast" },
           defaultColor: "light",
         }),
       );
@@ -81,7 +84,7 @@ export function CodeBlock({
             setTimeout(() => setCopied(false), 1200);
           }}
           className="inline-flex h-6 items-center gap-1 rounded-control px-2 text-12 text-gray-11 hover:bg-gray-4 hover:text-gray-12"
-          aria-label="Copy code"
+          aria-label={copied ? "Copied" : "Copy code"}
         >
           {copied ? (
             <Check className="size-4" strokeWidth={1.5} />

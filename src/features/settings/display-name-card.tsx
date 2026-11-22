@@ -37,7 +37,7 @@ export function DisplayNameCard({ displayName }: { displayName: string }) {
 
   return (
     <form onSubmit={submit}>
-      <CardBody title="Display Name" description="How you appear in the menu.">
+      <CardBody title="Display Name">
         <label htmlFor={id} className="sr-only">
           Display Name
         </label>
@@ -61,7 +61,7 @@ export function DisplayNameCard({ displayName }: { displayName: string }) {
             {error}
           </p>
         ) : (
-          <output>Up to {DISPLAY_NAME_MAX} characters.</output>
+          <output>Shown in the menu. Up to {DISPLAY_NAME_MAX} characters.</output>
         )}
         <Button type="submit" variant="primary" disabled={!dirty || pending}>
           {pending ? "Saving…" : "Save"}

@@ -27,9 +27,9 @@ export default async function DashboardPage() {
       <PageHeader
         title="Dashboard"
         actions={
-          // Out of the header's flow: the cat sits on the Redo card's top edge.
+          // Out of the header's flow: the cat sits on the Redo card's top edge, not over it.
           <div className="relative hidden h-8 w-col-md sm:block">
-            <CheerCat className="absolute -top-3 right-4 z-10 h-mascot w-auto" />
+            <CheerCat className="absolute -top-4 right-4 z-10 h-mascot w-auto" />
           </div>
         }
       />

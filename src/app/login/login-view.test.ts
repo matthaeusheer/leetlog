@@ -37,11 +37,11 @@ describe("loginView", () => {
   it("maps known errors and falls back for unknown ones", () => {
     expect(loginView({ error: "exchange_failed" }).notice).toEqual({
       kind: "error",
-      message: "Sign-in failed. Try again.",
+      message: "Login failed. Try again.",
     });
     expect(loginView({ error: "missing_code" }).notice).toEqual({
       kind: "error",
-      message: "Sign-in was interrupted. Try again.",
+      message: "Login was interrupted. Try again.",
     });
     expect(loginView({ error: "weird" }).notice).toEqual({
       kind: "error",

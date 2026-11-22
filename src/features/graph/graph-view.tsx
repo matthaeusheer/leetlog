@@ -152,7 +152,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
         x: number;
         y: number;
       }[];
-      const pull = node.kind === "topic" ? 1 : 0.72; // just inside the ring
+      const pull = node.kind === "topic" ? 1 : 0.5; // well inside the ring, clear of the topic labels
       const homeX = homes.length
         ? (homes.reduce((sum, home) => sum + home.x, 0) / homes.length) * pull
         : 0;
@@ -463,7 +463,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
                   )}
                 >
                   <Glyph kind={kind} />
-                  <span className="hidden xl:inline">{label}</span>
+                  <span className="hidden xl:inline">{label}</span>{" "}
                   <span className="hidden text-12 text-gray-11 tabular-nums sm:inline">
                     {counts[kind]}
                   </span>

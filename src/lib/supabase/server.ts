@@ -100,7 +100,7 @@ async function resolveViewer(verify: boolean): Promise<Viewer | null> {
 
 /**
  * The signed-in visitor's id on a public page, or null, read from the session's token once
- * per request. Only for what the page shows ("Log In" or "Dashboard"); RLS still scopes
+ * per request. Only for what the page shows ("Log in" or "Dashboard"); RLS still scopes
  * every query, and anything that writes verifies the session (`requireWritableUser`).
  */
 export const sessionUserId = cache(async (): Promise<string | null> => {

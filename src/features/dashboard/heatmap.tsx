@@ -40,7 +40,7 @@ function cellLabel(cell: HeatCell) {
 /** Hover overlay: the date, then each Problem name on its own line indented two spaces ("..." if more). */
 function CellNames({ cell }: { cell: HeatCell }) {
   return (
-    <div className="flex flex-col gap-0.5 whitespace-pre text-left">
+    <div className="flex flex-col gap-1 whitespace-pre text-left">
       <span>{formatDayFull(cell.day)}</span>
       {cell.names.slice(0, MAX_NAMES).map((name) => (
         <span key={name}>{`  ${name}`}</span>

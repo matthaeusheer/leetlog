@@ -13,7 +13,7 @@ import { DEV_PASSWORD, DEV_PERSONAS } from "@/lib/dev-personas";
  */
 const loadSupabase = () => import("@/lib/supabase/client").then((module) => module.createClient());
 
-/** The Google button and its error, then `children` (the mode switch link), then the dev sign-in if enabled. */
+/** The Google button and its error, then `children` (the mode switch link), then the dev login if enabled. */
 export function LoginForm({
   next,
   devLogin,
@@ -29,7 +29,7 @@ export function LoginForm({
   const safeNext = toSafeNext(next);
 
   function failedToLoad() {
-    setError("Could not load sign-in. Check your connection and try again.");
+    setError("Could not load the login. Check your connection and try again.");
     setPending(null);
   }
 
@@ -92,7 +92,7 @@ export function LoginForm({
           }
           className="flex flex-col gap-3 border-gray-6 border-t pt-6"
         >
-          <p className="font-medium text-12 text-gray-11">Dev sign-in (local stack only)</p>
+          <p className="font-medium text-12 text-gray-11">Dev login (local stack only)</p>
           <div className="flex flex-col gap-2">
             {DEV_PERSONAS.map((persona) => (
               <Button
@@ -126,7 +126,7 @@ export function LoginForm({
             <Input id="password" name="password" type="password" required />
           </div>
           <Button type="submit" disabled={pending !== null}>
-            {pending === "dev" ? "Signing in…" : "Sign in"}
+            {pending === "dev" ? "Logging in…" : "Log in"}
           </Button>
         </form>
       ) : null}

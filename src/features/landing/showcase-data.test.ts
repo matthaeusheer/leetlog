@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { keyIndex, nextIndex, SHOWCASE_QUOTE, SHOWCASE_VIEWS } from "./showcase-data";
 
@@ -6,6 +7,17 @@ describe("showcase", () => {
     expect(SHOWCASE_VIEWS.map((view) => view.id)).toEqual(["dashboard", "graph"]);
     const [first, ...rest] = SHOWCASE_VIEWS;
     for (const view of rest) expect(view.width / view.height).toBe(first.width / first.height);
+  });
+
+  it("matches what scripts/capture-showcase.mjs writes (viewport x scale)", () => {
+    const script = readFileSync("scripts/capture-showcase.mjs", "utf8");
+    const viewport = script.match(/VIEWPORT = \{ width: (\d+), height: (\d+) \}/);
+    const scale = script.match(/SCALE = ([\d.]+)/);
+    expect(viewport && scale).toBeTruthy();
+    for (const view of SHOWCASE_VIEWS) {
+      expect(view.width).toBe(Math.round(Number(viewport?.[1]) * Number(scale?.[1])));
+      expect(view.height).toBe(Math.round(Number(viewport?.[2]) * Number(scale?.[1])));
+    }
   });
 
   it("wraps around when turning", () => {
