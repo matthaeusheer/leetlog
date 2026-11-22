@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { parseCsv, parseSheet, parseSheetDate } from "./csv";
+import { parseCsv, parseSheet, parseSheetDate, toCsv } from "./csv";
+
+describe("toCsv", () => {
+  it("quotes commas, quotes and newlines and round-trips through parseCsv", () => {
+    const rows = [["a,b", 'say "hi"', "line\nbreak", null, 3, true]];
+    expect(parseCsv(toCsv(rows))).toEqual([["a,b", 'say "hi"', "line\nbreak", "", "3", "true"]]);
+  });
+
+  it("defuses cells that start like a formula", () => {
+    expect(toCsv([["=SUM(A1)", "+1", "@x", "-5", "ok"]])).toBe("'=SUM(A1),'+1,'@x,-5,ok\r\n");
+  });
+});
 
 const SHEET = [
   ",,,,,,,,,,,,,,,,",
