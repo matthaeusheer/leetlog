@@ -32,7 +32,9 @@ export function ErrorView({
   }, [error, source]);
 
   return (
-    <div className={cn("mx-auto flex max-w-md flex-col items-start gap-4 px-4 py-24", className)}>
+    <div
+      className={cn("mx-auto flex max-w-dialog flex-col items-start gap-4 px-4 py-24", className)}
+    >
       <Wordmark className="size-6" />
       <h1 className="font-semibold text-20 text-gray-12 tracking-tight">Something went wrong</h1>
       <p className="text-14 text-gray-11">
