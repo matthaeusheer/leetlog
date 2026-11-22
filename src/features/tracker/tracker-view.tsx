@@ -202,7 +202,7 @@ export function TrackerView({
             icon={Table2}
             title={store.attempts.length ? "No matches" : "No attempts yet"}
             description={
-              store.attempts.length
+              store.attempts.length || filtering || demo
                 ? undefined
                 : "Type a problem name in the box above. Pick it from the LeetCode list or add your own, and each attempt is logged with its date, outcome and notes."
             }

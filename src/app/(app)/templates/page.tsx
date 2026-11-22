@@ -53,7 +53,12 @@ export default async function TemplatesPage({
                 />
               </Suspense>
             ) : null}
-            {templates.length ? <NewEntryButton kind="template" /> : null}
+            {templates.length ? (
+              <>
+                <ImportDialog kind="templates" />
+                <NewEntryButton kind="template" />
+              </>
+            ) : null}
           </>
         }
       />

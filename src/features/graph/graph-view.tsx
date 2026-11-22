@@ -392,14 +392,14 @@ export function GraphView({ graph }: { graph: GraphData }) {
         className="px-6 py-10"
         icon={Share2}
         title="Nothing to graph yet"
-        description="The graph connects your Problems, templates and patterns by topic and by the links you add, and replays how your knowledge grew. Log a Problem to put the first node on it."
+        description="The graph connects your Problems, templates and patterns by topic and by the links you add, and replays how your knowledge grew. Log an attempt, or add a template or pattern, to put the first node on it."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="primary">
               <Link href="/tracker">Open the tracker</Link>
             </Button>
             <Button asChild>
-              <Link href="/templates">Browse templates</Link>
+              <Link href="/templates">Add a template</Link>
             </Button>
           </div>
         }
