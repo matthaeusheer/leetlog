@@ -6,12 +6,6 @@
   scroll-padding-top: var(--spacing-16);
 }
 
-/* Full viewport height of the app area: the demo banner (when shown) takes its own height
-   out, set as --demo-banner-h on the app shell. */
-@utility h-viewport {
-  height: calc(100dvh - var(--demo-banner-h, 0px));
-}
-
 /* Long-form Markdown, on the type scale. */
 @layer components {
   .markdown > * + * {

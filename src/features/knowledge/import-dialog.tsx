@@ -3,6 +3,7 @@
 import { FileDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/input";
@@ -41,6 +42,7 @@ Binary Tree Level Order Traversal (102)`,
 
 /** "Paste Markdown" import in the Appendix A (templates) or B (patterns) format. */
 export function ImportDialog({ kind }: { kind: "templates" | "patterns" }) {
+  const demo = useDemo();
   const [open, setOpen] = useState(false);
   const [markdown, setMarkdown] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +70,8 @@ export function ImportDialog({ kind }: { kind: "templates" | "patterns" }) {
         router.push(`/templates/${result.data.firstSlug}`);
       } else router.refresh();
     });
+
+  if (demo) return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

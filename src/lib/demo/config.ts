@@ -35,7 +35,7 @@ export const DEMO_READONLY_MESSAGE = "Demo is read-only. Sign up to keep your ow
 export const DEMO_DISABLED_HINT = "Read-only demo";
 
 /** Height of the demo banner; the app shell exposes it as `--demo-banner-h` (see `h-viewport`). */
-export const DEMO_BANNER_HEIGHT = "2.5rem";
+export const DEMO_BANNER_HEIGHT = "2rem";
 
 /** Headers for every demo response: no shared cache may keep it, search engines skip it. */
 export const DEMO_RESPONSE_HEADERS = {

@@ -23,7 +23,7 @@ export function DemoBanner() {
   return (
     <aside
       aria-label="Demo notice"
-      className="flex h-10 items-center justify-center gap-3 border-gray-6 border-b bg-gray-3 px-4 text-13 text-gray-12"
+      className="flex h-8 items-center justify-center gap-3 border-gray-6 border-b bg-gray-3 px-4 text-13 text-gray-12"
     >
       <span className="truncate">
         <span className="hidden sm:inline">You are viewing a </span>

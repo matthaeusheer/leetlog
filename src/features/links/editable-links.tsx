@@ -1,10 +1,13 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Link2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { useDemo } from "@/components/shell/demo";
+import { Button } from "@/components/ui/button";
 import { LinkPicker } from "@/components/ui/link-picker";
 import { useToast } from "@/components/ui/toast";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import type { EntityRef } from "@/lib/links";
 import { addLink, getLinks, removeLink, searchEntities } from "./actions";
 import { LinksPanel } from "./links-panel";
@@ -26,6 +29,7 @@ export function EditableLinks({
   const [links, setLinks] = useState<LinkedEntity[]>(initial ?? []);
   const router = useRouter();
   const { notify } = useToast();
+  const demo = useDemo();
 
   const { kind, id } = self;
   const hasInitial = initial !== undefined;
@@ -42,31 +46,38 @@ export function EditableLinks({
       links={links}
       title={title}
       actions={
-        <LinkPicker
-          onSearch={search}
-          exclude={[`${self.kind}:${self.id}`, ...links.map((link) => `${link.kind}:${link.id}`)]}
-          onPick={async (option) => {
-            const optimistic: LinkedEntity = {
-              linkId: null,
-              kind: option.kind,
-              id: option.id,
-              title: option.title,
-              createdAt: new Date().toISOString(),
-            };
-            setLinks((list) => [...list, optimistic]);
-            const result = await addLink(self, { kind: option.kind, id: option.id });
-            if (!result.ok) {
-              setLinks((list) => list.filter((link) => link !== optimistic));
-              return notify(`Not linked: ${result.error}`, "danger");
-            }
-            const refreshed = await getLinks(self);
-            if (refreshed.ok) setLinks(refreshed.data);
-            router.refresh();
-          }}
-        />
+        demo ? (
+          <Button size="sm" disabled title={DEMO_DISABLED_HINT}>
+            <Link2 strokeWidth={1.5} />
+            Link
+          </Button>
+        ) : (
+          <LinkPicker
+            onSearch={search}
+            exclude={[`${self.kind}:${self.id}`, ...links.map((link) => `${link.kind}:${link.id}`)]}
+            onPick={async (option) => {
+              const optimistic: LinkedEntity = {
+                linkId: null,
+                kind: option.kind,
+                id: option.id,
+                title: option.title,
+                createdAt: new Date().toISOString(),
+              };
+              setLinks((list) => [...list, optimistic]);
+              const result = await addLink(self, { kind: option.kind, id: option.id });
+              if (!result.ok) {
+                setLinks((list) => list.filter((link) => link !== optimistic));
+                return notify(`Not linked: ${result.error}`, "danger");
+              }
+              const refreshed = await getLinks(self);
+              if (refreshed.ok) setLinks(refreshed.data);
+              router.refresh();
+            }}
+          />
+        )
       }
       renderRemove={(link) =>
-        link.linkId ? (
+        link.linkId && !demo ? (
           <button
             type="button"
             aria-label={`Remove link to ${link.title}`}
