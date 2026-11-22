@@ -58,7 +58,7 @@ export function UserMenu({ email, avatarUrl }: { email: string; avatarUrl?: stri
           <DropdownMenuItem asChild>
             <Link href="/account">
               <CreditCard strokeWidth={1.5} />
-              Account &amp; billing
+              Account
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { formatDateLong } from "@/lib/dates";
+import { formatDayOrdinal } from "@/lib/dates";
 import { type DailyCount, heatmapWeeks, monthStarts, yearsWithData } from "@/lib/stats";
 import { useChartTooltip } from "./chart-tooltip";
 
@@ -18,6 +18,10 @@ const LEVEL_FILL = [
   "var(--heat-3)",
   "var(--heat-4)",
 ];
+
+function solvedLabel(count: number, day: string) {
+  return `${count} problem${count === 1 ? "" : "s"} solved on ${formatDayOrdinal(day)}`;
+}
 
 /** GitHub-style contribution graph, one year at a time. */
 export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }) {
@@ -99,30 +103,13 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
                   stroke={cell.day === today ? "var(--gray-12)" : "none"}
                   strokeWidth={cell.day === today ? 1 : 0}
                   tabIndex={cell.count ? 0 : -1}
-                  aria-label={`${cell.day}: ${cell.count} attempts`}
-                  onMouseEnter={(event) =>
-                    show(
-                      event,
-                      <div className="flex flex-col gap-1">
-                        <span className="font-medium tabular-nums">
-                          {cell.count} attempt{cell.count === 1 ? "" : "s"} ·{" "}
-                          {formatDateLong(cell.day)}
-                        </span>
-                        {cell.names.slice(0, 6).map((name, index) => (
-                          // biome-ignore lint/suspicious/noArrayIndexKey: same problem can repeat in a day
-                          <span key={index} className="opacity-80">
-                            {name}
-                          </span>
-                        ))}
-                        {cell.names.length > 6 ? (
-                          <span className="opacity-80">+{cell.names.length - 6} more</span>
-                        ) : null}
-                      </div>,
-                    )
-                  }
-                  onFocus={(event) =>
-                    show(event, `${cell.count} attempts · ${formatDateLong(cell.day)}`)
-                  }
+                  aria-label={cell.count ? solvedLabel(cell.count, cell.day) : undefined}
+                  onMouseEnter={(event) => {
+                    if (cell.count) show(event, solvedLabel(cell.count, cell.day));
+                  }}
+                  onFocus={(event) => {
+                    if (cell.count) show(event, solvedLabel(cell.count, cell.day));
+                  }}
                   onBlur={hide}
                 />
               ) : null,

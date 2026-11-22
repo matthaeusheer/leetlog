@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { createClient } from "@/lib/supabase/server";
 import { LandingContainer } from "./landing-container";
-import { type Plan, planCtaHref, visiblePlans } from "./plans";
+import { PLANS, type Plan, type PlanAction, planAction, planCtaHref } from "./plans";
 
 /** Three hairline Plan cards side by side, stacked at phone width; Pro stands out. */
 export async function Pricing() {
@@ -18,23 +18,21 @@ export async function Pricing() {
     ? await supabase.from("profiles").select("plan").eq("user_id", user.id).maybeSingle()
     : { data: null };
   const signedIn = Boolean(user);
-  const plans = visiblePlans(profile?.plan ?? null);
+  const userPlan = profile?.plan ?? null;
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="py-16">
       <LandingContainer className="flex flex-col gap-8">
         <h2 id="pricing-title" className="font-semibold text-20 text-gray-12 tracking-tight">
           Pricing
         </h2>
-        <ul
-          className={cn(
-            "grid grid-cols-1 gap-4",
-            // Two cards (Pro hidden for Lifetime) fill the row instead of leaving an empty slot.
-            plans.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3",
-          )}
-        >
-          {plans.map((plan) => (
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {PLANS.map((plan) => (
             <li key={plan.name}>
-              <PlanCard plan={plan} href={planCtaHref(plan.name, { signedIn })} />
+              <PlanCard
+                plan={plan}
+                action={planAction(plan.name, userPlan)}
+                href={planCtaHref(plan.name, { signedIn })}
+              />
             </li>
           ))}
         </ul>
@@ -43,16 +41,25 @@ export async function Pricing() {
   );
 }
 
-function PlanCard({ plan, href }: { plan: Plan; href: string }) {
+function PlanCard({ plan, action, href }: { plan: Plan; action: PlanAction; href: string }) {
   return (
-    <Card className={cn("flex h-full flex-col gap-6 p-6", plan.recommended && "border-gray-8")}>
+    <Card
+      className={cn(
+        "flex h-full flex-col gap-6 p-6",
+        (plan.recommended || action === "current") && "border-gray-8",
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-medium text-14 text-gray-12">{plan.name}</h3>
-        {plan.recommended && (
+        {action === "current" ? (
+          <span className="rounded-chip border border-gray-12 px-2 font-medium text-12 text-gray-12">
+            Current
+          </span>
+        ) : plan.recommended && action === "cta" ? (
           <span className="rounded-chip border border-gray-7 px-2 font-medium text-12 text-gray-11">
             Recommended
           </span>
-        )}
+        ) : null}
       </div>
       <p className="flex items-baseline gap-2">
         <span className="font-semibold text-32 text-gray-12 tabular-nums tracking-tight">
@@ -68,9 +75,11 @@ function PlanCard({ plan, href }: { plan: Plan; href: string }) {
           </li>
         ))}
       </ul>
-      <Button asChild variant={plan.recommended ? "primary" : "secondary"} className="w-full">
-        <Link href={href}>{plan.cta}</Link>
-      </Button>
+      {action === "cta" ? (
+        <Button asChild variant={plan.recommended ? "primary" : "secondary"} className="w-full">
+          <Link href={href}>{plan.cta}</Link>
+        </Button>
+      ) : null}
     </Card>
   );
 }

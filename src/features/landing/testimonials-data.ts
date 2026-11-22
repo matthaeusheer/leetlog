@@ -25,7 +25,7 @@ export const testimonials: readonly Testimonial[] = [
     name: "Tomás Herrera",
     handle: "tomas_hrr",
     quote:
-      "74/150 on the NeetCode list as of this morning. What actually changed for me is writing one line of reflection per Attempt. When Koko Eating Bananas came back up two weeks later I knew exactly where I got stuck the first time, and it took me 12 minutes instead of 40.",
+      "74/150 on the NeetCode list as of this morning. What actually changed for me is writing one line of reflection per attempt. When Koko Eating Bananas came back up two weeks later I knew exactly where I got stuck the first time, and it took me 12 minutes instead of 40.",
   },
   {
     name: "Yusuf Demir",
@@ -77,12 +77,12 @@ export const testimonials: readonly Testimonial[] = [
     name: "Chloé Martin",
     handle: "chloe_mrtn",
     quote:
-      "Redid Course Schedule on the 14th, three weeks after the first try. 18 minutes this time vs 50. Seeing both Attempts next to each other is weirdly motivating.",
+      "Redid Course Schedule on the 14th, three weeks after the first try. 18 minutes this time vs 50. Seeing both attempts next to each other is weirdly motivating.",
   },
   {
     name: "Seun Adeyemi",
     handle: "seun_adeyemi_",
     quote:
-      'ok the topic colors are nice but what sold me is that Attempts are separate from Problems. failing something twice and then getting it is an actual story now, not one row that says "solved".',
+      'ok the topic colors are nice but what sold me is that attempts are separate from problems. failing something twice and then getting it is an actual story now, not one row that says "solved".',
   },
 ];

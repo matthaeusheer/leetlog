@@ -81,9 +81,13 @@ export function LoginForm({
                 type="button"
                 data-persona={persona.email}
                 disabled={pending !== null}
+                className="h-auto min-h-8 w-full justify-between whitespace-normal py-2 text-left"
                 onClick={() => signInWithPassword(persona.email, DEV_PASSWORD)}
               >
-                {persona.name} ({persona.plan}, {persona.problems} Problems)
+                <span className="whitespace-nowrap">{persona.name}</span>
+                <span className="whitespace-nowrap text-12 text-gray-11">
+                  {persona.plan} · {persona.problems} problems
+                </span>
               </Button>
             ))}
           </div>
