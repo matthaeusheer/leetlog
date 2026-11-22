@@ -142,7 +142,18 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 | `mask-fade-y` | linear mask | The testimonials wall's top and bottom fade |
 | `animate-scroll-up` (`--scroll-duration`) | linear, infinite | A testimonials column's loop |
 
-**Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#product-shot`) pills on the left (with `DEMO_ENABLED`, a "Try the demo" pill (`/demo`) replaces "See it in action"; the landing nav gets the same link; the screenshot section below keeps `#product-shot`), the app icon's "L" without its box in the centre (solid black, no rim, lit from behind by the heatmap lamp), the pitch on the right in `gray-12` as four short stacked lines ("Explore patterns. / Build templates. / Connect it all. / Become a LeetCode mastermind."). Below `lg` it stacks: headline, mark, pitch. No logo strip.
+**Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#product-shot`) pills on the left (with `DEMO_ENABLED`, a "Try the demo" pill (`/demo`) replaces "See it in action"; the landing nav gets the same link; the showcase below keeps `#product-shot`), the app icon's "L" without its box in the centre (solid black, no rim, lit from behind by the heatmap lamp), the pitch on the right in `gray-12` as four short stacked lines ("Explore patterns. / Build templates. / Connect it all. / Become a LeetCode mastermind."). Below `lg` it stacks: headline, mark, pitch. No logo strip.
+
+**Landing showcase** ("See it in action", `src/features/landing/showcase.tsx`, content in `showcase-data.ts`): the Dashboard and the Graph of the Demo in one browser frame, then a dot per view and a quote. The views are stacked in one grid cell and cross-fade (500ms), so the frame never changes size (explicit `width`/`height`, `next/image`, lazy). It turns every 6s (`SHOWCASE_INTERVAL_MS`) only while it is on screen, the tab is visible, nothing inside is hovered or focused, and `prefers-reduced-motion` is off; picking a view by hand restarts the interval. The dots are a `tablist` (`role="tab"`, `aria-label="Show the Dashboard"`, arrow keys / Home / End). The quote is `SHOWCASE_QUOTE`, a placeholder ("LeetLog Creator"): one object to swap, e.g. for a NeetCode-creator quote later.
+
+Re-capture the images (after the Demo data or the app UI changes) with the dev or production server running with `DEMO_ENABLED=true` and the demo seed applied:
+
+```
+pnpm seed:demo
+node scripts/capture-showcase.mjs http://localhost:3000 [--shots <dir>]
+```
+
+It drives Playwright Chromium (dark scheme, 1280x800 at deviceScaleFactor 2, demo banner and mascot hidden), and writes `public/landing/showcase-dashboard.webp` and `showcase-graph.webp` (2560x1600, WebP quality 80, ~70 to 80 KB each). Look at them before committing.
 
 ## Primitives (`src/components/ui/`)
 | Primitive | Notes |
