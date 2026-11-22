@@ -44,6 +44,8 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 - **Semantic states**: `danger`, `danger-subtle`, `warning` (overdue dates). Never used for data.
 - Every color has a light value (`:root`) and a dark value (`.dark` on `<html>`).
 
+- **Highlight** (`highlight`, mellow yellow): the one row being logged in the Tracker (the Draft attempt), until Done. Nothing else.
+
 ### Data tints (OKLCH)
 Data color (topics, difficulty, status) is **one OKLCH hue angle**. Lightness and chroma are fixed per mode and per part (`--tint-bg-*`, `--tint-fg-*`, `--tint-solid-*`, `--tint-track-*` in `tokens.css`), so every tint has the same visual weight and contrast, and dark mode is designed rather than inverted. `null` is the neutral tint (chroma × 0). Components set the hue with `tintStyle(tint)` and use the `tint-chip`, `tint-text`, `tint-solid` and `tint-track` utilities; SVG and canvas use `tintColor(tint, part)` (`src/lib/tints.ts`).
 
@@ -102,6 +104,17 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 ## Words
 Say less. A page has a title and actions, never a subtitle (`PageHeader` has no `description` prop). No helper sentences under headings, no "N items due" summaries, no counts that repeat what's visible. Counts appear only where they change something ("8 of 19" while filtering). Empty states are one short line.
+
+## Dates and years
+Day first, as `DD.MM.YYYY`. Stored as ISO days without a time; "today" is the viewer's.
+
+| Where | Format | Why |
+|---|---|---|
+| Lists and dense columns (Tracker Date and Redo, filter pills) | `22.11.` in the current year, `22.11.2025` in any other (`formatDateCompact`) | The year appears exactly when it differs from what one assumes |
+| A date on its own (sheet, pickers, tooltips) | always with the year (`formatDate`, `formatDayFull`) | Nothing around it implies one |
+| Heatmap | one calendar year at a time, chosen in its dropdown | The year is the frame |
+
+Never a two-digit year (`22.11.25` reads like two days). No year headings: the Tracker can be sorted by anything. Streaks, redo dates and trends run across New Year; only the Heatmap and its "active days" belong to a year.
 
 ## Theme
 Dark by default. The toggle cycles dark → light → system; the choice is stored per browser.

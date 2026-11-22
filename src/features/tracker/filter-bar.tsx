@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { FilterBar as Bar, type FilterFieldView } from "@/components/ui/filter-bar";
@@ -19,6 +20,8 @@ import {
   type SolvedFilter,
   type TrackerFilters,
 } from "./grouping";
+
+export const SEARCH_LABEL = "Search problems";
 
 export type FilterField = "topics" | "difficulties" | "solved" | "solvedBefore" | "date";
 
@@ -53,7 +56,7 @@ type Props = {
   filters: TrackerFilters;
   onChange: (filters: TrackerFilters) => void;
   topicOptions: ChipOption[];
-  /** Field whose editor is open (also opened from column headers). */
+  /** Field whose editor is open. */
   editing: FilterField | null;
   onEditingChange: (field: FilterField | null) => void;
   /** Fields shown as pills even while still empty (just added). */
@@ -61,6 +64,9 @@ type Props = {
   onPendingChange: (fields: FilterField[]) => void;
   /** e.g. "8 of 19", shown only while filtering. */
   summary: string | null;
+  focusSearchOnOpen: boolean;
+  /** The Sort order, beside the filters. */
+  sortControl: ReactNode;
 };
 
 export function FilterBar({
@@ -72,6 +78,8 @@ export function FilterBar({
   pending,
   onPendingChange,
   summary,
+  focusSearchOnOpen,
+  sortControl,
 }: Props) {
   const toggle = <K extends "topics" | "difficulties" | "solved" | "solvedBefore">(
     key: K,
@@ -213,8 +221,9 @@ export function FilterBar({
       search={{
         value: filters.query,
         onChange: (query) => onChange({ ...filters, query }),
-        label: "Search problems",
-        placeholder: "Search name or number...",
+        label: SEARCH_LABEL,
+        placeholder: "Search problems...",
+        focusOnOpen: focusSearchOnOpen,
       }}
       fields={views}
       editing={editing}
@@ -227,6 +236,7 @@ export function FilterBar({
         onChange(EMPTY_FILTERS);
       }}
       summary={summary}
+      extra={sortControl}
     />
   );
 }

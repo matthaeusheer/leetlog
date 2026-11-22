@@ -69,6 +69,11 @@ describe.each([
       });
     }
   }
+  for (const text of texts) {
+    it(`${text} on highlight`, () => {
+      expect(contrast(`var(--${text})`, "var(--highlight)", vars)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
   it("danger on danger-subtle", () => {
     expect(contrast("var(--danger)", "var(--danger-subtle)", vars)).toBeGreaterThanOrEqual(4.5);
   });

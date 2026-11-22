@@ -1,6 +1,7 @@
 import type { Difficulty, SolveStatus } from "@/lib/enums";
 import { fuzzyScoreFields } from "@/lib/fuzzy";
 import type { Attempt, Problem, Topic } from "@/lib/types";
+import type { Sort, SortKey } from "./sort";
 
 export type ProblemGroup = { problem: Problem; attempts: Attempt[] };
 
@@ -41,19 +42,6 @@ export function activeFilterCount(filters: TrackerFilters) {
   );
 }
 
-export type SortKey =
-  | "name"
-  | "date"
-  | "topic"
-  | "difficulty"
-  | "time"
-  | "redo"
-  | "review"
-  | "solvedBefore"
-  | "solved";
-
-export type Sort = { key: SortKey; desc: boolean };
-
 function byAttemptOrder(a: Attempt, b: Attempt) {
   return a.attempted_on.localeCompare(b.attempted_on) || a.created_at.localeCompare(b.created_at);
 }
@@ -86,14 +74,40 @@ function beforeKey(value: boolean | null): BeforeFilter {
 }
 
 /**
+ * The groups the query finds, by name, Topic, Difficulty and LeetCode number ("112" or "#112");
+ * each word may match a different one. Typos are forgiven only when nothing matches exactly:
+ * "hard" must not find "Hand of Straights".
+ */
+function searchGroups(groups: ProblemGroup[], query: string, topics: Map<string, Topic>) {
+  if (!query) return groups;
+  const matching = (typos: boolean) =>
+    groups.filter(({ problem }) => {
+      const names = [
+        problem.name,
+        topics.get(problem.topic_id ?? "")?.name ?? "",
+        problem.difficulty ?? "",
+      ];
+      const number = String(problem.leetcode_number ?? "");
+      // Only the title of a fuzzy match forgives typos.
+      return typos
+        ? fuzzyScoreFields(query, names.join(" "), [number]) > 0
+        : fuzzyScoreFields(query, "", [...names, number]) > 0;
+    });
+  const exact = matching(false);
+  return exact.length ? exact : matching(true);
+}
+
+/**
  * Problem-level filters drop whole groups; attempt-level filters (status,
  * date range) keep only matching attempts and drop groups left empty.
- * The query matches the name fuzzily (word prefix, substring, one typo) and the LeetCode number ("112" or "#112").
  */
-export function filterGroups(groups: ProblemGroup[], filters: TrackerFilters): ProblemGroup[] {
-  const query = filters.query.trim();
+export function filterGroups(
+  groups: ProblemGroup[],
+  filters: TrackerFilters,
+  topics: Map<string, Topic>,
+): ProblemGroup[] {
   const attemptFiltered = Boolean(filters.solved.length || filters.from || filters.to);
-  return groups.flatMap((group) => {
+  return searchGroups(groups, filters.query.trim(), topics).flatMap((group) => {
     const { problem } = group;
     if (filters.topics.length && !filters.topics.includes(problem.topic_id ?? "")) return [];
     if (
@@ -105,12 +119,6 @@ export function filterGroups(groups: ProblemGroup[], filters: TrackerFilters): P
     if (
       filters.solvedBefore.length &&
       !filters.solvedBefore.includes(beforeKey(problem.solved_before))
-    ) {
-      return [];
-    }
-    if (
-      query &&
-      fuzzyScoreFields(query, problem.name, [String(problem.leetcode_number ?? "")]) === 0
     ) {
       return [];
     }
@@ -128,8 +136,13 @@ const SOLVED_RANK: Record<string, number> = {
   No: 4,
 };
 
-function latest(group: ProblemGroup) {
+function latest(group: ProblemGroup): Attempt | undefined {
   return group.attempts[group.attempts.length - 1];
+}
+
+/** Attempts of one day are told apart by when they were logged. */
+function newest(attempt: Attempt) {
+  return `${attempt.attempted_on} ${attempt.created_at}`;
 }
 
 function sortValue(group: ProblemGroup, key: SortKey, topics: Map<string, Topic>) {
@@ -138,7 +151,7 @@ function sortValue(group: ProblemGroup, key: SortKey, topics: Map<string, Topic>
     case "name":
       return group.problem.name.toLowerCase();
     case "date":
-      return last?.attempted_on ?? null;
+      return last ? newest(last) : null;
     case "topic":
       return group.problem.topic_id ? (topics.get(group.problem.topic_id)?.position ?? null) : null;
     case "difficulty":
@@ -147,8 +160,6 @@ function sortValue(group: ProblemGroup, key: SortKey, topics: Map<string, Topic>
       return last?.time_taken_min ?? null;
     case "redo":
       return last?.redo_on ?? null;
-    case "review":
-      return last?.review_on ?? null;
     case "solvedBefore":
       return group.problem.solved_before === null ? null : group.problem.solved_before ? 0 : 1;
     case "solved":
@@ -156,7 +167,10 @@ function sortValue(group: ProblemGroup, key: SortKey, topics: Map<string, Topic>
   }
 }
 
-/** Groups sort by the problem's value or their latest attempt's value. Empty values sort last. */
+/**
+ * Groups sort by the problem's value or their latest attempt's value. Empty values sort last in
+ * both directions; ties are newest first, then by name.
+ */
 export function sortGroups(
   groups: ProblemGroup[],
   sort: Sort,
@@ -166,11 +180,71 @@ export function sortGroups(
   return [...groups].sort((left, right) => {
     const a = sortValue(left, sort.key, topics);
     const b = sortValue(right, sort.key, topics);
-    if (a === null && b === null) return 0;
-    if (a === null) return 1;
-    if (b === null) return -1;
-    if (a < b) return -direction;
-    if (a > b) return direction;
+    if (a !== b) {
+      if (a === null) return 1;
+      if (b === null) return -1;
+      return a < b ? -direction : direction;
+    }
+    const leftDate = sortValue(left, "date", topics) ?? "";
+    const rightDate = sortValue(right, "date", topics) ?? "";
+    if (leftDate !== rightDate) return leftDate < rightDate ? 1 : -1;
     return left.problem.name.localeCompare(right.problem.name);
   });
+}
+
+/** `found`, plus the given attempts where a filter took them out. */
+function withAttempts(all: ProblemGroup[], found: ProblemGroup[], ids: ReadonlySet<string>) {
+  const kept = new Map(found.map((group) => [group.problem.id, group.attempts]));
+  return all.flatMap(({ problem, attempts }) => {
+    const shown = kept.get(problem.id) ?? [];
+    const list = attempts.filter((attempt) => shown.includes(attempt) || ids.has(attempt.id));
+    return list.length ? [{ problem, attempts: list }] : [];
+  });
+}
+
+/**
+ * What the Tracker shows. While an attempt is being logged, the draft (the Attempt and its Problem
+ * as they were when logging started) decides where the row belongs, and the live values are shown
+ * there: entering a value never moves the row being typed in.
+ */
+export function trackerGroups({
+  problems,
+  attempts,
+  filters,
+  sort,
+  topics,
+  draft,
+  alwaysList,
+}: {
+  problems: Problem[];
+  attempts: Attempt[];
+  filters: TrackerFilters;
+  sort: Sort;
+  topics: Map<string, Topic>;
+  draft: { problem: Problem; attempt: Attempt } | null;
+  /** Attempts no filter may hide: the ones that could not be saved. */
+  alwaysList: ReadonlySet<string>;
+}): ProblemGroup[] {
+  const arrange = (problemList: Problem[], attemptList: Attempt[]) => {
+    const all = groupAttempts(problemList, attemptList);
+    const found = filterGroups(all, filters, topics);
+    return sortGroups(alwaysList.size ? withAttempts(all, found, alwaysList) : found, sort, topics);
+  };
+  if (!draft) return arrange(problems, attempts);
+
+  const liveProblem = problems.find((problem) => problem.id === draft.problem.id);
+  const liveAttempt = attempts.find((attempt) => attempt.id === draft.attempt.id);
+  return arrange(
+    problems.map((problem) => (problem.id === draft.problem.id ? draft.problem : problem)),
+    attempts.map((attempt) => (attempt.id === draft.attempt.id ? draft.attempt : attempt)),
+  ).map((group) =>
+    group.problem.id === draft.problem.id
+      ? {
+          problem: liveProblem ?? group.problem,
+          attempts: group.attempts.map((attempt) =>
+            attempt.id === draft.attempt.id ? (liveAttempt ?? attempt) : attempt,
+          ),
+        }
+      : group,
+  );
 }

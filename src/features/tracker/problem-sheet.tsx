@@ -23,12 +23,15 @@ export function ProblemSheet({
   attempts,
   topicOptions,
   store,
+  onLog,
   onClose,
 }: {
   problem: Problem | null;
   attempts: Attempt[];
   topicOptions: ChipOption[];
   store: TrackerStore;
+  /** Starts logging an attempt; closes the sheet. */
+  onLog: (problemId: string) => void;
   onClose: () => void;
 }) {
   return (
@@ -46,6 +49,7 @@ export function ProblemSheet({
             attempts={attempts}
             topicOptions={topicOptions}
             store={store}
+            onLog={onLog}
             onClose={onClose}
           />
         </DialogContent>
@@ -59,12 +63,14 @@ function SheetBody({
   attempts,
   topicOptions,
   store,
+  onLog,
   onClose,
 }: {
   problem: Problem;
   attempts: Attempt[];
   topicOptions: ChipOption[];
   store: TrackerStore;
+  onLog: (problemId: string) => void;
   onClose: () => void;
 }) {
   const demo = useDemo();
@@ -160,7 +166,7 @@ function SheetBody({
             size="sm"
             disabled={demo}
             title={demo ? DEMO_DISABLED_HINT : undefined}
-            onClick={() => store.addAttempt(problem.id)}
+            onClick={() => onLog(problem.id)}
           >
             Log attempt
           </Button>

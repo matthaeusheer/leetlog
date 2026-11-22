@@ -92,7 +92,7 @@ export function TrackerSkeleton() {
   return (
     <ListPageSkeleton
       title="Tracker"
-      search="Search name or number..."
+      search="Search problems..."
       actions={<Skeleton className="h-8 w-full max-w-sheet" />}
     >
       <div className="flex flex-col gap-px">
