@@ -3,8 +3,25 @@ import {
   createTokenCache,
   type DemoSession,
   DemoUnavailableError,
+  IAT_SKEW_MS,
+  msUntilUsable,
   REFRESH_MARGIN_MS,
 } from "./token-cache";
+
+describe("msUntilUsable", () => {
+  const token = (iat: unknown) =>
+    `h.${Buffer.from(JSON.stringify({ iat })).toString("base64url")}.s`;
+
+  it("waits out a token issued a moment ago", () => {
+    expect(msUntilUsable(token(1000), 1000 * 1000)).toBe(IAT_SKEW_MS);
+    expect(msUntilUsable(token(1000), 1000 * 1000 + 1000)).toBe(IAT_SKEW_MS - 1000);
+  });
+  it("does not wait for older tokens or unreadable ones", () => {
+    expect(msUntilUsable(token(1000), 1000 * 1000 + IAT_SKEW_MS)).toBe(0);
+    expect(msUntilUsable(token("x"), 0)).toBe(0);
+    expect(msUntilUsable("garbage", 0)).toBe(0);
+  });
+});
 
 const HOUR = 60 * 60 * 1000;
 

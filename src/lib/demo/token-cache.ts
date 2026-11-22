@@ -59,3 +59,24 @@ export function createTokenCache<U>({
     },
   };
 }
+
+/** Clock skew tolerated between the auth service and the API that checks `iat`. */
+export const IAT_SKEW_MS = 1500;
+
+/**
+ * How long to wait before a freshly issued token is safe to use. PostgREST
+ * rejects a JWT whose `iat` is ahead of its own clock ("JWT issued at
+ * future"), which a first request right after sign-in can trip on by a
+ * fraction of a second. Returns 0 for tokens that are not that fresh or
+ * cannot be read.
+ */
+export function msUntilUsable(accessToken: string, now: number): number {
+  try {
+    const part = accessToken.split(".")[1] ?? "";
+    const payload = JSON.parse(Buffer.from(part, "base64url").toString());
+    if (typeof payload.iat !== "number") return 0;
+    return Math.max(0, Math.min(IAT_SKEW_MS, payload.iat * 1000 + IAT_SKEW_MS - now));
+  } catch {
+    return 0;
+  }
+}
