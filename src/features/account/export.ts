@@ -12,6 +12,9 @@ export const EXPORT_TABLES = {
   code_examples: "id, template_id, title, language, code, position, created_at",
   patterns: "id, title, section, rule, why, example, trap, why_note, created_at, updated_at",
   links: "id, a_kind, a_id, b_kind, b_id, created_at",
+  library_adoptions:
+    "id, library_item_id, library_version, entity_kind, entity_id, unlock_via, recall_text, why_note, created_at",
+  library_recalls: "library_item_id, recall_text, created_at",
 } as const;
 
 export type ExportTable = keyof typeof EXPORT_TABLES;

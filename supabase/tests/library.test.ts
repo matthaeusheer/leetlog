@@ -1,5 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
+import { Client } from "pg";
 import { describe, expect, it } from "vitest";
+import { EXPORT_TABLES } from "@/features/account/export";
+import { CLEAN_CASES, THIN_RECALLS } from "@/lib/library/clean-cases";
 import { ADOPT_LIMIT, RECALL_MIN_CHARS, WHY_MAX_CHARS } from "@/lib/library/unlock";
 import { admin, createUser, type TestUser } from "./helpers";
 
@@ -447,5 +450,125 @@ describe("untouched copies", () => {
       .eq("id", pattern?.id as string)
       .single();
     expect(data?.touched_at).not.toBeNull();
+  });
+});
+
+async function sql<T = Record<string, unknown>>(
+  text: string,
+  values: unknown[] = [],
+): Promise<T[]> {
+  const client = new Client({ connectionString: process.env.SUPABASE_TEST_DB_URL });
+  await client.connect();
+  try {
+    return (await client.query(text, values)).rows as T[];
+  } finally {
+    await client.end();
+  }
+}
+
+describe("the text floors", () => {
+  it.each(CLEAN_CASES)("library_clean(%j) is %j, as in the app", async (input, cleaned) => {
+    const [row] = await sql<{ t: string }>("select public.library_clean($1) as t", [input]);
+    expect(row?.t).toBe(cleaned);
+  });
+
+  it("refuses a tab-only or invisible-only Why note", async () => {
+    const user = await createUser();
+    await attempted(user, 167);
+    for (const why of ["\t\t", "\u200B\u200B\u200B", "\uFEFF \u2060", "\n"])
+      expect((await adopt(user, "two-pointers", why)).error?.message, JSON.stringify(why)).toBe(
+        "library_why",
+      );
+  });
+
+  it("refuses thin recalls however they are padded", async () => {
+    const user = await createUser();
+    for (const text of THIN_RECALLS)
+      expect(
+        (await user.client.rpc("library_record_recall", { p_slug: "two-pointers", p_text: text }))
+          .error?.message,
+        JSON.stringify(text),
+      ).toBe("library_recall");
+  });
+});
+
+describe("older accounts' default copies", () => {
+  const backfill = (ids: string[]) =>
+    sql("select public.library_backfill_defaults($1::uuid[])", [ids]);
+
+  it("are marked as the Library's, once, and only when they still equal the default text", async () => {
+    const plain = await createUser();
+    const edited = await createUser();
+    // What an account made before the Library looks like: the rows exist without a link.
+    await admin
+      .from("templates")
+      .update({ library_item_id: null, library_version: null })
+      .in("user_id", [plain.id, edited.id]);
+    await admin
+      .from("patterns")
+      .update({ library_item_id: null, library_version: null })
+      .in("user_id", [plain.id, edited.id]);
+    await admin.from("templates").update({ pitfalls: "My own" }).eq("user_id", edited.id);
+
+    await backfill([plain.id, edited.id]);
+    const linked = async (user: TestUser) => ({
+      template: (
+        await admin
+          .from("templates")
+          .select("library_item_id, library_version, touched_at")
+          .eq("user_id", user.id)
+          .single()
+      ).data,
+      pattern: (
+        await admin.from("patterns").select("library_item_id").eq("user_id", user.id).single()
+      ).data,
+    });
+    const a = await linked(plain);
+    expect(a.template?.library_item_id).not.toBeNull();
+    expect(a.template).toMatchObject({ library_version: 1, touched_at: null });
+    expect(a.pattern?.library_item_id).not.toBeNull();
+    const b = await linked(edited);
+    expect(b.template?.library_item_id).toBeNull(); // the user changed it: theirs, left alone
+    expect(b.pattern?.library_item_id).not.toBeNull(); // the untouched Pattern still matches
+
+    const count = async () =>
+      (
+        await admin
+          .from("library_adoptions")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", plain.id)
+      ).count;
+    const before = await count();
+    await backfill([plain.id, edited.id]); // idempotent
+    expect(await count()).toBe(before);
+  });
+
+  it("show the body and let the item count as added", async () => {
+    const user = await createUser();
+    await admin.from("library_adoptions").delete().eq("user_id", user.id);
+    const { data } = await user.client.rpc("library_item_body", { p_slug: "hash-map" });
+    expect(data).not.toBeNull(); // the copy is theirs, so is the text
+    expect((await adopt(user, "hash-map")).error?.message).toBe("library_locked");
+  });
+});
+
+describe("the account export", () => {
+  it("reads the user's own Library rows with the listed columns", async () => {
+    const user = await createUser();
+    await user.client.rpc("library_record_recall", { p_slug: "two-pointers", p_text: RECALL });
+    const adoptions = await user.client
+      .from("library_adoptions")
+      .select(EXPORT_TABLES.library_adoptions)
+      .order("created_at")
+      .order("id");
+    expect(adoptions.error).toBeNull();
+    expect(adoptions.data).toHaveLength(2);
+    const recalls = await user.client
+      .from("library_recalls")
+      .select(EXPORT_TABLES.library_recalls)
+      .order("created_at")
+      .order("library_item_id");
+    expect(recalls.error).toBeNull();
+    expect(recalls.data).toMatchObject([{ recall_text: RECALL }]);
   });
 });

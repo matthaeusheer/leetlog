@@ -12,8 +12,10 @@ import {
   RelatedProblems,
 } from "@/features/library/item-panels";
 import { loadLibraryItem } from "@/features/library/queries";
+import { formatDateCompact } from "@/lib/dates";
 import { adoptionsLeft } from "@/lib/library/unlock";
 import { requireUser } from "@/lib/supabase/server";
+import { viewerDay, viewerToday } from "@/lib/timezone";
 
 export const metadata: Metadata = { title: "Library" };
 
@@ -27,6 +29,7 @@ export default async function LibraryItemPage({ params }: { params: Promise<{ sl
   const { item, full, copy, related, recallText } = page;
   const noun = item.kind === "template" ? "templates" : "patterns";
   const { left, freeAt } = adoptionsLeft(page.adoptedAt, new Date());
+  const freeLabel = freeAt ? formatDateCompact(await viewerDay(freeAt), await viewerToday()) : null;
   const linkable = related
     .filter((problem) => problem.problemId && problem.attempts > 0)
     .map((problem) => ({ id: problem.problemId as string, name: problem.title }));
@@ -87,7 +90,7 @@ export default async function LibraryItemPage({ params }: { params: Promise<{ sl
                 kind={item.kind}
                 linkable={linkable}
                 left={left}
-                freeAt={freeAt?.toISOString() ?? null}
+                freeLabel={freeLabel}
               />
             )}
           </>

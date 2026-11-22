@@ -18,8 +18,9 @@ export function MakeItYours({ whyNote }: { whyNote: string | null }) {
       aria-label="Make it yours"
       className="mx-4 mt-4 flex flex-col gap-1 rounded-card border border-gray-6 bg-gray-2 px-3 py-2"
     >
-      <p className="font-medium text-14 text-gray-12">Make it yours</p>
-      <p className="text-13 text-gray-11">Rewrite one section in your own words, then save.</p>
+      <p className="font-medium text-14 text-gray-12">
+        Make it yours: rewrite one section in your own words.
+      </p>
       {whyNote ? <p className="text-13 text-gray-11">Why you added it: {whyNote}</p> : null}
     </aside>
   );

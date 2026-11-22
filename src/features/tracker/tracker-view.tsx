@@ -11,11 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
 import { limitState } from "@/lib/billing/limit";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
-import {
-  type LeetcodeProblem,
-  leetcodeProblemUrl,
-  loadLeetcodeCatalog,
-} from "@/lib/knowledge/leetcode-catalog";
+import { type LeetcodeProblem, leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import { AddRow } from "./add-row";
 import { FilterBar, type FilterField, SEARCH_LABEL } from "./filter-bar";
@@ -223,23 +219,11 @@ export function TrackerView({
     );
   };
 
-  // `/tracker?add=<LeetCode number>` (from the Library) logs an attempt on that problem: yours
-  // when it is in the log, else a new one from the catalog.
+  // `/tracker?add=<LeetCode number>` (from the Library) only fills in the "Log an attempt" field
+  // and opens its list: nothing is written until the person picks the problem there (a link must
+  // not change data, and the Problem limit applies to the pick as ever).
   const [addParam, setAddParam] = useUrlParam("add");
-  const handledAdd = useRef<string | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per link
-  useEffect(() => {
-    if (!addParam || handledAdd.current === addParam) return;
-    handledAdd.current = addParam;
-    setAddParam(null);
-    const number = Number(addParam);
-    const mine = store.problems.find((problem) => problem.leetcode_number === number);
-    if (mine) return log(mine.id);
-    loadLeetcodeCatalog().then((catalog) => {
-      const entry = catalog.find((candidate) => candidate.number === number);
-      if (entry) pickCatalog(entry);
-    });
-  }, [addParam]);
+  const prefill = addParam && /^\d{1,6}$/.test(addParam) ? addParam : null;
 
   return (
     <div className="flex h-viewport flex-col">
@@ -248,6 +232,8 @@ export function TrackerView({
         actions={
           <AddRow
             disabled={demo}
+            prefill={prefill}
+            onPrefilled={() => setAddParam(null)}
             problems={store.problems}
             attemptCounts={attemptCounts}
             onPickExisting={(problem) => log(problem.id)}

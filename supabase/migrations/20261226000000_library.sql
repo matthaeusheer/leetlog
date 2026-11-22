@@ -97,10 +97,27 @@ create policy "owner can read own adoptions" on public.library_adoptions
 revoke all on public.library_items, public.library_recalls, public.library_adoptions
   from anon, authenticated;
 -- The body and code are not selectable: library_item_body() hands them out once unlocked.
-grant select (id, slug, kind, title, summary, topic, related_leetcode, version, published)
+grant select (id, slug, kind, title, summary, topic, related_leetcode, version, published, is_default)
   on public.library_items to authenticated;
 grant select on public.library_recalls, public.library_adoptions to authenticated;
 grant all on public.library_items, public.library_recalls, public.library_adoptions to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Text the user typed, as the floors see it: invisible characters dropped, every run of
+-- whitespace (tabs, line breaks, no-break spaces) one space, the ends trimmed. src/lib/library/
+-- unlock.ts (cleanText) does the same, and library.test.ts holds them to the same cases.
+-- ---------------------------------------------------------------------------
+
+create or replace function public.library_clean(t text) returns text
+language sql immutable set search_path = '' as $$
+  select btrim(
+    regexp_replace(
+      regexp_replace(coalesce(t, ''),
+        '[\u200B-\u200F\u2060-\u206F\uFEFF\u3164\u115F\u1160\uFFA0\u2800]', '', 'g'),
+      '[\s\u00A0\u2028\u2029]+', ' ', 'g'),
+    ' ');
+$$;
+revoke execute on function public.library_clean(text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Unlock: an Attempt on a Problem the item is tied to (matched by LeetCode number),
@@ -139,9 +156,14 @@ begin
   if (select auth.uid()) is null then return null; end if;
   select * into item from public.library_items where slug = p_slug and published;
   if not found then return null; end if;
+  -- Unlocked, or already theirs (adopted, or the default copy of an older account).
   if public.library_unlock_via(item.id) is null and not exists (
     select 1 from public.library_adoptions
     where user_id = (select auth.uid()) and library_item_id = item.id
+  ) and not exists (
+    select 1 from public.templates where user_id = (select auth.uid()) and library_item_id = item.id
+    union all
+    select 1 from public.patterns where user_id = (select auth.uid()) and library_item_id = item.id
   ) then
     return null;
   end if;
@@ -160,15 +182,16 @@ language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := (select auth.uid());
   item_id uuid;
-  trimmed text := btrim(coalesce(p_text, ''));
+  trimmed text := public.library_clean(p_text);
 begin
   if uid is null then raise exception 'not signed in' using errcode = '28000'; end if;
   if public.is_demo() then raise exception 'library_demo' using errcode = '42501'; end if;
   select id into item_id from public.library_items where slug = p_slug and published;
   if item_id is null then raise exception 'library_missing' using errcode = 'P0002'; end if;
-  -- A nudge against "aaaa", not a grader: enough characters and a few words.
-  if char_length(trimmed) < 20 or array_length(regexp_split_to_array(trimmed, '\s+'), 1) < 3
-     or char_length(trimmed) > 2000 then
+  -- A nudge against "aaaa", not a grader: enough characters and three words of two or more.
+  if char_length(trimmed) < 20 or char_length(trimmed) > 2000 or (
+    select count(*) from unnest(string_to_array(trimmed, ' ')) w where char_length(w) >= 2
+  ) < 3 then
     raise exception 'library_recall' using errcode = 'P0001';
   end if;
   insert into public.library_recalls (user_id, library_item_id, recall_text)
@@ -253,7 +276,7 @@ declare
   uid uuid := (select auth.uid());
   item public.library_items;
   via text;
-  why text := btrim(coalesce(p_why, ''));
+  why text := public.library_clean(p_why);
   recall text;
   new_id uuid;
 begin

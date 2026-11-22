@@ -26,16 +26,28 @@ export function unlockVia(input: {
   return input.recalled ? "recall" : null;
 }
 
+/**
+ * The text as the database floors see it: invisible characters dropped, runs of whitespace one
+ * space, ends trimmed. Mirrors `public.library_clean`.
+ */
+export function cleanText(text: string): string {
+  return text
+    .replace(/[\u200B-\u200F\u2060-\u206F\uFEFF\u3164\u115F\u1160\uFFA0\u2800]/g, "")
+    .replace(/[\s\u00A0\u2028\u2029]+/g, " ")
+    .trim();
+}
+
 export function recallProblem(text: string): string | null {
-  const trimmed = text.trim();
-  if (trimmed.length < RECALL_MIN_CHARS || trimmed.split(/\s+/).length < RECALL_MIN_WORDS)
+  const trimmed = cleanText(text);
+  const words = trimmed.split(" ").filter((word) => word.length >= 2);
+  if (trimmed.length < RECALL_MIN_CHARS || words.length < RECALL_MIN_WORDS)
     return "Say a bit more: write at least a short sentence, from memory.";
   if (trimmed.length > RECALL_MAX_CHARS) return `Keep it under ${RECALL_MAX_CHARS} characters.`;
   return null;
 }
 
 export function whyProblem(text: string): string | null {
-  const trimmed = text.trim();
+  const trimmed = cleanText(text);
   if (!trimmed) return "Say in a sentence why you are adding this.";
   if (trimmed.length > WHY_MAX_CHARS) return `Keep it under ${WHY_MAX_CHARS} characters.`;
   return null;

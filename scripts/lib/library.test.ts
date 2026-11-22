@@ -13,9 +13,10 @@ import {
   loadLibrary,
   loadReleases,
   readCheck,
-  releaseItems,
   renderRelease,
+  versionReuse,
 } from "./library";
+import { loadLock, lockOnMain, lockProblems, sha256 } from "./library-lock";
 
 const NEETCODE_TOPICS = [
   "Arrays & Hashing",
@@ -267,18 +268,36 @@ describe("library content: the release migration", () => {
   });
 
   it("never changes an item's text without bumping its version", () => {
-    const seen = new Map<string, string>();
-    for (const release of releases) {
-      for (const { slug, version, hash } of releaseItems(release.text)) {
-        const key = `${slug}@${version}`;
-        const before = seen.get(key);
-        expect(
-          before === undefined || before === hash,
-          `${slug} v${version} changed in ${release.name} without a new version`,
-        ).toBe(true);
-        seen.set(key, hash);
-      }
-    }
+    expect(versionReuse(releases)).toEqual([]);
+  });
+
+  it("detects a changed item that kept its version (sanity check of the checker)", () => {
+    const tampered = renderRelease(items.map((item) => ({ ...item, summary: `${item.summary}!` })));
+    const later = { name: "later_library_content.sql", text: tampered };
+    expect(versionReuse([...releases, later])).not.toEqual([]);
+  });
+
+  it("is frozen: every release matches the lock, and nothing on origin/main moved", () => {
+    expect(lockProblems(releases, loadLock(), lockOnMain())).toEqual([]);
+  });
+
+  it("notices a release edited after it was locked (mutation test)", () => {
+    const lock = loadLock();
+    const [first, ...rest] = releases;
+    const edited = { name: first.name, text: first.text.replace("Two Pointers", "Two Pointer") };
+    expect(lockProblems([edited, ...rest], lock, null)).toEqual([
+      expect.stringContaining("changed after it was locked"),
+    ]);
+    // A lock entry rewritten to match the edit is caught against the copy on main.
+    const forged = { ...lock, [first.name]: sha256(edited.text) };
+    expect(lockProblems([edited, ...rest], forged, lock)).toEqual([
+      expect.stringContaining("lock entry changed"),
+    ]);
+    // A new release the generator has not locked is reported.
+    const extra = { name: "99999999999999_library_content.sql", text: "x" };
+    expect(lockProblems([...releases, extra], lock, null)).toEqual([
+      expect.stringContaining("not in the lock"),
+    ]);
   });
 
   it("is idempotent SQL that only replaces older versions", () => {

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { CLEAN_CASES, THIN_RECALLS } from "./clean-cases";
 import {
   ADOPT_LIMIT,
   adoptionsLeft,
+  cleanText,
   itemState,
   RECALL_MIN_CHARS,
   recallProblem,
@@ -70,5 +72,18 @@ describe("itemState", () => {
     expect(itemState({ copyVersion: 1, version: 2, unlocked: false })).toBe("newer");
     expect(itemState({ copyVersion: null, version: 1, unlocked: true })).toBe("unlocked");
     expect(itemState({ copyVersion: null, version: 1, unlocked: false })).toBe("locked");
+  });
+});
+
+describe("cleanText and the floors", () => {
+  it.each(CLEAN_CASES)("cleans %j to %j", (input, cleaned) => {
+    expect(cleanText(input)).toBe(cleaned);
+  });
+  it("refuses thin recalls however they are padded", () => {
+    for (const text of THIN_RECALLS)
+      expect(recallProblem(text), JSON.stringify(text)).not.toBeNull();
+  });
+  it("refuses a Why note of only invisible characters or tabs", () => {
+    for (const text of ["\t\t", "\u200B\u200B", "\n"]) expect(whyProblem(text)).not.toBeNull();
   });
 });

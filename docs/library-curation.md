@@ -73,8 +73,9 @@ Content changes and their generated release go in one PR. The reviewer reads the
 
 Production applies migrations only, so a content change is a migration. `pnpm library:generate` renders all items as idempotent upserts into a release file.
 
-- While your PR is unmerged, rerun `pnpm library:generate` after each edit: it rewrites the latest release.
-- **Once a release has been merged, it is frozen.** Add a new one: `pnpm library:generate --new <stamp>` (a 14-digit timestamp later than every existing migration) writes `supabase/migrations/<stamp>_library_content.sql`. Do not edit an old release.
+- `pnpm library:generate` writes the release and records its SHA-256 in `content/library/releases.lock`. If the content already matches the latest release it says so.
+- **A release is frozen from the moment it is generated.** The generator refuses to rewrite a locked release, and `pnpm test` fails when any release file differs from its lock line, or when a lock line that exists on `origin/main` has changed (CI fetches full history for this). So an edit to an already-merged release cannot pass, and an edit to the Markdown after merge needs a new release: `pnpm library:generate --new <stamp>` (a 14-digit timestamp later than every existing migration) writes `supabase/migrations/<stamp>_library_content.sql` and locks it.
+- To redo a release that was **never merged** (while your PR is open), delete its file and its line in the lock, then generate. That deletion is visible in review, and the main-branch check still protects every merged release.
 - Apply locally with `psql` (the file is idempotent), run `pnpm test`, and `pnpm test:db` for the database side.
 
 An item row is replaced only by a **higher version**, so every release can list all items and unchanged ones do nothing. The tests fail if the latest release differs from the Markdown, and if the text of an item changes while its version does not.

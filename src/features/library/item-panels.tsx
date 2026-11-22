@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Label, Textarea } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
-import { formatDateCompact } from "@/lib/dates";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import {
+  ADOPT_LIMIT,
   RECALL_MIN_CHARS,
   RECALL_MIN_WORDS,
   recallProblem,
@@ -169,15 +169,15 @@ export function AdoptPanel({
   kind,
   linkable,
   left,
-  freeAt,
+  freeLabel,
 }: {
   slug: string;
   kind: LibraryKindName;
   /** The user's Problems related to the item, with an Attempt: pre-selected for linking. */
   linkable: { id: string; name: string }[];
   left: number;
-  /** When the next adoption frees up, if none is left. */
-  freeAt: string | null;
+  /** When the next adoption frees up (a date in the viewer's time zone), if none is left. */
+  freeLabel: string | null;
 }) {
   const demo = useDemo();
   const router = useRouter();
@@ -262,9 +262,9 @@ export function AdoptPanel({
           {pending ? "Adding…" : `Add to my ${noun}`}
         </Button>
         <span className="text-13 text-gray-11">
-          {left === 0 && freeAt
-            ? `Next one frees up on ${formatDateCompact(freeAt.slice(0, 10))}`
-            : `${left} of 3 left this week`}
+          {left === 0 && freeLabel
+            ? `Next one frees up on ${freeLabel}`
+            : `${left} of ${ADOPT_LIMIT} left this week`}
         </span>
         {error ? (
           <p role="alert" className="w-full text-13 text-danger">

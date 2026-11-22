@@ -15,9 +15,12 @@ export type Teaser = {
   topic: string;
   related_leetcode: number[];
   version: number;
+  /** The Hash Map pair every account starts with. */
+  is_default: boolean;
 };
 
-const TEASER_COLUMNS = "id, slug, kind, title, summary, topic, related_leetcode, version";
+const TEASER_COLUMNS =
+  "id, slug, kind, title, summary, topic, related_leetcode, version, is_default";
 
 type Copy = { kind: LibraryKindName; id: string; version: number; untouched: boolean };
 
@@ -97,19 +100,23 @@ export async function loadLibraryOverview(supabase: ServerClient): Promise<Overv
   const user = await loadUserState(supabase, [
     ...new Set((items.data as Teaser[]).flatMap((item) => item.related_leetcode)),
   ]);
-  return (items.data as Teaser[]).map((item) => ({
-    ...item,
-    state: itemState({
-      copyVersion: user.copies.get(item.id)?.version ?? null,
-      version: item.version,
-      unlocked:
-        unlockVia({
-          related: item.related_leetcode,
-          attempted: user.attempted,
-          recalled: user.recalled.has(item.id),
-        }) !== null,
-    }),
-  }));
+  // The default Hash Map pair is already in every account: listing it would only be noise. It
+  // stays reachable at its own URL, and shows again for an account that deleted the copy.
+  return (items.data as Teaser[])
+    .filter((item) => !(item.is_default && user.copies.has(item.id)))
+    .map((item) => ({
+      ...item,
+      state: itemState({
+        copyVersion: user.copies.get(item.id)?.version ?? null,
+        version: item.version,
+        unlocked:
+          unlockVia({
+            related: item.related_leetcode,
+            attempted: user.attempted,
+            recalled: user.recalled.has(item.id),
+          }) !== null,
+      }),
+    }));
 }
 
 export type ItemBody = {

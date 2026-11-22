@@ -111,3 +111,18 @@ export function releaseItems(text: string): { slug: string; version: number; has
     hash: match[3],
   }));
 }
+
+/** Items that reuse a (slug, version) with different content across releases. */
+export function versionReuse(releases: { name: string; text: string }[]): string[] {
+  const seen = new Map<string, string>();
+  const problems: string[] = [];
+  for (const release of releases)
+    for (const { slug, version, hash } of releaseItems(release.text)) {
+      const key = `${slug}@${version}`;
+      const before = seen.get(key);
+      if (before !== undefined && before !== hash)
+        problems.push(`${slug} v${version} changed in ${release.name} without a new version`);
+      seen.set(key, hash);
+    }
+  return problems;
+}
