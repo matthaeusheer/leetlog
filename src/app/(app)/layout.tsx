@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CommandPaletteProvider } from "@/components/shell/command-palette";
 import { DemoAccountButton, DemoBanner, DemoProvider } from "@/components/shell/demo";
 import { Nav } from "@/components/shell/nav";
@@ -8,6 +9,8 @@ import { ToastProvider } from "@/components/ui/toast";
 import { avatarUrl } from "@/lib/auth/avatar";
 import { DEMO_BANNER_HEIGHT } from "@/lib/demo/config";
 import { requireUser } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, kind } = await requireUser();

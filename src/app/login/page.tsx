@@ -14,7 +14,11 @@ export async function generateMetadata({
   searchParams: SearchParams;
 }): Promise<Metadata> {
   const { mode } = await searchParams;
-  return { title: param(mode) === "signup" ? "Sign up" : "Log in" };
+  // Crawlable (robots.txt allows it) so the noindex is seen; kept out of the sitemap.
+  return {
+    title: param(mode) === "signup" ? "Sign up" : "Log in",
+    robots: { index: false, follow: false },
+  };
 }
 
 /**
@@ -53,11 +57,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
             </h1>
           </div>
 
-          {view.notice?.kind === "beta" ? (
+          {view.notice?.kind === "not_allowed" ? (
             <output className="flex flex-col gap-1 rounded-card border border-gray-6 bg-gray-2 p-4">
-              <p className="font-medium text-14 text-gray-12">LeetLog is in private beta</p>
+              <p className="font-medium text-14 text-gray-12">This site is invite-only</p>
               <p className="text-13 text-gray-11">
-                Your account isn't on the beta list yet. Email{" "}
+                Your account isn't on the invite list. Email{" "}
                 <a href="mailto:support@leetlog.io" className="text-accent-text hover:underline">
                   support@leetlog.io
                 </a>{" "}
