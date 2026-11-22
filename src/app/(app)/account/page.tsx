@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { DeleteAccountDialog } from "@/features/account/delete-account-dialog";
 import { BillingButtons } from "@/features/billing/billing-buttons";
@@ -55,6 +56,27 @@ export default async function AccountPage({
             showPortal={view.showPortal}
             lifetimeNotice={view.lifetimeNotice}
           />
+        </div>
+      </Card>
+      <Card className="mt-4">
+        <CardHeader title="Your data" />
+        <div className="flex flex-col items-start gap-3 border-gray-6 border-t p-4">
+          <p className="text-13 text-gray-11">
+            Download everything you have logged. The JSON holds all your Problems, Attempts,
+            templates, patterns and links; the CSV is your Attempts as a spreadsheet.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild>
+              <a href="/account/export" download>
+                Download everything (JSON)
+              </a>
+            </Button>
+            <Button asChild>
+              <a href="/account/export?format=csv" download>
+                Download Attempts (CSV)
+              </a>
+            </Button>
+          </div>
         </div>
       </Card>
       <Card className="mt-4">
