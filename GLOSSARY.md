@@ -69,3 +69,25 @@ _Avoid_: Display name, nickname
 **Avatar**:
 A user's picture, shown in the user menu. Their own upload, else the picture their sign-in provider gave, else a generated one (a gradient with their initial, derived from their Username).
 _Avoid_: Profile picture, photo
+
+## Library
+
+**Library**:
+The curated, opt-in catalog of important Templates and Patterns that a user may Adopt into their own knowledge. First-party content, read-only to users, available on every Plan. Never added by default except the one Hash Map Template and Pattern every new user gets.
+_Avoid_: Marketplace, store, gallery, import
+
+**Library item**:
+One reusable idea in the Library (a Template-shaped or Pattern-shaped entry) with a version and the LeetCode problems it relates to. Not a graph node.
+_Avoid_: Library template, preset
+
+**Adoption**:
+Copying a Library item into the user's own Templates or Patterns. The copy is the user's, editable and deletable, and remembers its source and version. A newer library version is only shown, never applied.
+_Avoid_: Import, install, subscribe, sync
+
+**Unlock**:
+The condition for Adopting an item: the user has logged an Attempt on a Problem related to it, or has written a recall answer from memory.
+_Avoid_: Gate, paywall
+
+**Why note**:
+The short required reason a user gives when Adopting an item, stored on the copy.
+_Avoid_: Comment, caption
