@@ -54,7 +54,10 @@ export function createTokenCache<U>({
       return inflight;
     },
     /** Drop the cached session (e.g. after an auth error) so the next `get` signs in again. */
-    invalidate() {
+    invalidate(rejectedToken?: string) {
+      // Concurrent requests can all see the same rejection: only the first drops the
+      // cache, the rest must not discard the fresh token it already put there.
+      if (rejectedToken !== undefined && cached?.accessToken !== rejectedToken) return;
       cached = null;
     },
   };

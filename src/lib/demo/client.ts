@@ -2,13 +2,14 @@ import "server-only";
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
+import { withTokenRetry } from "./retry-fetch";
 import { createTokenCache, DemoUnavailableError, msUntilUsable } from "./token-cache";
 
 /** Cookie-less client: nothing it does can set a session in the visitor's browser. */
-function plainClient(accessToken?: string) {
+function plainClient(fetchWith?: typeof fetch) {
   return createClient<Database>(supabaseUrl(), supabasePublishableKey(), {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined,
+    global: fetchWith ? { fetch: fetchWith } : undefined,
   });
 }
 
@@ -40,7 +41,12 @@ export async function getDemoClient(): Promise<{
   user: User;
 }> {
   const session = await sessions.get();
-  return { supabase: plainClient(session.accessToken), user: session.user };
+  // A rejected token (401) drops the cache and retries once with a fresh sign-in.
+  const authedFetch = withTokenRetry(
+    async () => (await sessions.get()).accessToken,
+    (rejected) => sessions.invalidate(rejected),
+  );
+  return { supabase: plainClient(authedFetch), user: session.user };
 }
 
 /** Forget the cached sign-in, e.g. after the database rejected its token. */
