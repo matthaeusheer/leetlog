@@ -3,8 +3,13 @@ import { LandingContainer } from "./landing-container";
 
 export type FaqItem = { question: string; answer: string };
 
-/** Answers follow GLOSSARY.md (Plans, Refund window, Demo) and the pricing cards. */
+/** Answers follow GLOSSARY.md (Plans, Demo) and the pricing cards. */
 export const FAQ: readonly FaqItem[] = [
+  {
+    question: "But... Why?",
+    answer:
+      "Getting good at LeetCode is not about grinding hundreds of problems. It is about knowing the patterns, applying them, and building a toolbox you can connect. There is no shortcut, that knowledge grows one problem at a time, and no platform helps you build it. That is the gap LeetLog fills.",
+  },
   {
     question: "What is LeetLog?",
     answer:
@@ -37,8 +42,7 @@ export const FAQ: readonly FaqItem[] = [
   },
   {
     question: "Can I get a refund?",
-    answer:
-      "Yes. Within 14 days of your first purchase, whether that is your first Pro payment or Lifetime, you can ask for your money back. There is no trial because Free serves that purpose.",
+    answer: "No. Free is there so you can try LeetLog properly first, so we do not offer refunds.",
   },
   {
     question: "What happens to my data if I cancel Pro?",

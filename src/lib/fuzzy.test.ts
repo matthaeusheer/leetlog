@@ -1,5 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { closestTitle, editDistance, fuzzyFilter } from "./fuzzy";
+import { closestTitle, editDistance, fuzzyFilter, fuzzyScoreFields } from "./fuzzy";
+
+describe("fuzzyScoreFields", () => {
+  it("matches everything for an empty query", () => {
+    expect(fuzzyScoreFields("  ", "Sliding Window")).toBeGreaterThan(0);
+  });
+
+  it("finds a token in another field, below the same hit in the title", () => {
+    expect(fuzzyScoreFields("graph", "BFS", ["Graphs"])).toBeGreaterThan(0);
+    expect(fuzzyScoreFields("graph", "Graph search", ["x"])).toBeGreaterThan(
+      fuzzyScoreFields("graph", "BFS", ["Graphs"]),
+    );
+  });
+
+  it("needs every token to match somewhere", () => {
+    expect(fuzzyScoreFields("bfs trees", "BFS", ["Graphs"])).toBe(0);
+    expect(fuzzyScoreFields("bfs graph", "BFS", ["Graphs"])).toBeGreaterThan(0);
+  });
+
+  it("tolerates a typo in the title but not in the long fields", () => {
+    expect(fuzzyScoreFields("slidnig", "Sliding Window")).toBeGreaterThan(0);
+    expect(fuzzyScoreFields("slidnig", "Other", ["use a sliding window"])).toBe(0);
+  });
+});
 
 const problems = [
   { title: "Two Sum", number: 1 },

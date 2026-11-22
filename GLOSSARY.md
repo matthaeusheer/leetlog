@@ -13,8 +13,22 @@ One sitting at a Problem on a given date, with its time, outcome and reflection.
 _Avoid_: Try, submission, log entry
 
 **Sample Problem**:
-The one Problem ("First Sample Problem", Easy, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. Templates and patterns start empty. It counts toward the Free Problem limit until deleted.
+The one Problem ("First Sample Problem", Easy, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. It counts toward the Free Problem limit until deleted.
 _Avoid_: Starter problem, tutorial problem, onboarding problem
+
+**Heatmap**:
+The dashboard's activity grid: one square per day of a chosen calendar year, grouped in a block per month, coloured by how many Attempts happened that day. Hovering a day lists the Problems attempted (up to 5, then "...").
+_Avoid_: Contribution graph, calendar
+
+**Active day**:
+A day with at least one Attempt.
+
+**Streak**:
+A run of consecutive Active days. The current streak ends today, or yesterday while today has no Attempt yet (it stays alive until midnight); the max streak is the longest run. The Heatmap header shows both for the year chosen: a past year's current streak counts back from 31 December.
+
+**Default knowledge**:
+The one Template ("Hash Map", with a code example) and one Pattern ("Hash Map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Every test persona has exactly these two and nothing more (Emil Empty included); only the Demo user has a larger library.
+_Avoid_: Starter template, starter pattern, onboarding content
 
 ## Plans
 
@@ -45,11 +59,11 @@ The 14 days after a first purchase (first Pro payment or Lifetime) in which a us
 ## Demo
 
 **Demo**:
-A read-only visit to the real app, started with "Try the demo", showing the Demo user's log instead of the visitor's own. It needs no account and cannot change any data. Switched on and off with `DEMO_ENABLED`.
+A read-only visit to the real app, started with "Try the demo", showing the Demo user's log instead of the visitor's own. It needs no account and cannot change any data. Switched on and off with `DEMO_ENABLED`. It ends when the visitor exits, logs in by any route, or logs out.
 _Avoid_: Sandbox, preview, trial (there is no trial; Free serves that purpose)
 
 **Demo user**:
-The seeded account the server reads as during a Demo, marked `profiles.is_demo`, on the Lifetime Plan, reset nightly to a believable log with dates relative to today. Visitors never hold its session; only the server does.
+The seeded account the server reads as during a Demo, marked `profiles.is_demo`, on the Lifetime Plan, reset nightly to a believable log with dates relative to today: a data-minded product manager's months of practice (an active phase about four months back, a quiet stretch, a recent streak, a few Problems still unsolved, only two redo dates, some of their own non-LeetCode Problems), produced by a seeded deterministic generator. Visitors never hold its session; only the server does.
 _Avoid_: Guest, anonymous user, demo account
 
 ## Settings
@@ -63,11 +77,11 @@ The set of problems the dashboard's solved count is measured against: NeetCode 1
 _Avoid_: Denominator, scope, target
 
 **Username**:
-A user's short unique handle, shown in the user menu. Defaults to the part of their email before the `@`, made lowercase and URL-safe, with a number appended if taken. Unique ignoring case; changeable.
+A user's short unique handle, shown in the user menu. Defaults to the part of their email before the `@`, made lowercase and URL-safe, with a number appended if taken. Shown in the case the user typed (Alice stays Alice), but unique ignoring case; changeable.
 _Avoid_: Display name, nickname
 
 **Avatar**:
-A user's picture, shown in the user menu. Their own upload, else the picture their sign-in provider gave, else a generated one (a gradient with their initial, derived from their Username).
+A user's picture, shown in the user menu. Their own upload, else the picture their sign-in provider gave, else a generated one (a gradient with their Username's initial, coloured from their stable user id so a rename does not change it). An upload may be up to 5 MB; it is shrunk to a small square before it is stored.
 _Avoid_: Profile picture, photo
 
 ## Library
@@ -91,3 +105,19 @@ _Avoid_: Gate, paywall
 **Why note**:
 The short required reason a user gives when Adopting an item, stored on the copy.
 _Avoid_: Comment, caption
+
+## Knowledge pages
+
+**Topic**:
+One of the user's categories (the 19 NeetCode topics at sign-up, then their own), in a fixed order with a color. The single vocabulary of the app: the Topic badge on a Problem, template or pattern, the Topic filter and the sections on the Templates and Patterns pages all come from the same list. A pattern's free-text `section` is no longer shown.
+_Avoid_: Category, tag, section (a section is the page layout for one Topic)
+
+**Topic section**:
+The block on the Templates and Patterns pages holding the items of one Topic: header with the Topic's color and the item count, collapsible. An item with several Topics appears in each of their sections, so every badge has a section; items without a Topic are in a last "No topic" section.
+
+**Page search**:
+The fuzzy search field of a list page (Tracker, Templates, Patterns, Graph), focused with Cmd/Ctrl+K. It filters what the page already has in the browser. There is no global search.
+_Avoid_: Global search, command palette
+
+**Filter bar**:
+The row under a list page's title: Page search, then "Field is value" pills (the Topic filter everywhere, more on the Tracker), a Filter menu to add one, Clear and an "N of M" count. One design, used by all four list pages.

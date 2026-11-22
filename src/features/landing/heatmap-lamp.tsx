@@ -5,12 +5,14 @@ import { LAMP_GRID, lampGridCells } from "./lamp-grid";
 import { lightAt } from "./lamp-light";
 import { type Lamp, type LampInput, lampTarget } from "./lamp-motion";
 import {
-  ARROW_LENGTH,
+  type Arrow,
   arrowLook,
   BAND_UNITS,
   CELL,
   type Direction,
   driftOffset,
+  labelY,
+  laserProfile,
   MAX_POPS,
   PERIOD,
   type Pop,
@@ -150,6 +152,9 @@ function applyGrain(
   context.globalAlpha = 1;
 }
 
+/** Peak opacity of the laser and of its label: the label stays quiet. */
+const LASER_ALPHA = 0.7;
+const LABEL_ALPHA = 0.55;
 const LABEL_PX = { min: 10, em: 0.75 } as const;
 
 /** The label font size in CSS px: 0.75 mark units, never below 10px. */
@@ -162,7 +167,7 @@ function drawPops(layers: Layers, pops: Pop[], seconds: number) {
   const { context, width, height, dpr, unit, fills, font } = layers;
   context.setTransform(dpr, 0, 0, dpr, 0, 0);
   const px = labelPx(unit);
-  context.font = `500 ${px}px ${font}`;
+  context.font = `400 ${px}px ${font}`;
   context.textBaseline = "middle";
   context.textAlign = "center";
   for (const pop of pops) {
@@ -187,64 +192,49 @@ function drawPops(layers: Layers, pops: Pop[], seconds: number) {
     );
     context.fill();
     context.shadowBlur = 0;
-    if (pop.arrow) drawArrow(layers, pop.arrow.direction, pop.arrow.label, x, y, age, pop.life, px);
+    if (pop.arrow) drawArrow(layers, pop.arrow, x, y, age, px);
   }
   context.globalAlpha = 1;
   context.shadowColor = "transparent";
   context.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-const VECTOR: Record<Direction, [number, number]> = {
-  up: [0, -1],
-  down: [0, 1],
-  left: [-1, 0],
-  right: [1, 0],
-};
+const LASER_SLICES = 32;
 
-/** A short line shot out of a day, ending in an arrow head and its label. */
-function drawArrow(
-  layers: Layers,
-  direction: Direction,
-  label: string,
-  x: number,
-  y: number,
-  age: number,
-  life: number,
-  px: number,
-) {
-  const { context, unit, ink, fills } = layers;
-  const { grow, label: labelAlpha, alpha } = arrowLook(age, life);
-  if (grow <= 0) return;
-  const [vx, vy] = VECTOR[direction];
-  const start = (CELL / 2) * unit;
-  const end = start + ARROW_LENGTH * unit * grow;
-  const head = 0.35 * unit;
-  const ex = x + vx * end;
-  const ey = y + vy * end;
-  context.strokeStyle = fills[4];
+/**
+ * A laser between a label just outside the grid and a day: a head-less line
+ * that grows from the label to the day and fades to nothing at both ends,
+ * drawn as thin slices with a sine alpha profile. The label sits at the far end.
+ */
+function drawArrow(layers: Layers, arrow: Arrow, x: number, y: number, age: number, px: number) {
+  const { context, unit, ink, fills, height } = layers;
+  const { grow, label: labelAlpha, alpha } = arrowLook(age);
+  if (alpha <= 0) return;
+  const sign = arrow.direction === "up" ? -1 : 1;
+  const labelCentre = height / 2 + labelY(arrow.direction) * unit;
+  // The laser runs from just inside the label's edge to the day's edge.
+  const from = labelCentre - sign * (px / 2 + 0.4 * unit);
+  const to = y + sign * ((CELL / 2) * unit);
+  const length = (to - from) * grow;
+  const thickness = Math.max(1, 0.09 * unit);
   context.fillStyle = fills[4];
-  context.lineWidth = Math.max(1, 0.1 * unit);
-  context.lineCap = "round";
-  context.globalAlpha = alpha;
-  context.beginPath();
-  context.moveTo(x + vx * start, y + vy * start);
-  context.lineTo(ex, ey);
-  context.stroke();
-  context.beginPath();
-  context.moveTo(ex + vx * head, ey + vy * head);
-  context.lineTo(ex - vy * head - vx * head, ey + vx * head - vy * head);
-  context.lineTo(ex + vy * head - vx * head, ey - vx * head + vy * head);
-  context.closePath();
-  context.fill();
+  for (let i = 0; i < LASER_SLICES; i++) {
+    const t = (i + 0.5) / LASER_SLICES;
+    const sliceAlpha = alpha * LASER_ALPHA * laserProfile(t);
+    if (sliceAlpha <= 0.01) continue;
+    context.globalAlpha = sliceAlpha;
+    const y0 = from + length * (i / LASER_SLICES);
+    context.fillRect(
+      x - thickness / 2,
+      Math.min(y0, y0 + length / LASER_SLICES),
+      thickness,
+      Math.abs(length / LASER_SLICES) + 0.5,
+    );
+  }
   if (labelAlpha > 0) {
-    const width = context.measureText(label).width;
-    // The label sits just past the arrow head, centred on it (up/down) or beside it (left/right).
-    const gap = 0.5 * unit;
-    const lx = vx === 0 ? ex : ex + vx * (head + gap + width / 2);
-    const ly = vy === 0 ? ey : ey + vy * (head + gap + px / 2);
-    context.globalAlpha = labelAlpha;
+    context.globalAlpha = labelAlpha * LABEL_ALPHA;
     context.fillStyle = ink;
-    context.fillText(label, lx, ly);
+    context.fillText(arrow.label, x, labelCentre);
   }
 }
 
@@ -309,7 +299,7 @@ function render(layers: Layers, lamp: Lamp, time: number, pops: Pop[]) {
 function labelSpace(layers: Layers) {
   const { context, unit, width, height, font } = layers;
   const px = labelPx(unit);
-  context.font = `500 ${px}px ${font}`;
+  context.font = `400 ${px}px ${font}`;
   const widths = new Map<string, number>();
   for (const label of ["Template", "Pattern"]) {
     widths.set(label, context.measureText(label).width / unit);
@@ -318,7 +308,7 @@ function labelSpace(layers: Layers) {
     halfWidth: width / unit / 2,
     halfHeight: height / unit / 2,
     labelWidth: (label: string) => (widths.get(label) ?? 4) + 1,
-    labelHeight: px / unit + 1.2,
+    labelHeight: px / unit + 0.4,
   };
 }
 
@@ -349,7 +339,14 @@ export function HeatmapLamp() {
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
     let layers = setup(element);
     let pointer: LampInput["pointer"] = null;
-    let current: Lamp = lampTarget({ pointer: null, time: 0, scroll: 0, reducedMotion: true });
+    // Start from the real animated state (not the reduced-motion one), so the
+    // first frame is exactly what the animation continues from.
+    let current: Lamp = lampTarget({
+      pointer: null,
+      time: 0,
+      scroll: 0,
+      reducedMotion: reduced.matches,
+    });
     let frame = 0;
     let last = 0;
     let onScreen = true;
@@ -372,9 +369,7 @@ export function HeatmapLamp() {
       // Now and then a day shoots an arrow to a label; one at a time.
       const busy = pops.some((other) => other.arrow);
       if (!busy && Math.random() < 0.35) {
-        const order = (["up", "down", "left", "right"] as Direction[]).sort(
-          () => Math.random() - 0.5,
-        );
+        const order = (["up", "down"] as Direction[]).sort(() => Math.random() - 0.5);
         pop.arrow = planArrow(popX(pop, seconds), pop.y, order, [], space);
       }
       pops.push(pop);
@@ -453,10 +448,9 @@ export function HeatmapLamp() {
     reduced.addEventListener("change", sync);
     draw();
     sync();
-    // The first frame is on the canvas: fade it in over the server-rendered layer.
+    // The first frame is on the canvas: fade it in. Nothing is shown before
+    // this, so the hero never changes its look after it appears.
     element.dataset.ready = "";
-    const root = element.closest("[data-lamp-root]");
-    root?.querySelector("[data-lamp-static]")?.setAttribute("data-ready", "");
 
     return () => {
       stop();

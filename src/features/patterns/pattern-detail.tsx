@@ -63,7 +63,7 @@ export function PatternDetail({
             </Button>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3">
           <div className="flex flex-col gap-1">
             <Label htmlFor="pattern-title">Title</Label>
             <Input
@@ -72,15 +72,6 @@ export function PatternDetail({
               onFocus={(event) => event.target.select()}
               value={fields.title}
               onChange={(event) => set("title", event.target.value)}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="pattern-section">Section</Label>
-            <Input
-              id="pattern-section"
-              value={fields.section ?? ""}
-              placeholder="e.g. Recursion design"
-              onChange={(event) => set("section", event.target.value)}
             />
           </div>
         </div>
@@ -105,9 +96,6 @@ export function PatternDetail({
     <article className="flex flex-col gap-6 pt-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          {pattern.section ? (
-            <span className="font-medium text-12 text-gray-11">{pattern.section}</span>
-          ) : null}
           <h1 className="font-semibold text-24 tracking-tight">{pattern.title}</h1>
         </div>
         <div className="flex items-center gap-2">

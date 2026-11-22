@@ -1,13 +1,11 @@
 "use client";
 
-import { Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
-import { useCommandPalette } from "./command-palette";
 import { isActive, NAV_ITEMS, type NavItem } from "./nav-items";
 import { useGoShortcuts } from "./shortcuts";
 import { ThemeToggle } from "./theme";
@@ -51,7 +49,6 @@ function NavLink({ item, active, warm }: { item: NavItem; active: boolean; warm:
 /** Left vertical nav: 220px, icon-only below 1024px. */
 export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
   const pathname = usePathname();
-  const palette = useCommandPalette();
   useGoShortcuts();
   const [warm, setWarm] = useState(false);
   useEffect(() => {
@@ -66,24 +63,11 @@ export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
     >
       <Link
         href="/home"
-        className="flex h-8 items-center gap-2 px-2 font-semibold text-14 text-gray-12 tracking-tight"
+        className="flex h-10 items-center gap-2 px-2 font-semibold text-16 text-gray-12 tracking-tight"
       >
-        <Wordmark />
+        <Wordmark className="size-6" />
         <span className="hidden lg:inline">LeetLog</span>
       </Link>
-
-      <button
-        type="button"
-        onClick={palette.open}
-        className="mt-2 mb-2 flex h-8 items-center gap-2 rounded-control border border-gray-6 bg-gray-1 px-2 text-13 text-gray-10 transition-colors duration-150 ease-out hover:border-gray-7 hover:text-gray-11"
-      >
-        <Search className="size-4 shrink-0" strokeWidth={1.5} />
-        <span className="max-lg:sr-only">Search</span>
-        <span aria-hidden="true" className="ml-auto hidden gap-1 lg:flex">
-          <Kbd>⌘</Kbd>
-          <Kbd>K</Kbd>
-        </span>
-      </button>
 
       {NAV_ITEMS.map((item) => {
         const active = isActive(pathname, item.href);

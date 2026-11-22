@@ -2,9 +2,10 @@ import { LAMP_GRID } from "./lamp-grid";
 
 /**
  * The hero lamp's moving parts beyond the light: the heatmap drifting left,
- * single "days" that pop up on it, and now and then a short arrow from a day
- * to a "Template" or "Pattern" label. Pure, in mark units (the "L" is 20 wide)
- * relative to the mark's centre, so it can be tested and scales with the mark.
+ * single "days" that pop up on it, and now and then a laser from a "Template"
+ * or "Pattern" label just outside the grid to a day. Pure, in mark units (the
+ * "L" is 20 wide) relative to the mark's centre, so it can be tested and
+ * scales with the mark.
  */
 
 /** The year's width in mark units (the grid's 53 weeks). */
@@ -48,15 +49,22 @@ export function rowY(row: number) {
   return -GRID_HEIGHT / 2 + row * STRIDE + CELL / 2;
 }
 
-export type Direction = "up" | "down" | "left" | "right";
+export type Direction = "up" | "down";
 export type Label = "Template" | "Pattern";
-const LABELS: Record<Direction, Label> = {
-  up: "Template",
-  left: "Template",
-  down: "Pattern",
-  right: "Pattern",
-};
-export const ARROW_LENGTH = 4;
+const LABELS: Record<Direction, Label> = { up: "Template", down: "Pattern" };
+
+/** Label centres sit this far beyond the grid's top or bottom edge: just outside it. */
+export const LABEL_REACH = 1.1;
+/** A laser shorter than this (mark units, day edge to label centre) looks like a tick: pick the other side. */
+const MIN_LASER = 2.2;
+/** The whole arrow (label and laser) lives this long, less than the day's own life. */
+export const ARROW_LIFE = 1.7;
+
+/** Where a label's centre sits (mark units from the mark's centre) for a direction. */
+export function labelY(direction: Direction) {
+  const edge = GRID_HEIGHT / 2 + LABEL_REACH;
+  return direction === "up" ? -edge : edge;
+}
 
 export type Arrow = { direction: Direction; label: Label; rect: Rect };
 
@@ -87,12 +95,20 @@ export function popLook(age: number, life: number) {
   return { scale, alpha };
 }
 
-/** The arrow's line grows over 0.35s after the day has popped; its label fades in after that. */
-export function arrowLook(age: number, life: number) {
-  const grow = easeOut(clamp01((age - GROW) / 0.35));
-  const fadeOut = 1 - clamp01((age - (life - FADE)) / FADE);
-  const label = clamp01((age - GROW - 0.3) / 0.25) * fadeOut;
-  return { grow, label, alpha: fadeOut };
+/**
+ * The label fades in, then the laser grows from it to the day (both ends of
+ * the line fade out, so there is no head), then everything fades away
+ * quickly. `label` is 0..1, the laser's `grow` is 0..1 of its length.
+ */
+export function arrowLook(age: number) {
+  const grow = easeOut(clamp01((age - 0.15) / 0.4));
+  const fade = age >= ARROW_LIFE ? 0 : 1 - clamp01((age - (ARROW_LIFE - 0.45)) / 0.45);
+  return { grow, label: clamp01(age / 0.25) * fade, alpha: fade };
+}
+
+/** Opacity along a laser, 0..1 from label to day: nothing at either end, full in the middle. */
+export function laserProfile(t: number) {
+  return Math.sin(Math.PI * clamp01(t)) ** 1.5;
 }
 
 const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -104,8 +120,8 @@ const inflate = (r: Rect, by: number): Rect => ({
 });
 
 /**
- * The box an arrow from a cell at (x, y) occupies: its line plus its label
- * (`labelWidth`×`labelHeight` in mark units) at the far end.
+ * The box an arrow from a cell at (x, y) occupies: the laser plus its label
+ * (`labelWidth`×`labelHeight` in mark units) just outside the grid.
  */
 export function arrowRect(
   x: number,
@@ -114,19 +130,12 @@ export function arrowRect(
   labelWidth: number,
   labelHeight: number,
 ): Rect {
-  const reach = CELL / 2 + ARROW_LENGTH;
   const wide = labelWidth / 2;
   const tall = labelHeight / 2;
-  switch (direction) {
-    case "up":
-      return { x0: x - wide, x1: x + wide, y0: y - reach - labelHeight, y1: y - CELL / 2 };
-    case "down":
-      return { x0: x - wide, x1: x + wide, y0: y + CELL / 2, y1: y + reach + labelHeight };
-    case "left":
-      return { x0: x - reach - labelWidth, x1: x - CELL / 2, y0: y - tall, y1: y + tall };
-    case "right":
-      return { x0: x + CELL / 2, x1: x + reach + labelWidth, y0: y - tall, y1: y + tall };
-  }
+  const ly = labelY(direction);
+  return direction === "up"
+    ? { x0: x - wide, x1: x + wide, y0: ly - tall, y1: y }
+    : { x0: x - wide, x1: x + wide, y0: y, y1: ly + tall };
 }
 
 export type Space = {
@@ -152,6 +161,7 @@ export function planArrow(
   const margin = 0.6;
   for (const direction of order) {
     const label = LABELS[direction];
+    if (Math.abs(labelY(direction) - y) < MIN_LASER) continue;
     const rect = arrowRect(x, y, direction, space.labelWidth(label), space.labelHeight);
     const inside =
       rect.x0 > -space.halfWidth &&

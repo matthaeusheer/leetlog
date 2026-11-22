@@ -169,4 +169,4 @@ Primary (learning, not volume): share of adopted items **edited within 7 days** 
 
 ## 12. Decision index
 
-D1 small curated set (about 20 + 25). D2 first-party original content. D3 English, repo-sourced, no user submissions. D4 adopt = copy. D5 versioning informs, never auto-updates. D6 layered friction (browse free, Unlock, Why note, own-words nudge, pace limit, no bulk). D7 body hidden until unlocked. D8 3 adoptions per rolling 7 days, all Plans. D9 reuse existing review flow, no new scheduler. D10 all Plans, no Problem-limit interaction. Recorded as ADR 0003.
+D1 small curated set (about 20 + 25). D2 first-party original content. D3 English, repo-sourced, no user submissions. D4 adopt = copy. D5 versioning informs, never auto-updates. D6 layered friction (browse free, Unlock, Why note, own-words nudge, pace limit, no bulk). D7 body hidden until unlocked. D8 3 adoptions per rolling 7 days, all Plans. D9 reuse existing review flow, no new scheduler. D10 all Plans, no Problem-limit interaction. Recorded as ADR 0005.

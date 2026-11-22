@@ -6,12 +6,12 @@ const HEIGHT = LAMP_GRID.rows * STEP - LAMP_GRID.gap;
 const CELLS = lampGridCells();
 
 /**
- * The lamp as plain server-rendered markup: a white glow hugging the "L" and
- * the lit heatmap cells, so the hero is lit at first paint, before any
- * JavaScript has loaded. HeatmapLamp's canvas (finer light, grain, motion)
- * fades in over it once it has drawn its first frame and marks this layer
- * `data-ready`, which fades it out. Sits inside the mark (`lamp-root`), behind
- * the black "L". Sizes are in the mark's own units; see tokens.css.
+ * The lamp as plain markup, rendered only inside `<noscript>` (no JavaScript,
+ * crawlers): a white glow hugging the "L" and the lit heatmap cells. With
+ * JavaScript, HeatmapLamp's canvas is the only renderer and fades in once its
+ * first frame is drawn, so the hero never swaps one look for another. Sits
+ * inside the mark (`lamp-root`), behind the black "L". Sizes are in the mark's
+ * own units; see tokens.css.
  */
 export function LampStatic() {
   return (

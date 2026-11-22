@@ -1,17 +1,9 @@
 "use client";
 
-import { ListFilter, Search, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { DatePicker } from "@/components/ui/date-picker";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { FilterBar as Bar, type FilterFieldView } from "@/components/ui/filter-bar";
 import { MultiSelectList } from "@/components/ui/multi-select-list";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import { addDays, formatDateCompact, todayIso } from "@/lib/dates";
 import {
@@ -22,7 +14,6 @@ import {
   solveTint,
 } from "@/lib/enums";
 import {
-  activeFilterCount,
   type BeforeFilter,
   EMPTY_FILTERS,
   type SolvedFilter,
@@ -82,14 +73,6 @@ export function FilterBar({
   onPendingChange,
   summary,
 }: Props) {
-  const fields = (Object.keys(FILTER_LABELS) as FilterField[]).filter(
-    (field) => isFieldActive(filters, field) || pending.includes(field),
-  );
-  const available = (Object.keys(FILTER_LABELS) as FilterField[]).filter(
-    (field) => !fields.includes(field),
-  );
-  const anything = activeFilterCount(filters) > 0 || filters.query || pending.length;
-
   const toggle = <K extends "topics" | "difficulties" | "solved" | "solvedBefore">(
     key: K,
     value: TrackerFilters[K][number],
@@ -213,98 +196,37 @@ export function FilterBar({
     }
   };
 
+  const views: FilterFieldView<FilterField>[] = (Object.keys(FILTER_LABELS) as FilterField[]).map(
+    (field) => ({
+      id: field,
+      label: FILTER_LABELS[field],
+      active: isFieldActive(filters, field),
+      connector:
+        field === "date" ? "in" : (filters[field] as string[]).length > 1 ? "is any of" : "is",
+      summary: valueSummary(field),
+      editor: editor(field),
+    }),
+  );
+
   return (
-    <div className="flex min-h-12 flex-wrap items-center gap-2 border-gray-6 border-b px-4 py-2">
-      <label className="flex h-8 w-col-lg items-center gap-2 rounded-control px-2 text-gray-9 focus-within:bg-gray-3 hover:bg-gray-3">
-        <Search className="size-4 shrink-0" strokeWidth={1.5} />
-        <input
-          value={filters.query}
-          onChange={(event) => onChange({ ...filters, query: event.target.value })}
-          placeholder="Search name or number"
-          aria-label="Search problems"
-          className="h-full w-full bg-transparent text-13 text-gray-12 outline-none placeholder:text-gray-9"
-        />
-      </label>
-
-      {fields.map((field) => (
-        <div
-          key={field}
-          className="flex h-6 items-stretch overflow-hidden rounded-control border border-gray-6 text-12"
-        >
-          <span className="flex items-center bg-gray-2 px-2 text-gray-11">
-            {FILTER_LABELS[field]}
-          </span>
-          <span className="flex items-center border-gray-6 border-l px-2 text-gray-10">
-            {field === "date" ? "in" : (filters[field] as string[]).length > 1 ? "is any of" : "is"}
-          </span>
-          <Popover
-            open={editing === field}
-            onOpenChange={(open) => {
-              onEditingChange(open ? field : null);
-              if (!open && !isFieldActive(filters, field)) remove(field);
-            }}
-          >
-            <PopoverTrigger className="flex max-w-col-lg items-center truncate border-gray-6 border-l px-2 font-medium text-gray-12 hover:bg-gray-3">
-              {valueSummary(field)}
-            </PopoverTrigger>
-            <PopoverContent className="w-popover p-0">{editor(field)}</PopoverContent>
-          </Popover>
-          <button
-            type="button"
-            aria-label={`Remove ${FILTER_LABELS[field]} filter`}
-            onClick={() => remove(field)}
-            className="flex items-center border-gray-6 border-l px-1 text-gray-10 hover:bg-gray-3 hover:text-gray-12"
-          >
-            <X className="size-3" strokeWidth={1.5} />
-          </button>
-        </div>
-      ))}
-
-      {available.length ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm">
-              <ListFilter strokeWidth={1.5} />
-              Filter
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            // Focus goes to the new filter's editor, not back to this button.
-            onCloseAutoFocus={(event) => event.preventDefault()}
-          >
-            {available.map((field) => (
-              <DropdownMenuItem
-                key={field}
-                onSelect={() => {
-                  onPendingChange([...pending, field]);
-                  // Open after the menu has closed and the pill exists.
-                  setTimeout(() => onEditingChange(field), 0);
-                }}
-              >
-                {FILTER_LABELS[field]}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
-
-      {anything ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            onPendingChange([]);
-            onChange(EMPTY_FILTERS);
-          }}
-        >
-          Clear
-        </Button>
-      ) : null}
-
-      {summary ? (
-        <span className="ml-auto text-12 text-gray-10 tabular-nums">{summary}</span>
-      ) : null}
-    </div>
+    <Bar
+      search={{
+        value: filters.query,
+        onChange: (query) => onChange({ ...filters, query }),
+        label: "Search problems",
+        placeholder: "Search name or number",
+      }}
+      fields={views}
+      editing={editing}
+      onEditingChange={onEditingChange}
+      pending={pending}
+      onPendingChange={onPendingChange}
+      onRemove={remove}
+      onClear={() => {
+        onPendingChange([]);
+        onChange(EMPTY_FILTERS);
+      }}
+      summary={summary}
+    />
   );
 }
