@@ -34,10 +34,11 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // Do not run code between createServerClient and getUser(): it refreshes the session.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Do not run code between createServerClient and getClaims(): it refreshes the session.
+  // getClaims checks the token locally (about 3 ms) where getUser() is a round trip to Auth
+  // (about 90 ms) on every request; Server Actions still verify with the Auth server.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims ? { email: data.claims.email } : null;
 
   // The demo cookie counts only with the flag on and no real session.
   const demo = !user && isDemoEnabled() && request.cookies.has(DEMO_COOKIE);

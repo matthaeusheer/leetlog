@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { LIMIT_ERROR } from "@/lib/billing/limit";
 import { todayIso } from "@/lib/dates";
@@ -49,6 +50,21 @@ export function useTrackerStore(
   stateRef.current = state;
   const { notify } = useToast();
 
+  // The client cache keeps other pages' data for a while (next.config staleTimes), so after
+  // any saved edit it must be dropped. Not on every edit: the Tracker already shows its own
+  // truth. When the user leaves, `refresh()` clears the cache and re-fetches the page they
+  // land on, so the Dashboard they open next counts what they just logged.
+  const router = useRouter();
+  const dirty = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (dirty.current) router.refresh();
+    };
+  }, [router]);
+
   const run = useCallback(
     async <T>(
       apply: (state: State) => State,
@@ -61,6 +77,11 @@ export function useTrackerStore(
       const before = stateRef.current;
       setState(apply);
       const result = await action();
+      if (result.ok) {
+        // A save that lands after the user already left clears the cache itself.
+        if (mounted.current) dirty.current = true;
+        else router.refresh();
+      }
       if (!result.ok) {
         setState(before);
         if (result.error === LIMIT_ERROR && onLimitReached) onLimitReached();
@@ -68,7 +89,7 @@ export function useTrackerStore(
       }
       return result;
     },
-    [notify, onLimitReached, readOnly],
+    [notify, onLimitReached, readOnly, router],
   );
 
   const patchProblem = useCallback(

@@ -25,7 +25,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("@supabase/ssr", () => ({
   createServerClient: () => ({
     kind: "session-client",
-    auth: { getUser: async () => ({ data: { user: state.sessionUser } }) },
+    auth: {
+      getUser: async () => ({ data: { user: state.sessionUser } }),
+      getClaims: async () => ({
+        data: state.sessionUser ? { claims: { sub: state.sessionUser.id, email: "a@b.c" } } : null,
+      }),
+    },
   }),
 }));
 vi.mock("@/lib/supabase/env", () => ({
@@ -86,6 +91,14 @@ describe("getViewer", () => {
 describe("requireUser", () => {
   it("redirects nobody to /login", async () => {
     await expect(requireUser()).rejects.toThrow("redirect:/login");
+  });
+
+  it("reads the signed-in user from the token without asking the Auth server", async () => {
+    state.sessionUser = { id: "u1" };
+    expect(await requireUser()).toMatchObject({
+      kind: "user",
+      user: { id: "u1", email: "a@b.c", user_metadata: {} },
+    });
   });
 
   it("sends a demo that cannot sign in to the friendly page", async () => {

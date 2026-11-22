@@ -18,6 +18,7 @@ export function DuePanel({ items, today }: { items: DueItem[]; today: string }) 
       {items.map((item) => (
         <li key={item.id} className="flex h-10 items-center gap-3 text-13">
           <Link
+            prefetch={false}
             href={`/tracker?problem=${item.problemId}`}
             className="min-w-0 flex-1 hover:underline"
             title="Open in the tracker"

@@ -16,7 +16,7 @@ export function PatternCard({ pattern, links }: { pattern: Pattern; links: Linke
     <article className="mb-4 flex break-inside-avoid flex-col gap-3 rounded-card border border-gray-6 p-4">
       <header className="flex flex-col gap-2">
         <h3 className="font-semibold text-16 tracking-tight">
-          <Link href={`/patterns/${pattern.id}`} className="hover:underline">
+          <Link prefetch={false} href={`/patterns/${pattern.id}`} className="hover:underline">
             {pattern.title}
           </Link>
         </h3>
@@ -55,6 +55,7 @@ export function PatternCard({ pattern, links }: { pattern: Pattern; links: Linke
           {templates.map((template) => (
             <li key={template.id}>
               <Link
+                prefetch={false}
                 href={`/templates/${template.slug ?? template.id}`}
                 className="text-gray-12 hover:underline"
               >
@@ -65,6 +66,7 @@ export function PatternCard({ pattern, links }: { pattern: Pattern; links: Linke
           {problems.map((problem) => (
             <li key={problem.id}>
               <Link
+                prefetch={false}
                 href={`/tracker?problem=${problem.id}`}
                 className="text-gray-12 hover:underline"
               >
