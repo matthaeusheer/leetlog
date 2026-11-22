@@ -19,7 +19,8 @@ export async function updateDisplayName(
   const checked = checkDisplayName(String(input ?? ""));
   if (!checked.ok) return checked;
   try {
-    await saveDisplayName(writable.user.id, checked.value);
+    const saved = await saveDisplayName(writable.user.id, checked.value);
+    if (!saved.ok) return saved;
   } catch (error) {
     console.error("display name update failed", error);
     return { ok: false, error: UNAVAILABLE };

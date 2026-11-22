@@ -9,12 +9,18 @@ import { createAdminClient } from "@/lib/supabase/admin";
  */
 
 /** The Display Name lives in `profiles.username` (the column kept its name; see migration 20261225). */
-export async function saveDisplayName(userId: string, displayName: string) {
+export async function saveDisplayName(
+  userId: string,
+  displayName: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const { error } = await createAdminClient()
     .from("profiles")
     .update({ username: displayName })
     .eq("user_id", userId);
+  // The app already checked; a check-constraint failure here is the database's safety net.
+  if (error?.code === "23514") return { ok: false, error: "Use letters, numbers and punctuation." };
   if (error) throw error;
+  return { ok: true };
 }
 
 export async function saveGoal(userId: string, goal: ProgressGoal) {

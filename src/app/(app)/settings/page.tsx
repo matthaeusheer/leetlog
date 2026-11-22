@@ -12,7 +12,7 @@ import { requireUser } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const { supabase, user } = await requireUser();
+  const { supabase, user, kind } = await requireUser();
   const { data: profile } = await supabase
     .from("profiles")
     .select("username, progress_goal, avatar_type, avatar_updated_at")
@@ -38,7 +38,10 @@ export default async function SettingsPage() {
         <DisplayNameCard displayName={displayName} />
       </Card>
       <Card className="mt-4">
-        <GoalCard goal={parseGoal(profile?.progress_goal) ?? "neetcode150"} />
+        <GoalCard
+          goal={parseGoal(profile?.progress_goal) ?? "neetcode150"}
+          readOnly={kind === "demo"}
+        />
       </Card>
     </PageColumn>
   );

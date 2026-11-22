@@ -74,7 +74,6 @@ export const TEMPLATES: TemplateSpec[] = [
     problems: [
       "Longest Substring Without Repeating Characters",
       "Minimum Window Substring",
-      "Best Time to Buy and Sell Stock",
       "Longest Repeating Character Replacement",
     ],
   },
@@ -498,7 +497,7 @@ export const PATTERNS: PatternSpec[] = [
       "3Sum: sort once, anchor one value, converge two pointers. Search a 2D matrix: binary search on the flattened index.",
     trap: "Sorting destroys original indices (Two Sum asks for indices): use a hash map there.",
     templates: ["Two Pointers (opposite ends)", "Binary Search (on the answer)"],
-    problems: ["3Sum", "Two Sum II - Input Array Is Sorted", "Valid Palindrome"],
+    problems: ["3Sum", "Two Sum II - Input Array Is Sorted"],
   },
   {
     title: "Longest vs shortest window: where the update goes",

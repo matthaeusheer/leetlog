@@ -1,9 +1,9 @@
 export const DISPLAY_NAME_MIN = 2;
 export const DISPLAY_NAME_MAX = 30;
-// Any control character is refused (tabs and newlines are whitespace and get collapsed first);
-// mirrors the SQL check.
-// biome-ignore lint/suspicious/noControlCharactersInRegex: that is the point
-const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+// Refused: control characters, invisible format characters (zero-width, joiners, bidi overrides)
+// and the blank-looking fillers. The SQL check mirrors this list as far as its regex allows.
+const REFUSED = /[\p{Cc}\p{Cf}\u2800\u3164\u115F\u1160\uFFA0]/u;
+const HAS_CONTENT = /[\p{L}\p{N}]/u;
 
 /**
  * What a user typed, cleaned up: ends trimmed, every run of whitespace
@@ -17,15 +17,18 @@ export type DisplayNameCheck = { ok: true; value: string } | { ok: false; error:
 
 /**
  * Validates a typed Display Name; mirrors the `profiles_username_format`
- * constraint. Letters of any alphabet, spaces and punctuation are fine
+ * constraint (the SQL one is the safety net and a little looser). Letters of any alphabet, spaces and punctuation are fine
  * ("Peter Pan"). Display names are not unique.
  */
 export function checkDisplayName(input: string): DisplayNameCheck {
   const value = normalizeDisplayName(input);
-  if (CONTROL.test(value)) return { ok: false, error: "Use letters, numbers and punctuation." };
-  if (value.length < DISPLAY_NAME_MIN)
+  if (REFUSED.test(value) || (value && !HAS_CONTENT.test(value)))
+    return { ok: false, error: "Use letters, numbers and punctuation." };
+  // Count characters as the database does (code points), so an emoji is one, not two.
+  const length = [...value].length;
+  if (length < DISPLAY_NAME_MIN)
     return { ok: false, error: `Use at least ${DISPLAY_NAME_MIN} characters.` };
-  if (value.length > DISPLAY_NAME_MAX)
+  if (length > DISPLAY_NAME_MAX)
     return { ok: false, error: `Use at most ${DISPLAY_NAME_MAX} characters.` };
   return { ok: true, value };
 }

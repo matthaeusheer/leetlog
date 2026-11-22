@@ -28,6 +28,8 @@ describe("generatedAvatar", () => {
   it("is stable for a name and uses its initial", () => {
     expect(generatedAvatar("id-1", "zoe")).toEqual(generatedAvatar("id-1", "zoe"));
     expect(generatedAvatar("id-1", "zoe").initial).toBe("Z");
+    // A surrogate pair is one character, not two halves.
+    expect(generatedAvatar("id-1", "😀 Zoe").initial).toBe("😀");
   });
 });
 

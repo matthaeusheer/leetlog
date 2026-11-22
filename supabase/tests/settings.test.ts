@@ -43,7 +43,7 @@ describe("display name", () => {
 
   it("keeps the typed case and accepts single inner spaces and non-ASCII letters", async () => {
     const user = await createUser();
-    for (const name of ["Peter Pan", "MiXed Case", "José Álvarez", "O'Brien"]) {
+    for (const name of ["Peter Pan", "MiXed Case", "José Álvarez", "O'Brien", "Pete 😀"]) {
       const { error } = await admin
         .from("profiles")
         .update({ username: name })
@@ -88,6 +88,10 @@ describe("display name", () => {
       "Peter\tPan",
       "Peter\nPan",
       "x".repeat(31),
+      "Pe​ter",
+      "‮retep",
+      "﻿Peter",
+      "ㅤㅤ",
     ]) {
       const { error } = await admin
         .from("profiles")

@@ -39,9 +39,22 @@
 -- refreshes the personas on a running database and touches no other user: not a
 -- real account, not the demo. (The id list is the only thing the deletes look at.)
 --
+-- !! NEVER RUN THIS AGAINST A HOSTED OR PRODUCTION DATABASE !! It creates users with a
+-- known password. The guard below refuses unless the database is the local stack, which
+-- is the only one that uses the well-known default JWT secret. It cannot be skipped by a flag.
+--
 -- Keep src/lib/dev-personas.ts in sync with this list (a test checks it).
 -- Topics and the (Free) profile row are created per user by the
 -- on_auth_user_created trigger.
+
+do $guard$
+begin
+  if coalesce(current_setting('app.settings.jwt_secret', true), '')
+     is distinct from 'super-secret-jwt-token-with-at-least-32-characters-long' then
+    raise exception 'supabase/seed.sql creates users with a known password: local stack only. Aborting.';
+  end if;
+end
+$guard$;
 
 do $seed$
 declare
@@ -169,7 +182,7 @@ begin
   -- Patterns (generated)
   insert into public.patterns (user_id, title, section, rule, why, example, trap)
   values
-    (uid, 'Sorted input hints at two pointers or binary search', 'Choosing a technique', 'If the input is sorted (or sorting does not hurt), reach for two pointers or binary search before a hash map.', 'Order gives you a monotonic decision: moving a pointer or halving the range provably never skips the answer.', '3Sum: sort once, anchor one value, converge two pointers. Search a 2D matrix: binary search on the flattened index.', 'Sorting destroys original indices (Two Sum asks for indices): use a hash map there.');
+    (uid, 'Longest vs shortest window: where the update goes', 'Sliding window', 'Longest valid window: update the answer after the shrink loop. Shortest valid window: update inside the loop, while valid.', 'For "longest" the window is valid after shrinking; for "shortest" it is only valid until you shrink one step too far.', 'Longest Substring Without Repeating Characters (update after) vs Minimum Window Substring (update while valid).', 'Updating in the wrong place gives answers that are off by one element and pass the samples.');
 
   -- Links (generated): resolved by name; the trigger normalises the order of each pair
   insert into public.links (user_id, a_kind, a_id, b_kind, b_id)
@@ -177,9 +190,8 @@ begin
   from (values
       ('template', 'Two Pointers (opposite ends)', 'topic', 'Two Pointers'),
       ('problem', 'Valid Palindrome', 'template', 'Two Pointers (opposite ends)'),
-      ('pattern', 'Sorted input hints at two pointers or binary search', 'topic', 'Two Pointers'),
-      ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Two Pointers (opposite ends)'),
-      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Valid Palindrome'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'topic', 'Sliding Window'),
+      ('pattern', 'Longest vs shortest window: where the update goes', 'problem', 'Longest Substring Without Repeating Characters'),
       ('problem', 'Two Sum', 'template', 'Hash Map'),
       ('problem', 'Group Anagrams', 'template', 'Hash Map'),
       ('problem', 'Contains Duplicate', 'template', 'Hash Map'),
@@ -311,7 +323,6 @@ begin
   from (values
       ('template', 'Sliding Window (variable size)', 'topic', 'Sliding Window'),
       ('problem', 'Longest Substring Without Repeating Characters', 'template', 'Sliding Window (variable size)'),
-      ('problem', 'Best Time to Buy and Sell Stock', 'template', 'Sliding Window (variable size)'),
       ('template', 'Two Pointers (opposite ends)', 'topic', 'Two Pointers'),
       ('problem', '3Sum', 'template', 'Two Pointers (opposite ends)'),
       ('problem', 'Valid Palindrome', 'template', 'Two Pointers (opposite ends)'),
@@ -325,7 +336,6 @@ begin
       ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Binary Search (on the answer)'),
       ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', '3Sum'),
       ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Two Sum II - Input Array Is Sorted'),
-      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Valid Palindrome'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'topic', 'Sliding Window'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'template', 'Sliding Window (variable size)'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'problem', 'Longest Substring Without Repeating Characters'),
@@ -518,7 +528,6 @@ begin
   from (values
       ('template', 'Sliding Window (variable size)', 'topic', 'Sliding Window'),
       ('problem', 'Longest Substring Without Repeating Characters', 'template', 'Sliding Window (variable size)'),
-      ('problem', 'Best Time to Buy and Sell Stock', 'template', 'Sliding Window (variable size)'),
       ('template', 'Two Pointers (opposite ends)', 'topic', 'Two Pointers'),
       ('problem', '3Sum', 'template', 'Two Pointers (opposite ends)'),
       ('problem', 'Valid Palindrome', 'template', 'Two Pointers (opposite ends)'),
@@ -545,7 +554,6 @@ begin
       ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Binary Search (on the answer)'),
       ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', '3Sum'),
       ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Two Sum II - Input Array Is Sorted'),
-      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Valid Palindrome'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'topic', 'Sliding Window'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'template', 'Sliding Window (variable size)'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'problem', 'Longest Substring Without Repeating Characters'),
@@ -784,7 +792,6 @@ begin
   from (values
       ('template', 'Sliding Window (variable size)', 'topic', 'Sliding Window'),
       ('problem', 'Longest Substring Without Repeating Characters', 'template', 'Sliding Window (variable size)'),
-      ('problem', 'Best Time to Buy and Sell Stock', 'template', 'Sliding Window (variable size)'),
       ('problem', 'Longest Repeating Character Replacement', 'template', 'Sliding Window (variable size)'),
       ('template', 'Two Pointers (opposite ends)', 'topic', 'Two Pointers'),
       ('problem', '3Sum', 'template', 'Two Pointers (opposite ends)'),
@@ -829,7 +836,6 @@ begin
       ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Binary Search (on the answer)'),
       ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', '3Sum'),
       ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Two Sum II - Input Array Is Sorted'),
-      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Valid Palindrome'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'topic', 'Sliding Window'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'template', 'Sliding Window (variable size)'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'problem', 'Longest Substring Without Repeating Characters'),
@@ -1028,7 +1034,6 @@ begin
       ('template', 'Sliding Window (variable size)', 'topic', 'Sliding Window'),
       ('problem', 'Longest Substring Without Repeating Characters', 'template', 'Sliding Window (variable size)'),
       ('problem', 'Minimum Window Substring', 'template', 'Sliding Window (variable size)'),
-      ('problem', 'Best Time to Buy and Sell Stock', 'template', 'Sliding Window (variable size)'),
       ('template', 'Two Pointers (opposite ends)', 'topic', 'Two Pointers'),
       ('problem', '3Sum', 'template', 'Two Pointers (opposite ends)'),
       ('problem', 'Valid Palindrome', 'template', 'Two Pointers (opposite ends)'),
@@ -1045,7 +1050,6 @@ begin
       ('pattern', 'Sorted input hints at two pointers or binary search', 'template', 'Binary Search (on the answer)'),
       ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', '3Sum'),
       ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Two Sum II - Input Array Is Sorted'),
-      ('pattern', 'Sorted input hints at two pointers or binary search', 'problem', 'Valid Palindrome'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'topic', 'Sliding Window'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'template', 'Sliding Window (variable size)'),
       ('pattern', 'Longest vs shortest window: where the update goes', 'problem', 'Minimum Window Substring'),

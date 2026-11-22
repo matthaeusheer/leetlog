@@ -3,7 +3,7 @@
 --   * No longer unique: "Peter" may belong to two people. Nothing looks a user
 --     up by it, so the unique index goes (and with it the "taken" error).
 --   * Format: 2-30 characters, trimmed, inner whitespace collapsed to one
---     space, no control characters. Letters of any alphabet, spaces and
+--     space, no control or invisible characters. Letters of any alphabet, spaces and
 --     punctuation are fine ("Peter Pan"). Case is kept.
 --   * The default (email rule) is still the lowercased local part of the
 --     email, URL-safe, now without a number suffix.
@@ -25,6 +25,8 @@ alter table public.profiles
     check (
       char_length(username) between 2 and 30
       and username !~ '^\s|\s$|\s\s|[[:cntrl:]]'
+      -- zero-width and joiner characters, bidi marks and overrides, BOM, blank-looking fillers
+      and username !~ '[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u2800\u3164\u115F\u1160\uFFA0]'
     );
 
 -- No collision handling any more; the second argument is kept so callers and

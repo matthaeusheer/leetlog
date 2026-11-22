@@ -206,7 +206,7 @@ export const PERSONAS: Persona[] = [
     name: "Fiona Free",
     plan: "free",
     // Newer than the rest: one extra of each.
-    knowledge: { templates: [TWO_PTR], patterns: [SORTED_HINT] },
+    knowledge: { templates: [TWO_PTR], patterns: [WINDOW_UPDATE] },
     profile: {
       seed: "persona-fiona",
       phases: [

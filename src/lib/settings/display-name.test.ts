@@ -13,6 +13,26 @@ describe("checkDisplayName", () => {
   it.each(["a", "", "   ", "x\u0007y"])("rejects %j", (name) => {
     expect(checkDisplayName(name).ok).toBe(false);
   });
+  it("counts characters as code points, like the database: an emoji is one", () => {
+    expect(checkDisplayName("😀".repeat(30)).ok).toBe(false); // no letters or numbers
+    expect(checkDisplayName(`${"😀".repeat(29)}a`).ok).toBe(true); // 30 code points, 59 UTF-16 units
+    expect(checkDisplayName(`${"😀".repeat(30)}a`).ok).toBe(false);
+    expect(checkDisplayName("a😀").ok).toBe(true);
+  });
+  it.each([
+    ["zero-width space", "Pe\u200Bter"],
+    ["zero-width joiner", "Pe\u200Dter"],
+    ["right-to-left override", "\u202Eretep"],
+    ["word joiner", "Pe\u2060ter"],
+    ["Hangul filler", "\u3164\u3164"],
+    ["braille blank", "\u2800\u2800"],
+    ["only punctuation", "!!"],
+  ])("rejects %s", (_label, name) => {
+    expect(checkDisplayName(name).ok).toBe(false);
+  });
+  it("strips a BOM at the ends as whitespace", () => {
+    expect(checkDisplayName("\uFEFFPeter")).toEqual({ ok: true, value: "Peter" });
+  });
   it("rejects over 30 characters, counted after collapsing", () => {
     expect(checkDisplayName("a".repeat(31)).ok).toBe(false);
     expect(checkDisplayName("a".repeat(30)).ok).toBe(true);
