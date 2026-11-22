@@ -1,5 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { routeRequest } from "./route-request";
+import { endsDemo, routeRequest } from "./route-request";
+
+describe("endsDemo", () => {
+  it.each([
+    ["/login", ""],
+    ["/login", "?mode=signup"],
+    ["/auth/callback", "?code=abc&next=%2F"],
+    ["/auth/signout", ""],
+  ])("ends the demo on the auth page %s%s", (path, search) => {
+    expect(endsDemo({ path, search, signedIn: false })).toBe(true);
+  });
+
+  it("ends the demo when an OAuth code lands on a stray page", () => {
+    expect(endsDemo({ path: "/", search: "?code=c", signedIn: false })).toBe(true);
+    expect(endsDemo({ path: "/home", search: "?code=c", signedIn: false })).toBe(true);
+  });
+
+  it("ends the demo whenever a real session exists, on any page", () => {
+    for (const path of ["/", "/tracker", "/home", "/demo"]) {
+      expect(endsDemo({ path, search: "", signedIn: true })).toBe(true);
+    }
+  });
+
+  it("leaves the demo alone on ordinary pages", () => {
+    for (const path of ["/", "/tracker", "/patterns", "/home", "/demo/exit"]) {
+      expect(endsDemo({ path, search: "", signedIn: false })).toBe(false);
+    }
+  });
+
+  it("does not end the demo for a prefetch of an auth page", () => {
+    expect(endsDemo({ path: "/login", search: "", signedIn: false, prefetch: true })).toBe(false);
+  });
+});
 
 const signedOut = { signedIn: false, emailAllowed: false };
 const allowed = { signedIn: true, emailAllowed: true };
