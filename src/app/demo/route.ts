@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { appUrl } from "@/lib/demo/app-url";
+import { redirectTo } from "@/lib/demo/app-url";
 import { DEMO_COOKIE, isDemoEnabled } from "@/lib/demo/config";
 
 /**
@@ -8,9 +8,9 @@ import { DEMO_COOKIE, isDemoEnabled } from "@/lib/demo/config";
  * clicking the button: the demo user's token stays on the server. Off by
  * default (`DEMO_ENABLED`), in which case this route does not exist (404).
  */
-export function GET(request: Request) {
+export function GET() {
   if (!isDemoEnabled()) return new NextResponse(null, { status: 404 });
-  const response = NextResponse.redirect(appUrl(request, "/"), { status: 303 });
+  const response = redirectTo("/");
   response.cookies.set(DEMO_COOKIE, "1", {
     httpOnly: true,
     sameSite: "lax",
