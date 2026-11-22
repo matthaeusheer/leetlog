@@ -19,10 +19,10 @@ export function TopicCoverage({ topics }: { topics: Topic[] }) {
               key={topic.id}
               href={`/tracker?topic=${topic.id}`}
               style={tintStyle(topic.hue)}
-              aria-label={`${topic.name}: ${topic.clean} alone, ${topic.assisted} with help, ${remaining} to go`}
+              aria-label={`${topic.name} ${topic.clean + topic.assisted}/${topic.total}: ${topic.clean} alone, ${topic.assisted} with help, ${remaining} to go`}
               className="grid grid-cols-1 items-center gap-1 rounded-control sm:grid-cols-3 sm:gap-4"
             >
-              <span className="truncate text-13 text-gray-12">{topic.name}</span>
+              <span className="truncate text-13 text-gray-12">{topic.name}</span>{" "}
               <span className="flex items-center gap-3 sm:col-span-2">
                 <span className="tint-track flex h-2 flex-1 overflow-hidden rounded-full">
                   <span className="tint-solid h-full" style={{ width: pct(topic.clean) }} />

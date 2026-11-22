@@ -131,6 +131,8 @@ export function AddRow({
 
   return (
     <C shouldFilter={false} loop className="w-full max-w-sheet">
+      {/* The input's aria-controls (set by cmdk) must name an element even while the popover is closed. */}
+      {expanded ? null : <CommandList hidden />}
       <Popover open={expanded} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <div className="relative">
