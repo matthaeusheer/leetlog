@@ -134,15 +134,15 @@ export function TrackerView({
     [goToNewRow, logAttempt],
   );
 
-  const finish = () => {
-    if (!draft) return;
-    finishDraft();
-    goTo({ attemptId: draft.attempt.id, log: false });
+  const finish = (attemptId: string) => {
+    if (draft?.attempt.id !== attemptId) return;
+    finishDraft(attemptId);
+    goTo({ attemptId, log: false });
   };
-  const leaveByKey = () => {
-    if (!draft) return;
+  const leaveByKey = (attemptId: string) => {
+    if (!draft || draft.attempt.id !== attemptId) return;
     const untouched = unsavedIds.has(draft.attempt.id) && !withValues.has(draft.attempt.id);
-    leaveDraft();
+    leaveDraft(attemptId);
     goTo(untouched ? null : { attemptId: draft.attempt.id, log: false });
     if (!untouched) return;
     // Back to where logging was started, or at least to the Problem.

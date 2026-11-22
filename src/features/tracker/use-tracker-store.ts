@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useToast } from "@/components/ui/toast";
 import type { Attempt, Problem } from "@/lib/types";
 import * as actions from "./actions";
-import { createPendingRows } from "./pending-rows";
+import { clearPendingRows, createPendingRows } from "./pending-rows";
 import { createTrackerStore } from "./tracker-store";
 
 /** The Tracker's store (tracker-store.ts) for this page view. */
@@ -37,7 +37,13 @@ export function useTrackerStore(
     createTrackerStore({
       initial,
       api: actions,
-      pending: createPendingRows(() => window.sessionStorage, options.userId),
+      pending: createPendingRows(() => window.sessionStorage, options.userId, {
+        onWriteFailed: () =>
+          latest.current.notify(
+            "This tab could not keep a copy of an attempt that is not saved yet.",
+            "neutral",
+          ),
+      }),
       readOnly: options.readOnly,
       notify: (message) => latest.current.notify(message, "danger"),
       onLimitReached: () => {
@@ -53,7 +59,13 @@ export function useTrackerStore(
   );
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
 
-  useEffect(() => store.restore(), [store]);
+  useEffect(() => {
+    // Another user's copies in this tab: theirs to lose, not this user's to see.
+    try {
+      clearPendingRows(window.sessionStorage, options.userId);
+    } catch {}
+    store.restore();
+  }, [store, options.userId]);
 
   return { ...store, ...state };
 }

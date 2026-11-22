@@ -114,8 +114,8 @@ type Props = {
   /** Starts logging an attempt of this Problem. */
   onLog: (problemId: string) => void;
   /** The row being logged: Done, and the X that forgets it while it is untouched. */
-  onDone: () => void;
-  onDiscard: () => void;
+  onDone: (attemptId: string) => void;
+  onDiscard: (attemptId: string) => void;
   /** The scrolling ancestor; only the blocks near its viewport are rendered. */
   scrollRef: RefObject<HTMLDivElement | null>;
 };
@@ -464,7 +464,7 @@ export function TrackerTable({
                       type="button"
                       // Keeps a value being typed from being saved by the click.
                       onMouseDown={(event) => event.preventDefault()}
-                      onClick={onDiscard}
+                      onClick={() => onDiscard(attempt.id)}
                       title="Discard (Esc)"
                       aria-label="Discard attempt"
                       className={rowButton}
@@ -524,11 +524,21 @@ export function TrackerTable({
                     </DropdownMenu>
                   )}
                   {isDraft ? (
-                    <Button variant="primary" size="sm" title="Done (Ctrl+Enter)" onClick={onDone}>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      title="Done (Ctrl+Enter)"
+                      onClick={() => onDone(attempt.id)}
+                    >
                       Done
                     </Button>
                   ) : failed ? (
-                    <Button size="sm" title="Not saved" onClick={() => store.retryRow(attempt.id)}>
+                    <Button
+                      size="sm"
+                      title="Not saved"
+                      data-keeps-draft
+                      onClick={() => store.retryRow(attempt.id)}
+                    >
                       Retry
                     </Button>
                   ) : null}

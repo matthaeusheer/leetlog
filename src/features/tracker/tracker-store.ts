@@ -3,7 +3,7 @@ import { todayIso } from "@/lib/dates";
 import { DEMO_READONLY_MESSAGE } from "@/lib/demo/config";
 import { newId } from "@/lib/id";
 import type { ActionResult, Attempt, Problem } from "@/lib/types";
-import type { PendingRows } from "./pending-rows";
+import { type PendingRows, restoreDecision } from "./pending-rows";
 import {
   blankAttempt,
   blankProblem,
@@ -43,15 +43,6 @@ function patched<T extends { id: string }>(items: T[], id: string, patch: Partia
   return items.map((item) => (item.id === id ? { ...item, ...patch } : item));
 }
 
-/** The values `patch` is about to replace. */
-function previous<T extends { id: string }>(items: T[], id: string, patch: Partial<T>): Partial<T> {
-  const item = items.find((candidate) => candidate.id === id);
-  if (!item) return {};
-  return Object.fromEntries(
-    Object.keys(patch).map((key) => [key, item[key as keyof T]]),
-  ) as Partial<T>;
-}
-
 /**
  * The Tracker's data with optimistic updates: an edit of a saved row applies at once, is sent, and
  * is undone (with a toast) when refused. A new row is a draft (docs/adr/0008) that is sent with its
@@ -66,6 +57,7 @@ export function createTrackerStore({
   notify,
   onLimitReached,
   onSaved,
+  now = Date.now,
 }: {
   initial: { problems: Problem[]; attempts: Attempt[] };
   api: TrackerApi;
@@ -75,6 +67,7 @@ export function createTrackerStore({
   onLimitReached: () => void;
   /** Something other pages show has changed. */
   onSaved: () => void;
+  now?: () => number;
 }) {
   let state: TrackerState = { ...initial, draft: null, unsaved: [] };
   const listeners = new Set<() => void>();
@@ -103,6 +96,8 @@ export function createTrackerStore({
         return "ok";
       }
       error = result.error;
+      // The server may have kept part of it (see save-rows.ts).
+      if (result.uncertain) outcome = "unknown";
     } catch {
       outcome = "unknown";
     }
@@ -175,6 +170,41 @@ export function createTrackerStore({
   }
 
   /**
+   * The last value the server took for each field with edits under way. A refused edit shows that
+   * value again, but only when no later edit of the field is still on its way (that one decides).
+   */
+  const confirmed = new Map<string, { value: unknown; latest: number }>();
+
+  function track<T extends { id: string }>(
+    kind: string,
+    items: T[],
+    id: string,
+    patch: Partial<T>,
+  ) {
+    const item = items.find((candidate) => candidate.id === id);
+    const tickets = Object.keys(patch).map((field) => {
+      const key = `${kind}:${id}:${field}`;
+      const entry = confirmed.get(key) ?? { value: item?.[field as keyof T], latest: 0 };
+      entry.latest += 1;
+      confirmed.set(key, entry);
+      return { key, field, seq: entry.latest, value: patch[field as keyof T] };
+    });
+    /** Settles this edit and returns the values to show again, if any. */
+    return (outcome: "ok" | "refused" | "kept"): Partial<T> => {
+      const back: Record<string, unknown> = {};
+      for (const { key, field, seq, value } of tickets) {
+        const entry = confirmed.get(key);
+        if (!entry) continue;
+        if (outcome === "ok") entry.value = value;
+        if (entry.latest !== seq) continue;
+        if (outcome === "refused") back[field] = entry.value;
+        confirmed.delete(key);
+      }
+      return back as Partial<T>;
+    };
+  }
+
+  /**
    * Edits a row. One that is not saved is inserted with the edit; one that is being inserted is
    * updated afterwards, or keeps the edit for the next try when the insert fails.
    */
@@ -182,19 +212,19 @@ export function createTrackerStore({
     id: string,
     unsavedId: string | undefined,
     apply: Update,
-    undo: Update,
     action: () => Promise<ActionResult<unknown>>,
+    settle: (outcome: "ok" | "refused" | "kept") => void,
   ) {
     const insert = insertOf(id);
     update(apply);
     keepCopies();
     if (insert) {
-      if ((await insert) !== "ok") return;
+      if ((await insert) !== "ok") return settle("kept");
     } else if (unsavedId) {
       await save(unsavedId);
-      return;
+      return settle("kept");
     }
-    if ((await send(action)) !== "ok") update(undo);
+    settle((await send(action)) === "ok" ? "ok" : "refused");
   }
 
   function patchProblem(id: string, patch: Partial<Problem>) {
@@ -202,9 +232,18 @@ export function createTrackerStore({
     const set =
       (values: Partial<Problem>): Update =>
       (current) => ({ ...current, problems: patched(current.problems, id, values) });
-    const before = previous(state.problems, id, patch);
+    const done = track("problem", state.problems, id, patch);
     const owner = ownerOfProblem(state, id)?.attempt.id;
-    void edit(id, owner, set(patch), set(before), () => api.updateProblem(id, patch));
+    void edit(
+      id,
+      owner,
+      set(patch),
+      () => api.updateProblem(id, patch),
+      (outcome) => {
+        const back = done(outcome);
+        if (Object.keys(back).length) update(set(back));
+      },
+    );
   }
 
   function patchAttempt(id: string, patch: Partial<Attempt>) {
@@ -212,9 +251,18 @@ export function createTrackerStore({
     const set =
       (values: Partial<Attempt>): Update =>
       (current) => ({ ...current, attempts: patched(current.attempts, id, values) });
-    const before = previous(state.attempts, id, patch);
+    const done = track("attempt", state.attempts, id, patch);
     const unsaved = unsavedRow(state, id) ? id : undefined;
-    void edit(id, unsaved, set(patch), set(before), () => api.updateAttempt(id, patch));
+    void edit(
+      id,
+      unsaved,
+      set(patch),
+      () => api.updateAttempt(id, patch),
+      (outcome) => {
+        const back = done(outcome);
+        if (Object.keys(back).length) update(set(back));
+      },
+    );
   }
 
   /** Starts logging an attempt of a known Problem; nothing is sent. Returns the row to log into. */
@@ -245,15 +293,19 @@ export function createTrackerStore({
     return attempt.id;
   }
 
+  /** Whether `attemptId` is still the row being logged: a late call must not end the next one. */
+  const isDraft = (attemptId: string) => state.draft?.attempt.id === attemptId;
+
   /** Done: the row is saved as it is (a date alone is a log). */
-  function finishDraft() {
-    if (state.draft) void save(state.draft.attempt.id);
+  function finishDraft(attemptId: string) {
+    if (!isDraft(attemptId)) return;
+    void save(attemptId);
     update(endDraft);
   }
 
   /** Esc, or moving on: an untouched row is forgotten, any other stays. */
-  function leaveDraft() {
-    update(endDraft);
+  function leaveDraft(attemptId: string) {
+    if (isDraft(attemptId)) update(endDraft);
   }
 
   /** Tries every unsaved row with values again. */
@@ -267,13 +319,24 @@ export function createTrackerStore({
     if (!refuse()) void save(attemptId);
   }
 
-  /** Brings back what an earlier visit could not save, and tries again without nagging. */
+  /**
+   * Brings back what an earlier visit could not save (pending-rows.ts restoreDecision). A row the
+   * database has as inserted is sent again quietly; one it does not have is shown as not saved, for
+   * the user to send or discard; a stale copy is dropped.
+   */
   function restore() {
     if (readOnly) return;
     const rows = pending.all();
-    if (!rows.length) return;
-    update((current) => restoreRows(current, rows));
-    retry({ silent: true });
+    const kept = rows.filter((row) => {
+      const decision = restoreDecision(row, initial, now());
+      if (decision === "drop") pending.remove(row.attempt.id);
+      return decision !== "drop";
+    });
+    if (!kept.length) return;
+    update((current) => restoreRows(current, kept));
+    for (const row of kept)
+      if (restoreDecision(row, initial, now()) === "replay")
+        void save(row.attempt.id, { silent: true });
   }
 
   async function removeAttempt(id: string) {

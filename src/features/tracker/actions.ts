@@ -86,7 +86,9 @@ export async function createProblemWithAttempt(
   if (!writable.ok) return writable;
   if (!problem.name.trim()) return { ok: false, error: "Name is required." };
   const error = await saveProblemWithAttempt(writable.supabase, problem, attempt);
-  return error ? fail(error) : { ok: true, data: null };
+  if (!error) return { ok: true, data: null };
+  const failed = fail(error);
+  return error.orphan && !failed.ok ? { ...failed, uncertain: true } : failed;
 }
 
 export async function deleteAttempt(id: string): Promise<ActionResult> {

@@ -12,5 +12,7 @@ describe("POST /auth/signout", () => {
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe("/home");
     expect(response.headers.get("set-cookie")).toMatch(/ll_demo=;.*(Max-Age=0|Expires=)/i);
+    // The page it lands on clears the attempts kept in the tab.
+    expect(response.headers.get("set-cookie")).toMatch(/ll_clear_unsaved=1/);
   });
 });

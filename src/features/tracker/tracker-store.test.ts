@@ -60,6 +60,7 @@ function fakeStorage(): Storage {
   };
 }
 
+let clock = Date.parse(now);
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 let server: ReturnType<typeof fakeServer>;
@@ -75,7 +76,8 @@ function newStore(
   return createTrackerStore({
     initial,
     api: server.api,
-    pending: createPendingRows(() => storage, options.userId ?? "u1"),
+    pending: createPendingRows(() => storage, options.userId ?? "u1", { now: () => clock }),
+    now: () => clock,
     readOnly: options.readOnly ?? false,
     notify: (message) => notify(message),
     onLimitReached: () => onLimitReached(),
@@ -84,6 +86,7 @@ function newStore(
 }
 
 beforeEach(() => {
+  clock = Date.parse(now);
   server = fakeServer();
   storage = fakeStorage();
   notify = vi.fn();
@@ -107,7 +110,7 @@ describe("a row nobody typed into", () => {
   it("is forgotten when left, and nothing was sent", () => {
     const store = newStore();
     const id = started(store.logAttempt("p1"));
-    store.leaveDraft();
+    store.leaveDraft(id);
     expect(listed(store, id)).toBe(false);
     expect(server.calls).toHaveLength(0);
     expect(store.getState()).toMatchObject({ draft: null, unsaved: [] });
@@ -115,8 +118,7 @@ describe("a row nobody typed into", () => {
 
   it("is forgotten with its new Problem", () => {
     const store = newStore();
-    started(store.logNewProblem("Mine"));
-    store.leaveDraft();
+    store.leaveDraft(started(store.logNewProblem("Mine")));
     expect(store.getState().problems.map((problem) => problem.id)).toEqual(["p1", "p2"]);
   });
 
@@ -128,7 +130,7 @@ describe("a row nobody typed into", () => {
   it("is saved by Done with its date alone", async () => {
     const store = newStore();
     const id = started(store.logAttempt("p1"));
-    store.finishDraft();
+    store.finishDraft(store.getState().draft?.attempt.id ?? "");
     expect(server.names()).toEqual(["createAttempt"]);
     server.calls[0].resolve(OK);
     await settle();
@@ -145,7 +147,7 @@ describe("a value entered", () => {
     expect(server.calls[0].args[0]).toMatchObject({ id, time_taken_min: 25 });
     server.calls[0].resolve(OK);
     await settle();
-    store.leaveDraft();
+    store.leaveDraft(id);
     expect(listed(store, id)).toBe(true);
     expect(onSaved).toHaveBeenCalled();
   });
@@ -154,7 +156,7 @@ describe("a value entered", () => {
     const store = newStore();
     const id = started(store.logAttempt("p1"));
     store.patchAttempt(id, { time_taken_min: 25 });
-    store.finishDraft();
+    store.finishDraft(store.getState().draft?.attempt.id ?? "");
     expect(server.names()).toEqual(["createAttempt"]);
   });
 
@@ -176,12 +178,12 @@ describe("a save that fails", () => {
     const store = newStore();
     const id = started(store.logAttempt("p1"));
     store.patchAttempt(id, { time_taken_min: 25 });
-    store.leaveDraft();
+    store.leaveDraft(id);
     server.calls[0].resolve(REFUSED);
     await settle();
     expect(status(store, id)).toBe("failed");
-    store.leaveDraft();
-    store.leaveDraft();
+    store.leaveDraft(id);
+    store.leaveDraft(id);
     expect(minutes(store.getState(), id)).toBe(25);
     expect(notify).toHaveBeenCalledWith("Not saved: Refused.");
   });
@@ -207,7 +209,7 @@ describe("a save that fails", () => {
     await settle();
     expect(minutes(store.getState(), id)).toBe(25);
     expect(store.getState().draft?.attempt.id).toBe(other);
-    store.leaveDraft();
+    store.leaveDraft(other);
     expect(listed(store, other)).toBe(false);
     expect(listed(store, id)).toBe(true);
   });
@@ -220,7 +222,7 @@ describe("a save that fails", () => {
     await settle();
     expect(onLimitReached).toHaveBeenCalledOnce();
     expect(notify).not.toHaveBeenCalled();
-    store.leaveDraft();
+    store.leaveDraft(id);
     expect(minutes(store.getState(), id)).toBe(25);
     expect(store.getState().problems.map((problem) => problem.name)).toContain("Mine");
   });
@@ -235,7 +237,7 @@ describe("a save that fails", () => {
     expect(server.calls[1].args[0]).toMatchObject({ id, time_taken_min: 25, solved: "Yes" });
     server.calls[1].lose();
     await settle();
-    store.finishDraft();
+    store.finishDraft(store.getState().draft?.attempt.id ?? "");
     expect(server.names()).toEqual(["createAttempt", "createAttempt", "createAttempt"]);
     server.calls[2].lose();
     await settle();
@@ -257,6 +259,45 @@ describe("a save that fails", () => {
     expect(server.calls).toHaveLength(1);
     store.retry();
     expect(server.calls[1].args[0]).toMatchObject({ time_taken_min: 30 });
+  });
+
+  it("shows the last value the server took, whatever order edits were refused in", async () => {
+    const store = newStore();
+    store.patchAttempt("a1", { time_taken_min: 1 });
+    store.patchAttempt("a1", { time_taken_min: 2 });
+    server.calls[0].resolve(REFUSED);
+    await settle();
+    expect(minutes(store.getState(), "a1")).toBe(2);
+    server.calls[1].resolve(OK);
+    await settle();
+    expect(minutes(store.getState(), "a1")).toBe(2);
+
+    store.patchAttempt("a1", { time_taken_min: 3 });
+    store.patchAttempt("a1", { time_taken_min: 4 });
+    server.calls[2].resolve(OK);
+    server.calls[3].resolve(REFUSED);
+    await settle();
+    expect(minutes(store.getState(), "a1")).toBe(3);
+  });
+
+  it("A->B refused, then B->C taken: shows C", async () => {
+    const store = newStore();
+    store.patchAttempt("a1", { time_taken_min: 5 });
+    server.calls[0].resolve(REFUSED);
+    store.patchAttempt("a1", { time_taken_min: 6 });
+    await settle();
+    server.calls[1].resolve(OK);
+    await settle();
+    expect(minutes(store.getState(), "a1")).toBe(6);
+  });
+
+  it("marks a row the server may have kept half of as unknown", async () => {
+    const store = newStore();
+    const id = started(store.logNewProblem("Mine"));
+    store.patchAttempt(id, { time_taken_min: 25 });
+    server.calls[0].resolve({ ok: false, error: "Refused.", uncertain: true });
+    await settle();
+    expect(status(store, id)).toBe("unknown");
   });
 
   it("undoes only the refused edit of a saved row", async () => {
@@ -405,20 +446,29 @@ describe("a second attempt of a Problem that is still being saved", () => {
 });
 
 describe("leaving the Tracker before the answer", () => {
-  it("keeps the values in the tab and saves them on the next visit", async () => {
+  const leftUnsaved = async (answer: "lose" | "limit" = "lose") => {
     const store = newStore();
     const id = started(store.logNewProblem("Mine"));
     store.patchAttempt(id, { time_taken_min: 25 });
     store.patchAttempt(id, { solved: "Yes" });
-    server.calls[0].lose();
+    if (answer === "lose") server.calls[0].lose();
+    else server.calls[0].resolve({ ok: false, error: LIMIT_ERROR });
     await settle();
+    const row = store.getState().unsaved[0];
+    return { id, problem: row.problem, attempt: { ...row.attempt, time_taken_min: 25 } };
+  };
 
+  it("keeps the values in the tab and asks again on the next visit", async () => {
+    const { id } = await leftUnsaved();
     const next = newStore();
     next.restore();
     next.restore();
     await settle();
     expect(minutes(next.getState(), id)).toBe(25);
-    expect(server.names().slice(1)).toEqual(["createProblemWithAttempt"]);
+    expect(status(next, id)).toBe("unknown");
+    // The database does not have it: sending it again is the user's call.
+    expect(server.calls).toHaveLength(1);
+    next.retry();
     expect(server.calls[1].args[1]).toMatchObject({ id, solved: "Yes" });
     server.calls[1].resolve(OK);
     await settle();
@@ -426,20 +476,61 @@ describe("leaving the Tracker before the answer", () => {
     expect(storage.length).toBe(0);
   });
 
-  it("does not nag again when the next try fails too", async () => {
-    const store = newStore();
-    const id = started(store.logNewProblem("Mine"));
-    store.patchAttempt(id, { time_taken_min: 25 });
-    server.calls[0].resolve({ ok: false, error: LIMIT_ERROR });
-    await settle();
+  it("is discarded on request, also where the database may have it", async () => {
+    const { id } = await leftUnsaved();
     const next = newStore();
     next.restore();
+    next.removeAttempt(id);
     await settle();
+    expect(server.calls[1].name).toBe("deleteProblem");
+    server.calls[1].resolve(OK);
+    await settle();
+    expect(listed(next, id)).toBe(false);
+    expect(storage.length).toBe(0);
+  });
+
+  it("is sent again quietly when the database has the row as it was inserted", async () => {
+    const { id, problem, attempt } = await leftUnsaved("limit");
+    const inserted = { ...attempt, time_taken_min: null, solved: null };
+    const next = newStore({ problems: [p1, p2, problem], attempts: [a1, inserted] });
+    next.restore();
+    await settle();
+    expect(server.calls[1].args[1]).toMatchObject({ id, time_taken_min: 25 });
     server.calls[1].resolve({ ok: false, error: LIMIT_ERROR });
     await settle();
     expect(onLimitReached).toHaveBeenCalledOnce();
-    expect(status(next, id)).not.toBe("saved");
     expect(minutes(next.getState(), id)).toBe(25);
+  });
+
+  it("gives way to newer values from elsewhere", async () => {
+    const { id, problem, attempt } = await leftUnsaved();
+    const edited = { ...attempt, time_taken_min: 40, updated_at: "2026-11-23T08:00:00.000Z" };
+    const next = newStore({ problems: [p1, p2, problem], attempts: [a1, edited] });
+    next.restore();
+    await settle();
+    expect(minutes(next.getState(), id)).toBe(40);
+    expect(next.getState().unsaved).toEqual([]);
+    expect(server.calls).toHaveLength(1);
+    expect(storage.length).toBe(0);
+  });
+
+  it("is dropped when its Problem was deleted elsewhere, or after a week", async () => {
+    const store = newStore();
+    const id = started(store.logAttempt("p2"));
+    store.patchAttempt(id, { time_taken_min: 25 });
+    server.calls[0].lose();
+    await settle();
+    const without = newStore({ problems: [p1], attempts: [a1] });
+    without.restore();
+    expect(without.getState().unsaved).toEqual([]);
+    expect(storage.length).toBe(0);
+
+    await leftUnsaved();
+    clock += 8 * 86_400_000;
+    const late = newStore();
+    late.restore();
+    expect(late.getState().unsaved).toEqual([]);
+    expect(storage.length).toBe(0);
   });
 
   it("drops the copy once the late answer says it was saved", async () => {
@@ -478,6 +569,18 @@ describe("leaving the Tracker before the answer", () => {
     const store = newStore();
     store.logAttempt("p1");
     expect(storage.length).toBe(0);
+  });
+});
+
+describe("leaving", () => {
+  it("is ignored for a row that is not the one being logged any more", () => {
+    const store = newStore();
+    const first = started(store.logAttempt("p1"));
+    const second = started(store.logAttempt("p2"));
+    store.leaveDraft(first);
+    store.finishDraft(first);
+    expect(store.getState().draft?.attempt.id).toBe(second);
+    expect(server.calls).toHaveLength(0);
   });
 });
 

@@ -4,6 +4,8 @@ import type { Attempt, Problem } from "@/lib/types";
 
 type Client = SupabaseClient<Database>;
 type DbError = { message: string; code?: string; hint?: string | null };
+/** `orphan`: a new Problem was saved without its attempt and could not be removed again. */
+export type SaveError = DbError & { orphan?: boolean };
 
 /** The values a row is saved with: only what a user can enter, whatever the caller sent. */
 function attemptRow(attempt: Attempt) {
@@ -45,12 +47,17 @@ export async function saveAttempt(client: Client, attempt: Attempt): Promise<DbE
   return data?.length ? null : error;
 }
 
-/** Like saveAttempt, together with its new Problem; a Problem is not left behind alone. */
+/**
+ * Like saveAttempt, together with its new Problem; a Problem is not left behind alone. Two
+ * statements, not one transaction: if the attempt is refused and removing the Problem fails too,
+ * the Problem stays (counting toward the Free limit) and the error says so (`orphan`); trying again
+ * completes it, deleting the row removes it (ADR 0008).
+ */
 export async function saveProblemWithAttempt(
   client: Client,
   problem: Problem,
   attempt: Attempt,
-): Promise<DbError | null> {
+): Promise<SaveError | null> {
   const row = problemRow(problem);
   const { error } = await client.from("problems").insert(row);
   if (error) {
@@ -59,6 +66,7 @@ export async function saveProblemWithAttempt(
     if (!data?.length) return error;
   }
   const attemptError = await saveAttempt(client, attempt);
-  if (attemptError && !error) await client.from("problems").delete().eq("id", row.id);
-  return attemptError;
+  if (!attemptError || error) return attemptError;
+  const removed = await client.from("problems").delete().eq("id", row.id).select("id");
+  return removed.error || !removed.data?.length ? { ...attemptError, orphan: true } : attemptError;
 }
