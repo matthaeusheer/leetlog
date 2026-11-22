@@ -141,7 +141,7 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 | `mask-fade-y` | linear mask | The testimonials wall's top and bottom fade |
 | `animate-scroll-up` (`--scroll-duration`) | linear, infinite | A testimonials column's loop |
 
-**Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#demo`) pills on the left, the app icon's "L" without its box in the centre (solid black, no rim, lit from behind by the heatmap lamp), the pitch on the right in `gray-12` as four short stacked lines ("Explore patterns. / Build templates. / Connect it all. / Become a LeetCode mastermind."). Below `lg` it stacks: headline, mark, pitch. No logo strip.
+**Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#product-shot`) pills on the left (with `DEMO_ENABLED`, a "Try the demo" pill (`/demo`) replaces "See it in action"; the landing nav gets the same link; the screenshot section below keeps `#product-shot`), the app icon's "L" without its box in the centre (solid black, no rim, lit from behind by the heatmap lamp), the pitch on the right in `gray-12` as four short stacked lines ("Explore patterns. / Build templates. / Connect it all. / Become a LeetCode mastermind."). Below `lg` it stacks: headline, mark, pitch. No logo strip.
 
 ## Primitives (`src/components/ui/`)
 | Primitive | Notes |

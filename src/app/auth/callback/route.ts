@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
 import { safeNext } from "@/lib/auth/safe-next";
+import { DEMO_COOKIE } from "@/lib/demo/config";
 import { createClient } from "@/lib/supabase/server";
 import { captureError, track } from "@/lib/telemetry";
 import { isNewAccount } from "@/lib/telemetry/funnel";
@@ -28,5 +29,8 @@ export async function GET(request: Request) {
   }
 
   if (isNewAccount(data.user?.created_at)) await track("sign_up");
-  return NextResponse.redirect(`${origin}${next}`);
+  // Signing in ends the demo.
+  const response = NextResponse.redirect(`${origin}${next}`);
+  response.cookies.delete(DEMO_COOKIE);
+  return response;
 }

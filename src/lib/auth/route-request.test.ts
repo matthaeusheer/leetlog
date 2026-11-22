@@ -90,4 +90,46 @@ describe("routeRequest", () => {
       to: "/",
     });
   });
+
+  describe("with the demo cookie and no session", () => {
+    const demo = { ...signedOut, demo: true };
+
+    it.each([
+      "/",
+      "/tracker",
+      "/patterns/two-pointers",
+      "/graph",
+      "/checkout",
+    ])("lets the demo visitor into %s", (path) => {
+      expect(routeRequest({ path, search: "", ...demo })).toEqual({ kind: "continue" });
+    });
+
+    it("sends the demo visitor from /account to the dashboard", () => {
+      expect(routeRequest({ path: "/account", search: "", ...demo })).toEqual({
+        kind: "redirect",
+        to: "/",
+      });
+    });
+
+    it("still serves public pages", () => {
+      expect(routeRequest({ path: "/home", search: "", ...demo })).toEqual({ kind: "continue" });
+      expect(routeRequest({ path: "/login", search: "", ...demo })).toEqual({ kind: "continue" });
+    });
+
+    it("ignores the cookie when there is a session", () => {
+      expect(routeRequest({ path: "/account", search: "", ...allowed, demo: true })).toEqual({
+        kind: "continue",
+      });
+      expect(routeRequest({ path: "/", search: "", ...notAllowed, demo: true })).toEqual({
+        kind: "signOutAndRedirect",
+        to: "/login?error=not_allowed",
+      });
+    });
+
+    it("lets everyone reach the demo entry points", () => {
+      for (const path of ["/demo", "/demo/exit", "/demo/unavailable"]) {
+        expect(routeRequest({ path, search: "", ...signedOut })).toEqual({ kind: "continue" });
+      }
+    });
+  });
 });

@@ -4,6 +4,7 @@ import type { SortingState } from "@tanstack/react-table";
 import { Table2 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDemo } from "@/components/shell/demo";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
@@ -37,9 +38,10 @@ export function TrackerView({
   attempts: Attempt[];
 }) {
   const [limitOpen, setLimitOpen] = useState(false);
+  const demo = useDemo();
   const store = useTrackerStore(
     { problems, attempts },
-    { onLimitReached: () => setLimitOpen(true) },
+    { onLimitReached: () => setLimitOpen(true), readOnly: demo },
   );
   const limit = limitState(plan, store.problems.length);
   // Only creating a Problem is ever blocked; the database is the real gate.
@@ -132,11 +134,12 @@ export function TrackerView({
   );
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-viewport flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
         <h1 className="font-semibold text-20 tracking-tight">Tracker</h1>
         <div className="w-full sm:w-sheet">
           <AddRow
+            disabled={demo}
             problems={store.problems}
             attemptCounts={attemptCounts}
             onPickExisting={(problem) => {
@@ -164,8 +167,8 @@ export function TrackerView({
           />
         </div>
       </div>
-      <LimitBar state={limit} />
-      <LimitDialog state={limit} open={limitOpen} onOpenChange={setLimitOpen} />
+      {demo ? null : <LimitBar state={limit} />}
+      {demo ? null : <LimitDialog state={limit} open={limitOpen} onOpenChange={setLimitOpen} />}
       <div className="border-gray-6 border-t">
         <FilterBar
           filters={filters}

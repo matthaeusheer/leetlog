@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, Copy, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
@@ -17,6 +18,7 @@ import {
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
 import { useToast } from "@/components/ui/toast";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { templateToMarkdown } from "@/lib/knowledge/parse-templates";
 import type { CodeExample, Template, Topic } from "@/lib/types";
 import { deleteTemplate, type ExampleInput, saveTemplate, type TemplateFields } from "./actions";
@@ -48,7 +50,8 @@ export function TemplateDetail({
   linksPanel,
   problemNames,
 }: Props) {
-  const [editing, setEditing] = useState(initialEditing);
+  const demo = useDemo();
+  const [editing, setEditing] = useState(initialEditing && !demo);
   const topic = topics.find((item) => item.id === template.topic_id);
   const router = useRouter();
   const { notify } = useToast();
@@ -100,7 +103,11 @@ export function TemplateDetail({
           ) : null}
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={() => setEditing(true)}>
+          <Button
+            disabled={demo}
+            title={demo ? DEMO_DISABLED_HINT : undefined}
+            onClick={() => setEditing(true)}
+          >
             <Pencil strokeWidth={1.5} />
             Edit
           </Button>
@@ -115,18 +122,20 @@ export function TemplateDetail({
                 <Copy strokeWidth={1.5} />
                 Copy as Markdown
               </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-danger"
-                onSelect={async () => {
-                  if (!(await confirm({ title: `Delete “${template.name}”?` }))) return;
-                  const result = await deleteTemplate(template.id);
-                  if (!result.ok) return notify(result.error, "danger");
-                  router.push("/templates");
-                }}
-              >
-                <Trash2 strokeWidth={1.5} />
-                Delete template
-              </DropdownMenuItem>
+              {demo ? null : (
+                <DropdownMenuItem
+                  className="text-danger"
+                  onSelect={async () => {
+                    if (!(await confirm({ title: `Delete “${template.name}”?` }))) return;
+                    const result = await deleteTemplate(template.id);
+                    if (!result.ok) return notify(result.error, "danger");
+                    router.push("/templates");
+                  }}
+                >
+                  <Trash2 strokeWidth={1.5} />
+                  Delete template
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

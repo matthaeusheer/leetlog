@@ -2,6 +2,7 @@
 
 import { ExternalLink, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
@@ -10,6 +11,7 @@ import { Input, Label } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
 import { EditableLinks } from "@/features/links/editable-links";
 import { formatDate } from "@/lib/dates";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { solveTint } from "@/lib/enums";
 import { type Attempt, leetcodeUrl, type Problem } from "@/lib/types";
 import { DIFFICULTY_OPTIONS } from "./tracker-table";
@@ -65,6 +67,7 @@ function SheetBody({
   store: TrackerStore;
   onClose: () => void;
 }) {
+  const demo = useDemo();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const history = [...attempts].sort((a, b) => b.attempted_on.localeCompare(a.attempted_on));
 
@@ -91,6 +94,9 @@ function SheetBody({
           <Input
             id="problem-name"
             defaultValue={problem.name}
+            readOnly={demo}
+            aria-disabled={demo || undefined}
+            title={demo ? DEMO_DISABLED_HINT : undefined}
             onBlur={(event) => saveText("name", event.target.value)}
           />
         </div>
@@ -100,6 +106,9 @@ function SheetBody({
             id="problem-number"
             inputMode="numeric"
             defaultValue={problem.leetcode_number ?? ""}
+            readOnly={demo}
+            aria-disabled={demo || undefined}
+            title={demo ? DEMO_DISABLED_HINT : undefined}
             onBlur={(event) => saveText("leetcode_number", event.target.value)}
           />
         </div>
@@ -109,6 +118,7 @@ function SheetBody({
             ariaLabel="Difficulty"
             value={problem.difficulty}
             options={DIFFICULTY_OPTIONS}
+            disabled={demo}
             onChange={(value) => store.patchProblem(problem.id, { difficulty: value })}
           />
         </div>
@@ -118,6 +128,7 @@ function SheetBody({
             ariaLabel="Topic"
             value={problem.topic_id}
             options={topicOptions}
+            disabled={demo}
             onChange={(value) => store.patchProblem(problem.id, { topic_id: value })}
           />
         </div>
@@ -127,6 +138,9 @@ function SheetBody({
             <Input
               id="problem-url"
               defaultValue={problem.url ?? ""}
+              readOnly={demo}
+              aria-disabled={demo || undefined}
+              title={demo ? DEMO_DISABLED_HINT : undefined}
               placeholder={leetcodeUrl({ ...problem, url: null })}
               onBlur={(event) => saveText("url", event.target.value)}
             />
@@ -142,7 +156,12 @@ function SheetBody({
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <h3 className="font-medium text-14">Attempts</h3>
-          <Button size="sm" onClick={() => store.addAttempt(problem.id)}>
+          <Button
+            size="sm"
+            disabled={demo}
+            title={demo ? DEMO_DISABLED_HINT : undefined}
+            onClick={() => store.addAttempt(problem.id)}
+          >
             Log attempt
           </Button>
         </div>
@@ -179,33 +198,35 @@ function SheetBody({
 
       <EditableLinks self={{ kind: "problem", id: problem.id }} />
 
-      <section className="flex items-center justify-between border-gray-6 border-t pt-4">
-        {confirmDelete ? (
-          <>
-            <span className="text-13 text-gray-11">Delete problem and all its attempts?</span>
-            <div className="flex gap-2">
-              <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => {
-                  store.removeProblem(problem.id);
-                  onClose();
-                }}
-              >
-                Delete
-              </Button>
-            </div>
-          </>
-        ) : (
-          <Button size="sm" variant="danger" onClick={() => setConfirmDelete(true)}>
-            <Trash2 strokeWidth={1.5} />
-            Delete problem
-          </Button>
-        )}
-      </section>
+      {demo ? null : (
+        <section className="flex items-center justify-between border-gray-6 border-t pt-4">
+          {confirmDelete ? (
+            <>
+              <span className="text-13 text-gray-11">Delete problem and all its attempts?</span>
+              <div className="flex gap-2">
+                <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    store.removeProblem(problem.id);
+                    onClose();
+                  }}
+                >
+                  Delete
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Button size="sm" variant="danger" onClick={() => setConfirmDelete(true)}>
+              <Trash2 strokeWidth={1.5} />
+              Delete problem
+            </Button>
+          )}
+        </section>
+      )}
     </div>
   );
 }
