@@ -61,7 +61,7 @@ supabase db push               # applies them
 **2.4 Auth URL configuration** (Authentication, URL Configuration) _Site URL; Preview auth redirects_
 
 - [ ] **Site URL**: `https://leetlog.io`
-- [ ] **Redirect URLs**: add `https://leetlog.io/auth/callback`. (The app builds the callback from the request origin, so every origin you want to sign in from must be listed.)
+- [ ] **Redirect URLs**: add `https://leetlog.io/auth/callback`. (The app builds the callback from the request origin, so every origin you want to sign in from must be listed.) If a redirect URL is missing, Supabase ignores `redirectTo` and sends the OAuth `code` to the Site URL; the proxy forwards a stray `code` on `/`, `/home` or `/login` to `/auth/callback`, but fix the allowlist anyway (the callback URL carries `?next=…`, so use a glob such as `https://leetlog.io/auth/callback**`, and test one Google sign-in).
 
 **2.5 Sign-ups** _Open sign-ups_
 

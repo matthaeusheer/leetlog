@@ -1,5 +1,6 @@
 import "server-only";
 import type { Difficulty } from "@/lib/enums";
+import { applyGoalTotals, type ProgressGoal, parseGoal } from "@/lib/settings/goal";
 import type { DailyCount } from "@/lib/stats";
 import type { ServerClient } from "@/lib/supabase/server";
 import { type Tint, toTint } from "@/lib/tints";
@@ -69,7 +70,9 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
     topics: (Omit<TopicCoverage, "hue"> & { hue: number | null })[];
     total_attempts: number;
     catalog: boolean;
+    goal?: string;
   };
+  const goal: ProgressGoal = parseGoal(raw.goal) ?? (raw.catalog ? "neetcode150" : "logged");
 
   const minutesByDifficulty: Record<Difficulty, number[]> = { Easy: [], Medium: [], Hard: [] };
   for (const row of timings.data ?? []) {
@@ -80,7 +83,8 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
 
   return {
     daily: raw.daily,
-    solved: raw.solved,
+    solved: applyGoalTotals(raw.solved, goal),
+    goal,
     topics: raw.topics.map((topic) => ({ ...topic, hue: toTint(topic.hue) })),
     totalAttempts: raw.total_attempts,
     catalog: raw.catalog,

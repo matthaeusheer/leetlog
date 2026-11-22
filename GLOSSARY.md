@@ -12,6 +12,10 @@ _Avoid_: Question, item, entry
 One sitting at a Problem on a given date, with its time, outcome and reflection. A Problem has one or more Attempts.
 _Avoid_: Try, submission, log entry
 
+**Sample Problem**:
+The one Problem ("First Sample Problem", Easy, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. Templates and patterns start empty. It counts toward the Free Problem limit until deleted.
+_Avoid_: Starter problem, tutorial problem, onboarding problem
+
 ## Plans
 
 **Plan**:
@@ -47,3 +51,21 @@ _Avoid_: Sandbox, preview, trial (there is no trial; Free serves that purpose)
 **Demo user**:
 The seeded account the server reads as during a Demo, marked `profiles.is_demo`, on the Lifetime Plan, reset nightly to a believable log with dates relative to today. Visitors never hold its session; only the server does.
 _Avoid_: Guest, anonymous user, demo account
+
+## Settings
+
+**Settings**:
+The page where a user changes how LeetLog looks and reads for them: Avatar, Username and Progress goal. Separate from the Account page, which holds billing, data export and deletion.
+_Avoid_: Preferences, profile page
+
+**Progress goal**:
+The set of problems the dashboard's solved count is measured against: NeetCode 150, your logged Problems, or all LeetCode problems. The dashboard always names the goal it is using.
+_Avoid_: Denominator, scope, target
+
+**Username**:
+A user's short unique handle, shown in the user menu. Defaults to the part of their email before the `@`, made lowercase and URL-safe, with a number appended if taken. Unique ignoring case; changeable.
+_Avoid_: Display name, nickname
+
+**Avatar**:
+A user's picture, shown in the user menu. Their own upload, else the picture their sign-in provider gave, else a generated one (a gradient with their initial, derived from their Username).
+_Avoid_: Profile picture, photo

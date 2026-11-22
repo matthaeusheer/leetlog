@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn";
 import { HeatmapLamp } from "./heatmap-lamp";
+import { LampStatic } from "./lamp-static";
 
 /**
  * The app icon's "L" without its box: a solid black shape lit from behind by
@@ -9,7 +10,8 @@ import { HeatmapLamp } from "./heatmap-lamp";
  */
 export function GlowMark({ className }: { className?: string }) {
   return (
-    <div className={cn("relative animate-fade-in", className)}>
+    <div data-lamp-root className={cn("lamp-root relative", className)}>
+      <LampStatic />
       <HeatmapLamp />
       <svg viewBox="6.5 5.75 20 20" className="relative size-full" aria-hidden="true">
         <path

@@ -4,6 +4,21 @@ import { useEffect, useRef } from "react";
 import { LAMP_GRID, lampGridCells } from "./lamp-grid";
 import { lightAt } from "./lamp-light";
 import { type Lamp, type LampInput, lampTarget } from "./lamp-motion";
+import {
+  ARROW_LENGTH,
+  arrowLook,
+  BAND_UNITS,
+  CELL,
+  type Direction,
+  driftOffset,
+  MAX_POPS,
+  PERIOD,
+  type Pop,
+  planArrow,
+  popLook,
+  popX,
+  spawnPop,
+} from "./lamp-pops";
 
 const CELLS = lampGridCells();
 const STEP = LAMP_GRID.cell + LAMP_GRID.gap;
@@ -14,8 +29,6 @@ const GRID_HEIGHT = LAMP_GRID.rows * STEP - LAMP_GRID.gap;
 const FOLLOW = 1.6;
 /** CSS pixels per light-field sample; the field is upscaled smoothly, which also softens it. */
 const FIELD_STEP = 4;
-/** The heatmap year's width in mark units (736px, ≈ the dashboard's cells, at the hero's 320px mark). */
-const BAND_UNITS = 46;
 /** How much the paper grain eats away (0..1): of the lit heatmap, and of the light. */
 const GRAIN = 0.38;
 const LIGHT_GRAIN = 0.3;
@@ -33,6 +46,10 @@ type Layers = {
   light: HTMLCanvasElement;
   grain: CanvasPattern | null;
   lightGrain: CanvasPattern | null;
+  /** Heat fills (index = level), the label colour and the font family, read from the tokens. */
+  fills: string[];
+  ink: string;
+  font: string;
   width: number;
   height: number;
   dpr: number;
@@ -91,6 +108,7 @@ function setup(element: HTMLCanvasElement): Layers | null {
   const unit = mark.getBoundingClientRect().width / MARK_UNITS;
   const light = canvas(element.width, element.height);
   const tile = grainTile();
+  const style = getComputedStyle(element);
   return {
     context,
     band: drawBand(element, dpr, BAND_UNITS * unit),
@@ -99,6 +117,9 @@ function setup(element: HTMLCanvasElement): Layers | null {
     light,
     grain: context.createPattern(tile, "repeat"),
     lightGrain: light.getContext("2d")?.createPattern(tile, "repeat") ?? null,
+    fills: [0, 1, 2, 3, 4].map((level) => style.getPropertyValue(`--heat-${level}`).trim()),
+    ink: style.getPropertyValue("--gray-12").trim() || "#fff",
+    font: style.fontFamily,
     width,
     height,
     dpr,
@@ -129,8 +150,106 @@ function applyGrain(
   context.globalAlpha = 1;
 }
 
+const LABEL_PX = { min: 10, em: 0.75 } as const;
+
+/** The label font size in CSS px: 0.75 mark units, never below 10px. */
+function labelPx(unit: number) {
+  return Math.max(LABEL_PX.min, LABEL_PX.em * unit);
+}
+
+/** The days that have popped up, with their arrows: drawn on top of the lit year, not masked by the light. */
+function drawPops(layers: Layers, pops: Pop[], seconds: number) {
+  const { context, width, height, dpr, unit, fills, font } = layers;
+  context.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const px = labelPx(unit);
+  context.font = `500 ${px}px ${font}`;
+  context.textBaseline = "middle";
+  context.textAlign = "center";
+  for (const pop of pops) {
+    const age = seconds - pop.born;
+    const { scale, alpha } = popLook(age, pop.life);
+    if (alpha <= 0) continue;
+    const x = width / 2 + popX(pop, seconds) * unit;
+    const y = height / 2 + pop.y * unit;
+    const size = CELL * unit * scale;
+    const fill = fills[pop.level];
+    context.globalAlpha = alpha;
+    context.fillStyle = fill;
+    context.shadowColor = fill;
+    context.shadowBlur = 0.9 * unit;
+    context.beginPath();
+    context.roundRect(
+      x - size / 2,
+      y - size / 2,
+      size,
+      size,
+      (LAMP_GRID.radius * size) / LAMP_GRID.cell,
+    );
+    context.fill();
+    context.shadowBlur = 0;
+    if (pop.arrow) drawArrow(layers, pop.arrow.direction, pop.arrow.label, x, y, age, pop.life, px);
+  }
+  context.globalAlpha = 1;
+  context.shadowColor = "transparent";
+  context.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+const VECTOR: Record<Direction, [number, number]> = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+};
+
+/** A short line shot out of a day, ending in an arrow head and its label. */
+function drawArrow(
+  layers: Layers,
+  direction: Direction,
+  label: string,
+  x: number,
+  y: number,
+  age: number,
+  life: number,
+  px: number,
+) {
+  const { context, unit, ink, fills } = layers;
+  const { grow, label: labelAlpha, alpha } = arrowLook(age, life);
+  if (grow <= 0) return;
+  const [vx, vy] = VECTOR[direction];
+  const start = (CELL / 2) * unit;
+  const end = start + ARROW_LENGTH * unit * grow;
+  const head = 0.35 * unit;
+  const ex = x + vx * end;
+  const ey = y + vy * end;
+  context.strokeStyle = fills[4];
+  context.fillStyle = fills[4];
+  context.lineWidth = Math.max(1, 0.1 * unit);
+  context.lineCap = "round";
+  context.globalAlpha = alpha;
+  context.beginPath();
+  context.moveTo(x + vx * start, y + vy * start);
+  context.lineTo(ex, ey);
+  context.stroke();
+  context.beginPath();
+  context.moveTo(ex + vx * head, ey + vy * head);
+  context.lineTo(ex - vy * head - vx * head, ey + vx * head - vy * head);
+  context.lineTo(ex + vy * head - vx * head, ey - vx * head + vy * head);
+  context.closePath();
+  context.fill();
+  if (labelAlpha > 0) {
+    const width = context.measureText(label).width;
+    // The label sits just past the arrow head, centred on it (up/down) or beside it (left/right).
+    const gap = 0.5 * unit;
+    const lx = vx === 0 ? ex : ex + vx * (head + gap + width / 2);
+    const ly = vy === 0 ? ey : ey + vy * (head + gap + px / 2);
+    context.globalAlpha = labelAlpha;
+    context.fillStyle = ink;
+    context.fillText(label, lx, ly);
+  }
+}
+
 /** One frame: the band lit by the field and grained, then the (more lightly) grained glow added. */
-function render(layers: Layers, lamp: Lamp, time: number) {
+function render(layers: Layers, lamp: Lamp, time: number, pops: Pop[]) {
   const { context, band, glow, cells, light, grain, lightGrain, width, height, dpr, unit } = layers;
   const glowContext = glow.getContext("2d");
   const cellContext = cells.getContext("2d");
@@ -171,7 +290,11 @@ function render(layers: Layers, lamp: Lamp, time: number) {
   context.clearRect(0, 0, width * dpr, height * dpr);
   context.imageSmoothingQuality = "high";
   // The year, only where the light reaches it, with the paper grain.
-  context.drawImage(band, (width * dpr - band.width) / 2, (height * dpr - band.height) / 2);
+  // Drifting left: the year twice (before and after), so the seam never shows.
+  const left = (width * dpr - band.width) / 2 + driftOffset(time) * unit * dpr;
+  const period = PERIOD * unit * dpr;
+  const top = (height * dpr - band.height) / 2;
+  for (const k of [0, 1]) context.drawImage(band, left + k * period, top);
   context.globalCompositeOperation = "destination-in";
   context.drawImage(cells, 0, 0, width * dpr, height * dpr);
   applyGrain(context, grain, GRAIN, dpr);
@@ -179,6 +302,24 @@ function render(layers: Layers, lamp: Lamp, time: number) {
   context.globalCompositeOperation = "lighter";
   context.drawImage(light, 0, 0);
   context.globalCompositeOperation = "source-over";
+  drawPops(layers, pops, time);
+}
+
+/** Label sizes in mark units, measured once per layout, so arrows can avoid collisions. */
+function labelSpace(layers: Layers) {
+  const { context, unit, width, height, font } = layers;
+  const px = labelPx(unit);
+  context.font = `500 ${px}px ${font}`;
+  const widths = new Map<string, number>();
+  for (const label of ["Template", "Pattern"]) {
+    widths.set(label, context.measureText(label).width / unit);
+  }
+  return {
+    halfWidth: width / unit / 2,
+    halfHeight: height / unit / 2,
+    labelWidth: (label: string) => (widths.get(label) ?? 4) + 1,
+    labelHeight: px / unit + 1.2,
+  };
 }
 
 /**
@@ -216,8 +357,27 @@ export function HeatmapLamp() {
 
     // Seconds of animation so far; stays put while paused or under reduced motion.
     let seconds = 0;
+    // The days popping up on the drifting year (never under reduced motion).
+    let pops: Pop[] = [];
+    let nextPop = 0.6;
+    let space = layers ? labelSpace(layers) : null;
     const draw = () => {
-      if (layers) render(layers, current, seconds);
+      if (layers) render(layers, current, seconds, pops);
+    };
+    const updatePops = () => {
+      pops = pops.filter((pop) => seconds - pop.born < pop.life);
+      if (!space || seconds < nextPop || pops.length >= MAX_POPS) return;
+      nextPop = seconds + 0.5 + Math.random() * 0.9;
+      const pop = spawnPop(seconds, Math.random);
+      // Now and then a day shoots an arrow to a label; one at a time.
+      const busy = pops.some((other) => other.arrow);
+      if (!busy && Math.random() < 0.35) {
+        const order = (["up", "down", "left", "right"] as Direction[]).sort(
+          () => Math.random() - 0.5,
+        );
+        pop.arrow = planArrow(popX(pop, seconds), pop.y, order, [], space);
+      }
+      pops.push(pop);
     };
 
     const input = (now: number): LampInput => {
@@ -241,6 +401,7 @@ export function HeatmapLamp() {
         y: current.y + (target.y - current.y) * k,
         intensity: current.intensity + (target.intensity - current.intensity) * k,
       };
+      updatePops();
       draw();
       frame = requestAnimationFrame(tick);
     };
@@ -255,6 +416,7 @@ export function HeatmapLamp() {
       if (run && !frame) frame = requestAnimationFrame(tick);
       if (!run) {
         stop();
+        pops = [];
         if (reduced.matches) {
           current = lampTarget(input(performance.now()));
           draw();
@@ -275,6 +437,7 @@ export function HeatmapLamp() {
     };
     const onResize = () => {
       layers = setup(element);
+      space = layers ? labelSpace(layers) : null;
       draw();
     };
 
@@ -290,6 +453,10 @@ export function HeatmapLamp() {
     reduced.addEventListener("change", sync);
     draw();
     sync();
+    // The first frame is on the canvas: fade it in over the server-rendered layer.
+    element.dataset.ready = "";
+    const root = element.closest("[data-lamp-root]");
+    root?.querySelector("[data-lamp-static]")?.setAttribute("data-ready", "");
 
     return () => {
       stop();
@@ -307,7 +474,7 @@ export function HeatmapLamp() {
       aria-hidden="true"
       className="-z-10 -translate-x-1/2 -translate-y-1/2 pointer-events-none absolute top-1/2 left-1/2 h-lamp-height w-lamp-width"
     >
-      <canvas ref={ref} className="block size-full" />
+      <canvas ref={ref} className="lamp-canvas block size-full" />
     </div>
   );
 }
