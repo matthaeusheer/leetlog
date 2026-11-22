@@ -4,7 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { CardBody, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { checkUsername, USERNAME_MAX } from "@/lib/settings/username";
+import { checkUsername, USERNAME_MAX, usernameChanged } from "@/lib/settings/username";
 import { updateUsername } from "./actions";
 
 export function UsernameCard({ username }: { username: string }) {
@@ -12,9 +12,8 @@ export function UsernameCard({ username }: { username: string }) {
   const [saved, setSaved] = useState(username);
   const [value, setValue] = useState(username);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
-  const dirty = value.trim().toLowerCase() !== saved;
+  const dirty = usernameChanged(value, saved);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -26,7 +25,6 @@ export function UsernameCard({ username }: { username: string }) {
       if (!result.ok) return setError(result.error);
       setSaved(result.data.username);
       setValue(result.data.username);
-      setDone(true);
     });
   };
 
@@ -44,7 +42,6 @@ export function UsernameCard({ username }: { username: string }) {
           value={value}
           onChange={(event) => {
             setValue(event.target.value);
-            setDone(false);
             setError(null);
           }}
           maxLength={USERNAME_MAX + 10}
@@ -61,7 +58,7 @@ export function UsernameCard({ username }: { username: string }) {
             {error}
           </p>
         ) : (
-          <output>{done ? "Saved." : "Between 2 and 30 characters. Uppercase is fine."}</output>
+          <output>Between 2 and 30 characters.</output>
         )}
         <Button type="submit" variant="primary" disabled={!dirty || pending}>
           {pending ? "Saving…" : "Save"}

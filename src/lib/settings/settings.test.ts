@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkAvatarBytes, generatedAvatar, sniffImageType } from "./avatar-image";
 import { goalCaption, LEETCODE_TOTALS, parseGoal } from "./goal";
 import { applyGoalTotals, NEETCODE_TOTALS } from "./goal-totals";
-import { checkUsername, defaultUsername } from "./username";
+import { checkUsername, defaultUsername, usernameChanged } from "./username";
 
 describe("checkUsername", () => {
   it("trims and keeps the case", () => {
@@ -14,6 +14,19 @@ describe("checkUsername", () => {
   it("rejects over 30 characters", () => {
     expect(checkUsername("a".repeat(31)).ok).toBe(false);
     expect(checkUsername("a".repeat(30)).ok).toBe(true);
+  });
+});
+
+describe("usernameChanged", () => {
+  it("counts a case-only rename as a change, so it can be saved", () => {
+    expect(usernameChanged("Peter", "peter")).toBe(true);
+    expect(checkUsername("Peter")).toEqual({ ok: true, value: "Peter" });
+  });
+  it("is false for the same name, ignoring surrounding spaces", () => {
+    expect(usernameChanged(" peter ", "peter")).toBe(false);
+  });
+  it("is true for any other name", () => {
+    expect(usernameChanged("pete", "peter")).toBe(true);
   });
 });
 
