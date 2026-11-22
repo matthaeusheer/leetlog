@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
-import { Markdown } from "@/components/ui/markdown";
+import { LazyMarkdown } from "@/components/ui/lazy-markdown";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
@@ -162,7 +162,7 @@ export function ReflectionCell({
         />
         {draft.trim() ? (
           <div className="max-h-col-lg overflow-y-auto rounded-control border border-gray-6 p-3">
-            <Markdown>{draft}</Markdown>
+            <LazyMarkdown>{draft}</LazyMarkdown>
           </div>
         ) : null}
         {readOnly ? (
