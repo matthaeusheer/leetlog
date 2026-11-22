@@ -1,19 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+  ARROW_LIFE,
   arrowLook,
   type Direction,
   driftOffset,
+  labelY,
+  laserProfile,
   MARK_RECTS,
   PERIOD,
+  POP_LIFE,
   POP_X,
   planArrow,
   popLook,
   popX,
+  rowY,
   spawnPop,
 } from "./lamp-pops";
 
 const space = { halfWidth: 50, halfHeight: 25, labelWidth: () => 5, labelHeight: 1 };
-const all: Direction[] = ["up", "down", "left", "right"];
+const all: Direction[] = ["up", "down"];
 
 describe("driftOffset", () => {
   it("drifts left and wraps seamlessly after one period", () => {
@@ -35,11 +40,23 @@ describe("popLook", () => {
 });
 
 describe("arrowLook", () => {
-  it("draws the line before the label and fades both with the day", () => {
-    expect(arrowLook(0.3, 3).label).toBe(0);
-    expect(arrowLook(0.5, 3).grow).toBeGreaterThan(0);
-    expect(arrowLook(1.5, 3)).toMatchObject({ grow: 1, label: 1, alpha: 1 });
-    expect(arrowLook(2.99, 3).label).toBeLessThan(0.05);
+  it("fades the label in, grows the laser, and is gone well before the day", () => {
+    expect(arrowLook(0).label).toBe(0);
+    expect(arrowLook(0.1).grow).toBe(0);
+    expect(arrowLook(0.3).grow).toBeGreaterThan(0);
+    expect(arrowLook(1)).toMatchObject({ grow: 1, label: 1, alpha: 1 });
+    expect(arrowLook(ARROW_LIFE - 0.05).alpha).toBeLessThan(0.15);
+    expect(arrowLook(ARROW_LIFE)).toMatchObject({ label: 0, alpha: 0 });
+    expect(ARROW_LIFE).toBeLessThan(POP_LIFE.min);
+  });
+});
+
+describe("laserProfile", () => {
+  it("is transparent at both ends and strongest in the middle", () => {
+    expect(laserProfile(0)).toBeCloseTo(0, 9);
+    expect(laserProfile(1)).toBeCloseTo(0, 9);
+    expect(laserProfile(0.5)).toBeCloseTo(1, 9);
+    expect(laserProfile(0.2)).toBeLessThan(laserProfile(0.4));
   });
 });
 
@@ -74,20 +91,27 @@ describe("planArrow", () => {
     }
   });
 
-  it("skips directions that hit the bar and labels that collide with another arrow", () => {
-    expect(planArrow(0, 0, ["down", "up"], [], space)?.direction).toBe("up");
-    const first = planArrow(8, 0, ["up"], [], space);
+  it("puts labels just outside the grid, above for Template and below for Pattern", () => {
+    expect(planArrow(4, rowY(3), ["up"], [], space)?.label).toBe("Template");
+    expect(planArrow(4, rowY(3), ["down"], [], space)?.label).toBe("Pattern");
+    expect(labelY("up")).toBeLessThan(rowY(0));
+    expect(labelY("down")).toBeGreaterThan(rowY(6));
+  });
+
+  it("skips a side whose laser would be a stub, and labels that collide with another arrow", () => {
+    expect(planArrow(4, rowY(0), ["up", "down"], [], space)?.direction).toBe("down");
+    const first = planArrow(8, rowY(3), ["up"], [], space);
     expect(first).not.toBeNull();
-    expect(planArrow(8, 0, ["up"], first ? [first.rect] : [], space)).toBeNull();
+    expect(planArrow(8, rowY(3), ["up"], first ? [first.rect] : [], space)).toBeNull();
   });
 
   it("gives up rather than leave the canvas", () => {
-    expect(planArrow(0, 0, ["up"], [], { ...space, halfHeight: 3 })).toBeNull();
+    expect(planArrow(0, rowY(3), ["up"], [], { ...space, halfHeight: 3 })).toBeNull();
   });
 });
 
 describe("planArrow, pitch text", () => {
   it("keeps arrows off the pitch lines to the right of the mark", () => {
-    expect(planArrow(10, 0, ["right"], [], space)).toBeNull();
+    expect(planArrow(12, rowY(3), ["up"], [], space)).toBeNull();
   });
 });

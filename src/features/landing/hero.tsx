@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { isDemoEnabled } from "@/lib/demo/config";
+import { createClient } from "@/lib/supabase/server";
 import { GlowMark } from "./glow-mark";
 import { LandingContainer } from "./landing-container";
 
@@ -15,10 +16,14 @@ const PITCH = [
 /**
  * "LeetCode done right." on the left, the black "L" mark lit by the heatmap
  * lamp in the centre, the pitch as short stacked lines on the right (after
- * vercel.com/home). Stacks to one column below `lg`.
+ * vercel.com/home). Signed-in visitors get "Open app" instead of sign-up and demo. Stacks to one column below `lg`.
  */
-export function Hero() {
+export async function Hero() {
   const demo = isDemoEnabled();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   return (
     <section
       id="hero"
@@ -31,18 +36,31 @@ export function Hero() {
             LeetCode done right.
           </h1>
           <div className="flex flex-wrap gap-3">
-            <Button asChild variant="primary" className={PILL}>
-              <Link href="/login?mode=signup">Start free</Link>
-            </Button>
-            {demo ? (
-              <Button asChild variant="secondary" className={PILL}>
-                {/* A plain link: /demo is a route handler that sets the demo cookie. */}
-                <a href="/demo">Try the demo</a>
-              </Button>
+            {user ? (
+              <>
+                <Button asChild variant="primary" className={PILL}>
+                  <Link href="/">Open app</Link>
+                </Button>
+                <Button asChild variant="secondary" className={PILL}>
+                  <a href="#product-shot">See it in action</a>
+                </Button>
+              </>
             ) : (
-              <Button asChild variant="secondary" className={PILL}>
-                <a href="#product-shot">See it in action</a>
-              </Button>
+              <>
+                <Button asChild variant="primary" className={PILL}>
+                  <Link href="/login?mode=signup">Start free</Link>
+                </Button>
+                {demo ? (
+                  <Button asChild variant="secondary" className={PILL}>
+                    {/* A plain link: /demo is a route handler that sets the demo cookie. */}
+                    <a href="/demo">Try the demo</a>
+                  </Button>
+                ) : (
+                  <Button asChild variant="secondary" className={PILL}>
+                    <a href="#product-shot">See it in action</a>
+                  </Button>
+                )}
+              </>
             )}
           </div>
         </div>
