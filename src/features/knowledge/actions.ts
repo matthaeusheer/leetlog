@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { importKnowledge } from "@/lib/knowledge/import";
 import { parsePatterns } from "@/lib/knowledge/parse-patterns";
 import { parseTemplates } from "@/lib/knowledge/parse-templates";
-import { requireUser } from "@/lib/supabase/server";
+import { requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
 export type ImportResult = {
@@ -21,7 +21,9 @@ export async function importMarkdown(
   kind: "templates" | "patterns",
   markdown: string,
 ): Promise<ActionResult<ImportResult>> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const templates = kind === "templates" ? parseTemplates(markdown) : [];
   const patterns = kind === "patterns" ? parsePatterns(markdown) : [];
   if (!templates.length && !patterns.length) {
