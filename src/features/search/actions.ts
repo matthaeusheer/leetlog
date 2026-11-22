@@ -15,7 +15,7 @@ export type SearchHit = {
 export async function searchAll(query: string): Promise<SearchHit[]> {
   if (!query.trim()) return [];
   const { supabase } = await requireUser();
-  const { data, error } = await supabase.rpc("search", { q: query, max_results: 6 });
+  const { data, error } = await supabase.rpc("search", { q: query.slice(0, 200), max_results: 6 });
   if (error) throw new Error(error.message);
   return data.map((row) => ({
     kind: row.kind as SearchKind,

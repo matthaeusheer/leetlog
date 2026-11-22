@@ -6,6 +6,8 @@ const PUBLIC_PATHS = [
   "/privacy",
   "/terms",
   "/login",
+  "/robots.txt",
+  "/sitemap.xml",
   "/auth/callback",
   "/auth/signout",
   "/api/stripe/webhook",

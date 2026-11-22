@@ -5,6 +5,7 @@ import { createCheckoutUrl, createPortalUrl, type ProfileStore } from "@/lib/bil
 import { createStripe } from "@/lib/stripe/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireWritableUser } from "@/lib/supabase/server";
+import { captureError, track } from "@/lib/telemetry";
 
 /** Profile access through the admin client: the Plan columns are not writable by users. */
 function profileStore(): ProfileStore {
@@ -65,15 +66,18 @@ export async function checkoutUrlForCurrentUser(plan: CheckoutPlan) {
   if (!writable.ok) return writable;
   const { user } = writable;
   try {
-    return await createCheckoutUrl(createStripe(), profileStore(), {
+    const result = await createCheckoutUrl(createStripe(), profileStore(), {
       userId: user.id,
       email: user.email,
       plan,
       origin: await origin(),
       prices: prices(),
     });
+    if (result.ok) await track("checkout_started", { plan });
+    return result;
   } catch (error) {
     console.error("checkout failed", error);
+    await captureError(error, { source: "checkout" });
     return { ok: false as const, error: "Checkout is unavailable right now. Try again later." };
   }
 }
@@ -89,6 +93,7 @@ export async function portalUrlForCurrentUser() {
     });
   } catch (error) {
     console.error("billing portal failed", error);
+    await captureError(error, { source: "billing-portal" });
     return { ok: false as const, error: "Billing is unavailable right now. Try again later." };
   }
 }

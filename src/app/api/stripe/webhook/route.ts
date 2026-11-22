@@ -8,6 +8,8 @@ import {
 } from "@/lib/stripe/plan-from-event";
 import { verifyWebhook } from "@/lib/stripe/verify";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { captureError, track } from "@/lib/telemetry";
+import { upgradedPlan } from "@/lib/telemetry/funnel";
 
 const PROFILE_COLUMNS =
   "user_id, plan, stripe_customer_id, stripe_subscription_id, current_period_end";
@@ -98,9 +100,12 @@ export async function POST(request: Request) {
     if (updateError) throw updateError;
 
     await record();
+    const upgraded = upgradedPlan(profile.plan, decision.profileUpdate);
+    if (upgraded) await track("plan_upgraded", { plan: upgraded });
     return Response.json({ received: true });
   } catch (error) {
     console.error("stripe webhook failed", event.id, event.type, error);
+    await captureError(error, { source: "stripe-webhook" });
     return new Response("webhook handler failed", { status: 500 });
   }
 }

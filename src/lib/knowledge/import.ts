@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { friendlyDbError } from "@/lib/limits";
 import { normalizeLink } from "@/lib/links";
 import type { EntityKind } from "@/lib/types";
 import { catalogProblem } from "./neetcode150";
@@ -37,8 +38,11 @@ function owner(userId?: string) {
   return userId ? { user_id: userId } : {};
 }
 
-function unwrap<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
-  if (result.error) throw new Error(result.error.message);
+function unwrap<T>(result: {
+  data: T;
+  error: { message: string; code?: string } | null;
+}): NonNullable<T> {
+  if (result.error) throw new Error(friendlyDbError(result.error));
   return result.data as NonNullable<T>;
 }
 

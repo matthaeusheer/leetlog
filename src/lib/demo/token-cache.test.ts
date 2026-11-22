@@ -92,4 +92,13 @@ describe("demo token cache", () => {
     cache.invalidate();
     expect((await cache.get()).accessToken).toBe("t2");
   });
+
+  it("ignores a rejection of a token that is no longer the cached one", async () => {
+    const { cache } = setup();
+    await cache.get();
+    cache.invalidate("t1");
+    expect((await cache.get()).accessToken).toBe("t2");
+    cache.invalidate("t1");
+    expect((await cache.get()).accessToken).toBe("t2");
+  });
 });

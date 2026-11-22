@@ -2,18 +2,14 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata } from "next";
 import { themeScript } from "@/components/shell/theme";
+import { WebVitals } from "@/components/shell/web-vitals";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { siteUrl } from "@/lib/seo/site";
 import "./globals.css";
-
-/** Absolute base for Open Graph URLs: this deployment's origin, production as fallback. */
-function siteUrl(): URL {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return new URL(process.env.NEXT_PUBLIC_SITE_URL);
-  if (process.env.VERCEL_URL) return new URL(`https://${process.env.VERCEL_URL}`);
-  return new URL("https://leetlog.io");
-}
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
+  twitter: { card: "summary_large_image" },
   title: { default: "LeetLog", template: "%s · LeetLog" },
   description: "Problems, templates and patterns for DSA interview prep, linked and searchable.",
 };
@@ -31,6 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
+        <WebVitals />
         <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
       </body>
     </html>

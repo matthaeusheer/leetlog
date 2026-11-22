@@ -1,10 +1,13 @@
+import { NextResponse } from "next/server";
+
 /**
- * Absolute URL for a redirect, built from the Host the visitor used (behind a
- * proxy the request URL can carry the bind address, e.g. 0.0.0.0 in dev).
+ * A 303 redirect to a path on this site. The `Location` is relative, so the
+ * browser resolves it against the host it used: no `Host` or `X-Forwarded-*`
+ * header is ever trusted (no host injection), nothing can throw on bad
+ * configuration, and a host-scoped cookie set on the response stays valid.
  */
-export function appUrl(request: Request, path: string): URL {
-  const url = new URL(request.url);
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
-  const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
-  return new URL(path, `${proto}://${host}`);
+export function redirectTo(path: string): NextResponse {
+  if (!path.startsWith("/") || path.startsWith("//"))
+    throw new Error("Redirect path must be local");
+  return new NextResponse(null, { status: 303, headers: { Location: path } });
 }
