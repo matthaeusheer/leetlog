@@ -22,6 +22,7 @@
     "seed:neetcode": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/seed-neetcode.ts",
     "prepare": "husky",
     "catalog:build": "tsx scripts/build-leetcode-catalog.ts",
+    "seed:demo": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/seed-demo.ts",
     "seed:local": "./scripts/seed-local.sh"
   },
   "dependencies": {
@@ -52,9 +53,11 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@types/d3-force": "^3.0.10",
     "@types/node": "^22.20.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "husky": "^9.1.7",
+    "pg": "^8.23.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",

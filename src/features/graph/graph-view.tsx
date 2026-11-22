@@ -398,7 +398,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
     hovered && hovered.kind !== "topic" ? byKey.get(`topic:${hovered.topics[0]}`) : null;
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-viewport flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
         <h1 className="font-semibold text-20 tracking-tight">Graph</h1>
         <div className="flex flex-wrap items-center gap-1">

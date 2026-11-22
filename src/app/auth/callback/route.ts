@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
 import { safeNext } from "@/lib/auth/safe-next";
+import { DEMO_COOKIE } from "@/lib/demo/config";
 import { createClient } from "@/lib/supabase/server";
 
 /** OAuth (PKCE) redirect target: exchanges the code for a session cookie. */
@@ -22,5 +23,8 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}/login?error=not_allowed`);
   }
 
-  return NextResponse.redirect(`${origin}${next}`);
+  // Signing in ends the demo.
+  const response = NextResponse.redirect(`${origin}${next}`);
+  response.cookies.delete(DEMO_COOKIE);
+  return response;
 }

@@ -4,7 +4,7 @@ import { appOrigin, type CheckoutPlan } from "@/lib/billing/policy";
 import { createCheckoutUrl, createPortalUrl, type ProfileStore } from "@/lib/billing/sessions";
 import { createStripe } from "@/lib/stripe/client";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireUser } from "@/lib/supabase/server";
+import { requireWritableUser } from "@/lib/supabase/server";
 
 /** Profile access through the admin client: the Plan columns are not writable by users. */
 function profileStore(): ProfileStore {
@@ -61,7 +61,9 @@ function prices(): Record<CheckoutPlan, string> {
 
 /** The hosted Checkout (or portal) URL for the signed-in user, or an error message. */
 export async function checkoutUrlForCurrentUser(plan: CheckoutPlan) {
-  const { user } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { user } = writable;
   try {
     return await createCheckoutUrl(createStripe(), profileStore(), {
       userId: user.id,
@@ -77,7 +79,9 @@ export async function checkoutUrlForCurrentUser(plan: CheckoutPlan) {
 }
 
 export async function portalUrlForCurrentUser() {
-  const { user } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { user } = writable;
   try {
     return await createPortalUrl(createStripe(), profileStore(), {
       userId: user.id,

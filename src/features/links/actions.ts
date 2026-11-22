@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { type EntityRef, normalizeLink } from "@/lib/links";
-import { requireUser } from "@/lib/supabase/server";
+import { requireUser, requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult, EntityKind } from "@/lib/types";
 import { type LinkedEntity, loadLinks } from "./queries";
 
@@ -22,7 +22,9 @@ export async function addLink(
   if (from.kind === to.kind && from.id === to.id) {
     return { ok: false, error: "An entry can't link to itself." };
   }
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { data, error } = await supabase
     .from("links")
     .upsert(normalizeLink(from, to), {
@@ -37,7 +39,9 @@ export async function addLink(
 }
 
 export async function removeLink(linkId: string): Promise<ActionResult> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { error } = await supabase.from("links").delete().eq("id", linkId);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/", "layout");
