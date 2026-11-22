@@ -17,6 +17,7 @@ Geist Sans and Geist Mono (`geist` package).
 | `text-12` | 12px | Labels (medium weight), chips, captions |
 | `text-13` | 13px | Table cells, dense lists, code |
 | `text-14` | 14px | UI text (default body) |
+| `text-15` | 15px | User menu name and items |
 | `text-16` | 16px | Section titles |
 | `text-20` | 20px | Page titles |
 | `text-24` | 24px | Stat values |
