@@ -23,18 +23,21 @@ export function DemoBanner() {
   return (
     <aside
       aria-label="Demo notice"
-      className="flex h-8 items-center justify-center gap-3 border-gray-6 border-b bg-gray-3 px-4 text-13 text-gray-12"
+      className="flex h-8 items-center justify-center gap-3 border-danger/30 border-b bg-danger-subtle px-4 text-13 text-danger"
     >
       <span className="truncate">
-        <span className="hidden sm:inline">You are viewing a </span>
-        <span className="sm:hidden">A </span>
-        <strong className="font-medium">read-only demo</strong>
-        <span className="hidden sm:inline">.</span>
+        <strong className="font-semibold">Read-only demo</strong>
+        <span className="hidden sm:inline">: changes are turned off.</span>
       </span>
       <Button asChild variant="primary" size="sm">
         <Link href="/login?mode=signup">Create your free account</Link>
       </Button>
-      <Button asChild variant="ghost" size="sm">
+      <Button
+        asChild
+        variant="ghost"
+        size="sm"
+        className="text-danger hover:bg-danger/10 hover:text-danger"
+      >
         <a href="/demo/exit">Exit demo</a>
       </Button>
     </aside>

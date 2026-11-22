@@ -27,7 +27,12 @@ export default async function SettingsPage() {
     <PageColumn>
       <PageHeader title="Settings" />
       <Card>
-        <AvatarCard name={username} src={uploaded} providerSrc={avatarUrl(user.user_metadata)} />
+        <AvatarCard
+          seed={user.id}
+          name={username}
+          src={uploaded}
+          providerSrc={avatarUrl(user.user_metadata)}
+        />
       </Card>
       <Card className="mt-4">
         <UsernameCard username={username} />

@@ -11,10 +11,13 @@ import { generatedAvatar } from "@/lib/settings/avatar-image";
  * a small avatar gains nothing from next/image.
  */
 export function Avatar({
+  seed,
   name,
   src,
   className,
 }: {
+  /** Stable per user (the user id): picks the generated colours so a rename does not change them. */
+  seed: string;
   name: string;
   src?: string;
   className?: string;
@@ -31,7 +34,7 @@ export function Avatar({
         className={cn("shrink-0 rounded-full bg-gray-6 object-cover", className)}
       />
     );
-  const { from, to, initial } = generatedAvatar(name);
+  const { from, to, initial } = generatedAvatar(seed, name);
   return (
     <span
       aria-hidden="true"

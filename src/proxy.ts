@@ -43,6 +43,10 @@ export async function proxy(request: NextRequest) {
   // The demo cookie counts only with the flag on and no real session.
   const demo = !user && isDemoEnabled() && request.cookies.has(DEMO_COOKIE);
 
+  // Signing in ends the demo, however the login happened (Google callback, password, a refresh
+  // after one): a real session makes the flag cookie stale, so drop it.
+  const staleDemoCookie = Boolean(user) && request.cookies.has(DEMO_COOKIE);
+
   const decision = routeRequest({
     path: request.nextUrl.pathname,
     search: request.nextUrl.search,
@@ -52,6 +56,7 @@ export async function proxy(request: NextRequest) {
   });
 
   if (decision.kind === "continue") {
+    if (staleDemoCookie) response.cookies.delete(DEMO_COOKIE);
     // No shared cache may keep demo pages, and search engines must not index them.
     if (demo) {
       for (const [key, value] of Object.entries(DEMO_RESPONSE_HEADERS)) {
@@ -70,6 +75,7 @@ export async function proxy(request: NextRequest) {
   const redirect = NextResponse.redirect(new URL(decision.to, request.url));
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
   for (const [key, value] of Object.entries(cacheHeaders)) redirect.headers.set(key, value);
+  if (staleDemoCookie) redirect.cookies.delete(DEMO_COOKIE);
   return redirect;
 }
 

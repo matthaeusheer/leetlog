@@ -12,9 +12,10 @@ describe("the first-run sample Problem", () => {
     expect(attempts).toEqual([
       { reflection: "This is an example. You can safely delete this.", solved: "Yes" },
     ]);
+    // Templates and patterns hold only the defaults (see default-knowledge.test.ts).
     for (const table of ["templates", "patterns"] as const) {
       const { count } = await client.from(table).select("*", { count: "exact", head: true });
-      expect(count, table).toBe(0);
+      expect(count, table).toBe(1);
     }
   });
 

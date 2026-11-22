@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { checkAvatarBytes } from "@/lib/settings/avatar-image";
+import { checkAvatarBytes, MAX_AVATAR_BYTES } from "@/lib/settings/avatar-image";
 import { parseGoal } from "@/lib/settings/goal";
 import { checkUsername } from "@/lib/settings/username";
 import { requireWritableUser } from "@/lib/supabase/server";
@@ -48,7 +48,7 @@ export async function uploadAvatar(form: FormData): Promise<ActionResult> {
   const file = form.get("avatar");
   if (!(file instanceof File)) return { ok: false, error: "Choose an image first." };
   // Check the size before reading it all into memory.
-  if (file.size > 100_000)
+  if (file.size > MAX_AVATAR_BYTES)
     return { ok: false, error: "That image is too large. Try a smaller one." };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const checked = checkAvatarBytes(bytes);
