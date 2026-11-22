@@ -11,8 +11,9 @@ const description =
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
+  alternates: { canonical: "/home" },
   openGraph: { title, description, url: "/home", siteName: "LeetLog", type: "website" },
-  twitter: { card: "summary", title, description },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default function HomePage() {

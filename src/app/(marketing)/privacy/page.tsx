@@ -4,6 +4,7 @@ import { LegalList, LegalPage, LegalSection, SupportEmail } from "@/features/lan
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "How LeetLog collects, stores and protects your data.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CommandPaletteProvider } from "@/components/shell/command-palette";
 import { Nav } from "@/components/shell/nav";
 import { TimezoneCookie } from "@/components/shell/timezone-cookie";
@@ -6,6 +7,8 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { avatarUrl } from "@/lib/auth/avatar";
 import { requireUser } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser();
