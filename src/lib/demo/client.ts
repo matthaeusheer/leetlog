@@ -1,0 +1,48 @@
+import "server-only";
+import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
+import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
+import { createTokenCache, DemoUnavailableError } from "./token-cache";
+
+/** Cookie-less client: nothing it does can set a session in the visitor's browser. */
+function plainClient(accessToken?: string) {
+  return createClient<Database>(supabaseUrl(), supabasePublishableKey(), {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined,
+  });
+}
+
+const sessions = createTokenCache<User>({
+  async signIn() {
+    const email = process.env.DEMO_USER_EMAIL;
+    const password = process.env.DEMO_USER_PASSWORD;
+    if (!email || !password) throw new Error("DEMO_USER_EMAIL / DEMO_USER_PASSWORD are not set");
+    const { data, error } = await plainClient().auth.signInWithPassword({ email, password });
+    if (error || !data.session) throw error ?? new Error("demo sign-in returned no session");
+    return {
+      accessToken: data.session.access_token,
+      expiresAt: (data.session.expires_at ?? 0) * 1000,
+      user: data.user,
+    };
+  },
+});
+
+/**
+ * Server-only client signed in as the seeded demo user. The token lives in
+ * server memory and is never sent to the browser. Throws `DemoUnavailableError`
+ * when signing in fails twice.
+ */
+export async function getDemoClient(): Promise<{
+  supabase: SupabaseClient<Database>;
+  user: User;
+}> {
+  const session = await sessions.get();
+  return { supabase: plainClient(session.accessToken), user: session.user };
+}
+
+/** Forget the cached sign-in, e.g. after the database rejected its token. */
+export function dropDemoSession() {
+  sessions.invalidate();
+}
+
+export { DemoUnavailableError };

@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
 import { routeRequest } from "@/lib/auth/route-request";
+import { DEMO_COOKIE, isDemoEnabled } from "@/lib/demo/config";
 
 /**
  * Refreshes the Supabase session cookie on every request and carries out the
@@ -38,14 +39,25 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // The demo cookie counts only with the flag on and no real session.
+  const demo = !user && isDemoEnabled() && request.cookies.has(DEMO_COOKIE);
+
   const decision = routeRequest({
     path: request.nextUrl.pathname,
     search: request.nextUrl.search,
     signedIn: Boolean(user),
     emailAllowed: isEmailAllowed(user?.email, parseAllowlist(process.env.ALLOWED_EMAILS)),
+    demo,
   });
 
-  if (decision.kind === "continue") return response;
+  if (decision.kind === "continue") {
+    // No shared cache may keep demo pages, and search engines must not index them.
+    if (demo) {
+      response.headers.set("Cache-Control", "private, no-store");
+      response.headers.set("X-Robots-Tag", "noindex");
+    }
+    return response;
+  }
 
   // Local scope always clears the cookies, even if revoking on the server fails;
   // otherwise a failed revoke would loop between the proxy and /login.

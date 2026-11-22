@@ -260,6 +260,7 @@ export type Database = {
         Row: {
           created_at: string
           current_period_end: string | null
+          is_demo: boolean
           plan: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -269,6 +270,7 @@ export type Database = {
         Insert: {
           created_at?: string
           current_period_end?: string | null
+          is_demo?: boolean
           plan?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -278,6 +280,7 @@ export type Database = {
         Update: {
           created_at?: string
           current_period_end?: string | null
+          is_demo?: boolean
           plan?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -411,6 +414,8 @@ export type Database = {
         }[]
       }
       headline_text: { Args: { value: string }; Returns: string }
+      is_demo: { Args: never; Returns: boolean }
+      reset_demo: { Args: never; Returns: undefined }
       search: {
         Args: { max_results?: number; q: string }
         Returns: {
