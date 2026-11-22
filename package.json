@@ -25,6 +25,7 @@
     "catalog:build": "tsx scripts/build-leetcode-catalog.ts",
     "seed:perf": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/seed-perf.ts",
     "seed:demo": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/seed-demo.ts",
+    "seed:generate": "tsx scripts/seed-generate.ts",
     "seed:local": "./scripts/seed-local.sh",
     "preflight": "tsx scripts/launch-preflight.ts"
   },

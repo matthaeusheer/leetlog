@@ -63,9 +63,9 @@ export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
     >
       <Link
         href="/home"
-        className="mb-2 flex h-8 items-center gap-2 px-2 font-semibold text-14 text-gray-12 tracking-tight"
+        className="flex h-10 items-center gap-2 px-2 font-semibold text-16 text-gray-12 tracking-tight"
       >
-        <Wordmark />
+        <Wordmark className="size-6" />
         <span className="hidden lg:inline">LeetLog</span>
       </Link>
 

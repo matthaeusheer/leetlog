@@ -51,6 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                     <DemoAccountButton />
                   ) : (
                     <UserMenu
+                      userId={user.id}
                       username={profile?.username ?? defaultUsername(user.email ?? "")}
                       email={user.email ?? "Signed in"}
                       avatarUrl={uploadedAvatar ?? avatarUrl(user.user_metadata)}
