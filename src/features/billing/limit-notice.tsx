@@ -22,9 +22,9 @@ function UpgradeLinks({ size = "md" }: { size?: "sm" | "md" }) {
 
 function explanation(state: Shown) {
   if (state.kind === "lapsed-over-limit") {
-    return `You have ${state.used} Problems, but Free allows ${state.limit}. You can't add new Problems until you are at or under ${state.limit}, or upgrade. Everything else keeps working: adding Attempts, editing and deleting.`;
+    return `You have ${state.used} problems, but Free allows ${state.limit}. You can't add new problems until you are at or under ${state.limit}, or upgrade. Everything else keeps working: adding attempts, editing and deleting.`;
   }
-  return `Free includes ${state.limit} Problems and you have used all ${state.limit}. Upgrade to add more. Attempts, templates and patterns are not limited, and you can still add Attempts to your existing Problems.`;
+  return `Free includes ${state.limit} problems and you have used all ${state.limit}. Upgrade to add more. You can still add attempts to your existing problems, and templates and patterns are not limited.`;
 }
 
 /** Free users only: the used count, plus an upgrade prompt once nearing or over the limit. */
@@ -32,7 +32,7 @@ export function LimitBar({ state }: { state: LimitState }) {
   if (state.kind === "hidden") return null;
   const count = (
     <p className="text-13 text-gray-11 tabular-nums">
-      <span className="font-medium text-gray-12">{state.used}</span> of {state.limit} Problems
+      <span className="font-medium text-gray-12">{state.used}</span> of {state.limit} problems
     </p>
   );
   if (state.kind === "ok") {
@@ -40,14 +40,11 @@ export function LimitBar({ state }: { state: LimitState }) {
   }
   return (
     <output className="flex flex-wrap items-center justify-between gap-3 border-gray-6 border-t bg-gray-2 px-4 py-2">
-      <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-col gap-1">
         {count}
         <p className="text-13 text-gray-11">
-          {state.kind === "nearing"
-            ? "You are nearing the Problem limit on Free. Upgrade for unlimited Problems."
-            : state.kind === "at-limit"
-              ? "You have reached the Problem limit on Free."
-              : `You can't add new Problems until you are at or under ${state.limit}, or upgrade. Everything else keeps working.`}
+          &lsquo;Free&rsquo; plan only supports tracking up to {state.limit} problems. Please
+          upgrade. Everything else keeps working.
         </p>
       </div>
       <UpgradeLinks size="sm" />
@@ -71,10 +68,9 @@ export function LimitDialog({
       <DialogContent
         title={
           state.kind === "lapsed-over-limit"
-            ? "Over the Problem limit"
-            : "You have reached the Problem limit"
+            ? "Over the problem limit"
+            : "You have reached the problem limit"
         }
-        description="Why a new Problem cannot be added, and how to get unblocked"
       >
         <div className="flex flex-col gap-4 p-4">
           <p className="text-14 text-gray-11">{explanation(state)}</p>

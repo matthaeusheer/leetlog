@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { DIFFICULTIES, type Difficulty, difficultyTint } from "@/lib/enums";
 import { tintColor, tintStyle } from "@/lib/tints";
-import { useChartTooltip } from "./chart-tooltip";
 import type { SolvedByDifficulty } from "./queries";
 
 const SIZE = 140;
@@ -31,7 +30,6 @@ type Stat = { label: string; value: string };
 /** Solved per difficulty (ring + list) and streak stats, in one quiet card. */
 export function ProgressCard({ solved, stats }: { solved: SolvedByDifficulty[]; stats: Stat[] }) {
   const [active, setActive] = useState<Difficulty | null>(null);
-  const { show, hide, node } = useChartTooltip();
   const rows = DIFFICULTIES.map(
     (difficulty) =>
       solved.find((row) => row.difficulty === difficulty) ?? {
@@ -90,10 +88,7 @@ export function ProgressCard({ solved, stats }: { solved: SolvedByDifficulty[]; 
           className="size-col-md"
           role="img"
           aria-label={`${solvedCount} of ${total} solved`}
-          onMouseLeave={() => {
-            setActive(null);
-            hide();
-          }}
+          onMouseLeave={() => setActive(null)}
         >
           {total === 0 ? (
             <path
@@ -113,15 +108,7 @@ export function ProgressCard({ solved, stats }: { solved: SolvedByDifficulty[]; 
                 key={row.difficulty}
                 opacity={dim ? 0.3 : 1}
                 className="transition-opacity duration-150"
-                onMouseMove={(event) => {
-                  setActive(row.difficulty);
-                  show(
-                    event,
-                    <span className="tabular-nums">
-                      {row.difficulty}: {row.clean} solved alone · {row.assisted} with help
-                    </span>,
-                  );
-                }}
+                onMouseMove={() => setActive(row.difficulty)}
               >
                 <path
                   d={arc(from, to)}
@@ -161,7 +148,6 @@ export function ProgressCard({ solved, stats }: { solved: SolvedByDifficulty[]; 
           <span className="text-13 text-gray-11 tabular-nums">/{focus ? focus.total : total}</span>
           <span className="text-13 text-gray-11">{focus ? focus.difficulty : "Solved"}</span>
         </div>
-        {node}
       </div>
 
       <dl className="flex min-w-col-md flex-col gap-2 text-14 sm:border-gray-6 sm:border-l sm:pl-6">

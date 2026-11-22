@@ -40,6 +40,20 @@ export function formatDateCompact(iso: string, today: string = todayIso()): stri
   return year === today.slice(0, 4) ? `${day}.${month}.` : `${day}.${month}.${year.slice(2)}`;
 }
 
+/** `Nov. 20th`: month abbreviation and day with ordinal suffix. */
+export function formatDayOrdinal(iso: string): string {
+  const date = parseIsoDate(iso);
+  const day = date.getUTCDate();
+  const month = date
+    .toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })
+    .replace("Sept", "Sep");
+  const suffix =
+    day % 100 >= 11 && day % 100 <= 13
+      ? "th"
+      : (({ 1: "st", 2: "nd", 3: "rd" } as const)[(day % 10) as 1 | 2 | 3] ?? "th");
+  return `${month}${month === "May" ? "" : "."} ${day}${suffix}`;
+}
+
 export function formatDateLong(iso: string): string {
   return parseIsoDate(iso).toLocaleDateString("en-GB", {
     weekday: "short",

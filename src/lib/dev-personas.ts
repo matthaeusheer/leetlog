@@ -9,5 +9,5 @@ export const DEV_PERSONAS = [
   { name: "Frank Full", email: "frank@leetlog.test", plan: "Free", problems: 20 },
   { name: "Peter Pro", email: "peter@leetlog.test", plan: "Pro", problems: 35 },
   { name: "Lulu Lifetime", email: "lulu@leetlog.test", plan: "Lifetime", problems: 35 },
-  { name: "Larry Lapsed", email: "larry@leetlog.test", plan: "Free (was Pro)", problems: 35 },
+  { name: "Larry Lapsed", email: "larry@leetlog.test", plan: "Lapsed", problems: 35 },
 ] as const;

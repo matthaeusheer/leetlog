@@ -22,9 +22,19 @@ export function planCtaHref(name: Plan["name"], { signedIn }: { signedIn: boolea
   return signedIn ? checkout : `${SIGNUP_HREF}&next=${encodeURIComponent(checkout)}`;
 }
 
-/** The Plans to show: a Lifetime user is never offered Pro. `userPlan` is null for visitors. */
-export function visiblePlans(userPlan: string | null): readonly Plan[] {
-  return userPlan === "lifetime" ? PLANS.filter((plan) => plan.name !== "Pro") : PLANS;
+/**
+ * What a Plan card offers the viewer. Every card is always shown so people can see what exists.
+ * `current`: the viewer's own Plan (badge, no button). `cta`: a button. `none`: informational only
+ * (a Plan the viewer has already moved past, or Pro for a Lifetime user). `userPlan` is null for visitors.
+ */
+export type PlanAction = "cta" | "current" | "none";
+
+export function planAction(name: Plan["name"], userPlan: string | null): PlanAction {
+  if (userPlan === null) return "cta";
+  if (name.toLowerCase() === userPlan) return "current";
+  if (name === "Free") return "none";
+  if (name === "Pro" && userPlan === "lifetime") return "none";
+  return "cta";
 }
 
 export const PLANS: readonly Plan[] = [
@@ -32,14 +42,14 @@ export const PLANS: readonly Plan[] = [
     name: "Free",
     price: "$0",
     cadence: "forever free",
-    features: ["Up to 20 Problems", "Unlimited Attempts", "Templates and patterns"],
+    features: ["Up to 20 problems", "Unlimited attempts", "Templates and patterns"],
     cta: "Start free",
   },
   {
     name: "Pro",
     price: "$5",
     cadence: "/month",
-    features: ["Unlimited Problems", "Everything in Free"],
+    features: ["Unlimited problems", "Everything in Free"],
     cta: "Go Pro",
     recommended: true,
   },
@@ -47,7 +57,7 @@ export const PLANS: readonly Plan[] = [
     name: "Lifetime",
     price: "$100",
     cadence: "once",
-    features: ["Unlimited Problems", "Pro forever, paid once"],
+    features: ["Unlimited problems", "Pro forever, paid once"],
     cta: "Get Lifetime",
   },
 ];

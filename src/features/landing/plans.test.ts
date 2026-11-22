@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loginView } from "@/app/login/login-view";
 import { routeRequest } from "@/lib/auth/route-request";
 import { safeNext } from "@/lib/auth/safe-next";
-import { planCtaHref, visiblePlans } from "./plans";
+import { planAction, planCtaHref } from "./plans";
 
 describe("planCtaHref", () => {
   it("Free is plain sign-up for everyone, no card", () => {
@@ -55,14 +55,19 @@ describe("a malicious next never leaves the site", () => {
   });
 });
 
-describe("visiblePlans", () => {
-  const names = (plan: string | null) => visiblePlans(plan).map((p) => p.name);
-  it("shows every Plan to visitors, Free and Pro users", () => {
-    expect(names(null)).toEqual(["Free", "Pro", "Lifetime"]);
-    expect(names("free")).toEqual(["Free", "Pro", "Lifetime"]);
-    expect(names("pro")).toEqual(["Free", "Pro", "Lifetime"]);
+describe("planAction", () => {
+  const actions = (plan: string | null) =>
+    (["Free", "Pro", "Lifetime"] as const).map((name) => planAction(name, plan));
+  it("gives visitors a button on every card", () => {
+    expect(actions(null)).toEqual(["cta", "cta", "cta"]);
   });
-  it("never shows Pro to a Lifetime user", () => {
-    expect(names("lifetime")).toEqual(["Free", "Lifetime"]);
+  it("marks Free current and offers both upgrades", () => {
+    expect(actions("free")).toEqual(["current", "cta", "cta"]);
+  });
+  it("marks Pro current, offers only Lifetime, and no button on Free", () => {
+    expect(actions("pro")).toEqual(["none", "current", "cta"]);
+  });
+  it("marks Lifetime current and offers nothing else", () => {
+    expect(actions("lifetime")).toEqual(["none", "none", "current"]);
   });
 });

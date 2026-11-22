@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         <LegalList
           items={[
             "Your Google account email address, used to sign you in.",
-            "What you add to LeetLog: your Problems, Attempts, templates and patterns.",
+            "What you add to LeetLog: your problems, attempts, templates and patterns.",
           ]}
         />
         <p>We do not sell your data or use it for advertising.</p>

@@ -11,7 +11,7 @@ export default function TermsPage() {
     <LegalPage title="Terms of Service" updated="2026-11-21">
       <LegalSection title="The service">
         <p>
-          LeetLog helps you practice LeetCode: log your Problems and Attempts, and connect them with
+          LeetLog helps you practice LeetCode: log your problems and attempts, and connect them with
           templates and patterns. By using LeetLog you agree to these terms.
         </p>
       </LegalSection>
