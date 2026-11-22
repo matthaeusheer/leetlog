@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
 import { safeNext } from "@/lib/auth/safe-next";
 import { createClient } from "@/lib/supabase/server";
+import { captureError, track } from "@/lib/telemetry";
+import { isNewAccount } from "@/lib/telemetry/funnel";
 
 /** OAuth (PKCE) redirect target: exchanges the code for a session cookie. */
 export async function GET(request: Request) {
@@ -15,12 +17,16 @@ export async function GET(request: Request) {
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) return NextResponse.redirect(`${origin}/login?error=exchange_failed${retry}`);
+  if (error) {
+    await captureError(error, { source: "auth-callback" });
+    return NextResponse.redirect(`${origin}/login?error=exchange_failed${retry}`);
+  }
 
   if (!isEmailAllowed(data.user?.email, parseAllowlist(process.env.ALLOWED_EMAILS))) {
     await supabase.auth.signOut();
     return NextResponse.redirect(`${origin}/login?error=not_allowed`);
   }
 
+  if (isNewAccount(data.user?.created_at)) await track("sign_up");
   return NextResponse.redirect(`${origin}${next}`);
 }
