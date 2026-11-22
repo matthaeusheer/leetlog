@@ -403,22 +403,16 @@
   }
 }
 
-/* Marketing surface only: the hero lamp's server-rendered first paint (see
+/* Marketing surface only: the hero lamp's no-JavaScript fallback (see
    LampStatic). Sizes are in cqw of the mark (1 mark unit = 5cqw), so it scales
-   with the mark. The canvas takes over with a short cross-fade. */
+   with the mark. With JavaScript the canvas alone is shown, faded in once its
+   first frame is drawn. */
 @utility lamp-root {
   container-type: inline-size;
 }
 @utility lamp-static {
   position: absolute;
   inset: 0;
-  transition: opacity 300ms var(--ease-out);
-  &[data-ready] {
-    opacity: 0;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
 }
 @utility lamp-static-glow {
   position: absolute;
@@ -450,7 +444,7 @@
 }
 @utility lamp-canvas {
   opacity: 0;
-  transition: opacity 300ms var(--ease-out);
+  transition: opacity 700ms var(--ease-out);
   &[data-ready] {
     opacity: 1;
   }

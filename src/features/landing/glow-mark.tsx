@@ -11,7 +11,10 @@ import { LampStatic } from "./lamp-static";
 export function GlowMark({ className }: { className?: string }) {
   return (
     <div data-lamp-root className={cn("lamp-root relative", className)}>
-      <LampStatic />
+      {/* Without JavaScript the canvas never runs: the plain lit mark stands in. */}
+      <noscript>
+        <LampStatic />
+      </noscript>
       <HeatmapLamp />
       <svg viewBox="6.5 5.75 20 20" className="relative size-full" aria-hidden="true">
         <path

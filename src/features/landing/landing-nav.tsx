@@ -3,7 +3,7 @@ import { Wordmark } from "@/components/shell/wordmark";
 import { Button } from "@/components/ui/button";
 import { LandingContainer } from "./landing-container";
 
-/** Logo on the left; Log In / Sign Up, or Log Out / Dashboard when signed in, on the right. */
+/** Logo on the left; Log In / Sign Up, or Log out / Dashboard when signed in, on the right. */
 export function LandingNav({ signedIn, demo = false }: { signedIn: boolean; demo?: boolean }) {
   return (
     <header className="sticky top-0 z-10 border-gray-6 border-b bg-gray-1">
@@ -22,7 +22,7 @@ export function LandingNav({ signedIn, demo = false }: { signedIn: boolean; demo
             <>
               <form action="/auth/signout" method="post">
                 <Button type="submit" variant="ghost">
-                  Log Out
+                  Log out
                 </Button>
               </form>
               <Button asChild variant="primary">
