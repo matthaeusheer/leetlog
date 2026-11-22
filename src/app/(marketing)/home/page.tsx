@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Faq } from "@/features/landing/faq";
 import { Hero } from "@/features/landing/hero";
 import { PLANS } from "@/features/landing/plans";
 import { Pricing } from "@/features/landing/pricing";
@@ -35,6 +36,7 @@ export default function HomePage() {
       <Hero />
       <ProductShot />
       <Pricing />
+      <Faq />
       <Testimonials />
     </>
   );

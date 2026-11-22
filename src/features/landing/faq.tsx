@@ -1,0 +1,90 @@
+import { ChevronDown } from "lucide-react";
+import { LandingContainer } from "./landing-container";
+
+export type FaqItem = { question: string; answer: string };
+
+/** Answers follow GLOSSARY.md (Plans, Refund window, Demo) and the pricing cards. */
+export const FAQ: readonly FaqItem[] = [
+  {
+    question: "What is LeetLog?",
+    answer:
+      "A personal log for LeetCode practice. You record the problems you attempt, how each sitting went, and the templates and patterns that solve them, so the next problem starts from what you already know.",
+  },
+  {
+    question: "Is LeetLog free?",
+    answer:
+      "Yes. The Free plan costs nothing, needs no card and does not expire. It covers up to 20 problems, with unlimited attempts, templates and patterns.",
+  },
+  {
+    question: "What happens when I reach 20 problems on Free?",
+    answer:
+      "You can no longer add new problems, but nothing is hidden or deleted, and you can keep logging attempts, templates and patterns. Upgrade to Pro or Lifetime to add more.",
+  },
+  {
+    question: "What is the difference between a problem and an attempt?",
+    answer:
+      "A problem is one LeetCode problem in your log. An attempt is one sitting at it on a given date, with its time, outcome and reflection. A problem can have as many attempts as you need.",
+  },
+  {
+    question: "What are templates and patterns?",
+    answer:
+      "Patterns are the ideas that recur across problems, such as two pointers or sliding window. Templates are your own reusable code for them. Link a solve to the template and pattern behind it and you can see which ones you really use.",
+  },
+  {
+    question: "Should I choose Pro or Lifetime?",
+    answer:
+      "Pro is $5 a month with no problem limit and can be cancelled at any time. Lifetime is a single $100 payment that gives you Pro forever. If you buy Lifetime while on Pro, your subscription ends at once and the remaining time is not refunded.",
+  },
+  {
+    question: "Can I get a refund?",
+    answer:
+      "Yes. Within 14 days of your first purchase, whether that is your first Pro payment or Lifetime, you can ask for your money back. There is no trial because Free serves that purpose.",
+  },
+  {
+    question: "What happens to my data if I cancel Pro?",
+    answer:
+      "You return to Free and keep everything. If you have more than 20 problems you can still add attempts, but not new problems until you are back at 20 or upgrade again.",
+  },
+  {
+    question: "Can I try LeetLog without an account?",
+    answer:
+      "Use Try the demo to explore the real app with a sample log. It is read-only and needs no sign-up.",
+  },
+  {
+    question: "Is LeetLog affiliated with LeetCode?",
+    answer:
+      "No. LeetLog is an independent tool for keeping track of your own practice. LeetCode is a trademark of its owner.",
+  },
+];
+
+/**
+ * Native `<details>` rows, collapsed by default: keyboard and screen-reader
+ * accessible, and they work before any JavaScript has loaded. Hairline rows,
+ * no cards.
+ */
+export function Faq() {
+  return (
+    <section id="faq" aria-labelledby="faq-title" className="py-16">
+      <LandingContainer className="flex flex-col gap-8">
+        <h2 id="faq-title" className="font-semibold text-20 text-gray-12 tracking-tight">
+          Frequently asked questions
+        </h2>
+        <div className="flex flex-col border-gray-6 border-t">
+          {FAQ.map((item) => (
+            <details key={item.question} className="group border-gray-6 border-b">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-control py-4 font-medium text-16 text-gray-12 [&::-webkit-details-marker]:hidden">
+                {item.question}
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 shrink-0 text-gray-10 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                  strokeWidth={1.5}
+                />
+              </summary>
+              <p className="max-w-prose pb-4 text-14 text-gray-11">{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </LandingContainer>
+    </section>
+  );
+}
