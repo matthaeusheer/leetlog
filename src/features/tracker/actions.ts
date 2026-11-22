@@ -3,6 +3,7 @@
 import { isLimitError, LIMIT_ERROR } from "@/lib/billing/limit";
 import type { Database } from "@/lib/database.types";
 import type { Difficulty } from "@/lib/enums";
+import { friendlyDbError } from "@/lib/limits";
 import { requireWritableUser } from "@/lib/supabase/server";
 import {
   type ActionResult,
@@ -33,7 +34,7 @@ function fail(
   if (isLimitError(error)) return { ok: false, error: LIMIT_ERROR };
   if (error?.code === "23505")
     return { ok: false, error: "A problem with that name already exists." };
-  return { ok: false, error: error?.message ?? "Unknown error" };
+  return { ok: false, error: error ? friendlyDbError(error) : "Unknown error" };
 }
 
 export async function updateProblem(

@@ -1,0 +1,122 @@
+import { Client } from "pg";
+import { describe, expect, it } from "vitest";
+
+// A catalog-driven audit of the `public` schema (docs/specs/security-hardening.md).
+// It reads tables and policies from Postgres, so a table added by a later
+// migration is covered automatically and fails here until it is secured.
+
+const dbUrl = process.env.SUPABASE_TEST_DB_URL;
+if (!dbUrl) throw new Error("Missing SUPABASE_TEST_DB_URL. Run these tests with `pnpm test:db`.");
+
+async function sql<T = Record<string, unknown>>(text: string): Promise<T[]> {
+  const client = new Client({ connectionString: dbUrl });
+  await client.connect();
+  try {
+    return (await client.query(text)).rows as T[];
+  } finally {
+    await client.end();
+  }
+}
+
+const WRITES = ["insert", "update", "delete"] as const;
+
+/** Names of tables in `public` for which `predicate` (SQL over alias `c`) holds. */
+async function tablesWhere(predicate: string): Promise<string[]> {
+  const rows = await sql<{ name: string }>(`
+    select c.relname as name
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind in ('r', 'p') and (${predicate})
+    order by 1`);
+  return rows.map((r) => r.name);
+}
+
+describe("RLS audit: every table in public", () => {
+  it("has at least the expected tables (the audit is not vacuous)", async () => {
+    const tables = await tablesWhere("true");
+    expect(tables).toEqual(
+      expect.arrayContaining(["problems", "attempts", "profiles", "stripe_events"]),
+    );
+  });
+
+  it("has row level security enabled", async () => {
+    expect(await tablesWhere("not c.relrowsecurity")).toEqual([]);
+  });
+
+  it("is invisible to the anon role: no privilege of any kind", async () => {
+    const exposed = await tablesWhere(
+      `has_table_privilege('anon', c.oid, 'select,insert,update,delete,truncate,references,trigger')`,
+    );
+    expect(exposed).toEqual([]);
+  });
+
+  it("gives authenticated no privilege that no policy backs", async () => {
+    // A write grant without a write policy is dead weight today and a trap tomorrow.
+    for (const verb of WRITES) {
+      const policyFor = `exists (select 1 from pg_policies p where p.schemaname = 'public'
+        and p.tablename = c.relname and p.cmd in ('ALL', '${verb.toUpperCase()}')
+        and p.permissive = 'PERMISSIVE' and 'authenticated' = any (p.roles))`;
+      const unbacked = await tablesWhere(
+        `has_table_privilege('authenticated', c.oid, '${verb}') and not ${policyFor}`,
+      );
+      expect(unbacked, `authenticated can ${verb} without a policy`).toEqual([]);
+    }
+    expect(
+      await tablesWhere(`has_table_privilege('authenticated', c.oid, 'truncate')`),
+      "authenticated can truncate",
+    ).toEqual([]);
+  });
+
+  it("has no policy that applies to anon or public", async () => {
+    const rows = await sql<{ tablename: string; policyname: string }>(`
+      select tablename, policyname from pg_policies
+      where schemaname = 'public' and (roles && array['anon', 'public']::name[])`);
+    expect(rows).toEqual([]);
+  });
+
+  it("has an owner check (user_id = auth.uid()) on every user-writable table", async () => {
+    const rows = await sql<{ tablename: string; qual: string | null; with_check: string | null }>(`
+      select tablename, qual, with_check from pg_policies
+      where schemaname = 'public' and permissive = 'PERMISSIVE'
+        and cmd in ('ALL', 'INSERT', 'UPDATE', 'DELETE')`);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const text = `${row.qual ?? ""} ${row.with_check ?? ""}`;
+      expect(text, `${row.tablename} policy is not scoped to the owner`).toMatch(/auth\.uid\(\)/);
+    }
+  });
+
+  it("makes the demo user read-only on every table users can write", async () => {
+    // Needs the demo migrations (PR #32): restrictive policies for each write verb.
+    const writable = await tablesWhere(
+      `exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
+         and p.permissive = 'PERMISSIVE' and p.cmd in ('ALL', 'INSERT', 'UPDATE', 'DELETE'))`,
+    );
+    expect(writable.length).toBeGreaterThan(0);
+    const restrictive = await sql<{ tablename: string; cmd: string }>(`
+      select tablename, cmd from pg_policies
+      where schemaname = 'public' and permissive = 'RESTRICTIVE' and coalesce(qual, '') || coalesce(with_check, '') like '%is_demo%'`);
+    for (const table of writable) {
+      for (const verb of WRITES) {
+        const covered = restrictive.some(
+          (p) => p.tablename === table && (p.cmd === verb.toUpperCase() || p.cmd === "ALL"),
+        );
+        expect(covered, `${table} lacks a demo read-only policy for ${verb}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("RLS audit: functions in public", () => {
+  it("lets anon and public execute none of them", async () => {
+    // Postgres grants EXECUTE to PUBLIC by default, so each function must opt out.
+    // SECURITY DEFINER ones run with their owner's rights: the real danger.
+    const rows = await sql<{ name: string; definer: boolean }>(`
+      select p.oid::regprocedure::text as name, p.prosecdef as definer
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prokind in ('f', 'p')
+        and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+        and (has_function_privilege('anon', p.oid, 'execute'))
+      order by 1`);
+    expect(rows.map((r) => `${r.definer ? "definer " : ""}${r.name}`)).toEqual([]);
+  });
+});
