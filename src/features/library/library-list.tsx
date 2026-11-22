@@ -1,0 +1,150 @@
+"use client";
+
+import { Check } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { ListPageHeader } from "@/components/shell/page-header";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
+import {
+  EMPTY_KNOWLEDGE_FILTERS,
+  isFiltering,
+  KnowledgeFilterBar,
+  type KnowledgeFilters,
+} from "@/features/knowledge/knowledge-filter-bar";
+import { Section } from "@/features/knowledge/knowledge-list";
+import { fuzzyScoreFields } from "@/lib/fuzzy";
+import type { ItemState } from "@/lib/library/unlock";
+import { groupByTopic } from "@/lib/topic-groups";
+import type { Topic } from "@/lib/types";
+import type { OverviewItem } from "./queries";
+
+const STATE_LABEL: Record<ItemState, string | null> = {
+  locked: null,
+  unlocked: "Unlocked",
+  added: "Added",
+  newer: "Added, newer version",
+};
+
+export const KIND_LABEL = { template: "Template", pattern: "Pattern" } as const;
+
+/** The Library: search and Topic filter, then one section per Topic, like Templates and Patterns. */
+export function LibraryList({ items, topics }: { items: OverviewItem[]; topics: Topic[] }) {
+  const [filters, setFilters] = useState<KnowledgeFilters>(EMPTY_KNOWLEDGE_FILTERS);
+  const topicIds = useMemo(() => new Map(topics.map((topic) => [topic.name, topic.id])), [topics]);
+  const topicNames = useMemo(
+    () => new Map(topics.map((topic) => [topic.id, topic.name])),
+    [topics],
+  );
+  const topicIdsOf = useMemo(
+    () => (item: OverviewItem) => {
+      const id = topicIds.get(item.topic);
+      return id ? [id] : [];
+    },
+    [topicIds],
+  );
+
+  const topicOptions = useMemo(
+    () =>
+      topics
+        .filter((topic) => items.some((item) => topicIdsOf(item).includes(topic.id)))
+        .map((topic) => ({ value: topic.id, label: topic.name, tint: topic.hue })),
+    [topics, items, topicIdsOf],
+  );
+
+  const visible = useMemo(() => {
+    const query = filters.query.trim();
+    const scored = items.flatMap((item) => {
+      const ids = topicIdsOf(item);
+      if (filters.topics.length && !ids.some((id) => filters.topics.includes(id))) return [];
+      if (!query) return [{ item, score: 0 }];
+      const score = fuzzyScoreFields(query, item.title, [
+        item.summary,
+        KIND_LABEL[item.kind],
+        ...ids.map((id) => topicNames.get(id) ?? item.topic),
+      ]);
+      return score > 0 ? [{ item, score }] : [];
+    });
+    if (query) scored.sort((a, b) => b.score - a.score);
+    return scored.map((entry) => entry.item);
+  }, [items, filters, topicIdsOf, topicNames]);
+
+  const filtering = isFiltering(filters);
+  const sections = useMemo(
+    () => groupByTopic(visible, topics, topicIdsOf),
+    [visible, topics, topicIdsOf],
+  );
+
+  return (
+    <div className="flex h-viewport flex-col">
+      <ListPageHeader
+        title="Library"
+        filterBar={
+          <KnowledgeFilterBar
+            filters={filters}
+            onChange={setFilters}
+            topicOptions={topicOptions}
+            searchLabel="Search the library"
+            placeholder="Search the library..."
+            summary={filtering ? `${visible.length} of ${items.length}` : null}
+          />
+        }
+      />
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
+        {sections.length ? (
+          <div className="flex flex-col gap-10 px-4 pt-2 pb-16">
+            {sections.map((section) => (
+              <Section key={section.key} section={section} filtering={filtering}>
+                {section.items.map((item) => (
+                  <LibraryCard key={item.id} item={item} />
+                ))}
+              </Section>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title={items.length ? "Nothing matches" : "The library is empty"}
+            description={items.length ? "Try fewer words or remove a filter." : undefined}
+            action={
+              items.length ? (
+                <Button size="sm" onClick={() => setFilters(EMPTY_KNOWLEDGE_FILTERS)}>
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LibraryCard({ item }: { item: OverviewItem }) {
+  const state = STATE_LABEL[item.state];
+  return (
+    <article className="mb-4 flex break-inside-avoid flex-col gap-2 rounded-card border border-gray-6 p-4">
+      <header className="flex items-start justify-between gap-3">
+        <h3 className="min-w-0 font-semibold text-16 tracking-tight">
+          <Link
+            href={`/library/${item.slug}`}
+            prefetch={false}
+            className="rounded-chip hover:underline"
+          >
+            {item.title}
+          </Link>
+        </h3>
+        <Chip className="shrink-0">{KIND_LABEL[item.kind]}</Chip>
+      </header>
+      <p className="text-13 text-gray-11">{item.summary}</p>
+      {state ? (
+        <p className="flex items-center gap-1 text-12 text-gray-11">
+          {item.state === "added" || item.state === "newer" ? (
+            <Check className="size-3" strokeWidth={1.5} aria-hidden="true" />
+          ) : null}
+          {state}
+        </p>
+      ) : null}
+    </article>
+  );
+}

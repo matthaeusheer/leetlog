@@ -97,10 +97,13 @@ Color is spent where it carries meaning, and only once per row:
 lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 ## Layout
-- **Left vertical nav** (220px): wordmark (links to the public page, `/home`), five views with `g d / g t / g e / g p / g g`, then user menu (Google profile picture, else the email's initial) and theme toggle at the bottom. Content column (`PageColumn`, max 72rem) to its right.
+- **Left vertical nav** (220px): wordmark (links to the public page, `/home`), six views with `g d / g t / g e / g p / g g / g l`, then user menu (Google profile picture, else the email's initial) and theme toggle at the bottom. Content column (`PageColumn`, max 72rem) to its right.
 - Below 1024px the nav collapses to icons (56px) with tooltips.
-- The four list pages (Tracker, Templates, Patterns, Graph) are full-bleed with a 16px gutter and share `ListPageHeader`: a fixed 64px title row with the page's actions, a hairline, then the Filter bar. The page scrolls below it. Nothing may sit between the title row and the search field or make the row wrap, so both stay on the same pixels when switching pages; `scripts/header-check.mjs` measures it. The other pages use `PageColumn` and `PageHeader`.
+- The five list pages (Tracker, Templates, Patterns, Graph, Library) are full-bleed with a 16px gutter and share `ListPageHeader`: a fixed 64px title row with the page's actions, a hairline, then the Filter bar. The page scrolls below it. Nothing may sit between the title row and the search field or make the row wrap, so both stay on the same pixels when switching pages; `scripts/header-check.mjs` measures it. The other pages use `PageColumn` and `PageHeader`.
 - **Overview and Editor** (Templates, Patterns): cards are for reading, the name (with a pencil) opens the Editor, a right-hand sheet of `max-w-article`. Nothing else on a card edits. Prose fields do not capture Tab; code fields do.
+
+## Library
+`/library` (sixth sidebar item) is a list page like Templates and Patterns: `ListPageHeader`, the Filter bar with search and Topic, one collapsible section per Topic, one card per item (title, kind chip, one-line summary, and a state line only once there is one: Unlocked, Added, Added, newer version). The item page (`/library/<slug>`, `PageColumn` of `max-w-article`) has two states. Locked: the related problems with "Log attempt", then "or", then "Recall it" with the one textarea and Unlock. Open: the body as on a card, the adopt panel (Why note, problems to link, "N of 3 left this week"), then the related problems. In the demo the same page shows with its controls disabled. Adopting lands in the Editor on the copy with the "Make it yours" banner; the copy's card says "From library, untouched" until it is edited. No streaks, badges or confetti. Content and its rules: `docs/library-curation.md`.
 
 ## Words
 Say less. A page has a title and actions, never a subtitle (`PageHeader` has no `description` prop). No helper sentences under headings, no "N items due" summaries, no counts that repeat what's visible. Counts appear only where they change something ("8 of 19" while filtering). Empty states are one short line.

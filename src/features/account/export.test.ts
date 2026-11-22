@@ -26,6 +26,8 @@ const empty = (): ExportData => ({
   code_examples: [],
   patterns: [],
   links: [],
+  library_adoptions: [],
+  library_recalls: [],
 });
 
 describe("fetchAll", () => {

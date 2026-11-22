@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
       .from(table as "topics")
       .select(EXPORT_TABLES[table] as string)
       .order("created_at")
-      .order("id")
+      .order(table === "library_recalls" ? "library_item_id" : "id")
       .range(from, to);
     if (error) throw error;
     return (rows ?? []) as unknown as Record<string, unknown>[];

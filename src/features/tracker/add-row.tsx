@@ -27,6 +27,8 @@ type Hit =
  */
 export function AddRow({
   disabled = false,
+  prefill = null,
+  onPrefilled,
   problems,
   attemptCounts,
   onPickExisting,
@@ -35,6 +37,9 @@ export function AddRow({
 }: {
   /** Visible but not usable (read-only demo). */
   disabled?: boolean;
+  /** Text from a link (`?add=167`): put in the field, list open, focus there. Writes nothing. */
+  prefill?: string | null;
+  onPrefilled?: () => void;
   problems: Problem[];
   attemptCounts: Map<string, number>;
   onPickExisting: (problem: Problem) => void;
@@ -56,6 +61,15 @@ export function AddRow({
   useEffect(() => {
     loadLeetcodeCatalog().then(setCatalog);
   }, []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per link
+  useEffect(() => {
+    if (!prefill || disabled) return;
+    setQuery(prefill);
+    setOpen(true);
+    inputRef.current?.focus();
+    onPrefilled?.();
+  }, [prefill]);
 
   const hits = useMemo<Hit[]>(() => {
     if (!query.trim()) return [];

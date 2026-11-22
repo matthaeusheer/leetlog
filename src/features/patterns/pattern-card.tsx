@@ -5,6 +5,7 @@ import { Chip } from "@/components/ui/chip";
 import { Markdown } from "@/components/ui/markdown";
 import { EntryTitle } from "@/features/knowledge/entry-title";
 import { ShowMore } from "@/features/knowledge/show-more";
+import { isUntouched, UntouchedMark } from "@/features/library/make-it-yours";
 import { CardLinks } from "@/features/links/card-links";
 import type { LinkedEntity } from "@/features/links/queries";
 import type { Pattern } from "@/lib/types";
@@ -34,13 +35,14 @@ export function PatternCard({
     <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-3 rounded-card border border-gray-6 p-4">
       <header className="flex flex-col gap-2">
         <EntryTitle kind="pattern" id={pattern.id} title={pattern.title} onOpen={onOpen} />
-        {topics.length ? (
+        {topics.length || isUntouched(pattern) ? (
           <div className="flex flex-wrap gap-1">
             {topics.map((topic) => (
               <Chip key={topic.id} tint={topic.tint ?? null}>
                 {topic.title}
               </Chip>
             ))}
+            {isUntouched(pattern) ? <UntouchedMark /> : null}
           </div>
         ) : null}
       </header>

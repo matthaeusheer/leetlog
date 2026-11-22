@@ -39,7 +39,7 @@ A day with at least one Attempt.
 A run of consecutive Active days. The current streak ends today, or yesterday while today has no Attempt yet (it stays alive until midnight); the max streak is the longest run. The progress card shows them; the Heatmap does not repeat them.
 
 **Default knowledge**:
-The one Template ("Hash Map", with a code example) and one Pattern ("Hash Map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Test personas have these two plus, for the seasoned ones, extra Templates and Patterns from the seed generator's catalog; Newton New and Emil Empty have exactly these two. The Demo user has the largest library.
+The one Template ("Hash Map", with a code example) and one Pattern ("Trade space for time with a hash map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. They are copies of the Library's two default items (one source, `content/library/`), made by the same function as an Adoption and logged as default Adoptions that the pace limit does not count. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Test personas have these two plus, for the seasoned ones, extra Templates and Patterns from the seed generator's catalog; Newton New and Emil Empty have exactly these two. The Demo user has the largest library.
 _Avoid_: Starter template, starter pattern, onboarding content
 
 ## Plans
@@ -111,8 +111,20 @@ Copying a Library item into the user's own Templates or Patterns. The copy is th
 _Avoid_: Import, install, subscribe, sync
 
 **Unlock**:
-The condition for Adopting an item: the user has logged an Attempt on a Problem related to it, or has written a recall answer from memory.
+The condition for Adopting an item, and for reading its body: the user has logged an Attempt on a Problem related to it (matched by LeetCode number), or has written a recall answer from memory (at least 20 characters and 3 words, no grading). Until then the Library shows an item's title and one-line summary only.
 _Avoid_: Gate, paywall
+
+**Recall answer**:
+What the user writes from memory to Unlock an item: "when would you use this?". Kept with the Adoption it led to.
+_Avoid_: Quiz, test
+
+**Pace limit**:
+At most 3 Adoptions in any rolling 7 days, on every Plan. The default Hash Map copies do not count. Enforced in the database, serialised per user.
+_Avoid_: Quota, cap
+
+**Untouched**:
+A copy from the Library whose owner has not changed it yet (text, Topic or code examples). Marked "From library, untouched" on its card and opened with the "Make it yours" banner in the Editor, until the first change.
+_Avoid_: Unedited, pristine
 
 **Why note**:
 The short required reason a user gives when Adopting an item, stored on the copy.

@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
 import { limitState } from "@/lib/billing/limit";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
-import { leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
+import { type LeetcodeProblem, leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import { AddRow } from "./add-row";
 import { FilterBar, type FilterField, SEARCH_LABEL } from "./filter-bar";
@@ -75,7 +75,7 @@ export function TrackerView({
   const [openProblemId, setOpenProblemId] = useUrlParam("problem");
   const [logParam, setLogParam] = useUrlParam("log");
   // A link to a Problem or to a new attempt decides where the focus goes.
-  const [focusSearch] = useState(() => !openProblemId && !logParam);
+  const [focusSearch] = useState(() => !openProblemId && !logParam && !searchParams.get("add"));
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const topicMap = useMemo(() => new Map(topics.map((topic) => [topic.id, topic])), [topics]);
@@ -207,6 +207,24 @@ export function TrackerView({
     [topics],
   );
 
+  const pickCatalog = (entry: LeetcodeProblem) => {
+    if (blocked) return setLimitOpen(true);
+    goToNewRow(
+      logNewProblem(entry.title, {
+        leetcode_number: entry.number,
+        difficulty: entry.difficulty,
+        url: leetcodeProblemUrl(entry.slug),
+        topic_id: entry.topic ? (topicByName.get(entry.topic) ?? null) : null,
+      }),
+    );
+  };
+
+  // `/tracker?add=<LeetCode number>` (from the Library) only fills in the "Log an attempt" field
+  // and opens its list: nothing is written until the person picks the problem there (a link must
+  // not change data, and the Problem limit applies to the pick as ever).
+  const [addParam, setAddParam] = useUrlParam("add");
+  const prefill = addParam && /^\d{1,6}$/.test(addParam) ? addParam : null;
+
   return (
     <div className="flex h-viewport flex-col">
       <ListPageHeader
@@ -214,20 +232,12 @@ export function TrackerView({
         actions={
           <AddRow
             disabled={demo}
+            prefill={prefill}
+            onPrefilled={() => setAddParam(null)}
             problems={store.problems}
             attemptCounts={attemptCounts}
             onPickExisting={(problem) => log(problem.id)}
-            onPickCatalog={(entry) => {
-              if (blocked) return setLimitOpen(true);
-              goToNewRow(
-                logNewProblem(entry.title, {
-                  leetcode_number: entry.number,
-                  difficulty: entry.difficulty,
-                  url: leetcodeProblemUrl(entry.slug),
-                  topic_id: entry.topic ? (topicByName.get(entry.topic) ?? null) : null,
-                }),
-              );
-            }}
+            onPickCatalog={pickCatalog}
             onCreateCustom={(name) => {
               if (blocked) return setLimitOpen(true);
               goToNewRow(logNewProblem(name));
