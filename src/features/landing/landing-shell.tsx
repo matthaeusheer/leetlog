@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { isDemoEnabled } from "@/lib/demo/config";
 import { createClient } from "@/lib/supabase/server";
 import { LandingFooter } from "./landing-footer";
 import { LandingNav } from "./landing-nav";
@@ -23,8 +24,16 @@ export async function LandingShell({ children }: { children: React.ReactNode }) 
       data-surface="marketing"
       className="dark flex min-h-dvh flex-col overflow-x-clip bg-gray-1 text-gray-12"
     >
-      <LandingNav signedIn={Boolean(user)} />
-      <main className="flex-1">{children}</main>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-gray-12 focus:px-3 focus:py-2 focus:text-13 focus:text-gray-1"
+      >
+        Skip to content
+      </a>
+      <LandingNav signedIn={Boolean(user)} demo={isDemoEnabled()} />
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
+        {children}
+      </main>
       <LandingFooter />
     </div>
   );

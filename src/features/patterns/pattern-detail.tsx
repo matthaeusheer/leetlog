@@ -3,12 +3,14 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Input, Label } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
 import { useToast } from "@/components/ui/toast";
 import { MarkdownField } from "@/features/templates/template-detail";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import type { Pattern } from "@/lib/types";
 import { deletePattern, type PatternFields, savePattern } from "./actions";
 
@@ -21,7 +23,8 @@ export function PatternDetail({
   initialEditing: boolean;
   linksPanel: React.ReactNode;
 }) {
-  const [editing, setEditing] = useState(initialEditing);
+  const demo = useDemo();
+  const [editing, setEditing] = useState(initialEditing && !demo);
   const [fields, setFields] = useState<PatternFields>(pattern);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -108,23 +111,29 @@ export function PatternDetail({
           <h1 className="font-semibold text-24 tracking-tight">{pattern.title}</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={() => setEditing(true)}>
+          <Button
+            disabled={demo}
+            title={demo ? DEMO_DISABLED_HINT : undefined}
+            onClick={() => setEditing(true)}
+          >
             <Pencil strokeWidth={1.5} />
             Edit
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Delete pattern"
-            onClick={async () => {
-              if (!(await confirm({ title: `Delete “${pattern.title}”?` }))) return;
-              const result = await deletePattern(pattern.id);
-              if (!result.ok) return notify(result.error, "danger");
-              router.push("/patterns");
-            }}
-          >
-            <Trash2 strokeWidth={1.5} />
-          </Button>
+          {demo ? null : (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Delete pattern"
+              onClick={async () => {
+                if (!(await confirm({ title: `Delete “${pattern.title}”?` }))) return;
+                const result = await deletePattern(pattern.id);
+                if (!result.ok) return notify(result.error, "danger");
+                router.push("/patterns");
+              }}
+            >
+              <Trash2 strokeWidth={1.5} />
+            </Button>
+          )}
         </div>
       </header>
       <section className="rounded-card border border-gray-6 bg-gray-2 p-4">

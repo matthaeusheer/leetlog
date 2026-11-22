@@ -4,6 +4,7 @@ import { LegalList, LegalPage, LegalSection, SupportEmail } from "@/features/lan
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "The terms for using LeetLog.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

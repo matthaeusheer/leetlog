@@ -22,6 +22,10 @@ ALLOWED_EMAILS=${allowed:+${allowed},}${personas}
 NEXT_PUBLIC_DEV_LOGIN=true
 # Scripts (seed:local, import:sheet) target Peter Pro: no Problem limit.
 LEETLOG_USER_EMAIL=peter@leetlog.test
+# Demo mode (pnpm seed:demo creates this user). Local password only; production uses a random one.
+DEMO_ENABLED=true
+DEMO_USER_EMAIL=demo@leetlog.test
+DEMO_USER_PASSWORD=leetlog-local-demo-password
 # Optional: your Google Sheet export, imported by pnpm seed:local
 # LEETLOG_SEED_CSV=/path/to/tracker.csv
 ENV

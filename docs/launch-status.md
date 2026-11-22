@@ -1,65 +1,32 @@
 # Launch status
 
-Snapshot of the launch work: what is open, in which order to merge it, what is left for you. The checklist itself is [`LAUNCH.md`](LAUNCH.md); the step-by-step production setup is `runbook-launch.md` (arrives with #34). Verify PR state with `gh pr list` before acting; this page is a snapshot.
+Snapshot of the launch work: what is merged, what to apply to production, what is left for you. The checklist itself is [`LAUNCH.md`](LAUNCH.md); the step-by-step production setup is [`runbook-launch.md`](runbook-launch.md).
 
-## 1. Merge order
+## 1. State
 
-Merge in this order. After each stack base merges, retarget the stacked PRs to `main` (GitHub retargets automatically when the base branch is deleted on merge; otherwise `gh pr edit <n> --base main`) and rebase.
+PRs #32 to #45 are merged. Nothing is open except this docs PR. Verify with `gh pr list` before acting; this page is a snapshot.
 
-1. **#32 demo mode** first: #41, #42 and #43 are based on it, and it touches shared files (`proxy.ts`, `route-request.ts`, `(app)/layout.tsx`, `.env.example`, `export.yml`, `database.types.ts`, `LAUNCH.md`).
-2. **#35 account deletion**, then **#39 data export** (stacked on #35; retarget to `main` after #35).
-3. **#33 open sign-ups** and **#34 preflight + runbook** (small, `.env.example` only).
-4. **#36 OG/icons/manifest**, then **#38 SEO**, then **#40 error boundaries + telemetry**.
-5. **#37 testimonials guard** (any time; no overlap).
-6. **#41 export workflow** and **#43 security headers + RLS audit** (retarget to `main`; apply migrations, see below).
-7. **#42 first-run empty states**, then **#44 performance** (stacked on #42).
-8. **#45 accessibility** last: it edits shared UI and tokens that #42 and #44 also touch.
-9. This docs PR after all of the above; re-check the ticks against what actually merged.
+All code work is on `main`. What is left is production setup (section 2) and your decisions (section 3).
 
-### Conflicts to expect
-
-| Files | PRs | What to do |
-|---|---|---|
-| `src/proxy.ts` | #32, #36 | Both change the matcher/redirect logic. Rebase #36 after #32, keep both. |
-| `src/lib/auth/route-request.ts` (+ test) | #32, #38 | #32 changes the redirect target (`redirectTo` replaces `appUrl`); #38 adds public paths. Rebase #38 and re-run its routeRequest tests. |
-| `src/app/layout.tsx` | #38, #40 | Metadata (#38) and error/telemetry wiring (#40). Small hunks. |
-| `src/app/(app)/layout.tsx` | #32, #38, #45 | Banner (#32), `noindex` (#38), skip link/`<main>` (#45). |
-| `src/app/(app)/account/page.tsx` | #35, #39 | One card each. #39 is stacked on #35, so merge #35 first. |
-| `next.config.ts` | #43, #44 | Headers (#43) vs AVIF images (#44). Different blocks. |
-| `.env.example` | #32, #33, #34, #40, #43 | Append-only hunks; keep all. |
-| `.github/workflows/export.yml` | #32, #41 | #41 is stacked on #32; merge #32 first. |
-| `docs/LAUNCH.md` | #32, this PR | #32 edits it too. Rebase this PR after #32, keep the ticks. |
-| `src/lib/database.types.ts` | #32 only | Neither migration in #43 changes types. |
-| Stacked PRs (#41-#44) | #32 | #32 replaced `appUrl` with `redirectTo` and hardened viewer selection. After #32 merges, rebase each stacked PR and rerun `pnpm check`. |
+## 2. Apply to production
 
 ### Database migrations
 
-Only two PRs add migrations. Timestamps do not collide; apply in timestamp order with `supabase db push` (production) or `supabase migration up` (local):
+Only two of the merged PRs added migrations. Apply in timestamp order with `supabase db push` (production) or `supabase migration up` (local); try on staging first:
 
-1. After main today: `20261124000000_stripe_events.sql` (already on main).
-2. **#32**: `20261125000000_demo_user.sql`, `20261125000001_demo_readonly.sql`, `20261125000002_demo_fail_closed.sql`.
-3. **#43**: `20261126000000_least_privilege.sql`, `20261126000001_text_limits.sql` (needs #32 first: its RLS audit covers the demo policies).
+1. `20261125000000_demo_user.sql`, `20261125000001_demo_readonly.sql`, `20261125000002_demo_fail_closed.sql` (#32, demo mode).
+2. `20261126000000_least_privilege.sql`, `20261126000001_text_limits.sql` (#43). Take a backup first: it revokes grants and adds length constraints, and existing rows longer than the limits would make the constraints fail, so check first.
 
-#35, #39 and all others have no migration. Run `pnpm test:db` after applying #43. Take a backup before pushing #43 (it revokes grants and adds length constraints; existing rows longer than the limits would make the constraints fail, so check first).
+Run `pnpm test:db` after applying. Everything else is code or docs only.
 
-## 2. PR table
+### Flags that ship dark
 
-| PR | What | Base | Status / risk |
-|---|---|---|---|
-| #32 | Demo mode (ships dark) | main | Ready, mergeable. Highest blast radius (auth, RLS, 3 migrations). Needs `docs/runbook-demo.md` steps before enabling. |
-| #33 | Open sign-ups, copy only | main | Low. Copy and `.env.example`; Supabase switch is manual. |
-| #34 | Preflight script + launch runbook | main | Low. Docs and script. Robots/sitemap checks fail until #38 merges. |
-| #35 | Account deletion | main | Medium. Irreversible action; Stripe only unit-tested with fakes. No demo-user guard yet (add after #32). |
-| #36 | OG image, icons, manifest | main | Low. Touches `proxy.ts` matcher and one token in `home/page.tsx`. |
-| #37 | Testimonials guard | main | Low. Hides placeholders in production; preflight still fails until real quotes land. |
-| #38 | SEO | main | Low-medium. Changes public paths in `route-request.ts`. |
-| #39 | Data export (JSON, CSV) | #35 | Low. No demo-user guard yet; blocked by #35. |
-| #40 | Error boundaries + telemetry seam | main | Low-medium. Runtime error pages not exercised in a browser. |
-| #41 | Export workflow to private artifact | #32 | Medium. Workflow not run on GitHub yet; needs `BACKUP_AGE_RECIPIENT` if repo is public. |
-| #42 | First-run empty states | #32 | Medium. Shared components; no DB tests or `next build` run. |
-| #43 | Security headers + RLS audit | #32 | Medium. Two migrations; CSP is report-only until `CSP_MODE=enforce`. |
-| #44 | Performance | #42 | Low-medium. AVIF first-request encode is slow on small hosts, then cached. |
-| #45 | Accessibility | main | Medium. Wide-reaching small edits and token changes; merge last. |
+- Demo mode: off until `DEMO_ENABLED=true`; setup in `docs/runbook-demo.md`.
+- CSP: report-only until `CSP_MODE=enforce`.
+- Telemetry: no-op until a provider is chosen.
+- Testimonials: hidden outside `next dev` until real ones are marked `verified`.
+
+Then follow `docs/runbook-launch.md` top to bottom and run `pnpm preflight`.
 
 ## 3. Leftovers for you
 
@@ -114,5 +81,5 @@ Detailed steps are in `docs/runbook-launch.md` (from #34) unless another doc is 
 - **Account deletion (#35)**: Stripe cleanup runs before the user is deleted. If deleting the user then fails, the account survives with its Stripe ids cleared, so a Lifetime user loses the link to their Stripe customer (billing portal, invoices) until you repair it by hand.
 - **Deletion vs checkout race**: a checkout completing while the account is being deleted can leave a Stripe payment without an account.
 - **Privacy policy** must state that Stripe retains payment records after account deletion.
-- **Preflight**: the `robots.txt` and `sitemap.xml` checks fail until #38 is merged and deployed; the testimonials check fails until real quotes land.
-- Demo-user guards are missing in #35 and #39 (account delete and export); add one line each after #32 merges.
+- **Preflight**: the `robots.txt` and `sitemap.xml` checks need the SEO build deployed (#38 is merged); the testimonials check fails until real quotes land.
+- Demo viewer: account deletion is guarded (`requireWritableUser`, fixed on `main` via #34's merge). The export route (#39) has no demo guard; it only returns the shared, read-only demo data, so it is harmless.

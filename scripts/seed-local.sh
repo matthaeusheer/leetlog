@@ -5,6 +5,12 @@
 set -euo pipefail
 pnpm seed:knowledge
 pnpm seed:neetcode
+# The demo user and its data (see docs/specs/demo-mode.md); needs DEMO_USER_* in .env.development.local.
+if grep -qs '^DEMO_USER_EMAIL=' .env.development.local; then
+  pnpm seed:demo
+else
+  echo "No DEMO_USER_EMAIL set: skipping the demo seed."
+fi
 csv="${LEETLOG_SEED_CSV:-$(grep -E '^LEETLOG_SEED_CSV=' .env.development.local 2>/dev/null | cut -d= -f2- || true)}"
 if [[ -n "$csv" && -f "$csv" ]]; then
   pnpm import:sheet "$csv"

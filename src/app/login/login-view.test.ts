@@ -30,8 +30,8 @@ describe("loginView", () => {
     expect(loginView({ mode: "signup", next: "/plans" }).switchHref).toBe("/login?next=%2Fplans");
   });
 
-  it("not_allowed is the private-beta notice, not an error", () => {
-    expect(loginView({ error: "not_allowed" }).notice).toEqual({ kind: "beta" });
+  it("not_allowed is the invite-only notice, not an error", () => {
+    expect(loginView({ error: "not_allowed" }).notice).toEqual({ kind: "not_allowed" });
   });
 
   it("maps known errors and falls back for unknown ones", () => {

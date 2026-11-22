@@ -41,9 +41,9 @@ devbox run check                        # Biome, token guard, tsc, Vitest
 1. **Supabase**: create a project and copy the Project URL, publishable key and secret key (*Project Settings → API keys*). Run `supabase link --project-ref <ref>` and then `supabase db push`.
 2. **Google OAuth**: create an OAuth client (*Web application*) in Google Cloud. Add the authorized redirect URI `https://<ref>.supabase.co/auth/v1/callback`.
 3. **Supabase Auth**: under *Providers → Google*, paste the client ID and secret. Under *URL Configuration*, set the Site URL to your Vercel URL and allow `https://<your-app>/auth/callback`.
-4. **Vercel**: import the repo and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `ALLOWED_EMAILS` (see `.env.example`).
-5. **Lock it down**: sign in once, then turn off *Auth → Allow new users to sign up*.
-6. **Backups (optional)**: add the GitHub secret `SUPABASE_DB_URL` and the nightly Action commits CSVs to `exports/`.
+4. **Vercel**: import the repo and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`). `ALLOWED_EMAILS` is optional: leave it unset for open sign-ups, or list emails to gate a deployment.
+5. **Sign-ups**: keep *Auth → Allow new users to sign up* on for a public instance. For a private one, set `ALLOWED_EMAILS`, sign in once and turn the toggle off. To make yourself Lifetime, see [`docs/ops/beta-users.sql`](docs/ops/beta-users.sql).
+6. **Backups (optional)**: add the GitHub secret `SUPABASE_DB_URL` (and `BACKUP_AGE_RECIPIENT` to encrypt) and the nightly Action uploads the CSVs as a 14-day workflow artifact, never to git. See [`docs/runbook-ops.md`](docs/runbook-ops.md).
 
 The full design is in [`docs/design.md`](docs/design.md), and the concepts behind it are in [`docs/concepts/`](docs/concepts).
 

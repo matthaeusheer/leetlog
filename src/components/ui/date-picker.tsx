@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { formatDate, parseIsoDate, todayIso, toIsoDate } from "@/lib/dates";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { Button } from "./button";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
@@ -31,6 +32,8 @@ type DatePickerProps = {
   cell?: string;
   /** Display format for the trigger (default `DD.MM.YYYY`). */
   format?: (iso: string) => string;
+  /** Visible but not editable (read-only demo). */
+  disabled?: boolean;
 };
 
 /** Compact date picker. Values are ISO `YYYY-MM-DD` strings; display is `DD.MM.YYYY`. */
@@ -46,6 +49,7 @@ export function DatePicker({
   onOpenChange,
   cell,
   format = formatDate,
+  disabled = false,
 }: DatePickerProps) {
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -73,9 +77,12 @@ export function DatePicker({
       }}
     >
       <PopoverTrigger
-        aria-label={ariaLabel}
         data-cell={cell}
+        disabled={disabled}
+        aria-disabled={disabled || undefined}
+        title={disabled ? DEMO_DISABLED_HINT : undefined}
         className={cn(
+          disabled && "cursor-not-allowed",
           "flex min-w-0 items-center text-left text-13 tabular-nums outline-none",
           variant === "field" &&
             "h-8 w-full rounded-control border border-gray-6 bg-gray-1 px-2 hover:border-gray-7 focus-visible:border-accent",
@@ -85,6 +92,7 @@ export function DatePicker({
           className,
         )}
       >
+        {ariaLabel ? <span className="sr-only">{ariaLabel}: </span> : null}
         {value ? format(value) : placeholder}
       </PopoverTrigger>
       <PopoverContent className="w-popover p-2">

@@ -45,12 +45,12 @@ export function UserMenu({ email, avatarUrl }: { email: string; avatarUrl?: stri
     <>
       <form ref={signOutForm} action="/auth/signout" method="post" hidden />
       <DropdownMenu>
-        <DropdownMenuTrigger
-          className="flex h-8 min-w-0 items-center gap-2 rounded-control px-2 text-13 text-gray-11 hover:bg-gray-4 hover:text-gray-12"
-          aria-label="Account"
-        >
+        <DropdownMenuTrigger className="flex h-8 min-w-0 items-center gap-2 rounded-control px-2 text-13 text-gray-11 hover:bg-gray-4 hover:text-gray-12">
           <Avatar key={avatarUrl} email={email} src={avatarUrl} />
-          <span className="hidden truncate lg:inline">{email}</span>
+          <span className="truncate max-lg:sr-only">
+            <span className="sr-only">Account: </span>
+            {email}
+          </span>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start">
           <DropdownMenuLabel>{email}</DropdownMenuLabel>

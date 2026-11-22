@@ -1,11 +1,14 @@
 name: nightly-export
 
-# Exports every table as CSV into exports/ and commits the result: a readable,
-# versioned backup (pg_cron can't write files, so this runs as an Action).
+# Exports every table as CSV into a short-retention workflow artifact. User rows
+# are never committed to git (pg_cron can't write files, so this runs as an Action).
 # Also keeps the free-tier Supabase project active.
 #
-# Setup: Settings → Secrets → Actions → SUPABASE_DB_URL
-# (Supabase → Connect → Session pooler connection string, with your DB password).
+# Secrets (Settings → Secrets → Actions):
+#   SUPABASE_DB_URL        Supabase → Connect → Session pooler connection string.
+#   BACKUP_AGE_RECIPIENT   optional `age` public key (age1...). When set, the artifact
+#                          is encrypted. Required if the repository is ever public.
+# Restore and key setup: docs/runbook-ops.md
 
 on:
   schedule:
@@ -13,30 +16,53 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: nightly-export
   cancel-in-progress: false
 
+env:
+  IS_PUBLIC_REPO: ${{ github.event.repository.private == false }}
+
 jobs:
   export:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Install psql and age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client age
 
-      - name: Install psql
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Keep the database active
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL}" ]; then echo "SUPABASE_DB_URL secret is not set"; exit 1; fi
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "select 1;"
+
+      - name: Refuse unencrypted export from a public repository
+        env:
+          AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          if [ "${IS_PUBLIC_REPO}" = "true" ] && [ -z "${AGE_RECIPIENT}" ]; then
+            echo "::error::This repository is public and BACKUP_AGE_RECIPIENT is not set: refusing to export user data unencrypted. See docs/runbook-ops.md."
+            exit 1
+          fi
+          if [ -z "${AGE_RECIPIENT}" ]; then
+            echo "::warning::BACKUP_AGE_RECIPIENT is not set: the artifact is plain CSV, readable by anyone with access to this repository. See docs/runbook-ops.md."
+          fi
 
       - name: Export tables
         env:
           DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          if [ -z "${DATABASE_URL}" ]; then echo "SUPABASE_DB_URL secret is not set"; exit 1; fi
-          mkdir -p exports
+          out="$RUNNER_TEMP/export"
+          mkdir -p "$out"
+          # The demo user's rows (profiles.is_demo) are never part of the backup.
           export_query() {
-            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "\copy ($2) to 'exports/$1.csv' with csv header"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "\copy ($2) to '$out/$1.csv' with csv header"
           }
           # Attempts read like the original sheet: joined with problem and topic.
           export_query attempts "
@@ -47,34 +73,55 @@ jobs:
             from public.attempts a
             join public.problems p on p.id = a.problem_id
             left join public.topics t on t.id = p.topic_id
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = a.user_id)
             order by a.attempted_on, a.created_at"
           export_query problems "
             select p.id, p.name, p.leetcode_number, p.url, t.name as topic, p.difficulty,
                    p.solved_before, p.catalog_position, p.created_at, p.updated_at
             from public.problems p left join public.topics t on t.id = p.topic_id
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = p.user_id)
             order by p.name"
-          export_query topics "select id, name, hue, position, created_at from public.topics order by position, name"
+          export_query topics "select id, name, hue, position, created_at from public.topics t
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = t.user_id)
+            order by position, name"
           export_query templates "
             select id, name, slug, topic_id, signals, data_structures, time_complexity,
                    space_complexity, variations, pitfalls, created_at, updated_at
-            from public.templates order by name"
+            from public.templates t
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = t.user_id)
+            order by name"
           export_query code_examples "
             select id, template_id, position, title, language, code, created_at
-            from public.code_examples order by template_id, position"
+            from public.code_examples c
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = c.user_id)
+            order by template_id, position"
           export_query patterns "
             select id, title, section, rule, why, example, trap, created_at, updated_at
-            from public.patterns order by created_at, title"
-          export_query links "select id, a_kind, a_id, b_kind, b_id, created_at from public.links order by created_at"
-          ls -l exports
+            from public.patterns p
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = p.user_id)
+            order by created_at, title"
+          export_query links "select id, a_kind, a_id, b_kind, b_id, created_at from public.links l
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = l.user_id)
+            order by created_at"
+          ls -l "$out"
 
-      - name: Commit changes
+      - name: Encrypt (when BACKUP_AGE_RECIPIENT is set)
+        env:
+          AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
         run: |
-          git config user.name "leetlog-export[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add exports
-          if git diff --cached --quiet; then
-            echo "No changes."
-          else
-            git commit -m "chore(export): nightly CSV export $(date -u +%F)"
-            git push
+          set -euo pipefail
+          if [ -n "${AGE_RECIPIENT}" ]; then
+            tar -C "$RUNNER_TEMP/export" -czf - . | age -r "${AGE_RECIPIENT}" -o "$RUNNER_TEMP/export.tar.gz.age"
+            rm -r "$RUNNER_TEMP/export"
+            mkdir "$RUNNER_TEMP/export"
+            mv "$RUNNER_TEMP/export.tar.gz.age" "$RUNNER_TEMP/export/"
           fi
+          ls -l "$RUNNER_TEMP/export"
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: leetlog-export-${{ github.run_id }}
+          path: ${{ runner.temp }}/export
+          retention-days: 14
+          if-no-files-found: error

@@ -25,20 +25,20 @@
   --gray-7: #cecece;
   --gray-8: #bbbbbb;
   --gray-9: #8d8d8d;
-  --gray-10: #838383;
+  --gray-10: #6b6b6b;
   --gray-11: #646464;
   --gray-12: #202020;
 
   /* Accent (blue): focus, selection, links only */
   --accent-subtle: #e6f4fe;
   --accent-solid: #0090ff;
-  --accent-text: #0d74ce;
+  --accent-text: #0a69bf;
   --accent-contrast: #ffffff;
 
   /* Semantic states (never used for data; data uses tints) */
   --danger: oklch(0.55 0.19 25);
   --danger-subtle: oklch(0.95 0.03 25);
-  --warning: oklch(0.6 0.16 55);
+  --warning: oklch(0.52 0.14 55);
 
   /* Heatmap: 5-step intensity (0 = empty) */
   --heat-0: var(--gray-3);
@@ -84,7 +84,7 @@
   --gray-7: #484848;
   --gray-8: #606060;
   --gray-9: #6e6e6e;
-  --gray-10: #7b7b7b;
+  --gray-10: #8a8a8a;
   --gray-11: #b4b4b4;
   --gray-12: #eeeeee;
 
@@ -303,6 +303,12 @@
 }
 
 /* Tint utilities: set --h (and --k) via tintStyle(), see src/lib/tints.ts. */
+/* Full viewport height of the app area: the demo banner (when shown) takes its own height
+   out, set as --demo-banner-h on the app shell. */
+@utility h-viewport {
+  height: calc(100dvh - var(--demo-banner-h, 0px));
+}
+
 @utility tint-chip {
   background-color: oklch(var(--tint-bg-l) calc(var(--tint-bg-c) * var(--k, 1)) var(--h, 0));
   color: oklch(var(--tint-fg-l) calc(var(--tint-fg-c) * var(--k, 1)) var(--h, 0));
@@ -360,7 +366,13 @@
 }
 @utility animate-fade-in {
   animation: fade-in 120ms var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 @utility animate-pop-in {
   animation: pop-in 150ms var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }

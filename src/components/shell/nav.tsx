@@ -21,7 +21,7 @@ export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 flex h-dvh w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 lg:w-nav"
+      className="sticky top-0 flex h-viewport w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 lg:w-nav"
     >
       <Link
         href="/home"
@@ -35,11 +35,10 @@ export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
         type="button"
         onClick={palette.open}
         className="mt-2 mb-2 flex h-8 items-center gap-2 rounded-control border border-gray-6 bg-gray-1 px-2 text-13 text-gray-10 transition-colors duration-150 ease-out hover:border-gray-7 hover:text-gray-11"
-        aria-label="Search (⌘K)"
       >
         <Search className="size-4 shrink-0" strokeWidth={1.5} />
-        <span className="hidden lg:inline">Search</span>
-        <span className="ml-auto hidden gap-1 lg:flex">
+        <span className="max-lg:sr-only">Search</span>
+        <span aria-hidden="true" className="ml-auto hidden gap-1 lg:flex">
           <Kbd>⌘</Kbd>
           <Kbd>K</Kbd>
         </span>

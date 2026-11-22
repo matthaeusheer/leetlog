@@ -6,7 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { safeNext as toSafeNext } from "@/lib/auth/safe-next";
 import { DEV_PASSWORD, DEV_PERSONAS } from "@/lib/dev-personas";
-import { createClient } from "@/lib/supabase/client";
+
+/**
+ * The browser Supabase client is about 70 kB gzipped and only needed once someone signs in, so it
+ * loads on first use (or when the pointer reaches a button) instead of with the page.
+ */
+const loadSupabase = () => import("@/lib/supabase/client").then((module) => module.createClient());
 
 /** The Google button and its error, then `children` (the mode switch link), then the dev sign-in if enabled. */
 export function LoginForm({
@@ -23,9 +28,16 @@ export function LoginForm({
   const [error, setError] = useState<string | null>(null);
   const safeNext = toSafeNext(next);
 
+  function failedToLoad() {
+    setError("Could not load sign-in. Check your connection and try again.");
+    setPending(null);
+  }
+
   async function signInWithGoogle() {
     setPending("google");
-    const supabase = createClient();
+    setError(null);
+    const supabase = await loadSupabase().catch(() => null);
+    if (!supabase) return failedToLoad();
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -40,7 +52,8 @@ export function LoginForm({
   async function signInWithPassword(email: string, password: string) {
     setPending("dev");
     setError(null);
-    const supabase = createClient();
+    const supabase = await loadSupabase().catch(() => null);
+    if (!supabase) return failedToLoad();
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) {
       setError(signInError.message);
@@ -53,7 +66,13 @@ export function LoginForm({
 
   return (
     <div className="flex flex-col gap-6">
-      <Button variant="primary" onClick={signInWithGoogle} disabled={pending !== null}>
+      <Button
+        variant="primary"
+        onClick={signInWithGoogle}
+        onPointerEnter={() => void loadSupabase().catch(() => {})}
+        onFocus={() => void loadSupabase().catch(() => {})}
+        disabled={pending !== null}
+      >
         <GoogleMark />
         {pending === "google" ? "Redirecting…" : "Continue with Google"}
       </Button>

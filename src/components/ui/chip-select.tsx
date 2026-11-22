@@ -3,6 +3,7 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import type { Tint } from "@/lib/tints";
 import { Chip, type ChipAppearance } from "./chip";
 import {
@@ -33,6 +34,9 @@ type ChipSelectProps<V extends string> = {
   /** Grid coordinate (`row:col`) for keyboard navigation in tables. */
   cell?: string;
   appearance?: ChipAppearance;
+  /** Visible but not editable (read-only demo); `disabledHint` explains why. */
+  disabled?: boolean;
+  disabledHint?: string;
 };
 
 /**
@@ -52,6 +56,8 @@ export function ChipSelect<V extends string>({
   onOpenChange,
   cell,
   appearance = "chip",
+  disabled = false,
+  disabledHint = DEMO_DISABLED_HINT,
 }: ChipSelectProps<V>) {
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -64,9 +70,12 @@ export function ChipSelect<V extends string>({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        aria-label={ariaLabel}
         data-cell={cell}
+        disabled={disabled}
+        aria-disabled={disabled || undefined}
+        title={disabled ? disabledHint : undefined}
         className={cn(
+          disabled && "cursor-not-allowed",
           "group flex min-w-0 items-center gap-1 text-left outline-none",
           variant === "field" &&
             "h-8 w-full rounded-control border border-gray-6 bg-gray-1 px-2 hover:border-gray-7 focus-visible:border-accent",
@@ -74,6 +83,7 @@ export function ChipSelect<V extends string>({
           className,
         )}
       >
+        {ariaLabel ? <span className="sr-only">{ariaLabel}: </span> : null}
         {selected ? (
           <Chip tint={selected.tint} appearance={appearance}>
             {selected.label}
@@ -84,6 +94,7 @@ export function ChipSelect<V extends string>({
         <ChevronDown
           className={cn(
             "ml-auto size-4 shrink-0 text-gray-9",
+            disabled && "hidden",
             // In table cells the chevron overlays the value, so it costs no width.
             variant === "cell" &&
               "absolute right-1 rounded-chip bg-gray-2 opacity-0 group-hover:opacity-100",

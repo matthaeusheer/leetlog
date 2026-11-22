@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
-import { Markdown } from "@/components/ui/markdown";
+import { LazyMarkdown } from "@/components/ui/lazy-markdown";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 
 export const cellTriggerClass =
   "flex h-full w-full min-w-0 items-center px-2 text-left text-13 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset";
@@ -20,6 +21,7 @@ export function InlineInputCell({
   placeholder,
   className,
   display,
+  disabled = false,
 }: {
   value: string;
   onSave: (value: string) => void;
@@ -29,6 +31,8 @@ export function InlineInputCell({
   placeholder?: string;
   className?: string;
   display?: React.ReactNode;
+  /** Visible but not editable (read-only demo). */
+  disabled?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -49,7 +53,7 @@ export function InlineInputCell({
     }
   }, [editing]);
 
-  if (editing) {
+  if (editing && !disabled) {
     const commit = () => {
       closedAt.current = performance.now();
       setEditing(false);
@@ -89,14 +93,24 @@ export function InlineInputCell({
       ref={triggerRef}
       type="button"
       data-cell={cell}
-      aria-label={ariaLabel}
+      disabled={disabled}
+      aria-disabled={disabled || undefined}
+      title={disabled ? DEMO_DISABLED_HINT : undefined}
       onClick={() => {
         if (performance.now() - closedAt.current < 250) return;
         setDraft(value);
         setEditing(true);
       }}
-      className={cn(cellTriggerClass, "tabular-nums", !value && "text-gray-9", className)}
+      className={cn(
+        cellTriggerClass,
+        "tabular-nums",
+        !value && "text-gray-9",
+        disabled && "cursor-not-allowed",
+        className,
+      )}
     >
+      {/* The field name stays part of the accessible name; the visible value completes it. */}
+      <span className="sr-only">{ariaLabel}: </span>
       <span className="truncate">{display ?? (value || placeholder)}</span>
     </button>
   );
@@ -107,17 +121,20 @@ export function ReflectionCell({
   value,
   onSave,
   cell,
+  readOnly = false,
 }: {
   value: string | null;
   onSave: (value: string | null) => void;
   cell: string;
+  /** Read-only demo: the reflection opens for reading but cannot be edited. */
+  readOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
 
   const handleOpenChange = (next: boolean) => {
     if (next) setDraft(value ?? "");
-    else if (draft !== (value ?? "")) onSave(draft.trim() ? draft : null);
+    else if (!readOnly && draft !== (value ?? "")) onSave(draft.trim() ? draft : null);
     setOpen(next);
   };
 
@@ -125,15 +142,17 @@ export function ReflectionCell({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         data-cell={cell}
-        aria-label="Reflection"
         title={value ?? undefined}
         className={cn(cellTriggerClass, value ? "text-gray-12" : "text-gray-9")}
       >
+        <span className="sr-only">Reflection: </span>
         <span className="truncate">{value ?? ""}</span>
       </PopoverTrigger>
       <PopoverContent className="flex w-sheet flex-col gap-2 p-3" align="end">
         <Textarea
-          autoFocus
+          autoFocus={!readOnly}
+          readOnly={readOnly}
+          aria-disabled={readOnly || undefined}
           rows={6}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -144,15 +163,19 @@ export function ReflectionCell({
         />
         {draft.trim() ? (
           <div className="max-h-col-lg overflow-y-auto rounded-control border border-gray-6 p-3">
-            <Markdown>{draft}</Markdown>
+            <LazyMarkdown>{draft}</LazyMarkdown>
           </div>
         ) : null}
-        <div className="flex items-center justify-between">
-          <span className="text-12 text-gray-10">⌘↵ to save</span>
-          <Button size="sm" variant="primary" onClick={() => handleOpenChange(false)}>
-            Save
-          </Button>
-        </div>
+        {readOnly ? (
+          <span className="text-12 text-gray-10">{DEMO_DISABLED_HINT}</span>
+        ) : (
+          <div className="flex items-center justify-between">
+            <span className="text-12 text-gray-10">⌘↵ to save</span>
+            <Button size="sm" variant="primary" onClick={() => handleOpenChange(false)}>
+              Save
+            </Button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

@@ -4,10 +4,13 @@ import type { SortingState } from "@tanstack/react-table";
 import { Table2 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDemo } from "@/components/shell/demo";
+import { Button } from "@/components/ui/button";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
 import { limitState } from "@/lib/billing/limit";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import { AddRow } from "./add-row";
@@ -37,9 +40,10 @@ export function TrackerView({
   attempts: Attempt[];
 }) {
   const [limitOpen, setLimitOpen] = useState(false);
+  const demo = useDemo();
   const store = useTrackerStore(
     { problems, attempts },
-    { onLimitReached: () => setLimitOpen(true) },
+    { onLimitReached: () => setLimitOpen(true), readOnly: demo },
   );
   const limit = limitState(plan, store.problems.length);
   // Only creating a Problem is ever blocked; the database is the real gate.
@@ -132,11 +136,12 @@ export function TrackerView({
   );
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-viewport flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
         <h1 className="font-semibold text-20 tracking-tight">Tracker</h1>
         <div className="w-full sm:w-sheet">
           <AddRow
+            disabled={demo}
             problems={store.problems}
             attemptCounts={attemptCounts}
             onPickExisting={(problem) => {
@@ -164,8 +169,8 @@ export function TrackerView({
           />
         </div>
       </div>
-      <LimitBar state={limit} />
-      <LimitDialog state={limit} open={limitOpen} onOpenChange={setLimitOpen} />
+      {demo ? null : <LimitBar state={limit} />}
+      {demo ? null : <LimitDialog state={limit} open={limitOpen} onOpenChange={setLimitOpen} />}
       <div className="border-gray-6 border-t">
         <FilterBar
           filters={filters}
@@ -196,8 +201,26 @@ export function TrackerView({
           <EmptyState
             icon={Table2}
             title={store.attempts.length ? "No matches" : "No attempts yet"}
+            description={
+              store.attempts.length || filtering || demo
+                ? undefined
+                : "Type a problem name in the box above. Pick it from the LeetCode list or add your own, and each attempt is logged with its date, outcome and notes."
+            }
             action={
-              filtering ? (
+              !store.attempts.length && !filtering ? (
+                <Button
+                  variant="primary"
+                  disabled={demo}
+                  title={demo ? DEMO_DISABLED_HINT : undefined}
+                  onClick={() =>
+                    document
+                      .querySelector<HTMLInputElement>('input[aria-label="Log an attempt"]')
+                      ?.focus()
+                  }
+                >
+                  Log your first attempt
+                </Button>
+              ) : filtering ? (
                 <button
                   type="button"
                   className="text-13 text-accent-text hover:underline"

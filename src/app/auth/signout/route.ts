@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
+import { redirectTo } from "@/lib/demo/app-url";
+import { DEMO_COOKIE } from "@/lib/demo/config";
 import { createClient } from "@/lib/supabase/server";
 
-export async function POST(request: Request) {
+export async function POST() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  return NextResponse.redirect(new URL("/home", request.url), { status: 303 });
+  const response = redirectTo("/home");
+  // A user who tried the demo before signing up must not land back in it after signing out.
+  response.cookies.delete(DEMO_COOKIE);
+  return response;
 }
