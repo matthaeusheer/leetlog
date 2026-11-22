@@ -14,7 +14,11 @@ export async function generateMetadata({
   searchParams: SearchParams;
 }): Promise<Metadata> {
   const { mode } = await searchParams;
-  return { title: param(mode) === "signup" ? "Sign up" : "Log in" };
+  // Crawlable (robots.txt allows it) so the noindex is seen; kept out of the sitemap.
+  return {
+    title: param(mode) === "signup" ? "Sign up" : "Log in",
+    robots: { index: false, follow: false },
+  };
 }
 
 /**
