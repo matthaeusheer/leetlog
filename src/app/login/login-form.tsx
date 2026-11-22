@@ -105,7 +105,8 @@ export function LoginForm({
               >
                 <span className="whitespace-nowrap">{persona.name}</span>
                 <span className="whitespace-nowrap text-12 text-gray-11">
-                  {persona.plan} · {persona.problems} problems
+                  {persona.plan} · {persona.problems}{" "}
+                  {persona.problems === 1 ? "problem" : "problems"}
                 </span>
               </Button>
             ))}

@@ -6,7 +6,7 @@ import { generatedAvatar } from "@/lib/settings/avatar-image";
 
 /**
  * A profile picture: the given image, else a generated gradient with the
- * Username's initial (also when the image fails to load). A plain <img>
+ * Display Name's initial (also when the image fails to load). A plain <img>
  * without a referrer: Google's avatar host can refuse referred requests, and
  * a small avatar gains nothing from next/image.
  */

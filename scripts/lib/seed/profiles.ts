@@ -7,6 +7,7 @@
  */
 import type { Difficulty } from "../../../src/lib/enums";
 import type { Phase, ProblemSpec, Profile } from "./generate";
+import { type KnowledgeSelection, PATTERNS, TEMPLATES } from "./knowledge";
 
 const lc = (number: number, extra: Omit<ProblemSpec, "number" | "custom"> = {}): ProblemSpec => ({
   number,
@@ -173,9 +174,30 @@ export type Persona = {
   email: string;
   name: string;
   plan: "free" | "pro" | "lifetime";
-  /** Absent for Emil Empty: no Problems at all. */
+  /**
+   * The Display Name seeded on the profile. Absent: the account keeps the default
+   * (the email's local part), so both cases are on the sign-in form.
+   */
+  displayName?: string;
+  /** Absent for Emil Empty and Newton New: no generated Problems. */
   profile?: Profile;
+  /** Extra Templates and Patterns from the catalog (the defaults are always there). */
+  knowledge?: KnowledgeSelection;
+  /** Keep the first-run sample Problem the sign-up trigger created (a brand-new account). */
+  keepSample?: boolean;
 };
+
+// Template and Pattern names from ./knowledge.ts (a test checks they all exist).
+const SLIDING = "Sliding Window (variable size)";
+const TWO_PTR = "Two Pointers (opposite ends)";
+const BIN_SEARCH = "Binary Search (on the answer)";
+const BFS = "Tree BFS (level-order)";
+const INTERVALS = "Intervals (sort, then sweep)";
+const MONO = "Monotonic Stack";
+const SORTED_HINT = "Sorted input hints at two pointers or binary search";
+const WINDOW_UPDATE = "Longest vs shortest window: where the update goes";
+const BIN_ANSWER = "Binary search on the answer";
+const MONO_POP = "Monotonic stack: pop while the new value beats the top";
 
 export const PERSONAS: Persona[] = [
   {
@@ -183,6 +205,8 @@ export const PERSONAS: Persona[] = [
     email: "fiona@leetlog.test",
     name: "Fiona Free",
     plan: "free",
+    // Newer than the rest: one extra of each.
+    knowledge: { templates: [TWO_PTR], patterns: [WINDOW_UPDATE] },
     profile: {
       seed: "persona-fiona",
       phases: [
@@ -212,6 +236,14 @@ export const PERSONAS: Persona[] = [
     email: "frank@leetlog.test",
     name: "Frank Full",
     plan: "free",
+    knowledge: {
+      templates: [SLIDING, TWO_PTR, BIN_SEARCH],
+      patterns: [
+        SORTED_HINT,
+        WINDOW_UPDATE,
+        "Matrix or graph traversal: mark visited when you push",
+      ],
+    },
     // Exactly at the Free Problem limit (20).
     profile: {
       seed: "persona-frank",
@@ -252,7 +284,19 @@ export const PERSONAS: Persona[] = [
     id: "d0000000-0000-4000-8000-000000000003",
     email: "peter@leetlog.test",
     name: "Peter Pro",
+    displayName: "Peter Pro",
     plan: "pro",
+    knowledge: {
+      templates: [SLIDING, TWO_PTR, BIN_SEARCH, BFS, INTERVALS, MONO, "Top K with a Heap"],
+      patterns: [
+        SORTED_HINT,
+        WINDOW_UPDATE,
+        BIN_ANSWER,
+        MONO_POP,
+        "Overlap questions start with a sort by start time",
+        "Top K: keep a heap of size k, not a sorted copy",
+      ],
+    },
     profile: {
       seed: "persona-peter",
       phases: [
@@ -313,7 +357,10 @@ export const PERSONAS: Persona[] = [
     id: "d0000000-0000-4000-8000-000000000004",
     email: "lulu@leetlog.test",
     name: "Lulu Lifetime",
+    displayName: "Lulu Lifetime",
     plan: "lifetime",
+    // The whole catalog: the richest Graph of the personas.
+    knowledge: { templates: TEMPLATES.map((t) => t.name), patterns: PATTERNS.map((p) => p.title) },
     profile: {
       seed: "persona-lulu",
       phases: [
@@ -388,7 +435,12 @@ export const PERSONAS: Persona[] = [
     id: "d0000000-0000-4000-8000-000000000005",
     email: "larry@leetlog.test",
     name: "Larry Lapsed",
+    displayName: "Larry Lapsed",
     plan: "free",
+    knowledge: {
+      templates: [SLIDING, TWO_PTR, BIN_SEARCH, MONO],
+      patterns: [SORTED_HINT, WINDOW_UPDATE, BIN_ANSWER, MONO_POP],
+    },
     // Was Pro, practised hard for a while, stopped, and lapsed: 31 Problems,
     // over the Free limit, nothing logged in the last two months.
     profile: {
@@ -438,5 +490,15 @@ export const PERSONAS: Persona[] = [
     email: "emil@leetlog.test",
     name: "Emil Empty",
     plan: "free",
+  },
+  {
+    // A brand-new account: exactly what the sign-up trigger creates (one Template,
+    // one Pattern, the "My First Problem" sample), nothing deleted, nothing added.
+    id: "d0000000-0000-4000-8000-000000000007",
+    email: "newton@leetlog.test",
+    name: "Newton New",
+    displayName: "Newton New",
+    plan: "free",
+    keepSample: true,
   },
 ];

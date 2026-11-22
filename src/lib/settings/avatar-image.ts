@@ -39,5 +39,5 @@ export function generatedAvatar(seed: string, name: string) {
   let hash = 0;
   for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) % 360_000;
   const from = hash % 360;
-  return { from, to: (from + 50) % 360, initial: (name.slice(0, 1) || "?").toUpperCase() };
+  return { from, to: (from + 50) % 360, initial: ([...name][0] ?? "?").toUpperCase() };
 }
