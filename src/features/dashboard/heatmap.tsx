@@ -10,13 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatDayOrdinal } from "@/lib/dates";
-import {
-  type DailyCount,
-  type HeatCell,
-  heatmapMonths,
-  yearSummary,
-  yearsWithData,
-} from "@/lib/stats";
+import { type DailyCount, type HeatCell, heatmapMonths, yearsWithData } from "@/lib/stats";
 import { useChartTooltip } from "./chart-tooltip";
 
 const CELL = 11;
@@ -60,7 +54,6 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
   const years = useMemo(() => yearsWithData(daily, today), [daily, today]);
   const [year, setYear] = useState(years[0]);
   const months = useMemo(() => heatmapMonths(year, daily), [year, daily]);
-  const summary = useMemo(() => yearSummary(year, daily, today), [year, daily, today]);
   const { show, hide, node } = useChartTooltip();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -82,22 +75,7 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-14 text-gray-11">
-          <span>
-            <span className="text-20 font-medium text-gray-12">{summary.attempts}</span>{" "}
-            {summary.attempts === 1 ? "attempt" : "attempts"} in {year}
-          </span>
-          <span>
-            Active days <span className="font-medium text-gray-12">{summary.activeDays}</span>
-          </span>
-          <span>
-            Current streak <span className="font-medium text-gray-12">{summary.currentStreak}</span>
-          </span>
-          <span>
-            Max streak <span className="font-medium text-gray-12">{summary.maxStreak}</span>
-          </span>
-        </div>
+      <div className="flex items-center justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" aria-label={`Year: ${year}`}>
@@ -141,7 +119,13 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
           ))}
           {months.map(({ month, weeks }, block) => (
             <g key={month}>
-              <text x={starts[block]} y={10} fill="var(--gray-11)" fontSize={10}>
+              <text
+                x={starts[block] + (weeks.length * STEP - GAP) / 2}
+                y={10}
+                textAnchor="middle"
+                fill="var(--gray-11)"
+                fontSize={10}
+              >
                 {MONTHS[month]}
               </text>
               {weeks.map((week, column) =>

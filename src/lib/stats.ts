@@ -77,32 +77,6 @@ export function heatmapMonths(year: number, daily: DailyCount[]): HeatMonth[] {
   });
 }
 
-export type YearSummary = {
-  attempts: number;
-  activeDays: number;
-  currentStreak: number;
-  maxStreak: number;
-};
-
-/**
- * Header numbers for the year shown. Current streak counts back from today, or
- * from 31 Dec for a past year; Max streak is the longest run inside the year.
- */
-export function yearSummary(year: number, daily: DailyCount[], today: string): YearSummary {
-  const prefix = `${year}-`;
-  const inYear = daily.filter((entry) => entry.day.startsWith(prefix));
-  const end = `${year}-12-31`;
-  return {
-    attempts: inYear.reduce((sum, entry) => sum + entry.count, 0),
-    activeDays: inYear.length,
-    currentStreak: currentStreak(
-      daily.map((entry) => entry.day),
-      today < end ? today : end,
-    ),
-    maxStreak: longestStreak(inYear.map((entry) => entry.day)),
-  };
-}
-
 export function median(values: number[]): number | null {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);

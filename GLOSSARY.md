@@ -17,14 +17,14 @@ The one Problem ("First Sample Problem", Easy, with a single Attempt whose refle
 _Avoid_: Starter problem, tutorial problem, onboarding problem
 
 **Heatmap**:
-The dashboard's activity grid: one square per day of a chosen calendar year, grouped in a block per month, coloured by how many Attempts happened that day. Hovering a day lists the Problems attempted (up to 5, then "...").
+The dashboard's activity grid: one square per day of a chosen calendar year, grouped in a block per month, coloured by how many Attempts happened that day. Month names are centred over their block, and the header holds only the year dropdown (no statistics: those live on the progress card). Hovering a day lists the Problems attempted (up to 5, then "...").
 _Avoid_: Contribution graph, calendar
 
 **Active day**:
 A day with at least one Attempt.
 
 **Streak**:
-A run of consecutive Active days. The current streak ends today, or yesterday while today has no Attempt yet (it stays alive until midnight); the max streak is the longest run. The Heatmap header shows both for the year chosen: a past year's current streak counts back from 31 December.
+A run of consecutive Active days. The current streak ends today, or yesterday while today has no Attempt yet (it stays alive until midnight); the max streak is the longest run. The progress card shows them; the Heatmap does not repeat them.
 
 **Default knowledge**:
 The one Template ("Hash Map", with a code example) and one Pattern ("Hash Map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Every test persona has exactly these two and nothing more (Emil Empty included); only the Demo user has a larger library.
