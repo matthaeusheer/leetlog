@@ -5,6 +5,10 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import { useConfirm } from "@/components/ui/confirm";
 import { type EditorKind, readEditor, withEditor } from "./editor-url";
 
+function preventUnload(event: BeforeUnloadEvent) {
+  event.preventDefault();
+}
+
 /** Marks a history entry whose previous entry is this Overview without the Editor. */
 const OVER_OVERVIEW = "leetlogEditor";
 
@@ -53,6 +57,11 @@ export function useEntryEditor<T extends { id: string }>(
   // after a write until the list shows it.
   const [target, setTarget] = useState(wanted);
   const dirty = useRef(false);
+  const markDirty = useCallback((value: boolean) => {
+    dirty.current = value;
+    if (value) window.addEventListener("beforeunload", preventUnload);
+    else window.removeEventListener("beforeunload", preventUnload);
+  }, []);
   const asking = useRef(false);
   const reveal = useRef<string | null>(null);
   const settling = useRef<{ settled: Settled; until: number } | null>(null);
@@ -93,9 +102,9 @@ export function useEntryEditor<T extends { id: string }>(
       confirmLabel: "Discard",
     });
     asking.current = false;
-    if (ok) dirty.current = false;
+    if (ok) markDirty(false);
     return ok;
-  }, [confirm]);
+  }, [confirm, markDirty]);
 
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -121,7 +130,7 @@ export function useEntryEditor<T extends { id: string }>(
     }
     settling.current = null;
     if (!dirty.current || target === null) {
-      dirty.current = false;
+      markDirty(false);
       setTarget(wanted);
       return;
     }
@@ -132,18 +141,14 @@ export function useEntryEditor<T extends { id: string }>(
     });
   }, [wanted, target, items, tick, push, mayLeave, isSettled, kind]);
 
-  // Closing the tab or reloading.
-  useEffect(() => {
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (dirty.current) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, []);
+  // Closing the tab or reloading asks only while something is unsaved: a page with this listener
+  // cannot be kept in the browser's back/forward cache.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: unmount only
+  useEffect(() => () => window.removeEventListener("beforeunload", preventUnload), []);
 
   const close = useCallback<EntryEditor["close"]>(
     async ({ force = false, expect, settled } = {}) => {
-      if (force) dirty.current = false;
+      if (force) markDirty(false);
       else if (!(await mayLeave())) return;
       const current = readEditor(new URLSearchParams(window.location.search), kind);
       if (current === null) return;
@@ -152,12 +157,10 @@ export function useEntryEditor<T extends { id: string }>(
       if (settled) settling.current = { settled, until: Date.now() + 5000 };
       window.history.back();
     },
-    [kind, mayLeave],
+    [kind, mayLeave, markDirty],
   );
 
-  const setDirty = useCallback((value: boolean) => {
-    dirty.current = value;
-  }, []);
+  const setDirty = markDirty;
 
   return { target, open: push, switchTo, close, mayLeave, setDirty, reveal };
 }

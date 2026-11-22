@@ -1,5 +1,5 @@
 import "server-only";
-import type { EntityRef } from "@/lib/links";
+import { type EntityRef, isEntityRef } from "@/lib/links";
 import type { ServerClient } from "@/lib/supabase/server";
 import { type Tint, toTint } from "@/lib/tints";
 import type { EntityKind } from "@/lib/types";
@@ -25,6 +25,8 @@ const ID_BATCH = 100;
 
 /** Every entity linked to `ref` (links are undirected), resolved to titles. */
 export async function loadLinks(supabase: ServerClient, ref: EntityRef): Promise<LinkedEntity[]> {
+  // The ref goes into a filter string below: only a known kind and a uuid may.
+  if (!isEntityRef(ref)) throw new Error("Not an entity reference");
   const { data, error } = await supabase
     .from("links")
     .select(LINK_COLUMNS)

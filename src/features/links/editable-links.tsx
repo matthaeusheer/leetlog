@@ -32,8 +32,12 @@ export function EditableLinks({ self, initial }: { self: EntityRef; initial?: Li
   const hasInitial = initial !== undefined;
   useEffect(() => {
     if (hasInitial) return;
-    getLinks({ kind, id }).then((result) => result.ok && setLinks(result.data));
-  }, [hasInitial, kind, id]);
+    getLinks({ kind, id })
+      .then((result) =>
+        result.ok ? setLinks(result.data) : notify(`Links: ${result.error}`, "danger"),
+      )
+      .catch(() => notify("Links could not be loaded.", "danger"));
+  }, [hasInitial, kind, id, notify]);
 
   return (
     <LinksEditor
@@ -42,7 +46,10 @@ export function EditableLinks({ self, initial }: { self: EntityRef; initial?: Li
       onAdd={async (option) => {
         const optimistic = toLink(option, true);
         setLinks((list) => [...list, optimistic]);
-        const result = await addLink(self, { kind: option.kind, id: option.id });
+        const result = await addLink(self, { kind: option.kind, id: option.id }).catch(() => ({
+          ok: false as const,
+          error: "the server could not be reached",
+        }));
         if (!result.ok) {
           setLinks((list) => list.filter((link) => link !== optimistic));
           return notify(`Not linked: ${result.error}`, "danger");
@@ -51,7 +58,10 @@ export function EditableLinks({ self, initial }: { self: EntityRef; initial?: Li
       }}
       onRemove={async (link) => {
         setLinks((list) => list.filter((item) => item !== link));
-        const result = await removeLink(self, { kind: link.kind, id: link.id });
+        const result = await removeLink(self, { kind: link.kind, id: link.id }).catch(() => ({
+          ok: false as const,
+          error: "the server could not be reached",
+        }));
         if (!result.ok) {
           setLinks((list) => [...list, link]);
           notify(`Not removed: ${result.error}`, "danger");

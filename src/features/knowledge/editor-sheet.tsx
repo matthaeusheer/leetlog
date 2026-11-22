@@ -84,23 +84,39 @@ export function EditorSheet({
 
   // The text is only known to be gone once the question is answered, so hand the focus back.
   const requestClose = async () => {
+    // A save or delete on its way decides when the Editor closes.
+    if (busy) return;
     await close();
     contentRef.current?.focus();
   };
 
+  // The form is disabled while saving, which takes the focus out of it: give it back after a
+  // failed save, so typing (and Cmd/Ctrl+S) goes on where it was.
+  const refocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (busy || !refocus.current) return;
+    refocus.current.focus();
+    refocus.current = null;
+  }, [busy]);
+
   const save = () => {
     if (demo || busy || gone) return;
     const acting = editor.target;
+    const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const fail = (error: unknown) => {
+      setProblem(problemOf(error));
+      refocus.current = focused;
+    };
     startTransition(async () => {
       setProblem(null);
       let result: ActionResult<{ id: string; version: string }>;
       try {
         result = await onSave();
       } catch (error) {
-        setProblem(problemOf(error));
+        fail(error);
         return;
       }
-      if (!result.ok) return setProblem(problemOf(result.error));
+      if (!result.ok) return fail(result.error);
       const saved = result.data;
       if (!id) created.current = editor.reveal.current = saved.id;
       await close({
@@ -229,7 +245,7 @@ export function EditorSheet({
             ) : null}
             {actions}
             <div className="ml-auto flex items-center gap-2">
-              <Button variant="ghost" onClick={requestClose}>
+              <Button variant="ghost" disabled={busy} onClick={requestClose}>
                 {demo ? "Close" : "Cancel"}
               </Button>
               <Button

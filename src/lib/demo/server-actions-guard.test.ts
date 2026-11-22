@@ -8,7 +8,12 @@ import { describe, expect, it } from "vitest";
  * `requireWritableUser()` so the visitor gets a friendly message. This test
  * fails when an exported function in a "use server" file neither calls it nor
  * is on the read-only allowlist below. Review before adding to the allowlist:
- * an entry must not write.
+ * an entry must not write, and reads through `readableUser()` (which answers
+ * "signed out" instead of redirecting).
+ *
+ * The proxy lets signed-out Server Action requests through to the action (so a
+ * form keeps its text), which makes this guard the only gate: it must come
+ * before any database or admin use.
  */
 const READ_ONLY = new Set(["getLinks", "searchEntities"]);
 
@@ -54,11 +59,41 @@ describe("Server Actions and the demo", () => {
     expect(unguarded).toEqual([]);
   });
 
+  it.each(
+    serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]),
+  )("%s exports only plain functions the checker can see", (_label, path) => {
+    const source = readFileSync(path as string, "utf8");
+    // A default export, an export list or a re-export would hide an action from the check.
+    expect(source).not.toMatch(/^export\s+(default|\{|\*)/m);
+    expect(source).not.toMatch(/^export\s+(let|var|class)\b/m);
+  });
+
+  it.each(
+    serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]),
+  )("%s checks the session before touching the database", (_label, path) => {
+    const late = exportedFunctions(readFileSync(path as string, "utf8"))
+      .filter((fn) => {
+        const guard = fn.body.search(/requireWritableUser\(|readableUser\(/);
+        const use = fn.body.search(/\bsupabase\b|\.from\(|admin|\.rpc\(/);
+        return guard === -1 || (use !== -1 && use < guard);
+      })
+      .map((fn) => fn.name);
+    expect(late).toEqual([]);
+  });
+
+  it("detects a database use before the guard (sanity check)", () => {
+    const [fn] = exportedFunctions(
+      "export async function x() {\n  await supabase.from('a');\n  await requireWritableUser();\n}\n",
+    );
+    expect(fn.body.search(/\bsupabase\b/)).toBeLessThan(fn.body.search(/requireWritableUser\(/));
+  });
+
   it("keeps the read-only allowlist free of stale or writing entries", () => {
     const all = serverFiles.flatMap((path) => exportedFunctions(readFileSync(path, "utf8")));
     for (const name of READ_ONLY) {
       const fn = all.find((candidate) => candidate.name === name);
       expect(fn, `${name} no longer exists`).toBeDefined();
+      expect(fn?.body, `${name} reads without a session check`).toContain("readableUser(");
       expect(fn?.body, `${name} writes`).not.toMatch(
         /\.(insert|update|upsert|delete)\(|\.rpc\(\s*["'](?!search)/,
       );

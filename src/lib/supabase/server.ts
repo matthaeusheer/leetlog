@@ -135,6 +135,15 @@ async function requireViewer<V extends Viewer | typeof SIGNED_OUT>(
  */
 export const requireUser = cache(() => requireViewer(getQuickViewer));
 
+/**
+ * For Server Actions that only read: the viewer (user or demo), or null when signed out, instead
+ * of a redirect that would take an open form with it.
+ */
+export async function readableUser(): Promise<Viewer | null> {
+  const viewer = await requireViewer(async () => (await getQuickViewer()) ?? SIGNED_OUT);
+  return viewer === SIGNED_OUT ? null : viewer;
+}
+
 export type WritableResult =
   | ({ ok: true } & Viewer)
   | { ok: false; error: typeof DEMO_READONLY_MESSAGE | typeof SIGNED_OUT_MESSAGE };

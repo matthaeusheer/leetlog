@@ -38,7 +38,7 @@ export function PatternEditor({ entry, editor, gone }: EditorProps<PatternEntry>
       gone={gone}
       onSave={() =>
         pattern
-          ? savePattern(pattern.id, fields)
+          ? savePattern(pattern.id, fields, pattern.updated_at)
           : createPattern(
               fields,
               draftLinks.map(({ kind, id }) => ({ kind, id })),

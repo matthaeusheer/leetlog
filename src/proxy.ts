@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
-import { endsDemo, routeRequest } from "@/lib/auth/route-request";
+import { endsDemo, isServerActionRequest, routeRequest } from "@/lib/auth/route-request";
 import { DEMO_COOKIE, DEMO_RESPONSE_HEADERS, isDemoEnabled } from "@/lib/demo/config";
 
 /**
@@ -62,7 +62,10 @@ export async function proxy(request: NextRequest) {
     signedIn: Boolean(user),
     emailAllowed: isEmailAllowed(user?.email, parseAllowlist(process.env.ALLOWED_EMAILS)),
     demo,
-    serverAction: request.method === "POST" && request.headers.has("next-action"),
+    serverAction: isServerActionRequest({
+      method: request.method,
+      hasActionHeader: request.headers.has("next-action"),
+    }),
   });
 
   if (decision.kind === "continue") {

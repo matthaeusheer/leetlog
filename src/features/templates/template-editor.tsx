@@ -89,7 +89,7 @@ export function TemplateEditor({
       .filter((example) => example.id || example.title.trim() || example.code.trim())
       .map(({ id, title, language, code }) => ({ id, title, language, code }));
     return template
-      ? saveTemplate(template.id, fields, stored)
+      ? saveTemplate(template.id, fields, stored, template.updated_at)
       : createTemplate(
           fields,
           stored,

@@ -10,7 +10,7 @@ import type { LinkedEntity } from "@/features/links/queries";
 import type { Pattern } from "@/lib/types";
 import { topicLinks } from "./topics";
 
-/** A pattern: its rule up front; why, example and trap one click away, in place. */
+/** A pattern: its rule and trap up front; why and example one click away, in place. */
 export function PatternCard({
   pattern,
   links,
@@ -27,7 +27,6 @@ export function PatternCard({
     [
       ["Why", pattern.why],
       ["Example", pattern.example],
-      ["Trap", pattern.trap],
     ] as const
   ).filter(([, body]) => body);
 
@@ -49,6 +48,13 @@ export function PatternCard({
       <div className="rounded-control bg-gray-2 px-3 py-2">
         <Markdown className="text-14">{pattern.rule}</Markdown>
       </div>
+
+      {pattern.trap ? (
+        <div className="flex flex-col gap-1">
+          <span className="font-medium text-12 text-gray-11">Trap</span>
+          <Markdown className="text-13">{pattern.trap}</Markdown>
+        </div>
+      ) : null}
 
       {expanded ? (
         <div id={bodyId} className="flex flex-col gap-3">

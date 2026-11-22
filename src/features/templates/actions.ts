@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { whyNotUpdated } from "@/features/knowledge/stale";
 import { insertLinks } from "@/features/links/insert";
 import { friendlyDbError } from "@/lib/limits";
-import type { EntityRef } from "@/lib/links";
+import { type EntityRef, isEntityRefList } from "@/lib/links";
 import { requireWritableUser, type ServerClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { type ExampleInput, exampleRows } from "./examples";
@@ -70,22 +71,31 @@ export async function saveTemplate(
   id: string,
   fields: TemplateFields,
   examples: ExampleInput[],
+  /** `updated_at` when the Editor opened: a save over a newer version is refused once. */
+  version: string,
 ): Promise<ActionResult<{ id: string; version: string }>> {
   const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
   const { supabase } = writable;
   const row = toRow(fields);
   if (!row) return REQUIRED;
-  // The fields first: they fail most often (a taken name, or deleted in another tab), and then
-  // nothing has changed. `single` fails when there is no row to update.
+  // The fields first: they fail most often (a taken name, saved or deleted in another tab), and
+  // then nothing has changed. `single` fails when no row matched.
   const { data, error } = await supabase
     .from("templates")
     .update(row)
     .eq("id", id)
+    .eq("updated_at", version)
     .select("id, updated_at")
     .single();
-  // Deleted elsewhere: refresh the page too, so the Editor can say so.
-  if (error?.code === "PGRST116") revalidatePath("/templates");
+  if (error?.code === "PGRST116") {
+    // Refresh the page too: the Editor then shows that it is gone, or holds the newer version.
+    revalidatePath("/templates");
+    return {
+      ok: false,
+      error: await whyNotUpdated(supabase, "templates", id, "This template no longer exists."),
+    };
+  }
   if (error) return { ok: false, error: saveError(error) };
   const exampleError = await storeExamples(supabase, id, examples);
   revalidatePath("/templates");
@@ -103,6 +113,8 @@ export async function createTemplate(
 ): Promise<ActionResult<{ id: string; version: string }>> {
   const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
+  if (!isEntityRefList(links))
+    return { ok: false, error: "Too many links, or not something to link." };
   const { supabase } = writable;
   const row = toRow(fields);
   if (!row) return REQUIRED;

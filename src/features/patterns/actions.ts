@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { whyNotUpdated } from "@/features/knowledge/stale";
 import { insertLinks } from "@/features/links/insert";
 import { friendlyDbError } from "@/lib/limits";
-import type { EntityRef } from "@/lib/links";
+import { type EntityRef, isEntityRefList } from "@/lib/links";
 import { requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult, Pattern } from "@/lib/types";
 
@@ -35,6 +36,8 @@ const saveError = (error: { message: string; code?: string }) =>
 export async function savePattern(
   id: string,
   fields: PatternFields,
+  /** `updated_at` when the Editor opened: a save over a newer version is refused once. */
+  version: string,
 ): Promise<ActionResult<{ id: string; version: string }>> {
   const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
@@ -46,10 +49,17 @@ export async function savePattern(
     .from("patterns")
     .update(row)
     .eq("id", id)
+    .eq("updated_at", version)
     .select("updated_at")
     .single();
-  // Deleted elsewhere: refresh the page too, so the Editor can say so.
-  if (error?.code === "PGRST116") revalidatePath("/patterns");
+  if (error?.code === "PGRST116") {
+    // Refresh the page too: the Editor then shows that it is gone, or holds the newer version.
+    revalidatePath("/patterns");
+    return {
+      ok: false,
+      error: await whyNotUpdated(supabase, "patterns", id, "This pattern no longer exists."),
+    };
+  }
   if (error) return { ok: false, error: saveError(error) };
   revalidatePath("/patterns");
   return { ok: true, data: { id, version: data.updated_at } };
@@ -62,6 +72,8 @@ export async function createPattern(
 ): Promise<ActionResult<{ id: string; version: string }>> {
   const writable = await requireWritableUser({ redirectIfSignedOut: false });
   if (!writable.ok) return writable;
+  if (!isEntityRefList(links))
+    return { ok: false, error: "Too many links, or not something to link." };
   const { supabase } = writable;
   const row = toRow(fields);
   if (!row) return REQUIRED;

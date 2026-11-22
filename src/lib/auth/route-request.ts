@@ -59,6 +59,17 @@ function isPublic(path: string): boolean {
  * `emailAllowed` is only consulted when `signedIn`. `demo` means the demo cookie
  * is present and the flag is on; a real session always wins over it.
  */
+/** A Server Action call: a POST carrying Next's `next-action` header. Nothing else is one. */
+export function isServerActionRequest({
+  method,
+  hasActionHeader,
+}: {
+  method: string;
+  hasActionHeader: boolean;
+}): boolean {
+  return method === "POST" && hasActionHeader;
+}
+
 export function routeRequest({
   path,
   search,

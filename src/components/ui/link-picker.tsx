@@ -18,7 +18,10 @@ export function LinkPicker({
   exclude = [],
   label = "Link",
 }: {
-  onSearch: (query: string) => Promise<PickerOption[]>;
+  /** Results, or why there are none (signed out, offline). */
+  onSearch: (
+    query: string,
+  ) => Promise<{ ok: true; data: PickerOption[] } | { ok: false; error: string }>;
   onPick: (option: PickerOption) => void;
   /** `kind:id` keys already linked (hidden from results). */
   exclude?: string[];
@@ -28,17 +31,26 @@ export function LinkPicker({
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<PickerOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setLoading(true);
     const timer = setTimeout(async () => {
-      const results = await onSearch(query);
-      if (!cancelled) {
-        setOptions(results);
-        setLoading(false);
+      let next: PickerOption[] = [];
+      let failed: string | null = null;
+      try {
+        const result = await onSearch(query);
+        if (result.ok) next = result.data;
+        else failed = result.error;
+      } catch {
+        failed = "Search is not reachable right now.";
       }
+      if (cancelled) return;
+      setOptions(next);
+      setProblem(failed);
+      setLoading(false);
     }, 150);
     return () => {
       cancelled = true;
@@ -77,7 +89,9 @@ export function LinkPicker({
             placeholder="Search problems, templates, patterns, topics"
           />
           <CommandList>
-            {!loading && !visible.length ? <CommandEmpty>No matches</CommandEmpty> : null}
+            {!loading && !visible.length ? (
+              <CommandEmpty>{problem ?? "No matches"}</CommandEmpty>
+            ) : null}
             {ENTITY_KINDS.map(({ kind, label, icon: Icon }) => {
               const items = visible.filter((option) => option.kind === kind);
               if (!items.length) return null;
