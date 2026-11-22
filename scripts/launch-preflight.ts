@@ -10,7 +10,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseArgs } from "node:util";
+import { parseArgs, parseEnv } from "node:util";
 import {
   checkEnv,
   checkRemote,
@@ -19,29 +19,42 @@ import {
   type Target,
 } from "./lib/preflight";
 
-const { values } = parseArgs({
-  options: {
-    "env-file": { type: "string" },
-    target: { type: "string", default: "production" },
-    url: { type: "string" },
-    demo: { type: "string" },
-    repo: { type: "string", default: process.cwd() },
-  },
-});
-
 function fail(message: string): never {
   console.error(message);
   process.exit(2);
 }
+
+function parse() {
+  try {
+    return parseArgs({
+      options: {
+        "env-file": { type: "string" },
+        target: { type: "string", default: "production" },
+        url: { type: "string" },
+        demo: { type: "string" },
+        repo: { type: "string", default: process.cwd() },
+      },
+    }).values;
+  } catch (e) {
+    return fail(`Bad arguments: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+const values = parse();
 
 const target = values.target;
 if (target !== "production" && target !== "staging") fail("--target must be production or staging");
 if (values.demo !== undefined && values.demo !== "on" && values.demo !== "off") {
   fail("--demo must be on or off");
 }
+if (values.url && !/^https?:\/\/[^/]+/.test(values.url))
+  fail("--url must start with http:// or https://");
+
+// With --env-file, check exactly that file: variables already set in the shell must not leak in.
+let env: Record<string, string | undefined> = process.env;
 if (values["env-file"]) {
   try {
-    process.loadEnvFile(values["env-file"]);
+    env = parseEnv(readFileSync(values["env-file"], "utf8"));
   } catch {
     fail(`Cannot read env file ${values["env-file"]}`);
   }
@@ -57,10 +70,7 @@ try {
   testimonials = null;
 }
 
-const results: Result[] = [
-  ...checkEnv(process.env, target as Target),
-  ...checkTestimonials(testimonials),
-];
+const results: Result[] = [...checkEnv(env, target as Target), ...checkTestimonials(testimonials)];
 if (values.url) {
   results.push(
     ...(await checkRemote(values.url, { fetch, demo: values.demo as "on" | "off" | undefined })),

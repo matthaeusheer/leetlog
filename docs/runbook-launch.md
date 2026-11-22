@@ -16,9 +16,9 @@ Dashboards change their labels now and then: steps name the page and the setting
   pnpm preflight --target staging --url https://<your-staging-url>
   ```
 
-  `--env-file` can be a file made with `vercel env pull .env.production.local --environment=production`. Delete it afterwards. Exit code 1 means something must be fixed.
+  `--env-file` can be a file made with `vercel env pull .env.production.local --environment=production`. Variables marked Sensitive in Vercel are not returned by `env pull`; add those lines (for example `SUPABASE_SECRET_KEY`) to the file by hand. Delete the file afterwards. Exit code 1 means something must be fixed.
 
-**The order in one glance:** 1 Accounts and decisions, 2 Production database, 3 Domain and Vercel, 4 Stripe, 5 Google sign-in, 6 Email, 7 Legal and processors, 8 Monitoring and backups, 9 Content blockers, 10 Staging and previews, 11 Go-live, 12 Rollback.
+**The order in one glance:** 1 Accounts and decisions, 2 Production database, 3 Domain and Vercel, 4 Stripe, 5 Google sign-in, 6 Email, 7 Legal and processors, 8 Monitoring and backups, 9 Content blockers, 10 Staging and previews, 11 Demo mode, 12 Go-live, 13 Rollback.
 
 ---
 
@@ -81,7 +81,7 @@ Existing accounts stay on Free. Sign in once on production with your own account
 -- (docs/ops/beta-users.sql arrives with the open-sign-ups PR and has the same statement)
 update public.profiles
 set plan = 'lifetime'
-where id = (select id from auth.users where email = 'YOU@EXAMPLE.COM');
+where user_id = (select id from auth.users where email = 'YOU@EXAMPLE.COM');
 ```
 
 - [ ] You see "Lifetime" on `/account`. 
@@ -103,7 +103,7 @@ Set these in Vercel, Project, Settings, Environment Variables, **Production** sc
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | from 2.3 | public |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from 2.3 | public |
-| `SUPABASE_SECRET_KEY` | from 2.3 | secret; mark as Sensitive |
+| `SUPABASE_SECRET_KEY` | from 2.3 | secret |
 | `NEXT_PUBLIC_SITE_URL` | `https://leetlog.io` | bare origin, no trailing slash |
 | `STRIPE_SECRET_KEY` | `sk_live_...` (step 4) | secret |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` (step 4.3) | secret |
@@ -238,5 +238,5 @@ Preview deploys must never touch production data.
 | Bad migration | Migrations are forward-only: restore from the pre-push backup or write a new corrective migration; do not edit applied migration files. |
 | Abuse or runaway sign-ups | Supabase, Authentication, turn **Allow new users to sign up** off (existing users keep working); or set `ALLOWED_EMAILS` in Vercel to your own address and redeploy. |
 | Webhook failing | Stripe retries for up to 3 days and replays are harmless (`stripe_events`). Fix, then resend failed events from Developers, Webhooks. Disable the endpoint only if it causes harm. |
-| Wrong plan on a user | Fix it with `update public.profiles set plan = ... where id = ...` in the SQL editor (same statement as in step 2.7); the webhook is the only other writer. |
+| Wrong plan on a user | Fix it with `update public.profiles set plan = ... where user_id = ...` in the SQL editor (same statement as in step 2.7); the webhook is the only other writer. |
 | Secret leaked | Rotate it at the source (Supabase API keys, Stripe API keys or webhook secret), update Vercel, redeploy. |

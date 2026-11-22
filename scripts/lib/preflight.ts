@@ -23,7 +23,7 @@ const REQUIRED = [
 
 const FORBIDDEN = ["NEXT_PUBLIC_DEV_LOGIN"];
 const SECRET_LOOKING = /SECRET|SERVICE_ROLE|PRIVATE/;
-const LOCAL_HOST = /^(localhost|127\.|0\.0\.0\.0|\[?::1)/;
+const LOCAL_HOST = /^(localhost|127(\.\d+){3}|0\.0\.0\.0|\[::1\])$/;
 
 function prefixCheck(env: Env, name: string, prefixes: string[], hint: string): Result {
   const value = env[name] ?? "";
@@ -86,7 +86,7 @@ export function checkEnv(env: Env, target: Target): Result[] {
         result(
           `forbidden:${name}`,
           "fail",
-          `${name} must not be set (it enables the dev sign-in form)`,
+          `${name} must not exist in production, even with another value (it controls the dev sign-in form)`,
         ),
       );
     }
@@ -198,7 +198,10 @@ export function checkTestimonials(source: string | null): Result[] {
 }
 
 type Res = { status: number; headers: { get(name: string): string | null } };
-export type Fetch = (url: string, init?: { method?: string; redirect?: "manual" }) => Promise<Res>;
+export type Fetch = (
+  url: string,
+  init?: { method?: string; redirect?: "manual"; signal?: AbortSignal },
+) => Promise<Res>;
 
 /** HTTP-only smoke test of a deployed site: no login, no cookies, no state-changing request. */
 export async function checkRemote(
@@ -209,7 +212,11 @@ export async function checkRemote(
   const origin = site.origin;
   const call = async (url: string, method = "GET"): Promise<Res | Error> => {
     try {
-      return await opts.fetch(url, { method, redirect: "manual" });
+      return await opts.fetch(url, {
+        method,
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000),
+      });
     } catch (e) {
       return e instanceof Error ? e : new Error(String(e));
     }
@@ -224,7 +231,7 @@ export async function checkRemote(
     level: Level = "fail",
   ) => {
     if (res instanceof Error) {
-      out.push(result(`remote:${id}`, "fail", `${bad} (request failed: ${res.message})`));
+      out.push(result(`remote:${id}`, level, `${bad} (request failed: ${res.message})`));
     } else {
       out.push(
         result(`remote:${id}`, ok ? "pass" : level, ok ? good : `${bad} (got ${res.status})`),
