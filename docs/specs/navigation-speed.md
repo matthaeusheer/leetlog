@@ -40,6 +40,6 @@ Yes, by design: every view is a dynamic Server Component that queries Supabase o
 
 ## Not done
 
-- The Dashboard's `timings` query still reads every attempt with a time to compute medians; an RPC would be tidier. PostgREST's 1000-row cap (see `performance-pass.md`) also still applies.
+- The Dashboard's `timings` query reads the attempts of the last 14 weeks (the Solve time trend, newest first); it used to read all of them. PostgREST's 1000-row cap (see `performance-pass.md`) also still applies.
 - The click-to-Tracker render is about 400 ms of browser layout for the first window of rows on this VM; a lighter row would help.
 - `cacheComponents` and `partialPrefetching` would give a static App Shell, but every page here reads the session, so adopting them is a separate, larger change.

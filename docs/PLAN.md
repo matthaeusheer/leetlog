@@ -110,7 +110,7 @@ The schema follows handover §3, with these changes:
 5. **Due**:
    - Problems with a redo/review date due today and no newer attempt. "Log attempt" adds a row in the tracker.
    - Patterns due for recall. "Review" opens a recall dialog: it shows the title and hides the rule, then **Got it** advances the interval through `[1,3,7,21,60]` and **Again** resets it to 1.
-6. **Recent**: the last 10 attempts, plus median time per difficulty.
+6. **Recent**: the last 10 attempts, and below them the Solve time trend (median per difficulty, see GLOSSARY.md).
 
 **Tracker (`/tracker`)**:
 - Grouped rows, as you described. A problem's cells render once (rowSpan-style) and its attempts stack beneath.

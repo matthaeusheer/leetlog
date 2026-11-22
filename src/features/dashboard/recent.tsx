@@ -2,60 +2,36 @@ import Link from "next/link";
 import { Chip } from "@/components/ui/chip";
 import { ProblemName } from "@/components/ui/problem-name";
 import { formatDateShort } from "@/lib/dates";
-import { DIFFICULTIES, type Difficulty, difficultyTint } from "@/lib/enums";
-import { median } from "@/lib/stats";
-import { tintStyle } from "@/lib/tints";
+import { difficultyTint } from "@/lib/enums";
 import type { RecentAttempt } from "./queries";
 
-export function Recent({
-  recent,
-  minutesByDifficulty,
-}: {
-  recent: RecentAttempt[];
-  minutesByDifficulty: Record<Difficulty, number[]>;
-}) {
+export function Recent({ recent }: { recent: RecentAttempt[] }) {
   if (!recent.length) return <p className="text-13 text-gray-11">No attempts yet.</p>;
   return (
-    <div className="flex flex-col gap-3">
-      <ul className="flex flex-col divide-y divide-gray-4">
-        {recent.map((attempt) => (
-          <li key={attempt.id} className="flex h-8 items-center gap-3 text-13">
-            <span className="w-12 shrink-0 text-12 text-gray-10 tabular-nums">
-              {formatDateShort(attempt.date)}
-            </span>
-            <Link
-              prefetch={false}
-              href={`/tracker?problem=${attempt.problemId}`}
-              className="min-w-0 flex-1 hover:underline"
+    <ul className="flex h-full flex-col divide-y divide-gray-4">
+      {recent.map((attempt) => (
+        <li key={attempt.id} className="flex max-h-10 min-h-8 flex-1 items-center gap-3 text-13">
+          <span className="w-12 shrink-0 text-12 text-gray-10 tabular-nums">
+            {formatDateShort(attempt.date)}
+          </span>
+          <Link
+            prefetch={false}
+            href={`/tracker?problem=${attempt.problemId}`}
+            className="min-w-0 flex-1 hover:underline"
+          >
+            <ProblemName name={attempt.name} number={attempt.number} />
+          </Link>
+          {attempt.difficulty ? (
+            <Chip
+              appearance="text"
+              tint={difficultyTint[attempt.difficulty]}
+              className="w-12 justify-end"
             >
-              <ProblemName name={attempt.name} number={attempt.number} />
-            </Link>
-            {attempt.difficulty ? (
-              <Chip
-                appearance="text"
-                tint={difficultyTint[attempt.difficulty]}
-                className="w-12 justify-end"
-              >
-                {attempt.difficulty}
-              </Chip>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <p className="flex flex-wrap gap-x-4 text-12 text-gray-10">
-        <span>Median time</span>
-        {DIFFICULTIES.map((difficulty) => {
-          const value = median(minutesByDifficulty[difficulty]);
-          return (
-            <span key={difficulty} className="tabular-nums">
-              <span className="tint-text" style={tintStyle(difficultyTint[difficulty])}>
-                {difficulty}
-              </span>{" "}
-              {value === null ? "–" : `${Math.round(value)} min`}
-            </span>
-          );
-        })}
-      </p>
-    </div>
+              {attempt.difficulty}
+            </Chip>
+          ) : null}
+        </li>
+      ))}
+    </ul>
   );
 }

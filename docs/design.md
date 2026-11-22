@@ -65,6 +65,9 @@ Custom topics (Python, Complexity, …) are neutral until given a hue.
 ### Sequential: the activity heatmap
 One orange hue, 5 steps (`--heat-0` … `--heat-4`): light → dark on the light surface, dark → bright on the dark one.
 
+### Lines: the solve time trend
+Under Recent (`SolveTimeChart`): one 2px line per difficulty in its `solid` tint, over its own band (10th to 90th percentile, 15 percent opacity). Text is months and minutes only (`text-12`, `gray-10`); gridlines are `gray-3` hairlines. The difficulty words in the Recent rows are its legend. Green, amber and red share one lightness, so each line also ends in its own shape: circle Easy, square Medium, diamond Hard, repeated in the hover box. Across a stretch without data, line (1px, half opacity) and band (9 percent) are fainter; a bucket that stands alone is only its marker; without any data there is no chart.
+
 ### How much color, where
 Color is spent where it carries meaning, and only once per row:
 
@@ -77,7 +80,7 @@ Color is spent where it carries meaning, and only once per row:
 | LeetCode number | mono, `gray-10`, before the name | `112  Path Sum` (`ProblemName`) |
 
 ## Spacing
-4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `sheet` (512px), `col-xs/sm/md/lg` (table columns).
+4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `col-xs/sm/md/lg` (table columns).
 
 ## Radius
 `rounded-chip` 4px · `rounded-control` 6px (inputs, buttons) · `rounded-card` 8px (cards, popovers, dialogs).
