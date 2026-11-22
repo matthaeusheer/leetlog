@@ -35,11 +35,10 @@ export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
         type="button"
         onClick={palette.open}
         className="mt-2 mb-2 flex h-8 items-center gap-2 rounded-control border border-gray-6 bg-gray-1 px-2 text-13 text-gray-10 transition-colors duration-150 ease-out hover:border-gray-7 hover:text-gray-11"
-        aria-label="Search (⌘K)"
       >
         <Search className="size-4 shrink-0" strokeWidth={1.5} />
-        <span className="hidden lg:inline">Search</span>
-        <span className="ml-auto hidden gap-1 lg:flex">
+        <span className="max-lg:sr-only">Search</span>
+        <span aria-hidden="true" className="ml-auto hidden gap-1 lg:flex">
           <Kbd>⌘</Kbd>
           <Kbd>K</Kbd>
         </span>

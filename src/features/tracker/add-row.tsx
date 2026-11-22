@@ -45,6 +45,19 @@ export function AddRow({
   const [open, setOpen] = useState(false);
   const [catalog, setCatalog] = useState<LeetcodeProblem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listId = useRef<string | null>(null);
+  const expanded = open && query.trim().length > 0;
+
+  // cmdk always sets aria-controls (the list) and aria-expanded="true", but the
+  // list only exists while the popover is open: keep the attributes truthful.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    listId.current ??= input.getAttribute("aria-controls");
+    if (expanded && listId.current) input.setAttribute("aria-controls", listId.current);
+    else input.removeAttribute("aria-controls");
+    input.setAttribute("aria-expanded", String(expanded));
+  }, [expanded]);
 
   useEffect(() => {
     loadLeetcodeCatalog().then(setCatalog);
@@ -118,7 +131,7 @@ export function AddRow({
 
   return (
     <C shouldFilter={false} loop className="w-full max-w-sheet">
-      <Popover open={open && query.trim().length > 0} onOpenChange={setOpen}>
+      <Popover open={expanded} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <div className="relative">
             <Plus

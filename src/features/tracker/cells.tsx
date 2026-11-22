@@ -93,7 +93,6 @@ export function InlineInputCell({
       ref={triggerRef}
       type="button"
       data-cell={cell}
-      aria-label={ariaLabel}
       disabled={disabled}
       aria-disabled={disabled || undefined}
       title={disabled ? DEMO_DISABLED_HINT : undefined}
@@ -110,6 +109,8 @@ export function InlineInputCell({
         className,
       )}
     >
+      {/* The field name stays part of the accessible name; the visible value completes it. */}
+      <span className="sr-only">{ariaLabel}: </span>
       <span className="truncate">{display ?? (value || placeholder)}</span>
     </button>
   );
@@ -141,10 +142,10 @@ export function ReflectionCell({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         data-cell={cell}
-        aria-label="Reflection"
         title={value ?? undefined}
         className={cn(cellTriggerClass, value ? "text-gray-12" : "text-gray-9")}
       >
+        <span className="sr-only">Reflection: </span>
         <span className="truncate">{value ?? ""}</span>
       </PopoverTrigger>
       <PopoverContent className="flex w-sheet flex-col gap-2 p-3" align="end">

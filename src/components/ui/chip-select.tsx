@@ -70,7 +70,6 @@ export function ChipSelect<V extends string>({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        aria-label={ariaLabel}
         data-cell={cell}
         disabled={disabled}
         aria-disabled={disabled || undefined}
@@ -84,6 +83,7 @@ export function ChipSelect<V extends string>({
           className,
         )}
       >
+        {ariaLabel ? <span className="sr-only">{ariaLabel}: </span> : null}
         {selected ? (
           <Chip tint={selected.tint} appearance={appearance}>
             {selected.label}

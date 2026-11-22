@@ -59,10 +59,11 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
         </div>
       ) : null}
       <div ref={containerRef} className="overflow-x-auto">
+        {/* biome-ignore lint/a11y/useSemanticElements: an SVG cannot be a fieldset; "group" (not "img") keeps the focusable cells exposed */}
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="block h-auto w-full min-w-sheet"
-          role="img"
+          role="group"
           aria-label={`Attempts per day in ${year}`}
           onMouseLeave={hide}
         >
@@ -103,6 +104,7 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
                   stroke={cell.day === today ? "var(--gray-12)" : "none"}
                   strokeWidth={cell.day === today ? 1 : 0}
                   tabIndex={cell.count ? 0 : -1}
+                  role={cell.count ? "img" : undefined}
                   aria-label={cell.count ? solvedLabel(cell.count, cell.day) : undefined}
                   onMouseEnter={(event) => {
                     if (cell.count) show(event, solvedLabel(cell.count, cell.day));

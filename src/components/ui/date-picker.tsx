@@ -77,7 +77,6 @@ export function DatePicker({
       }}
     >
       <PopoverTrigger
-        aria-label={ariaLabel}
         data-cell={cell}
         disabled={disabled}
         aria-disabled={disabled || undefined}
@@ -93,6 +92,7 @@ export function DatePicker({
           className,
         )}
       >
+        {ariaLabel ? <span className="sr-only">{ariaLabel}: </span> : null}
         {value ? format(value) : placeholder}
       </PopoverTrigger>
       <PopoverContent className="w-popover p-2">
