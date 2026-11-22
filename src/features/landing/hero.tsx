@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { isDemoEnabled } from "@/lib/demo/config";
-import { createClient } from "@/lib/supabase/server";
+import { sessionUserId } from "@/lib/supabase/server";
 import { GlowMark } from "./glow-mark";
 import { LandingContainer } from "./landing-container";
 
@@ -20,10 +20,7 @@ const PITCH = [
  */
 export async function Hero() {
   const demo = isDemoEnabled();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const signedIn = (await sessionUserId()) !== null;
   return (
     <section
       id="hero"
@@ -36,7 +33,7 @@ export async function Hero() {
             LeetCode done right.
           </h1>
           <div className="flex flex-wrap gap-3">
-            {user ? (
+            {signedIn ? (
               <Button asChild variant="primary" className={PILL}>
                 <Link href="/">Open app</Link>
               </Button>

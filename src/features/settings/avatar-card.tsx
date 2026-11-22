@@ -44,7 +44,7 @@ export function AvatarCard({
   providerSrc,
 }: {
   name: string;
-  /** Stable per user (the user id): keeps the generated colours when the username changes. */
+  /** Stable per user (the user id): keeps the generated colours when the Display Name changes. */
   seed: string;
   /** The uploaded picture's URL, if any. */
   src?: string;

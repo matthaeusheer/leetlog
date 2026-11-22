@@ -1,6 +1,6 @@
 import type * as React from "react";
 import { isDemoEnabled } from "@/lib/demo/config";
-import { createClient } from "@/lib/supabase/server";
+import { sessionUserId } from "@/lib/supabase/server";
 import { LandingFooter } from "./landing-footer";
 import { LandingNav } from "./landing-nav";
 
@@ -14,10 +14,7 @@ import { LandingNav } from "./landing-nav";
  * `dark:` variant for the subtree.
  */
 export async function LandingShell({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const signedIn = (await sessionUserId()) !== null;
 
   return (
     <div
@@ -30,7 +27,7 @@ export async function LandingShell({ children }: { children: React.ReactNode }) 
       >
         Skip to content
       </a>
-      <LandingNav signedIn={Boolean(user)} demo={isDemoEnabled()} />
+      <LandingNav signedIn={signedIn} demo={isDemoEnabled()} />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>

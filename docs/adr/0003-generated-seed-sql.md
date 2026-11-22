@@ -16,7 +16,7 @@ Every new user (and so every persona) gets one default Template and one default 
 
 - The nightly demo reset and `db reset` need no new tooling.
 - Changing a profile or the generator means re-running `pnpm seed:generate` and committing the SQL diff.
-- Personas hold only the defaults for templates and patterns; a richer library is a separate package.
+- Personas start from the defaults for templates and patterns; since ADR 0010 the seasoned ones also get extra Templates, Patterns and links from a generated catalog (`scripts/lib/seed/knowledge.ts`).
 
 ## Alternatives rejected
 

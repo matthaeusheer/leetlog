@@ -1,13 +1,29 @@
 import type { NextConfig } from "next";
 import { securityHeaders } from "./src/lib/security-headers";
+import { ICON_CACHE_CONTROL, ICON_SOURCES, IMAGE_QUALITIES } from "./src/lib/static-assets";
+
+/**
+ * Set by `pnpm demo:serve` only: its own output and tsconfig, so it never touches `.next`. Its
+ * build skips Next's type check (`pnpm check` runs tsc), so no other value is accepted.
+ */
+const demoDistDir = process.env.LEETLOG_DIST_DIR;
+if (demoDistDir !== undefined && demoDistDir !== ".next-demo") {
+  throw new Error("LEETLOG_DIST_DIR may only be .next-demo (set by pnpm demo:serve)");
+}
 
 const nextConfig: NextConfig = {
+  ...(demoDistDir
+    ? {
+        distDir: demoDistDir,
+        typescript: { tsconfigPath: "tsconfig.demo.json", ignoreBuildErrors: true },
+      }
+    : {}),
   // The floating dev badge sits on top of bottom-left controls (graph replay).
   devIndicators: false,
   // Allow the dev server (HMR) to be opened via the agent-vm Tailscale IP.
   allowedDevOrigins: ["100.92.170.15"],
-  // 90 for the landing demo screenshot: small UI text blurs at the default 75.
-  images: { qualities: [75, 90], formats: ["image/avif", "image/webp"] },
+  // 90 for the landing screenshots: small UI text blurs at the default 75.
+  images: { qualities: [...IMAGE_QUALITIES], formats: ["image/avif", "image/webp"] },
   async headers() {
     return [
       {
@@ -18,6 +34,12 @@ const nextConfig: NextConfig = {
           enforce: process.env.CSP_MODE === "enforce",
         }),
       },
+      // Next re-inserts the icon and manifest links on every navigation; without this the
+      // browser asks for each of them again, every time.
+      ...ICON_SOURCES.map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: ICON_CACHE_CONTROL }],
+      })),
     ];
   },
   experimental: {

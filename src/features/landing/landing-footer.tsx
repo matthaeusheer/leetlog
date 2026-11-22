@@ -15,16 +15,11 @@ const COLUMNS = [
   },
 ];
 
-/**
- * Contact and Legal columns centred on the page, the copyright line at the
- * right edge (one row from `sm`; stacked and centred below). Three equal grid
- * columns keep the links centred whatever the copyright's width.
- */
+/** Contact and Legal centred on the page, the copyright line as the last row below them. */
 export function LandingFooter() {
   return (
     <footer className="border-gray-6 border-t">
-      <LandingContainer className="flex flex-col items-center gap-10 py-12 sm:flex-row sm:items-start">
-        <div className="hidden sm:block sm:flex-1" aria-hidden="true" />
+      <LandingContainer className="flex flex-col items-center gap-10 py-12">
         <div className="flex flex-wrap justify-center gap-16">
           {COLUMNS.map((column) => (
             <div key={column.title} className="flex flex-col gap-3 text-center sm:text-left">
@@ -44,7 +39,7 @@ export function LandingFooter() {
             </div>
           ))}
         </div>
-        <p className="text-center text-13 text-gray-10 sm:flex-1 sm:text-right">
+        <p className="text-center text-13 text-gray-10">
           Copyright © 2026 leetlog.io. All rights reserved.
         </p>
       </LandingContainer>

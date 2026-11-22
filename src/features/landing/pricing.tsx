@@ -3,21 +3,22 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, sessionUserId } from "@/lib/supabase/server";
 import { LandingContainer } from "./landing-container";
 import { PLANS, type Plan, type PlanAction, planAction, planCtaHref } from "./plans";
 
 /** Three hairline Plan cards side by side, stacked at phone width; Pro stands out. */
 export async function Pricing() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const userId = await sessionUserId();
   // A user may read their own profile (RLS): one cheap query, only when signed in.
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("plan").eq("user_id", user.id).maybeSingle()
+  const { data: profile } = userId
+    ? await (await createClient())
+        .from("profiles")
+        .select("plan")
+        .eq("user_id", userId)
+        .maybeSingle()
     : { data: null };
-  const signedIn = Boolean(user);
+  const signedIn = userId !== null;
   const userPlan = profile?.plan ?? null;
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="py-16">
@@ -41,7 +42,7 @@ export async function Pricing() {
   );
 }
 
-function PlanCard({ plan, action, href }: { plan: Plan; action: PlanAction; href: string }) {
+export function PlanCard({ plan, action, href }: { plan: Plan; action: PlanAction; href: string }) {
   return (
     <Card
       className={cn(
@@ -77,7 +78,12 @@ function PlanCard({ plan, action, href }: { plan: Plan; action: PlanAction; href
       </ul>
       {action === "cta" ? (
         <Button asChild variant={plan.recommended ? "primary" : "secondary"} className="w-full">
-          <Link href={href}>{plan.cta}</Link>
+          {href.startsWith("/checkout") ? (
+            // A plain link: /checkout opens a Stripe session, so it must never be prefetched.
+            <a href={href}>{plan.cta}</a>
+          ) : (
+            <Link href={href}>{plan.cta}</Link>
+          )}
         </Button>
       ) : null}
     </Card>

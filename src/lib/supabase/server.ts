@@ -97,6 +97,17 @@ async function resolveViewer(verify: boolean): Promise<Viewer | null> {
   return null;
 }
 
+/**
+ * The signed-in visitor's id on a public page, or null, read from the session's token once
+ * per request. Only for what the page shows ("Log In" or "Dashboard"); RLS still scopes
+ * every query, and anything that writes verifies the session (`requireWritableUser`).
+ */
+export const sessionUserId = cache(async (): Promise<string | null> => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims.sub ?? null;
+});
+
 /** The viewer with the session verified by the Auth server. */
 export const getViewer = cache(() => resolveViewer(true));
 const getQuickViewer = cache(() => resolveViewer(false));
