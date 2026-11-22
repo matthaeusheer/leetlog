@@ -41,7 +41,7 @@ export function ProblemSheet({
           side="right"
           // Closed by "Log attempt": the new row takes the focus.
           onCloseAutoFocus={(event) => {
-            if (store.draft?.problem.id === problem.id) event.preventDefault();
+            if (store.draft && !store.draft.saved) event.preventDefault();
           }}
           title={
             problem.leetcode_number ? `${problem.leetcode_number}. ${problem.name}` : problem.name

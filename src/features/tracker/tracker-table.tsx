@@ -556,7 +556,7 @@ export function TrackerTable({
                               align="end"
                               // "Log attempt" moves the focus to the new row.
                               onCloseAutoFocus={(event) => {
-                                if (store.draft?.problem.id === problem.id) event.preventDefault();
+                                if (store.draft && !store.draft.saved) event.preventDefault();
                               }}
                             >
                               <DropdownMenuItem onSelect={() => onOpenProblem(problem.id)}>

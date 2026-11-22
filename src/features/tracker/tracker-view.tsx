@@ -24,14 +24,11 @@ import {
 import { ProblemSheet } from "./problem-sheet";
 import { formatSort, parseSort } from "./sort";
 import { SortControl } from "./sort-control";
-import { attemptCell, TrackerTable } from "./tracker-table";
+import { TrackerTable } from "./tracker-table";
 import { useDraftRow } from "./use-draft-row";
+import { useGoToRow } from "./use-go-to-row";
 import { useTrackerStore } from "./use-tracker-store";
 import { useUrlParam } from "./use-url-param";
-import { attemptTop, HEADER_HEIGHT, ROW_HEIGHT } from "./windowing";
-
-/** Frames to wait for a row to be rendered after scrolling to it (or clearing filters). */
-const MAX_FRAMES = 60;
 
 export function TrackerView({
   topics,
@@ -101,44 +98,13 @@ export function TrackerView({
     setFilters(EMPTY_FILTERS);
   }, []);
 
-  // The table renders only the rows near the viewport, so a row is scrolled to by its computed
-  // offset; it is in the DOM a frame later.
-  const groupsRef = useRef(groups);
-  groupsRef.current = groups;
-  const scrollToAttempt = useCallback((attemptId: string): boolean => {
-    const scroller = scrollRef.current;
-    const top = attemptTop(groupsRef.current, attemptId);
-    if (!scroller || top === null) return false;
-    const hiddenAbove = top < scroller.scrollTop + HEADER_HEIGHT;
-    const hiddenBelow = top + ROW_HEIGHT > scroller.scrollTop + scroller.clientHeight;
-    if (hiddenAbove || hiddenBelow)
-      scroller.scrollTop = Math.max(0, top - Math.round(scroller.clientHeight / 2));
-    return true;
-  }, []);
-
-  // A row to go to: the one to log into (its time field opens), or the one just finished.
-  const [target, setTarget] = useState<{ attemptId: string; log: boolean } | null>(null);
-  const sheetOpen = openProblemId !== null;
-  useEffect(() => {
-    // The sheet holds the focus until it is gone.
-    if (!target || sheetOpen) return;
-    let frame = 0;
-    let frames = 0;
-    const go = () => {
-      const cell = attemptCell(target.attemptId, target.log ? "time" : "date");
-      if (cell && scrollToAttempt(target.attemptId)) {
-        if (target.log) cell.click();
-        else cell.focus();
-        setTarget(null);
-      } else if (frames++ < MAX_FRAMES) {
-        // Not listed: a search or filter hides it.
-        if (!scrollToAttempt(target.attemptId) && target.log && frames === 2) clearFilters();
-        frame = requestAnimationFrame(go);
-      } else setTarget(null);
-    };
-    frame = requestAnimationFrame(go);
-    return () => cancelAnimationFrame(frame);
-  }, [target, sheetOpen, scrollToAttempt, clearFilters]);
+  const openProblem = store.problems.find((problem) => problem.id === openProblemId) ?? null;
+  const { goTo, scrollTo } = useGoToRow({
+    groups,
+    scrollRef,
+    hold: openProblem !== null,
+    onHidden: clearFilters,
+  });
 
   // Every way to log an attempt ends up here: the sheet closes and the new row is gone to.
   const focusBefore = useRef<Element | null>(null);
@@ -147,9 +113,9 @@ export function TrackerView({
       if (!attemptId) return;
       focusBefore.current = document.activeElement;
       setOpenProblemId(null);
-      setTarget({ attemptId, log: true });
+      goTo({ attemptId, log: true });
     },
-    [setOpenProblemId],
+    [setOpenProblemId, goTo],
   );
   const { logAttempt, logNewProblem, finishDraft, leaveDraft } = store;
   const log = useCallback(
@@ -160,13 +126,13 @@ export function TrackerView({
   const finish = () => {
     if (!draft) return;
     finishDraft();
-    setTarget({ attemptId: draft.attempt.id, log: false });
+    goTo({ attemptId: draft.attempt.id, log: false });
   };
   const discard = () => {
     if (!draft) return;
     if (draft.saved) return finish();
     leaveDraft();
-    setTarget(null);
+    goTo(null);
     // Back to where logging was started, or at least to the Problem.
     const before = focusBefore.current;
     if (before instanceof HTMLElement && before.isConnected && before !== document.body)
@@ -175,7 +141,7 @@ export function TrackerView({
       const known = store.attempts.find(
         (attempt) => attempt.problem_id === draft.problem.id && attempt.id !== draft.attempt.id,
       );
-      if (known) setTarget({ attemptId: known.id, log: false });
+      if (known) goTo({ attemptId: known.id, log: false });
     }
   };
   useDraftRow(draft, { onDone: finish, onEscape: discard, onLeave: leaveDraft });
@@ -183,18 +149,20 @@ export function TrackerView({
   // `/tracker?log=<problemId>` logs a new attempt.
   const handledLog = useRef<string | null>(null);
   useEffect(() => {
-    if (!logParam || handledLog.current === logParam) return;
+    const handled = handledLog.current === logParam;
     handledLog.current = logParam;
+    if (!logParam || handled) return;
     setLogParam(null);
     log(logParam);
   }, [logParam, setLogParam, log]);
 
   // `/tracker?problem=<problemId>`: the row is there when the sheet closes.
-  const [linkedProblem] = useState(openProblemId);
+  const [linkedRow] = useState(
+    () => groups.find((group) => group.problem.id === openProblemId)?.attempts[0].id,
+  );
   useEffect(() => {
-    const group = groupsRef.current.find((item) => item.problem.id === linkedProblem);
-    if (group) scrollToAttempt(group.attempts[0].id);
-  }, [linkedProblem, scrollToAttempt]);
+    if (linkedRow) scrollTo(linkedRow);
+  }, [linkedRow, scrollTo]);
 
   // `/` focuses the add-row input.
   useEffect(() => {
@@ -213,8 +181,6 @@ export function TrackerView({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  const openProblem = store.problems.find((problem) => problem.id === openProblemId) ?? null;
 
   const allGroups = useMemo(
     () => groupAttempts(store.problems, store.attempts),
@@ -342,7 +308,12 @@ export function TrackerView({
         topicOptions={topicOptions}
         store={store}
         onLog={log}
-        onClose={() => setOpenProblemId(null)}
+        onClose={() => {
+          setOpenProblemId(null);
+          // Nothing else takes the focus back when the sheet was opened by a link.
+          const row = groups.find((group) => group.problem.id === openProblemId)?.attempts.at(-1);
+          if (row) goTo({ attemptId: row.id, log: false });
+        }}
       />
     </div>
   );
