@@ -60,5 +60,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  // Skipped: static assets and the generated brand files (share images, icons, manifest),
+  // which crawlers and browsers fetch signed out and which carry no session.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|opengraph-image|twitter-image|apple-icon|icon/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
 };
