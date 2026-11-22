@@ -3,10 +3,11 @@ import { Chip } from "@/components/ui/chip";
 import { Markdown } from "@/components/ui/markdown";
 import type { LinkedEntity } from "@/features/links/queries";
 import type { Pattern } from "@/lib/types";
+import { topicLinks } from "./topics";
 
 /** A pattern at full length: rule up front, then why, example, trap and links. */
 export function PatternCard({ pattern, links }: { pattern: Pattern; links: LinkedEntity[] }) {
-  const topics = links.filter((link) => link.kind === "topic");
+  const topics = topicLinks(links);
   const templates = links.filter((link) => link.kind === "template");
   const problems = links
     .filter((link) => link.kind === "problem")

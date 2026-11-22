@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * is on the read-only allowlist below. Review before adding to the allowlist:
  * an entry must not write.
  */
-const READ_ONLY = new Set(["searchAll", "getLinks", "searchEntities"]);
+const READ_ONLY = new Set(["getLinks", "searchEntities"]);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

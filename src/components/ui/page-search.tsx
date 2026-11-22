@@ -1,0 +1,101 @@
+"use client";
+
+import { Search, X } from "lucide-react";
+import { type RefObject, useEffect, useState } from "react";
+import { cn } from "@/lib/cn";
+import { Kbd } from "./kbd";
+
+/**
+ * Cmd/Ctrl+K focuses (and selects) the page's search field. The browser binding for the same
+ * keys (address bar / search) is cancelled, so the shortcut belongs to the page it is pressed on.
+ */
+export function usePageSearchShortcut(inputRef: RefObject<HTMLInputElement | null>) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || event.altKey || event.shiftKey) return;
+      if (!(event.metaKey || event.ctrlKey)) return;
+      event.preventDefault();
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [inputRef]);
+}
+
+/** Shown after mount only: the server cannot know the platform. */
+function useShortcutLabel() {
+  const [label, setLabel] = useState<string[]>(["Ctrl", "K"]);
+  useEffect(() => {
+    if (/mac|iphone|ipad/i.test(navigator.platform)) setLabel(["⌘", "K"]);
+  }, []);
+  return label;
+}
+
+/**
+ * The one search field of every list page (Tracker, Templates, Patterns, Graph). It filters in the
+ * browser over data the page already has. Esc clears it, then leaves it.
+ */
+export function PageSearch({
+  value,
+  onChange,
+  inputRef,
+  label,
+  placeholder,
+  className,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  inputRef: RefObject<HTMLInputElement | null>;
+  /** Accessible name, e.g. "Search templates". */
+  label: string;
+  placeholder: string;
+  className?: string;
+}) {
+  const keys = useShortcutLabel();
+  return (
+    <label
+      className={cn(
+        "flex h-8 w-col-lg items-center gap-2 rounded-control px-2 text-gray-9 focus-within:bg-gray-3 hover:bg-gray-3",
+        className,
+      )}
+    >
+      <Search className="size-4 shrink-0" strokeWidth={1.5} />
+      <input
+        ref={inputRef}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          if (value) onChange("");
+          else event.currentTarget.blur();
+        }}
+        placeholder={placeholder}
+        aria-label={label}
+        aria-keyshortcuts="Control+K Meta+K"
+        autoComplete="off"
+        spellCheck={false}
+        className="h-full min-w-0 flex-1 bg-transparent text-13 text-gray-12 outline-none placeholder:text-gray-9"
+      />
+      {value ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          onClick={() => {
+            onChange("");
+            inputRef.current?.focus();
+          }}
+          className="flex size-4 shrink-0 items-center justify-center text-gray-10 hover:text-gray-12"
+        >
+          <X className="size-3" strokeWidth={1.5} />
+        </button>
+      ) : (
+        <span aria-hidden="true" className="hidden shrink-0 gap-1 lg:flex">
+          {keys.map((key) => (
+            <Kbd key={key}>{key}</Kbd>
+          ))}
+        </span>
+      )}
+    </label>
+  );
+}
