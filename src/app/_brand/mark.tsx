@@ -23,8 +23,9 @@ export const SLOGAN = "The right way to LeetCode";
  */
 export function Mark({ size, bleed = false }: { size: number; bleed?: boolean }) {
   return (
+    // No <title>: satori draws it as visible text. Image output, so no a11y tree anyway.
+    // biome-ignore lint/a11y/noSvgWithoutTitle: rendered to a PNG by satori
     <svg width={size} height={size} viewBox="0 0 32 32">
-      <title>LeetLog</title>
       {bleed ? (
         <rect width="32" height="32" fill={BRAND.tile} />
       ) : (
