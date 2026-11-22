@@ -47,7 +47,7 @@ async function measureShell(page, path) {
   };
   const matcher = (url) => url.pathname === path;
   await page.route(matcher, hold);
-  await page.locator(`nav a[href="${path}"]`).first().click();
+  await page.locator(`nav a[href="${path}"]:visible`).first().click();
   await page.locator("output", { hasText: "Loading" }).waitFor({ timeout: 10000 });
   const shell = await measure(page);
   release();
@@ -78,7 +78,9 @@ for (const persona of PERSONAS) {
     await page.setViewportSize({ width, height: 800 });
     const seen = {};
     for (const path of PAGES) {
-      await page.goto(base + path, { waitUntil: "load" });
+      await page.goto(base + path, { waitUntil: "networkidle" });
+      // The Graph's view loads after its shell: measure the real one.
+      if (path === "/graph") await page.locator("canvas").waitFor();
       seen[path] = await measure(page);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,

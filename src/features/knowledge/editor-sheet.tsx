@@ -241,7 +241,8 @@ export function EditorSheet({
                 {saving ? "Saving…" : "Save"}
               </Button>
             </div>
-            {problem ? (
+            {/* Gone says it once, above the form. */}
+            {problem && !gone ? (
               <p role="alert" className="w-full text-13 text-danger">
                 {problem.message}
                 {problem.signIn ? (

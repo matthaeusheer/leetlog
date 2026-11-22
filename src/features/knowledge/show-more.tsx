@@ -28,7 +28,7 @@ export function ShowMore({
         const card = event.currentTarget.closest("article");
         requestAnimationFrame(() => card?.scrollIntoView({ block: "nearest" }));
       }}
-      className="self-start rounded-chip text-13 text-gray-11 hover:text-gray-12 hover:underline"
+      className="self-start rounded-chip text-left text-13 text-gray-11 hover:text-gray-12 hover:underline"
     >
       {expanded ? "Show less" : "Show more"}
       <span className="sr-only"> of {what}</span>
