@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PageSearch, usePageSearchShortcut } from "@/components/ui/page-search";
+import { PageSearch, useFocusOnOpen, usePageSearchShortcut } from "@/components/ui/page-search";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 
@@ -33,9 +33,11 @@ type Props<F extends string> = {
     /** Accessible name, e.g. "Search templates". */
     label: string;
     placeholder: string;
+    /** Focus the search when the page opens (with a mouse only). */
+    focusOnOpen?: boolean;
   };
   fields: FilterFieldView<F>[];
-  /** Field whose editor is open (the Tracker also opens it from column headers). */
+  /** Field whose editor is open. */
   editing: F | null;
   onEditingChange: (field: F | null) => void;
   /** Fields shown as pills even while still empty (just added). */
@@ -45,6 +47,8 @@ type Props<F extends string> = {
   onClear: () => void;
   /** e.g. "8 of 19", shown only while filtering. */
   summary: string | null;
+  /** The page's own control after the Filter button (the Tracker's sort). */
+  extra?: ReactNode;
   className?: string;
 };
 
@@ -63,10 +67,12 @@ export function FilterBar<F extends string>({
   onRemove,
   onClear,
   summary,
+  extra,
   className,
 }: Props<F>) {
   const inputRef = useRef<HTMLInputElement>(null);
   usePageSearchShortcut(inputRef);
+  useFocusOnOpen(inputRef, search.focusOnOpen ?? false);
 
   const shown = fields.filter((field) => field.active || pending.includes(field.id));
   const available = fields.filter((field) => !shown.includes(field));
@@ -154,6 +160,8 @@ export function FilterBar<F extends string>({
           </DropdownMenu>
         </>
       ) : null}
+
+      {extra}
 
       {anything ? (
         <Button variant="ghost" size="sm" onClick={onClear}>

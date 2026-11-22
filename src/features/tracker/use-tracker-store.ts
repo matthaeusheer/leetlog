@@ -6,7 +6,6 @@ import { useToast } from "@/components/ui/toast";
 import { LIMIT_ERROR } from "@/lib/billing/limit";
 import { todayIso } from "@/lib/dates";
 import { DEMO_READONLY_MESSAGE } from "@/lib/demo/config";
-import type { Difficulty } from "@/lib/enums";
 import { newId } from "@/lib/id";
 import type { ActionResult, Attempt, Problem } from "@/lib/types";
 import {
@@ -17,38 +16,53 @@ import {
   updateAttempt,
   updateProblem,
 } from "./actions";
+import {
+  blankAttempt,
+  blankProblem,
+  endDraft,
+  markSaved,
+  saveFailed,
+  startDraft,
+  type TrackerState,
+} from "./tracker-state";
 
-type State = { problems: Problem[]; attempts: Attempt[] };
+/** What a new Problem is known by when it is picked from the LeetCode list. */
+type ProblemFields = Partial<Pick<Problem, "leetcode_number" | "difficulty" | "url" | "topic_id">>;
 
-function blankAttempt(id: string, problemId: string, date: string): Attempt {
-  const now = new Date().toISOString();
-  return {
-    id,
-    problem_id: problemId,
-    attempted_on: date,
-    time_taken_min: null,
-    redo_on: null,
-    review_on: null,
-    solved: null,
-    reflection: null,
-    created_at: now,
-    updated_at: now,
-  };
+function patched<T extends { id: string }>(items: T[], id: string, patch: Partial<T>): T[] {
+  return items.map((item) => (item.id === id ? { ...item, ...patch } : item));
 }
+
+/** The values `patch` is about to replace. */
+function previous<T extends { id: string }>(items: T[], id: string, patch: Partial<T>): Partial<T> {
+  const item = items.find((candidate) => candidate.id === id);
+  if (!item) return {};
+  return Object.fromEntries(
+    Object.keys(patch).map((key) => [key, item[key as keyof T]]),
+  ) as Partial<T>;
+}
+
+const OFFLINE = "Could not reach the server.";
 
 /**
  * Tracker state with optimistic updates: every edit applies locally first,
  * then runs the server action, and rolls back (with a toast) on error.
+ * A new attempt starts as a draft that only exists here until a value is
+ * entered (docs/adr/0008).
  * `readOnly` (the demo) skips every mutation: nothing is applied or sent.
  */
 export function useTrackerStore(
-  initial: State,
+  initial: { problems: Problem[]; attempts: Attempt[] },
   options: { onLimitReached?: () => void; readOnly?: boolean } = {},
 ) {
   const { onLimitReached, readOnly = false } = options;
-  const [state, setState] = useState<State>(initial);
+  const [state, setState] = useState<TrackerState>({ ...initial, draft: null });
+  // The latest state, also between two edits in one event (type a value, press Done).
   const stateRef = useRef(state);
-  stateRef.current = state;
+  const update = useCallback((apply: (state: TrackerState) => TrackerState) => {
+    stateRef.current = apply(stateRef.current);
+    setState(stateRef.current);
+  }, []);
   const { notify } = useToast();
 
   // The client cache keeps other pages' data for a while (next.config staleTimes), so after
@@ -66,151 +80,198 @@ export function useTrackerStore(
     };
   }, [router]);
 
-  const run = useCallback(
-    async <T>(
-      apply: (state: State) => State,
-      action: () => Promise<ActionResult<T>>,
-    ): Promise<ActionResult<T>> => {
-      if (readOnly) {
-        notify(DEMO_READONLY_MESSAGE, "danger");
-        return { ok: false, error: DEMO_READONLY_MESSAGE };
-      }
-      const before = stateRef.current;
-      setState(apply);
-      const result = await action();
-      if (result.ok) {
-        // A save that lands after the user already left clears the cache itself.
-        if (mounted.current) dirty.current = true;
-        else router.refresh();
-      }
+  /** Runs a write and reports it: true when saved, otherwise the user has been told. */
+  const send = useCallback(
+    async (action: () => Promise<ActionResult<unknown>>): Promise<boolean> => {
+      const result = await action().catch(
+        (): ActionResult<unknown> => ({ ok: false, error: OFFLINE }),
+      );
       if (!result.ok) {
-        setState(before);
         if (result.error === LIMIT_ERROR && onLimitReached) onLimitReached();
         else notify(`Not saved: ${result.error}`, "danger");
+        return false;
       }
-      return result;
+      // A save that lands after the user already left clears the cache itself.
+      if (mounted.current) dirty.current = true;
+      else router.refresh();
+      return true;
     },
-    [notify, onLimitReached, readOnly, router],
+    [notify, onLimitReached, router],
+  );
+
+  const refuse = useCallback(() => {
+    if (readOnly) notify(DEMO_READONLY_MESSAGE, "danger");
+    return readOnly;
+  }, [notify, readOnly]);
+
+  /** Inserts under way, by the id of the Attempt and of its new Problem. */
+  const inserts = useRef(new Map<string, Promise<boolean>>());
+
+  /** Inserts the draft with everything entered so far; one that fails is a draft again. */
+  const saveDraft = useCallback(async () => {
+    const { draft, problems, attempts } = stateRef.current;
+    if (!draft || draft.saved) return;
+    const attempt = attempts.find((item) => item.id === draft.attempt.id) ?? draft.attempt;
+    const problem = problems.find((item) => item.id === draft.problem.id) ?? draft.problem;
+    update((current) => markSaved(current, attempt.id));
+    const insert = send(() =>
+      draft.newProblem ? createProblemWithAttempt(problem, attempt) : createAttempt(attempt),
+    );
+    const ids = draft.newProblem ? [attempt.id, problem.id] : [attempt.id];
+    for (const id of ids) inserts.current.set(id, insert);
+    const ok = await insert;
+    for (const id of ids) inserts.current.delete(id);
+    if (!ok) update((current) => saveFailed(current, draft));
+  }, [send, update]);
+
+  /**
+   * Applies an edit of a saved row, sends it, and undoes just that edit when it is refused. While
+   * the row's insert is under way the write waits for it; if that fails the row is a draft again,
+   * which keeps the edit and sends it along the next time.
+   */
+  const run = useCallback(
+    async (
+      id: string,
+      apply: (state: TrackerState) => TrackerState,
+      action: () => Promise<ActionResult<unknown>>,
+      undo: (state: TrackerState) => TrackerState,
+    ) => {
+      update(apply);
+      const insert = inserts.current.get(id);
+      if (insert && !(await insert)) return;
+      if (!(await send(action))) update(undo);
+    },
+    [send, update],
   );
 
   const patchProblem = useCallback(
-    (id: string, patch: Partial<Problem>) =>
-      run(
-        (current) => ({
-          ...current,
-          problems: current.problems.map((problem) =>
-            problem.id === id ? { ...problem, ...patch } : problem,
-          ),
-        }),
-        () => updateProblem(id, patch),
-      ),
-    [run],
+    (id: string, patch: Partial<Problem>) => {
+      if (refuse()) return;
+      const edit = (values: Partial<Problem>) => (current: TrackerState) => ({
+        ...current,
+        problems: patched(current.problems, id, values),
+      });
+      const { draft, problems } = stateRef.current;
+      if (draft?.newProblem && !draft.saved && draft.problem.id === id) {
+        update(edit(patch));
+        void saveDraft();
+      } else {
+        const before = previous(problems, id, patch);
+        void run(id, edit(patch), () => updateProblem(id, patch), edit(before));
+      }
+    },
+    [refuse, run, saveDraft, update],
   );
 
   const patchAttempt = useCallback(
-    (id: string, patch: Partial<Attempt>) =>
-      run(
-        (current) => ({
-          ...current,
-          attempts: current.attempts.map((attempt) =>
-            attempt.id === id ? { ...attempt, ...patch } : attempt,
-          ),
-        }),
-        () => updateAttempt(id, patch),
-      ),
-    [run],
-  );
-
-  const addAttempt = useCallback(
-    (problemId: string) => {
-      const id = newId();
-      const date = todayIso();
-      return run(
-        (current) => ({
-          ...current,
-          attempts: [...current.attempts, blankAttempt(id, problemId, date)],
-        }),
-        () => createAttempt(problemId, date, id),
-      ).then((result) => (result.ok ? id : null));
-    },
-    [run],
-  );
-
-  /** New problem + first attempt; `catalog` fills LeetCode fields (see createProblemWithAttempt). */
-  const addProblem = useCallback(
-    (
-      name: string,
-      catalog?: { number: number; difficulty: Difficulty; url: string; topic: string | null },
-      topicId: string | null = null,
-    ) => {
-      const problemId = newId();
-      const attemptId = newId();
-      const date = todayIso();
-      const now = new Date().toISOString();
-      const problem: Problem = {
-        id: problemId,
-        name: name.trim(),
-        leetcode_number: catalog?.number ?? null,
-        url: catalog?.url ?? null,
-        topic_id: topicId,
-        difficulty: catalog?.difficulty ?? null,
-        solved_before: null,
-        catalog_position: null,
-        created_at: now,
-        updated_at: now,
-      };
-      return run(
-        (current) => ({
-          problems: [...current.problems, problem],
-          attempts: [...current.attempts, blankAttempt(attemptId, problemId, date)],
-        }),
-        () => createProblemWithAttempt({ problemId, attemptId, name, attemptedOn: date, catalog }),
-      ).then((result) => {
-        if (result.ok) {
-          setState((current) => ({
-            ...current,
-            problems: current.problems.map((item) =>
-              item.id === problemId ? result.data.problem : item,
-            ),
-          }));
-          return problemId;
-        }
-        return null;
+    (id: string, patch: Partial<Attempt>) => {
+      if (refuse()) return;
+      const edit = (values: Partial<Attempt>) => (current: TrackerState) => ({
+        ...current,
+        attempts: patched(current.attempts, id, values),
       });
+      const { draft, attempts } = stateRef.current;
+      if (draft && !draft.saved && draft.attempt.id === id) {
+        update(edit(patch));
+        void saveDraft();
+      } else {
+        const before = previous(attempts, id, patch);
+        void run(id, edit(patch), () => updateAttempt(id, patch), edit(before));
+      }
     },
-    [run],
+    [refuse, run, saveDraft, update],
   );
+
+  /** Starts logging an attempt of a known Problem; nothing is sent. Returns the row to log into. */
+  const logAttempt = useCallback(
+    (problemId: string): string | null => {
+      if (refuse()) return null;
+      const { draft, problems } = stateRef.current;
+      // Asked again while the row is still untouched: it is the row wanted.
+      if (draft && !draft.saved && draft.problem.id === problemId) return draft.attempt.id;
+      const problem = problems.find((item) => item.id === problemId);
+      if (!problem) return null;
+      const now = new Date().toISOString();
+      const attempt = blankAttempt({ id: newId(), problemId, date: todayIso(), now });
+      update((current) => startDraft(current, { problem, attempt, newProblem: false }));
+      return attempt.id;
+    },
+    [refuse, update],
+  );
+
+  /** Starts logging the first attempt of a new Problem; nothing is sent. Returns the row. */
+  const logNewProblem = useCallback(
+    (name: string, fields: ProblemFields = {}): string | null => {
+      if (refuse()) return null;
+      const now = new Date().toISOString();
+      const problem = { ...blankProblem({ id: newId(), name: name.trim(), now }), ...fields };
+      const attempt = blankAttempt({ id: newId(), problemId: problem.id, date: todayIso(), now });
+      update((current) => startDraft(current, { problem, attempt, newProblem: true }));
+      return attempt.id;
+    },
+    [refuse, update],
+  );
+
+  /** Done: an untouched draft is saved as it is (a date alone is a log). */
+  const finishDraft = useCallback(() => {
+    void saveDraft();
+    update(endDraft);
+  }, [saveDraft, update]);
+
+  /** Esc, or leaving the row: an untouched draft is forgotten. */
+  const leaveDraft = useCallback(() => update(endDraft), [update]);
 
   const removeAttempt = useCallback(
-    (id: string) =>
-      run(
+    (id: string) => {
+      if (refuse()) return;
+      if (stateRef.current.draft?.attempt.id === id) update(endDraft);
+      const removed = stateRef.current.attempts.filter((attempt) => attempt.id === id);
+      if (!removed.length) return;
+      void run(
+        id,
         (current) => ({
           ...current,
           attempts: current.attempts.filter((attempt) => attempt.id !== id),
         }),
         () => deleteAttempt(id),
-      ),
-    [run],
+        (current) => ({ ...current, attempts: [...current.attempts, ...removed] }),
+      );
+    },
+    [refuse, run, update],
   );
 
   const removeProblem = useCallback(
-    (id: string) =>
-      run(
+    (id: string) => {
+      if (refuse()) return;
+      if (stateRef.current.draft?.problem.id === id) update(endDraft);
+      const problems = stateRef.current.problems.filter((problem) => problem.id === id);
+      const attempts = stateRef.current.attempts.filter((attempt) => attempt.problem_id === id);
+      void run(
+        id,
         (current) => ({
+          ...current,
           problems: current.problems.filter((problem) => problem.id !== id),
           attempts: current.attempts.filter((attempt) => attempt.problem_id !== id),
         }),
         () => deleteProblem(id),
-      ),
-    [run],
+        (current) => ({
+          ...current,
+          problems: [...current.problems, ...problems],
+          attempts: [...current.attempts, ...attempts],
+        }),
+      );
+    },
+    [refuse, run, update],
   );
 
   return {
     ...state,
     patchProblem,
     patchAttempt,
-    addAttempt,
-    addProblem,
+    logAttempt,
+    logNewProblem,
+    finishDraft,
+    leaveDraft,
     removeAttempt,
     removeProblem,
   };

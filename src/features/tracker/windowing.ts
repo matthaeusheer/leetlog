@@ -48,14 +48,15 @@ export function visibleRange(
   return { start, end: Math.max(end, start + 1) };
 }
 
-/** Pixel offset of a Problem's block from the first row, or null when it is not listed. */
-export function blockTop(
-  groups: readonly { problem: { id: string }; attempts: readonly unknown[] }[],
-  problemId: string,
+/** Pixel offset of an attempt's row in the table, header included, or null when it is not listed. */
+export function attemptTop(
+  groups: readonly { attempts: readonly { id: string }[] }[],
+  attemptId: string,
 ): number | null {
   let top = HEADER_HEIGHT;
   for (const group of groups) {
-    if (group.problem.id === problemId) return top;
+    const index = group.attempts.findIndex((attempt) => attempt.id === attemptId);
+    if (index >= 0) return top + index * ROW_HEIGHT;
     top += group.attempts.length * ROW_HEIGHT;
   }
   return null;

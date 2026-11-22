@@ -2,7 +2,6 @@
 
 import { isLimitError, LIMIT_ERROR } from "@/lib/billing/limit";
 import type { Database } from "@/lib/database.types";
-import type { Difficulty } from "@/lib/enums";
 import { friendlyDbError } from "@/lib/limits";
 import { requireWritableUser } from "@/lib/supabase/server";
 import {
@@ -69,68 +68,54 @@ export async function updateAttempt(
   return error ? fail(error) : { ok: true, data };
 }
 
-export async function createAttempt(
-  problemId: string,
-  attemptedOn: string,
-  id?: string,
-): Promise<ActionResult<Attempt>> {
-  const writable = await requireWritableUser();
-  if (!writable.ok) return writable;
-  const { supabase } = writable;
-  const { data, error } = await supabase
-    .from("attempts")
-    .insert({ id, problem_id: problemId, attempted_on: attemptedOn })
-    .select(ATTEMPT_COLUMNS)
-    .single();
-  return error ? fail(error) : { ok: true, data };
+/** The values a row is inserted with: only what a user can enter, whatever the caller sent. */
+function attemptRow(attempt: Attempt) {
+  return {
+    id: attempt.id,
+    problem_id: attempt.problem_id,
+    attempted_on: attempt.attempted_on,
+    time_taken_min: attempt.time_taken_min,
+    redo_on: attempt.redo_on,
+    review_on: attempt.review_on,
+    solved: attempt.solved,
+    reflection: attempt.reflection,
+  };
 }
 
-/**
- * Creates a problem and its first attempt. `catalog` fills in the LeetCode
- * number, difficulty, URL and NeetCode topic when picked from the catalog;
- * without it the problem is a custom one.
- */
-export async function createProblemWithAttempt(input: {
-  problemId: string;
-  attemptId: string;
-  name: string;
-  attemptedOn: string;
-  catalog?: { number: number; difficulty: Difficulty; url: string; topic: string | null };
-}): Promise<ActionResult<{ problem: Problem; attempt: Attempt }>> {
+/** Saves a Draft attempt with everything entered so far (docs/adr/0008). */
+export async function createAttempt(attempt: Attempt): Promise<ActionResult> {
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { error } = await writable.supabase.from("attempts").insert(attemptRow(attempt));
+  return error ? fail(error) : { ok: true, data: null };
+}
+
+/** Saves a Draft attempt together with its new Problem; neither is left behind alone. */
+export async function createProblemWithAttempt(
+  problem: Problem,
+  attempt: Attempt,
+): Promise<ActionResult> {
   const writable = await requireWritableUser();
   if (!writable.ok) return writable;
   const { supabase } = writable;
-  const name = input.name.trim();
+  const name = problem.name.trim();
   if (!name) return { ok: false, error: "Name is required." };
-  let topicId: string | null = null;
-  if (input.catalog?.topic) {
-    const { data } = await supabase
-      .from("topics")
-      .select("id")
-      .eq("name", input.catalog.topic)
-      .maybeSingle();
-    topicId = data?.id ?? null;
-  }
-  const { data: problem, error } = await supabase
-    .from("problems")
-    .insert({
-      id: input.problemId,
-      name,
-      leetcode_number: input.catalog?.number ?? null,
-      difficulty: input.catalog?.difficulty ?? null,
-      url: input.catalog?.url ?? null,
-      topic_id: topicId,
-    })
-    .select(PROBLEM_COLUMNS)
-    .single();
+  const { error } = await supabase.from("problems").insert({
+    id: problem.id,
+    name,
+    leetcode_number: problem.leetcode_number,
+    url: problem.url,
+    topic_id: problem.topic_id,
+    difficulty: problem.difficulty,
+    solved_before: problem.solved_before,
+  });
   if (error) return fail(error);
-  const { data: attempt, error: attemptError } = await supabase
-    .from("attempts")
-    .insert({ id: input.attemptId, problem_id: problem.id, attempted_on: input.attemptedOn })
-    .select(ATTEMPT_COLUMNS)
-    .single();
-  if (attemptError) return fail(attemptError);
-  return { ok: true, data: { problem, attempt } };
+  const { error: attemptError } = await supabase.from("attempts").insert(attemptRow(attempt));
+  if (attemptError) {
+    await supabase.from("problems").delete().eq("id", problem.id);
+    return fail(attemptError);
+  }
+  return { ok: true, data: null };
 }
 
 export async function deleteAttempt(id: string): Promise<ActionResult> {

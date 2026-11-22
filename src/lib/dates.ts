@@ -34,10 +34,9 @@ export function formatDateShort(iso: string): string {
   return `${day}.${month}.`;
 }
 
-/** `DD.MM.` in the current year, `DD.MM.YY` otherwise. */
+/** `DD.MM.` in the current year, `DD.MM.YYYY` in any other (docs/design.md, "Dates and years"). */
 export function formatDateCompact(iso: string, today: string = todayIso()): string {
-  const [year, month, day] = iso.split("-");
-  return year === today.slice(0, 4) ? `${day}.${month}.` : `${day}.${month}.${year.slice(2)}`;
+  return iso.slice(0, 4) === today.slice(0, 4) ? formatDateShort(iso) : formatDate(iso);
 }
 
 /** `Nov. 20th`: month abbreviation and day with ordinal suffix. */

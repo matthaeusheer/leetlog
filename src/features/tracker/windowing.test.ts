@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockTops, OVERSCAN, ROW_HEIGHT, visibleRange } from "./windowing";
+import { attemptTop, blockTops, OVERSCAN, ROW_HEIGHT, visibleRange } from "./windowing";
 
 describe("blockTops", () => {
   it("stacks blocks by their row count", () => {
@@ -39,5 +39,18 @@ describe("visibleRange", () => {
     expect(start).toBe(0);
     expect(end).toBeLessThanOrEqual(10);
     expect(end).toBeGreaterThan(1);
+  });
+});
+
+describe("attemptTop", () => {
+  const groups = [
+    { problem: { id: "p1" }, attempts: [{ id: "a" }, { id: "b" }, { id: "c" }] },
+    { problem: { id: "p2" }, attempts: [{ id: "d" }, { id: "e" }] },
+  ];
+
+  it("is the row's offset below the header, within its Problem's block", () => {
+    expect(attemptTop(groups, "a")).toBe(32);
+    expect(attemptTop(groups, "e")).toBe(32 + 4 * 32);
+    expect(attemptTop(groups, "gone")).toBeNull();
   });
 });

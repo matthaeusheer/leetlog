@@ -23,6 +23,17 @@ export function usePageSearchShortcut(inputRef: RefObject<HTMLInputElement | nul
   }, [inputRef]);
 }
 
+/**
+ * Puts the cursor in the search field when the page opens. Only with a mouse: on a touch device
+ * the on-screen keyboard would cover the list.
+ */
+export function useFocusOnOpen(inputRef: RefObject<HTMLInputElement | null>, enabled: boolean) {
+  useEffect(() => {
+    if (enabled && matchMedia("(hover: hover) and (pointer: fine)").matches)
+      inputRef.current?.focus({ preventScroll: true });
+  }, [inputRef, enabled]);
+}
+
 /** Shown after mount only: the server cannot know the platform. */
 function useShortcutLabel() {
   const [label, setLabel] = useState<string[]>(["Ctrl", "K"]);

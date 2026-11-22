@@ -11,10 +11,14 @@ import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 export const cellTriggerClass =
   "flex h-full w-full min-w-0 items-center px-2 text-left text-13 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset";
 
-/** Click (or Enter) to edit; Enter/blur saves, Escape cancels. */
+/**
+ * Click (or Enter) to edit; Enter/blur saves, Escape cancels. An Escape that has nothing to cancel
+ * and Ctrl/Cmd+Enter are passed on: they belong to the row being logged.
+ */
 export function InlineInputCell({
   value,
   onSave,
+  onEnter,
   type = "text",
   cell,
   ariaLabel,
@@ -25,6 +29,8 @@ export function InlineInputCell({
 }: {
   value: string;
   onSave: (value: string) => void;
+  /** Where Enter goes after saving (default: back to this cell). */
+  onEnter?: () => void;
   type?: "text" | "number";
   cell: string;
   ariaLabel: string;
@@ -38,7 +44,8 @@ export function InlineInputCell({
   const [draft, setDraft] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const refocus = useRef(false);
+  // What to focus once the editor has closed (null: leave the focus alone).
+  const afterClose = useRef<(() => void) | null>(null);
   // Enter commits on keydown and refocuses the trigger; the browser then fires
   // the button's Enter activation, which must not reopen the editor.
   const closedAt = useRef(0);
@@ -47,9 +54,9 @@ export function InlineInputCell({
     if (editing) {
       inputRef.current?.focus();
       inputRef.current?.select();
-    } else if (refocus.current) {
-      refocus.current = false;
-      triggerRef.current?.focus();
+    } else {
+      afterClose.current?.();
+      afterClose.current = null;
     }
   }, [editing]);
 
@@ -62,23 +69,30 @@ export function InlineInputCell({
     return (
       <input
         ref={inputRef}
-        type={type}
-        min={type === "number" ? 0 : undefined}
+        // Whole numbers: digits only, without the spin buttons that would cover a narrow cell.
+        inputMode={type === "number" ? "numeric" : undefined}
         value={draft}
         aria-label={ariaLabel}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) =>
+          setDraft(type === "number" ? event.target.value.replace(/\D/g, "") : event.target.value)
+        }
         onBlur={commit}
         onKeyDown={(event) => {
+          const focusCell = () => triggerRef.current?.focus();
+          let passOn = false;
           if (event.key === "Enter") {
-            refocus.current = true;
+            passOn = event.metaKey || event.ctrlKey;
+            afterClose.current = passOn ? null : (onEnter ?? focusCell);
             commit();
+            if (!passOn) event.preventDefault();
           } else if (event.key === "Escape") {
-            refocus.current = true;
+            passOn = draft === value;
+            afterClose.current = focusCell;
             closedAt.current = performance.now();
             setDraft(value);
             setEditing(false);
           }
-          event.stopPropagation();
+          if (!passOn) event.stopPropagation();
         }}
         className={cn(
           "h-full w-full min-w-0 bg-gray-1 px-2 text-13 tabular-nums outline-none ring-2 ring-accent ring-inset",
