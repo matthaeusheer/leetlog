@@ -72,6 +72,9 @@
   --tint-solid-c: 0.14;
   --tint-track-l: 0.92;
   --tint-track-c: 0.035;
+  /* Chart lines and markers: darker than solid on the light surface, so a 2px line keeps 3:1. */
+  --tint-line-l: 0.6;
+  --tint-line-c: 0.14;
 }
 
 /* ---------- Raw values: dark ----------
@@ -128,6 +131,8 @@
   --tint-solid-c: 0.13;
   --tint-track-l: 0.3;
   --tint-track-c: 0.03;
+  --tint-line-l: 0.7;
+  --tint-line-c: 0.13;
 }
 
 /* ---------- Tailwind theme: only these generate utilities ---------- */
@@ -224,6 +229,7 @@
   --spacing-popover: 16rem;
   --spacing-sheet: 32rem;
   --spacing-mascot: 5rem;
+  --spacing-chart: 9rem; /* least height of the solve time chart */
   --spacing-avatar-lg: 5rem;
   --spacing-col-xs: 5rem;
   --spacing-col-sm: 7rem;

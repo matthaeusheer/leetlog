@@ -33,7 +33,7 @@ export function tintStyle(tint: Tint): React.CSSProperties {
   ) as React.CSSProperties;
 }
 
-type Part = "bg" | "fg" | "solid" | "track";
+type Part = "bg" | "fg" | "solid" | "track" | "line";
 
 /** A CSS color string for SVG/canvas (resolves against the current mode). */
 export function tintColor(tint: Tint, part: Part = "solid"): string {
