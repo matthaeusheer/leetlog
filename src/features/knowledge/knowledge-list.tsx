@@ -66,8 +66,9 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
   const missing = useRef<string | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: checked once per target
   useEffect(() => {
+    if (target === null) missing.current = null;
     if (target === null || target === NEW_ENTRY || entry || missing.current === target) return;
-    missing.current = target;
+    missing.current = target; // Once per visit, also when React runs effects twice (development).
     notify(`That ${kind} no longer exists.`, "danger");
     close({ force: true });
   }, [target]);
