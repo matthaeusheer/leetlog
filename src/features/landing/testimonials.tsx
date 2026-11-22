@@ -1,7 +1,12 @@
 import type * as React from "react";
 import { cn } from "@/lib/cn";
 import { LandingContainer } from "./landing-container";
-import { type Testimonial, testimonials, visibleTestimonials } from "./testimonials-data";
+import {
+  dealColumns,
+  type Testimonial,
+  testimonials,
+  visibleTestimonials,
+} from "./testimonials-data";
 
 /** Loop length per card, so columns of any length move at a steady pace. */
 const SECONDS_PER_CARD = { slow: 9, fast: 6.5 };
@@ -35,15 +40,6 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
       <blockquote className="text-14 text-gray-11">{testimonial.quote}</blockquote>
     </figure>
   );
-}
-
-/** Deal the quotes round-robin into `count` columns. */
-function columnsOf(shown: readonly Testimonial[], count: number) {
-  const columns: Testimonial[][] = Array.from({ length: count }, () => []);
-  shown.forEach((testimonial, index) => {
-    columns[index % count].push(testimonial);
-  });
-  return columns;
 }
 
 /**
@@ -95,15 +91,16 @@ function Wall({
   count: 1 | 2 | 3;
   className: string;
 }) {
+  const columns = dealColumns(shown, count);
   return (
     <div
       className={cn(
         "grid items-start gap-4 motion-safe:h-wall motion-safe:overflow-hidden motion-safe:mask-fade-y",
-        count === 3 ? "grid-cols-3" : count === 2 ? "grid-cols-2" : "grid-cols-1",
+        columns.length === 3 ? "grid-cols-3" : columns.length === 2 ? "grid-cols-2" : "grid-cols-1",
         className,
       )}
     >
-      {columnsOf(shown, count).map((items, index) => (
+      {columns.map((items, index) => (
         <ScrollingColumn
           key={items[0]?.handle ?? index}
           items={items}

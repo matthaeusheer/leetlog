@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { type Testimonial, testimonials, visibleTestimonials } from "./testimonials-data";
+import {
+  dealColumns,
+  type Testimonial,
+  testimonials,
+  visibleTestimonials,
+} from "./testimonials-data";
 
 const real: Testimonial = { name: "A B", handle: "ab", quote: "q", verified: true };
 const fake: Testimonial = { name: "C D", handle: "cd", quote: "q", verified: false };
@@ -22,6 +27,21 @@ describe("visibleTestimonials", () => {
 
   it("is empty in production when nothing is verified", () => {
     expect(visibleTestimonials([fake], "production")).toEqual([]);
+  });
+});
+
+describe("dealColumns", () => {
+  it("deals round-robin", () => {
+    expect(dealColumns([1, 2, 3, 4, 5], 3)).toEqual([[1, 4], [2, 5], [3]]);
+  });
+
+  it.each([1, 2])("never leaves a column empty with %i item(s)", (n) => {
+    const items = Array.from({ length: n }, (_, i) => i);
+    expect(dealColumns(items, 3)).toEqual(items.map((i) => [i]));
+  });
+
+  it("is empty for no items", () => {
+    expect(dealColumns([], 3)).toEqual([]);
   });
 });
 

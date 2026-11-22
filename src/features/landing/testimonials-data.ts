@@ -9,9 +9,10 @@
  * Launch guard: an entry is shown on the live site only when `verified: true`
  * (a real person who agreed to be quoted). With none verified, the whole
  * section is hidden. Unverified entries show in `next dev` only. To go live:
- * replace entries with real ones, set `verified: true`, and delete this
- * PLACEHOLDERS header once no unverified entry is left (a test enforces that,
- * and `pnpm preflight` fails while the marker is present).
+ * replace entries with real ones, set `verified: true`, and delete the
+ * warning paragraph at the top of this comment once no unverified entry is left (a test enforces that,
+ * and the launch preflight fails while the warning is present). The guard
+ * assumes `next dev` is never deployed.
  */
 
 export type Testimonial = {
@@ -115,3 +116,12 @@ export const testimonials: readonly Testimonial[] = [
     verified: false,
   },
 ];
+
+/** Deal quotes round-robin into at most `count` columns, never leaving one empty. */
+export function dealColumns<T>(items: readonly T[], count: number): T[][] {
+  const columns: T[][] = Array.from({ length: Math.min(count, items.length) }, () => []);
+  items.forEach((item, index) => {
+    columns[index % columns.length].push(item);
+  });
+  return columns;
+}
