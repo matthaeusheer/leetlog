@@ -26,6 +26,16 @@ devbox run dev        # http://localhost:3000
 
 Sign in with **Dev sign-in**: one button per seeded test persona (Fiona Free, Frank Full, Peter Pro, Lulu Lifetime, Larry Lapsed; see `supabase/seed.sql`). This form only appears locally (`NEXT_PUBLIC_DEV_LOGIN=true`).
 
+**Reviewing rather than changing code?** `next dev` compiles on demand and reloads every open tab when it restarts, which is painful through a port forward. Serve a production build instead, with the same persona buttons:
+
+```sh
+devbox run -- pnpm demo:serve               # build, then http://localhost:3000
+devbox run -- pnpm demo:serve --port 3001   # beside a running next dev
+devbox run -- pnpm demo:serve --no-build    # serve the last build again
+```
+
+It listens on this machine only (forward the port, and 55321 for Supabase sign-in), works only with the local Supabase stack, and needs a rerun to show code changes. See [`docs/specs/initial-load.md`](docs/specs/initial-load.md).
+
 Optional:
 
 ```sh
