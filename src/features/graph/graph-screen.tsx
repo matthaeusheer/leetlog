@@ -13,17 +13,36 @@ import { isGraphEmpty } from "./empty";
  * layout it runs while rendering) never needs to run on the server. Loading it client-only
  * keeps that work out of the page's server render and out of the first-load JavaScript.
  */
-const GraphView = dynamic(() => import("./graph-view").then((module) => module.GraphView), {
-  ssr: false,
-  // The page title paints at once, in the spot the real one takes over.
-  loading: () => (
-    <div className="flex h-viewport flex-col">
-      <div className="px-4 py-4">
-        <h1 className="font-semibold text-20 tracking-tight">Graph</h1>
+function GraphLoadFailed() {
+  return (
+    <EmptyState
+      className="px-6 py-10"
+      icon={Share2}
+      title="The graph could not load"
+      description="Reload the page to try again."
+    />
+  );
+}
+
+const GraphView = dynamic(
+  () =>
+    import("./graph-view").then(
+      (module) => module.GraphView,
+      // A chunk that cannot load: offline, or removed by a deploy while the tab stayed open.
+      () => GraphLoadFailed,
+    ),
+  {
+    ssr: false,
+    // The page title paints at once, in the spot the real one takes over.
+    loading: () => (
+      <div className="flex h-viewport flex-col">
+        <div className="flex min-h-8 items-center px-4 py-4">
+          <h1 className="font-semibold text-20 tracking-tight">Graph</h1>
+        </div>
       </div>
-    </div>
-  ),
-});
+    ),
+  },
+);
 
 /** The graph, or (nothing attempted or added yet) an explanation that renders without the heavy view. */
 export function GraphScreen({ graph }: { graph: GraphData }) {

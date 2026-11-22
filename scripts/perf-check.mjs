@@ -9,6 +9,7 @@
 // It signs in as the perf user over HTTP, so the app pages are measured logged in.
 import { execFileSync, spawn } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServerClient } from "@supabase/ssr";
@@ -77,7 +78,14 @@ async function serverTiming(path, auth) {
   return { ms: median(times), htmlKb: bytes / 1024 };
 }
 
-const PORT = 9333;
+/** A free port for the browser's debugging endpoint, so two runs never share a Chromium. */
+const PORT = await new Promise((resolve) => {
+  const probe = createServer();
+  probe.listen(0, "127.0.0.1", () => {
+    const { port } = probe.address();
+    probe.close(() => resolve(port));
+  });
+});
 
 /** A fresh Chromium (empty profile, so a cold cache every run) with remote debugging on. */
 function launchChrome() {
@@ -93,6 +101,9 @@ function launchChrome() {
     ],
     { stdio: "ignore" },
   );
+  chrome.on("error", (error) => {
+    throw new Error(`Could not start Chromium (set CHROME_PATH): ${error.message}`);
+  });
   return async () => {
     const exited = new Promise((resolve) => chrome.once("exit", resolve));
     chrome.kill();
@@ -111,6 +122,7 @@ async function loadSessionCookies() {
     );
     if (!targets) await new Promise((resolve) => setTimeout(resolve, 200));
   }
+  if (!targets) throw new Error("Chromium did not open its debugging port.");
   const socket = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
   await new Promise((resolve) => socket.addEventListener("open", resolve));
   let id = 0;
@@ -182,6 +194,10 @@ function runLighthouse(path, auth) {
   };
 }
 
+if (!(runs >= 1)) throw new Error("--runs needs a positive number.");
+if (PAGES.length === 0) {
+  throw new Error(`--only matched no page; choose from ${ALL_PAGES.map((page) => page.path)}.`);
+}
 const results = [];
 for (const { path, auth } of PAGES) {
   const timing = await serverTiming(path, auth);
