@@ -17,6 +17,7 @@ Geist Sans and Geist Mono (`geist` package).
 | `text-12` | 12px | Labels (medium weight), chips, captions |
 | `text-13` | 13px | Table cells, dense lists, code |
 | `text-14` | 14px | UI text (default body) |
+| `text-15` | 15px | User menu name and items, settings option labels |
 | `text-16` | 16px | Section titles |
 | `text-20` | 20px | Page titles |
 | `text-24` | 24px | Stat values |
@@ -76,7 +77,7 @@ Color is spent where it carries meaning, and only once per row:
 | LeetCode number | mono, `gray-10`, before the name | `112  Path Sum` (`ProblemName`) |
 
 ## Spacing
-4px grid. Only steps **1, 2, 3, 4, 6, 8, 12, 16** exist (4–64px); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `sheet` (512px), `col-xs/sm/md/lg` (table columns).
+4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `sheet` (512px), `col-xs/sm/md/lg` (table columns).
 
 ## Radius
 `rounded-chip` 4px · `rounded-control` 6px (inputs, buttons) · `rounded-card` 8px (cards, popovers, dialogs).
