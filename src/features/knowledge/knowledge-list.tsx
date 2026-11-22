@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/cn";
 import { fuzzyScoreFields } from "@/lib/fuzzy";
-import { tintStyle } from "@/lib/tints";
 import { groupByTopic, type TopicSection } from "@/lib/topic-groups";
 import type { Topic } from "@/lib/types";
 import {
@@ -89,7 +88,7 @@ export function KnowledgeList<T>({
           topicOptions={topicOptions}
           className="px-2 lg:px-6"
           searchLabel={`Search ${noun}`}
-          placeholder={`Search ${noun}`}
+          placeholder={`Search ${noun}...`}
           summary={filtering ? `${visible.length} of ${items.length}` : null}
         />
       </div>
@@ -118,8 +117,8 @@ export function KnowledgeList<T>({
   );
 }
 
-/** One Topic: tinted header with the count, collapsible. Always open while filtering. */
-function Section<T>({
+/** One Topic: header with its name only (no count, no dot), collapsible. Always open while filtering. */
+export function Section<T>({
   section,
   filtering,
   children,
@@ -147,13 +146,7 @@ function Section<T>({
             )}
             strokeWidth={1.5}
           />
-          <span
-            style={tintStyle(section.topic?.hue ?? null)}
-            className="tint-solid size-2 shrink-0 rounded-full"
-            aria-hidden="true"
-          />
           <span className="font-semibold text-16 text-gray-12 tracking-tight">{name}</span>
-          <span className="text-13 text-gray-10 tabular-nums">{section.items.length}</span>
         </button>
       </h2>
       {open ? <div className="gap-4 pt-4 lg:columns-2 2xl:columns-3">{children}</div> : null}

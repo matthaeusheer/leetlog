@@ -113,10 +113,10 @@ One of the user's categories (the 19 NeetCode topics at sign-up, then their own)
 _Avoid_: Category, tag, section (a section is the page layout for one Topic)
 
 **Topic section**:
-The block on the Templates and Patterns pages holding the items of one Topic: header with the Topic's color and the item count, collapsible. An item with several Topics appears in each of their sections, so every badge has a section; items without a Topic are in a last "No topic" section.
+The block on the Templates and Patterns pages holding the items of one Topic: header with the Topic's name only (no count, no color dot), collapsible. An item with several Topics appears in each of their sections, so every badge has a section; items without a Topic are in a last "No topic" section.
 
 **Page search**:
-The fuzzy search field of a list page (Tracker, Templates, Patterns, Graph), focused with Cmd/Ctrl+K. It filters what the page already has in the browser. There is no global search.
+The fuzzy search field of a list page (Tracker, Templates, Patterns, Graph), focused with Cmd/Ctrl+K. Styled unmistakably as a search field: bordered, search icon, "Search <noun>..." placeholder and the shortcut badge at its right; the Filter button beside it is a separate bordered control. It filters what the page already has in the browser. There is no global search.
 _Avoid_: Global search, command palette
 
 **Filter bar**:

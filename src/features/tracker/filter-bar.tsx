@@ -214,7 +214,7 @@ export function FilterBar({
         value: filters.query,
         onChange: (query) => onChange({ ...filters, query }),
         label: "Search problems",
-        placeholder: "Search name or number",
+        placeholder: "Search name or number...",
       }}
       fields={views}
       editing={editing}
