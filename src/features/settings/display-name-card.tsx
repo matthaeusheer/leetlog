@@ -61,7 +61,7 @@ export function DisplayNameCard({ displayName }: { displayName: string }) {
             {error}
           </p>
         ) : (
-          <output>Up to {DISPLAY_NAME_MAX} characters.</output>
+          <output>Shown in the menu. Up to {DISPLAY_NAME_MAX} characters.</output>
         )}
         <Button type="submit" variant="primary" disabled={!dirty || pending}>
           {pending ? "Saving…" : "Save"}

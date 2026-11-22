@@ -24,7 +24,7 @@ devbox run setup      # install, start local Supabase (ports 55321+), migrate, s
 devbox run dev        # http://localhost:3000
 ```
 
-Sign in with **Dev sign-in**: one button per seeded test persona (Fiona Free, Frank Full, Peter Pro, Lulu Lifetime, Larry Lapsed; see `supabase/seed.sql`). This form only appears locally (`NEXT_PUBLIC_DEV_LOGIN=true`).
+Log in with **Dev login**: one button per seeded test persona (Fiona Free, Frank Full, Peter Pro, Lulu Lifetime, Larry Lapsed, Newton New with a single sample problem, Emil Empty with nothing; see `supabase/seed.sql`). Peter, Lulu, Larry and Newton have a full Display Name seeded; Fiona, Frank and Emil have none, so the name derived from their email shows. This form only appears locally (`NEXT_PUBLIC_DEV_LOGIN=true`).
 
 **Reviewing rather than changing code?** `next dev` compiles on demand and reloads every open tab when it restarts, which is painful through a port forward. Serve a production build instead, with the same persona buttons:
 
