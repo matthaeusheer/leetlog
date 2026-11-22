@@ -59,7 +59,7 @@ The 14 days after a first purchase (first Pro payment or Lifetime) in which a us
 ## Demo
 
 **Demo**:
-A read-only visit to the real app, started with "Try the demo", showing the Demo user's log instead of the visitor's own. It needs no account and cannot change any data. Switched on and off with `DEMO_ENABLED`. It ends when the visitor exits, logs in by any route, or logs out.
+A read-only visit to the real app, started with "Try the demo", showing the Demo user's log instead of the visitor's own. It needs no account and cannot change any data. Switched on and off with `DEMO_ENABLED`. It ends when the visitor exits, logs in by any route, or logs out. Merely entering an auth page (login, sign-up, OAuth callback) also ends it, and the demo's "Create account" buttons leave through `/demo/exit?to=signup`. A real session always wins over the `ll_demo` cookie.
 _Avoid_: Sandbox, preview, trial (there is no trial; Free serves that purpose)
 
 **Demo user**:

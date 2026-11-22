@@ -1,40 +1,26 @@
-"use client";
-
 import Link from "next/link";
 import { tintStyle } from "@/lib/tints";
-import { useChartTooltip } from "./chart-tooltip";
 import type { TopicCoverage as Topic } from "./queries";
 
-/** One bar per topic (NeetCode order): solved alone | with help | remaining. */
+/** One bar per topic (NeetCode order): solved alone | with help | remaining. No hover box. */
 export function TopicCoverage({ topics }: { topics: Topic[] }) {
-  const { show, hide, node } = useChartTooltip();
-  const visible = topics.filter((topic) => topic.total > 0);
-  if (!visible.length) {
-    return <p className="text-13 text-gray-11">No problems yet.</p>;
+  if (!topics.length) {
+    return <p className="text-13 text-gray-11">No topics yet.</p>;
   }
   return (
     <div className="flex flex-col gap-3">
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: hides the hover tooltip; each row is a link with visible counts */}
-      <div className="flex flex-col gap-2" onMouseLeave={hide}>
-        {visible.map((topic) => {
+      <div className="flex flex-col gap-2">
+        {topics.map((topic) => {
           const remaining = topic.total - topic.clean - topic.assisted;
-          const pct = (value: number) => `${(value / topic.total) * 100}%`;
+          const pct = (value: number) => `${topic.total ? (value / topic.total) * 100 : 0}%`;
           return (
             <Link
               prefetch={false}
               key={topic.id}
               href={`/tracker?topic=${topic.id}`}
               style={tintStyle(topic.hue)}
+              aria-label={`${topic.name}: ${topic.clean} alone, ${topic.assisted} with help, ${remaining} to go`}
               className="grid grid-cols-1 items-center gap-1 rounded-control sm:grid-cols-3 sm:gap-4"
-              onMouseMove={(event) =>
-                show(
-                  event,
-                  <span className="tabular-nums">
-                    {topic.name}: {topic.clean} alone · {topic.assisted} with help · {remaining} to
-                    go
-                  </span>,
-                )
-              }
             >
               <span className="truncate text-13 text-gray-12">{topic.name}</span>
               <span className="flex items-center gap-3 sm:col-span-2">
@@ -64,7 +50,6 @@ export function TopicCoverage({ topics }: { topics: Topic[] }) {
           <span className="h-2 w-3 rounded-full bg-gray-5" /> Remaining
         </span>
       </div>
-      {node}
     </div>
   );
 }

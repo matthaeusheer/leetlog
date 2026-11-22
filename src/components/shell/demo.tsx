@@ -1,7 +1,6 @@
 "use client";
 
 import { UserPlus } from "lucide-react";
-import Link from "next/link";
 import { createContext, useContext } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -30,7 +29,7 @@ export function DemoBanner() {
         <span className="hidden sm:inline">: changes are turned off.</span>
       </span>
       <Button asChild variant="primary" size="sm">
-        <Link href="/login?mode=signup">Create your free account</Link>
+        <a href="/demo/exit?to=signup">Create your free account</a>
       </Button>
       <Button
         asChild
@@ -48,10 +47,10 @@ export function DemoBanner() {
 export function DemoAccountButton() {
   return (
     <Button asChild variant="primary" size="sm" className="lg:flex-1">
-      <Link href="/login?mode=signup" aria-label="Create account">
+      <a href="/demo/exit?to=signup" aria-label="Create account">
         <UserPlus strokeWidth={1.5} />
         <span className="hidden lg:inline">Create account</span>
-      </Link>
+      </a>
     </Button>
   );
 }

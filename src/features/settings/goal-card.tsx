@@ -15,7 +15,6 @@ export function GoalCard({ goal }: { goal: ProgressGoal }) {
   const [saved, setSaved] = useState(goal);
   const [value, setValue] = useState(goal);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
 
   const submit = (event: React.FormEvent) => {
@@ -25,7 +24,6 @@ export function GoalCard({ goal }: { goal: ProgressGoal }) {
       const result = await updateProgressGoal(value);
       if (!result.ok) return setError(result.error);
       setSaved(value);
-      setDone(true);
     });
   };
 
@@ -47,10 +45,7 @@ export function GoalCard({ goal }: { goal: ProgressGoal }) {
                 name="progress-goal"
                 value={option}
                 checked={value === option}
-                onChange={() => {
-                  setValue(option);
-                  setDone(false);
-                }}
+                onChange={() => setValue(option)}
                 className="mt-1 size-4 accent-accent"
               />
               <span className="flex flex-col">
@@ -67,7 +62,7 @@ export function GoalCard({ goal }: { goal: ProgressGoal }) {
             {error}
           </p>
         ) : (
-          <output>{done ? "Saved." : "The dashboard names the goal it counts against."}</output>
+          <output>The dashboard names the goal it counts against.</output>
         )}
         <Button type="submit" variant="primary" disabled={value === saved || pending}>
           {pending ? "Saving…" : "Save"}

@@ -92,7 +92,7 @@ describe("username", () => {
 });
 
 describe("progress goal and dashboard_stats", () => {
-  it("defaults to NeetCode 150 and falls back to logged Problems when not seeded", async () => {
+  it("defaults to NeetCode 150 for a new user, with or without catalog rows", async () => {
     const user = await createUser();
     const { data: profile } = await user.client.from("profiles").select("progress_goal").single();
     expect(profile?.progress_goal).toBe("neetcode150");
@@ -103,9 +103,26 @@ describe("progress goal and dashboard_stats", () => {
       goal: string;
       solved: { difficulty: string; clean: number }[];
     };
-    // The test stack has no seeded catalog, so the goal in effect is "logged".
-    expect(stats.goal).toBe(stats.catalog ? "neetcode150" : "logged");
-    expect(stats.solved.find((row) => row.difficulty === "Easy")?.clean).toBeGreaterThanOrEqual(1);
+    // No catalog rows needed: the goal in effect is the setting. Two Sum (#1, not
+    // logged with a number here) is not counted; a numbered NeetCode problem is.
+    expect(stats.goal).toBe("neetcode150");
+    expect(stats.catalog).toBe(true);
+  });
+
+  it("counts logged problems that are on the NeetCode 150 list, by LeetCode number", async () => {
+    const user = await createUser();
+    const { data: on } = await user.client
+      .from("problems")
+      .insert({ name: "Two Sum", leetcode_number: 1, difficulty: "Easy" })
+      .select("id")
+      .single();
+    await user.client
+      .from("problems")
+      .insert({ name: "Not NC", leetcode_number: 99999, difficulty: "Easy" });
+    await user.client.from("attempts").insert({ problem_id: on?.id as string, solved: "Yes" });
+    const { data } = await user.client.rpc("dashboard_stats");
+    const stats = data as { solved: { difficulty: string; clean: number; total: number }[] };
+    expect(stats.solved).toEqual([{ difficulty: "Easy", clean: 1, assisted: 0, total: 1 }]);
   });
 
   it("reports the leetcode goal when chosen", async () => {

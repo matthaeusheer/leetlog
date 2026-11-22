@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatDayOrdinal } from "@/lib/dates";
+import { formatDayFull, formatDayOrdinal } from "@/lib/dates";
 import { type DailyCount, type HeatCell, heatmapMonths, yearsWithData } from "@/lib/stats";
 import { useChartTooltip } from "./chart-tooltip";
 
@@ -37,14 +37,15 @@ function cellLabel(cell: HeatCell) {
   return `${plural(cell.count, "attempt")} on ${formatDayOrdinal(cell.day)}: ${names}${more}`;
 }
 
-/** Hover overlay: just the Problem names, one per line, then "..." if there are more. */
+/** Hover overlay: the date, then each Problem name on its own line indented two spaces ("..." if more). */
 function CellNames({ cell }: { cell: HeatCell }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-0.5 whitespace-pre text-left">
+      <span>{formatDayFull(cell.day)}</span>
       {cell.names.slice(0, MAX_NAMES).map((name) => (
-        <span key={name}>{name}</span>
+        <span key={name}>{`  ${name}`}</span>
       ))}
-      {cell.names.length > MAX_NAMES ? <span>...</span> : null}
+      {cell.names.length > MAX_NAMES ? <span>{"  ..."}</span> : null}
     </div>
   );
 }
@@ -150,7 +151,9 @@ export function Heatmap({ daily, today }: { daily: DailyCount[]; today: string }
                       onMouseDown={(event) => event.preventDefault()}
                       onMouseEnter={(event) => {
                         if (cell.count) show(event, <CellNames cell={cell} />);
+                        else hide();
                       }}
+                      onMouseLeave={hide}
                       onFocus={(event) => {
                         if (cell.count) show(event, <CellNames cell={cell} />);
                       }}
