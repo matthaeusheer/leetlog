@@ -1,0 +1,70 @@
+/** What deleting an account needs from the outside world (real clients are wired in `actions.ts`). */
+export type DeleteAccountDeps = {
+  loadProfile(
+    userId: string,
+  ): Promise<{ stripe_customer_id: string | null; stripe_subscription_id: string | null } | null>;
+  /** Created lazily so deployments without Stripe keys can still delete Free accounts. */
+  stripe(): {
+    cancelSubscription(id: string): Promise<unknown>;
+    deleteCustomer(id: string): Promise<unknown>;
+  };
+  deleteUser(userId: string): Promise<unknown>;
+};
+
+export type DeleteAccountResult = { ok: true } | { ok: false; error: string };
+
+const isMissing = (error: unknown) =>
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: unknown }).code === "resource_missing";
+
+/** Runs a Stripe call, treating "already gone" as success and any other failure as fatal. */
+async function tolerateMissing(call: () => Promise<unknown>) {
+  try {
+    await call();
+  } catch (error) {
+    if (!isMissing(error)) throw error;
+  }
+}
+
+/**
+ * Deletes the signed-in user's account. Stripe goes first so a billing failure
+ * leaves the account intact and retryable; deleting the user then cascades to
+ * every row they own.
+ */
+export async function deleteAccount(
+  deps: DeleteAccountDeps,
+  input: { user: { id: string; email: string | undefined }; confirmation: string },
+): Promise<DeleteAccountResult> {
+  const { user, confirmation } = input;
+  if (!user.email || confirmation.trim().toLowerCase() !== user.email.toLowerCase()) {
+    return { ok: false, error: "Type your account email to confirm." };
+  }
+
+  try {
+    const profile = await deps.loadProfile(user.id);
+    if (profile?.stripe_customer_id || profile?.stripe_subscription_id) {
+      const stripe = deps.stripe();
+      const { stripe_subscription_id: sub, stripe_customer_id: customer } = profile;
+      if (sub) await tolerateMissing(() => stripe.cancelSubscription(sub));
+      if (customer) await tolerateMissing(() => stripe.deleteCustomer(customer));
+    }
+  } catch (error) {
+    console.error("account deletion: Stripe cleanup failed", error);
+    return {
+      ok: false,
+      error: "We could not cancel your billing. Nothing was deleted, please try again.",
+    };
+  }
+
+  try {
+    await deps.deleteUser(user.id);
+  } catch (error) {
+    console.error("account deletion: deleting the user failed", error);
+    return {
+      ok: false,
+      error: "We could not delete your account. Nothing was lost, please try again.",
+    };
+  }
+  return { ok: true };
+}
