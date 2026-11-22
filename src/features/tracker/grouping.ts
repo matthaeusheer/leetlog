@@ -1,4 +1,5 @@
 import type { Difficulty, SolveStatus } from "@/lib/enums";
+import { fuzzyScoreFields } from "@/lib/fuzzy";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 
 export type ProblemGroup = { problem: Problem; attempts: Attempt[] };
@@ -87,10 +88,10 @@ function beforeKey(value: boolean | null): BeforeFilter {
 /**
  * Problem-level filters drop whole groups; attempt-level filters (status,
  * date range) keep only matching attempts and drop groups left empty.
- * The name query also matches the LeetCode number ("112" or "#112").
+ * The query matches the name fuzzily (word prefix, substring, one typo) and the LeetCode number ("112" or "#112").
  */
 export function filterGroups(groups: ProblemGroup[], filters: TrackerFilters): ProblemGroup[] {
-  const query = filters.query.trim().toLowerCase().replace(/^#/, "");
+  const query = filters.query.trim();
   const attemptFiltered = Boolean(filters.solved.length || filters.from || filters.to);
   return groups.flatMap((group) => {
     const { problem } = group;
@@ -109,8 +110,7 @@ export function filterGroups(groups: ProblemGroup[], filters: TrackerFilters): P
     }
     if (
       query &&
-      !problem.name.toLowerCase().includes(query) &&
-      !String(problem.leetcode_number ?? "").startsWith(query)
+      fuzzyScoreFields(query, problem.name, [String(problem.leetcode_number ?? "")]) === 0
     ) {
       return [];
     }

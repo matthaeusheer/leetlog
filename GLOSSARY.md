@@ -69,3 +69,19 @@ _Avoid_: Display name, nickname
 **Avatar**:
 A user's picture, shown in the user menu. Their own upload, else the picture their sign-in provider gave, else a generated one (a gradient with their initial, derived from their Username).
 _Avoid_: Profile picture, photo
+
+## Knowledge pages
+
+**Topic**:
+One of the user's categories (the 19 NeetCode topics at sign-up, then their own), in a fixed order with a color. The single vocabulary of the app: the Topic badge on a Problem, template or pattern, the Topic filter and the sections on the Templates and Patterns pages all come from the same list. A pattern's free-text `section` is no longer shown.
+_Avoid_: Category, tag, section (a section is the page layout for one Topic)
+
+**Topic section**:
+The block on the Templates and Patterns pages holding the items of one Topic: header with the Topic's color and the item count, collapsible. An item with several Topics appears in each of their sections, so every badge has a section; items without a Topic are in a last "No topic" section.
+
+**Page search**:
+The fuzzy search field of a list page (Tracker, Templates, Patterns, Graph), focused with Cmd/Ctrl+K. It filters what the page already has in the browser. There is no global search.
+_Avoid_: Global search, command palette
+
+**Filter bar**:
+The row under a list page's title: Page search, then "Field is value" pills (the Topic filter everywhere, more on the Tracker), a Filter menu to add one, Clear and an "N of M" count. One design, used by all four list pages.
