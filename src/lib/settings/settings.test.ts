@@ -4,8 +4,8 @@ import { applyGoalTotals, goalCaption, LEETCODE_TOTALS, parseGoal } from "./goal
 import { checkUsername, defaultUsername } from "./username";
 
 describe("checkUsername", () => {
-  it("lowercases and trims", () => {
-    expect(checkUsername("  Alice_1 ")).toEqual({ ok: true, value: "alice_1" });
+  it("trims and keeps the case", () => {
+    expect(checkUsername("  Alice_1 ")).toEqual({ ok: true, value: "Alice_1" });
   });
   it.each(["a", "", "-x", "_x", "has space", "dot.name", "ä-ö"])("rejects %j", (name) => {
     expect(checkUsername(name).ok).toBe(false);
@@ -53,8 +53,8 @@ describe("avatar bytes", () => {
 
 describe("generatedAvatar", () => {
   it("is stable for a username and uses its initial", () => {
-    expect(generatedAvatar("zoe")).toEqual(generatedAvatar("zoe"));
-    expect(generatedAvatar("zoe").initial).toBe("Z");
+    expect(generatedAvatar("id-1", "zoe")).toEqual(generatedAvatar("id-1", "zoe"));
+    expect(generatedAvatar("id-1", "zoe").initial).toBe("Z");
   });
 });
 
@@ -85,7 +85,7 @@ describe("applyGoalTotals", () => {
 describe("goalCaption", () => {
   it("names the goal", () => {
     expect(goalCaption("neetcode150")).toBe("of NeetCode 150");
-    expect(goalCaption("logged")).toBe("of your problems");
-    expect(goalCaption("leetcode")).toBe("of All LeetCode problems");
+    expect(goalCaption("logged")).toBe("of your logged problems");
+    expect(goalCaption("leetcode")).toBe("of all LeetCode problems");
   });
 });

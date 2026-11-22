@@ -37,6 +37,20 @@ describe("username", () => {
     expect(error?.code).toBe("23505");
   });
 
+  it("keeps typed case and is still unique ignoring case", async () => {
+    const [a, b] = [await createUser(), await createUser()];
+    const name = `MiXed${randomUUID().slice(0, 8)}`;
+    const first = await admin.from("profiles").update({ username: name }).eq("user_id", a.id);
+    expect(first.error).toBeNull();
+    const { data } = await admin.from("profiles").select("username").eq("user_id", a.id).single();
+    expect(data?.username).toBe(name);
+    const clash = await admin
+      .from("profiles")
+      .update({ username: name.toLowerCase() })
+      .eq("user_id", b.id);
+    expect(clash.error?.code).toBe("23505");
+  });
+
   it("appends a number when the email local part is taken", async () => {
     const local = `collide-${randomUUID().slice(0, 8)}`;
     const names: (string | null | undefined)[] = [];

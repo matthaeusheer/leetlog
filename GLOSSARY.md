@@ -49,7 +49,7 @@ The 14 days after a first purchase (first Pro payment or Lifetime) in which a us
 ## Demo
 
 **Demo**:
-A read-only visit to the real app, started with "Try the demo", showing the Demo user's log instead of the visitor's own. It needs no account and cannot change any data. Switched on and off with `DEMO_ENABLED`.
+A read-only visit to the real app, started with "Try the demo", showing the Demo user's log instead of the visitor's own. It needs no account and cannot change any data. Switched on and off with `DEMO_ENABLED`. It ends when the visitor exits, logs in by any route, or logs out.
 _Avoid_: Sandbox, preview, trial (there is no trial; Free serves that purpose)
 
 **Demo user**:
@@ -67,9 +67,9 @@ The set of problems the dashboard's solved count is measured against: NeetCode 1
 _Avoid_: Denominator, scope, target
 
 **Username**:
-A user's short unique handle, shown in the user menu. Defaults to the part of their email before the `@`, made lowercase and URL-safe, with a number appended if taken. Unique ignoring case; changeable.
+A user's short unique handle, shown in the user menu. Defaults to the part of their email before the `@`, made lowercase and URL-safe, with a number appended if taken. Shown in the case the user typed (Alice stays Alice), but unique ignoring case; changeable.
 _Avoid_: Display name, nickname
 
 **Avatar**:
-A user's picture, shown in the user menu. Their own upload, else the picture their sign-in provider gave, else a generated one (a gradient with their initial, derived from their Username).
+A user's picture, shown in the user menu. Their own upload, else the picture their sign-in provider gave, else a generated one (a gradient with their Username's initial, coloured from their stable user id so a rename does not change it). An upload may be up to 5 MB; it is shrunk to a small square before it is stored.
 _Avoid_: Profile picture, photo
