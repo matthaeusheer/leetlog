@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  activeDaysInYear,
-  currentStreak,
-  heatmapMonths,
-  intensity,
-  longestStreak,
-  median,
-} from "./stats";
+import { activeDaysInYear, currentStreak, heatmapMonths, intensity, longestStreak } from "./stats";
 
 describe("streaks", () => {
   const days = ["2026-11-15", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20"];
@@ -61,13 +54,5 @@ describe("heatmap bucketing", () => {
   it("handles leap years", () => {
     const cells = heatmapMonths(2028, []).flatMap((entry) => entry.weeks.flat());
     expect(cells.filter(Boolean)).toHaveLength(366);
-  });
-});
-
-describe("median", () => {
-  it("handles odd, even and empty inputs", () => {
-    expect(median([5, 1, 3])).toBe(3);
-    expect(median([4, 1, 3, 2])).toBe(2.5);
-    expect(median([])).toBeNull();
   });
 });

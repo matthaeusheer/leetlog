@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEV_PERSONAS } from "../../../src/lib/dev-personas";
+import { NEETCODE_150 } from "../../../src/lib/knowledge/neetcode150";
+import { checkDisplayName } from "../../../src/lib/settings/display-name";
 import { buildDemoSeed, buildPersonaSeed, DEMO_SEED_PATH, PERSONA_SEED_PATH } from "./files";
 import { type GeneratedLog, generateLog } from "./generate";
+import { HASH_MAP_PROBLEMS, knowledgeLinks, PATTERNS, TEMPLATES } from "./knowledge";
 import { DEMO_PROFILE, PERSONAS } from "./profiles";
 import { REFLECTIONS } from "./reflections";
 import { createRng, hashSeed } from "./rng";
@@ -124,10 +127,13 @@ describe("the demo log", () => {
 
 describe("the personas", () => {
   const counts = Object.fromEntries(
-    PERSONAS.map((p) => [p.email, p.profile ? generateLog(p.profile).problems.length : 0]),
+    PERSONAS.map((p) => [
+      p.email,
+      p.profile ? generateLog(p.profile).problems.length : p.keepSample ? 1 : 0,
+    ]),
   );
 
-  it("match the six on the sign-in form, with the same Problem counts", () => {
+  it("match the seven on the sign-in form, with the same Problem counts", () => {
     expect(DEV_PERSONAS.map((p) => p.email).sort()).toEqual(PERSONAS.map((p) => p.email).sort());
     for (const persona of DEV_PERSONAS) expect(counts[persona.email]).toBe(persona.problems);
   });
@@ -140,8 +146,31 @@ describe("the personas", () => {
     expect(counts["lulu@leetlog.test"]).toBeGreaterThan(20);
   });
 
-  it("leave Emil Empty with no Problems at all", () => {
+  it("leave Emil Empty with no Problems at all, and Newton New with none generated", () => {
     expect(PERSONAS.find((p) => p.email === "emil@leetlog.test")?.profile).toBeUndefined();
+    expect(PERSONAS.find((p) => p.email === "newton@leetlog.test")?.profile).toBeUndefined();
+  });
+
+  it("keep only Newton New's sample Problem, as a brand-new account has it", () => {
+    expect(PERSONAS.filter((p) => p.keepSample).map((p) => p.email)).toEqual([
+      "newton@leetlog.test",
+    ]);
+    expect(PERSONAS.find((p) => p.email === "newton@leetlog.test")?.knowledge).toBeUndefined();
+    expect(PERSONAS.find((p) => p.email === "emil@leetlog.test")?.knowledge).toBeUndefined();
+  });
+
+  it("seed a full valid Display Name for some and none for others", () => {
+    const seeded = PERSONAS.filter((p) => p.displayName);
+    const bare = PERSONAS.filter((p) => !p.displayName);
+    expect(seeded.length).toBeGreaterThanOrEqual(3);
+    expect(bare.length).toBeGreaterThanOrEqual(3);
+    for (const p of seeded)
+      expect(checkDisplayName(p.displayName as string)).toMatchObject({ ok: true });
+    expect(seeded.some((p) => p.displayName?.includes(" "))).toBe(true);
+    for (const dev of DEV_PERSONAS)
+      expect(dev.displayName).toBe(
+        PERSONAS.find((p) => p.email === dev.email)?.displayName ?? null,
+      );
   });
 
   it("show Larry as lapsed: nothing logged in the last two months", () => {
@@ -155,6 +184,66 @@ describe("the personas", () => {
       const log = personaLog(`${email}@leetlog.test`);
       expect(Math.min(...log.attempts.map((a) => a.ago))).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("persona knowledge", () => {
+  const withKnowledge = PERSONAS.filter((p) => p.knowledge && p.profile);
+  const known = new Set(NEETCODE_150.map((p) => p.name));
+
+  it("only names Templates and Patterns the catalog has", () => {
+    for (const p of withKnowledge) {
+      for (const name of p.knowledge?.templates ?? [])
+        expect(
+          TEMPLATES.map((t) => t.name),
+          name,
+        ).toContain(name);
+      for (const title of p.knowledge?.patterns ?? [])
+        expect(
+          PATTERNS.map((x) => x.title),
+          title,
+        ).toContain(title);
+    }
+  });
+
+  it("refers to real NeetCode problems and real Templates", () => {
+    const templateNames = new Set(TEMPLATES.map((t) => t.name));
+    for (const t of TEMPLATES) for (const n of t.problems) expect(known.has(n), n).toBe(true);
+    for (const pattern of PATTERNS) {
+      for (const n of pattern.problems) expect(known.has(n), n).toBe(true);
+      for (const n of pattern.templates) expect(templateNames.has(n), n).toBe(true);
+    }
+    for (const n of HASH_MAP_PROBLEMS) expect(known.has(n), n).toBe(true);
+  });
+
+  it("gives every extra Template and Pattern at least one Problem link, so the Graph is connected", () => {
+    for (const p of withKnowledge) {
+      const names = personaLog(p.email).problems.map((x) => x.name);
+      const links = knowledgeLinks(p.knowledge as NonNullable<typeof p.knowledge>, names);
+      for (const name of p.knowledge?.templates ?? [])
+        expect(
+          links.some(
+            (l) =>
+              (l.a[1] === name && l.a[0] === "problem") ||
+              (l.b[1] === name && l.b[0] === "template" && l.a[0] === "problem"),
+          ),
+          `${p.email}: ${name}`,
+        ).toBe(true);
+      for (const title of p.knowledge?.patterns ?? [])
+        expect(
+          links.some((l) => l.a[1] === title && l.b[0] === "problem"),
+          `${p.email}: ${title}`,
+        ).toBe(true);
+    }
+  });
+
+  it("grows with the persona: Lulu has the most, Fiona the least", () => {
+    const count = (email: string) =>
+      PERSONAS.find((p) => p.email === email)?.knowledge?.templates.length ?? 0;
+    expect(count("lulu@leetlog.test")).toBe(TEMPLATES.length);
+    expect(count("lulu@leetlog.test")).toBeGreaterThan(count("peter@leetlog.test"));
+    expect(count("peter@leetlog.test")).toBeGreaterThan(count("larry@leetlog.test"));
+    expect(count("larry@leetlog.test")).toBeGreaterThan(count("fiona@leetlog.test"));
   });
 });
 

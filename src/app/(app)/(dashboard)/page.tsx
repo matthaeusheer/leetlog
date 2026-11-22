@@ -7,6 +7,7 @@ import { Heatmap } from "@/features/dashboard/heatmap";
 import { ProgressCard } from "@/features/dashboard/progress-card";
 import { type DashboardData, loadDashboard } from "@/features/dashboard/queries";
 import { Recent } from "@/features/dashboard/recent";
+import { SolveTimeChart } from "@/features/dashboard/solve-time-chart";
 import { TopicCoverage } from "@/features/dashboard/topic-coverage";
 import { Welcome } from "@/features/dashboard/welcome";
 import { activeDaysInYear, currentStreak, longestStreak } from "@/lib/stats";
@@ -77,10 +78,18 @@ function Panels({ data, today, demo }: { data: DashboardData; today: string; dem
           <TopicCoverage topics={data.topics} />
         </div>
       </Card>
-      <Card className="xl:col-span-9">
+      <Card className="flex flex-col xl:col-span-9">
         <CardHeader title="Recent" />
-        <div className="px-4 pb-4">
-          <Recent recent={data.recent} minutesByDifficulty={data.minutesByDifficulty} />
+        {/* From xl the box is as tall as Topics: Recent two thirds, the chart one third. */}
+        <div className="flex flex-1 flex-col px-4 pb-4">
+          <div className="xl:flex-2">
+            <Recent recent={data.recent} />
+          </div>
+          {data.solveTimes ? (
+            <div className="pt-6 xl:flex-1">
+              <SolveTimeChart trend={data.solveTimes} />
+            </div>
+          ) : null}
         </div>
       </Card>
     </div>

@@ -163,9 +163,10 @@ export function ProgressCard({
         <p className="mt-2 text-center text-12 text-gray-11">
           {canChangeGoal ? (
             <Link
+              prefetch={false}
               href="/settings"
               className="rounded-control underline decoration-gray-7 underline-offset-2 hover:text-gray-12"
-              aria-label={`${goalCaption(goal)}. Change progress goal`}
+              aria-label={`${goalCaption(goal)}. Change Progress Goal`}
             >
               {goalCaption(goal)}
             </Link>

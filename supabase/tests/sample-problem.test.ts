@@ -7,7 +7,7 @@ describe("the first-run sample Problem", () => {
     const { client } = await createUser();
     const { data: problems } = await client.from("problems").select("id, name, difficulty");
     expect(problems).toHaveLength(1);
-    expect(problems?.[0]).toMatchObject({ name: "First Sample Problem", difficulty: "Easy" });
+    expect(problems?.[0]).toMatchObject({ name: "My First Problem", difficulty: "Easy" });
     const { data: attempts } = await client.from("attempts").select("reflection, solved");
     expect(attempts).toEqual([
       { reflection: "This is an example. You can safely delete this.", solved: "Yes" },

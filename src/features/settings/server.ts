@@ -8,15 +8,17 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * service role, always filtered by the caller's own user id (ADR 0002).
  */
 
-export async function saveUsername(
+/** The Display Name lives in `profiles.username` (the column kept its name; see migration 20261225). */
+export async function saveDisplayName(
   userId: string,
-  username: string,
+  displayName: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { error } = await createAdminClient()
     .from("profiles")
-    .update({ username })
+    .update({ username: displayName })
     .eq("user_id", userId);
-  if (error?.code === "23505") return { ok: false, error: "That username is taken." };
+  // The app already checked; a check-constraint failure here is the database's safety net.
+  if (error?.code === "23514") return { ok: false, error: "Use letters, numbers and punctuation." };
   if (error) throw error;
   return { ok: true };
 }

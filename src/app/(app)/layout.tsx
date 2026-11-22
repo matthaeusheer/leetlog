@@ -7,7 +7,7 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { avatarUrl } from "@/lib/auth/avatar";
 import { DEMO_BANNER_HEIGHT } from "@/lib/demo/config";
-import { defaultUsername } from "@/lib/settings/username";
+import { defaultDisplayName } from "@/lib/settings/display-name";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -52,7 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   ) : (
                     <UserMenu
                       userId={user.id}
-                      username={profile?.username ?? defaultUsername(user.email ?? "")}
+                      displayName={profile?.username ?? defaultDisplayName(user.email ?? "")}
                       email={user.email ?? "Signed in"}
                       avatarUrl={uploadedAvatar ?? avatarUrl(user.user_metadata)}
                     />

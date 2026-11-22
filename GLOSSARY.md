@@ -13,12 +13,20 @@ One sitting at a Problem on a given date, with its time, outcome and reflection.
 _Avoid_: Try, submission, log entry
 
 **Sample Problem**:
-The one Problem ("First Sample Problem", Easy, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. It counts toward the Free Problem limit until deleted.
+The one Problem ("My First Problem", Easy, solved, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. It counts toward the Free Problem limit until deleted. Accounts created before the rename keep the old name ("First Sample Problem").
 _Avoid_: Starter problem, tutorial problem, onboarding problem
 
 **Heatmap**:
 The dashboard's activity grid: one square per day of a chosen calendar year, grouped in a block per month, coloured by how many Attempts happened that day. Month names are centred over their block, and the header holds only the year dropdown (no statistics: those live on the progress card). Hovering a day lists the Problems attempted (up to 5, then "...").
 _Avoid_: Contribution graph, calendar
+
+**Solve time**:
+The minutes of an Attempt, unless its outcome is No (giving up is not a solve). A blank outcome counts, and so does With solutions (it is a solve with help, as everywhere else). 0 minutes means no time was entered.
+_Avoid_: Duration, attempt time
+
+**Solve time trend**:
+The dashboard's chart under Recent: one line per difficulty of the median Solve time in two-week buckets over the last 14 weeks, the last bucket ending today, on a lighter band from the 10th to the 90th percentile. Buckets without a solve have no point. Months and minutes are its only text.
+_Avoid_: Median chart, speed graph
 
 **Active day**:
 A day with at least one Attempt.
@@ -27,7 +35,7 @@ A day with at least one Attempt.
 A run of consecutive Active days. The current streak ends today, or yesterday while today has no Attempt yet (it stays alive until midnight); the max streak is the longest run. The progress card shows them; the Heatmap does not repeat them.
 
 **Default knowledge**:
-The one Template ("Hash Map", with a code example) and one Pattern ("Hash Map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Every test persona has exactly these two and nothing more (Emil Empty included); only the Demo user has a larger library.
+The one Template ("Hash Map", with a code example) and one Pattern ("Hash Map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Test personas have these two plus, for the seasoned ones, extra Templates and Patterns from the seed generator's catalog; Newton New and Emil Empty have exactly these two. The Demo user has the largest library.
 _Avoid_: Starter template, starter pattern, onboarding content
 
 ## Plans
@@ -69,19 +77,19 @@ _Avoid_: Guest, anonymous user, demo account
 ## Settings
 
 **Settings**:
-The page where a user changes how LeetLog looks and reads for them: Avatar, Username and Progress goal. Separate from the Account page, which holds billing, data export and deletion.
+The page where a user changes how LeetLog looks and reads for them: Avatar, Display Name and Progress Goal. Separate from the Account page, which holds billing, data export and deletion.
 _Avoid_: Preferences, profile page
 
-**Progress goal**:
-The set of problems the dashboard's solved count is measured against: NeetCode 150, your logged Problems, or all LeetCode problems. The dashboard always names the goal it is using.
+**Progress Goal**:
+The set of problems the dashboard's solved count is measured against: NeetCode 150, your logged Problems, or all LeetCode problems. The dashboard always names the goal it is using. Choosing an option on Settings saves it at once.
 _Avoid_: Denominator, scope, target
 
-**Username**:
-A user's short unique handle, shown in the user menu. Defaults to the part of their email before the `@`, made lowercase and URL-safe, with a number appended if taken. Shown in the case the user typed (Alice stays Alice), but unique ignoring case; changeable.
-_Avoid_: Display name, nickname
+**Display Name**:
+The name shown in the user menu. 2 to 30 characters; ends trimmed, runs of whitespace collapsed to one space, the typed case kept; inner spaces and any alphabet are fine ("Peter Pan"). Not unique: it is a label, never an identifier. Defaults to the part of the email before the `@`, lowercased and URL-safe. Stored in `profiles.username` (the column kept its name). See ADR 0010.
+_Avoid_: Username, handle, nickname
 
 **Avatar**:
-A user's picture, shown in the user menu. Their own upload, else the picture their sign-in provider gave, else a generated one (a gradient with their Username's initial, coloured from their stable user id so a rename does not change it). An upload may be up to 5 MB; it is shrunk to a small square before it is stored.
+A user's picture, shown in the user menu. Their own upload, else the picture their sign-in provider gave, else a generated one (a gradient with their Display Name's initial, coloured from their stable user id so a rename does not change it). An upload may be up to 5 MB; it is shrunk to a small square before it is stored.
 _Avoid_: Profile picture, photo
 
 ## Library

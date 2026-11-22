@@ -63,6 +63,7 @@ export function Nav({ userMenu }: { userMenu?: React.ReactNode }) {
     >
       <Link
         href="/home"
+        prefetch={false}
         className="flex h-10 items-center gap-2 px-2 font-semibold text-16 text-gray-12 tracking-tight"
       >
         <Wordmark className="size-6" />

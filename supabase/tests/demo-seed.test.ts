@@ -170,7 +170,7 @@ describe("reset_demo()", () => {
     await other.client.from("problems").insert({ name: "Mine" });
     await reset(demo.id);
     const { data } = await admin.from("problems").select("name").eq("user_id", other.id);
-    expect(data?.map((p) => p.name).sort()).toEqual(["First Sample Problem", "Mine"]);
+    expect(data?.map((p) => p.name).sort()).toEqual(["Mine", "My First Problem"]);
   });
 
   it("refuses a user that is not the demo user", async () => {

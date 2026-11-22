@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { LandingContainer } from "@/features/landing/landing-container";
 import { LandingShell } from "@/features/landing/landing-shell";
@@ -21,7 +20,7 @@ export default function DemoUnavailablePage() {
             <a href="/demo/exit?to=signup">Create your free account</a>
           </Button>
           <Button asChild variant="secondary">
-            <Link href="/demo/exit">Back to home</Link>
+            <a href="/demo/exit">Back to home</a>
           </Button>
         </div>
       </LandingContainer>

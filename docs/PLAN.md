@@ -110,7 +110,7 @@ The schema follows handover §3, with these changes:
 5. **Due**:
    - Problems with a redo/review date due today and no newer attempt. "Log attempt" adds a row in the tracker.
    - Patterns due for recall. "Review" opens a recall dialog: it shows the title and hides the rule, then **Got it** advances the interval through `[1,3,7,21,60]` and **Again** resets it to 1.
-6. **Recent**: the last 10 attempts, plus median time per difficulty.
+6. **Recent**: the last 10 attempts, and below them the Solve time trend (median per difficulty, see GLOSSARY.md).
 
 **Tracker (`/tracker`)**:
 - Grouped rows, as you described. A problem's cells render once (rowSpan-style) and its attempts stack beneath.
@@ -183,7 +183,7 @@ These are short learning notes. Each one has a one-paragraph summary, then Merma
 - Ports 54321–54324 are taken by the **jobby** project's local Supabase. LeetLog's local stack uses **55321–55329** (`supabase/config.toml`).
 - **Supabase "OAuth Server" is on** (authorization path `/oauth/consent`). The dashboard required it to be on before you could activate Google, so it stays on. Don't implement `/oauth/consent`; no third-party OAuth clients are registered. `iam.md` explains what the OAuth Server is (Supabase acting as a provider for other apps) vs. Sign in with Google (Supabase as a client of Google).
 - **Testing without your Google password**:
-  - Only in the local stack, email/password auth is enabled, with six seeded test personas (`fiona@`, `frank@`, `peter@`, `lulu@`, `larry@`, `emil@leetlog.test`; credentials in `supabase/seed.sql`).
+  - Only in the local stack, email/password auth is enabled, with seven seeded test personas (`fiona@`, `frank@`, `peter@`, `lulu@`, `larry@`, `emil@`, `newton@leetlog.test`; credentials in `supabase/seed.sql`).
   - The Problem limit (Free: 20) is a `BEFORE INSERT` trigger on `problems` that raises `problem_limit_reached` (SQLSTATE `P0001`, same text in the hint). `service_role` and `postgres` are exempt on purpose: that is how the seed gives Larry 31 Problems while Free and how `pnpm import:sheet` (secret key) imports any volume. Browser clients are never exempt.
   - `/login` shows a "Dev sign-in" form with one-click persona buttons only when `NEXT_PUBLIC_DEV_LOGIN=true`, which is set only in `.env.development.local`.
   - I test every view in Chrome this way. Real Google sign-in gets one manual check by you, at the end.
