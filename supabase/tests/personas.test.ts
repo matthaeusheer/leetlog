@@ -9,15 +9,16 @@ const expected = {
   "peter@leetlog.test": { plan: "pro", problems: 35 },
   "lulu@leetlog.test": { plan: "lifetime", problems: 35 },
   "larry@leetlog.test": { plan: "free", problems: 35 },
+  "emil@leetlog.test": { plan: "free", problems: 0 },
 } as const;
 
 describe("seeded test personas", () => {
-  it("offers exactly the five personas on the sign-in form", () => {
+  it("offers exactly the six personas on the sign-in form", () => {
     expect(DEV_PERSONAS.map((p) => p.email).sort()).toEqual(Object.keys(expected).sort());
   });
 
   for (const [email, { plan, problems }] of Object.entries(expected)) {
-    it(`${email} is on ${plan} with ${problems} Problems, some with Attempts, no Stripe ids`, async () => {
+    it(`${email} is on ${plan} with ${problems} Problems, no Stripe ids`, async () => {
       const client = await signInAs(email);
       const { data: profile } = await client.from("profiles").select("*").single();
       expect(profile).toMatchObject({
@@ -30,7 +31,8 @@ describe("seeded test personas", () => {
       const { count: attempts } = await client
         .from("attempts")
         .select("*", { count: "exact", head: true });
-      expect(attempts).toBeGreaterThan(0);
+      if (problems > 0) expect(attempts).toBeGreaterThan(0);
+      else expect(attempts).toBe(0);
     });
   }
 });
