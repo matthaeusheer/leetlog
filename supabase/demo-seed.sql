@@ -319,7 +319,8 @@ begin
      'Merge Intervals, Meeting Rooms, and the experiment-window merge from work.',
      'Sorting by end time is a different (greedy) problem: check what the question maximises.');
 
-  -- Links: problem <-> template, template <-> topic, pattern <-> template/problem.
+  -- Links: problem <-> template, template <-> topic, pattern <-> template/problem/topic
+  -- (every demo Pattern links a Topic, so the Patterns page has no "No topic" section).
   -- Resolved by name; the trigger normalises the order of each pair.
   insert into public.links (user_id, a_kind, a_id, b_kind, b_id)
   select uid, a.k, a.id, b.k, b.id
@@ -348,6 +349,12 @@ begin
     ('pattern', 'Binary search on the answer', 'problem', 'Koko Eating Bananas'),
     ('pattern', 'Monotonic stack: pop while the new value beats the top', 'problem', 'Daily Temperatures'),
     ('pattern', 'Monotonic stack: pop while the new value beats the top', 'topic', 'Stack'),
+    ('pattern', 'Sorted input hints at two pointers or binary search', 'topic', 'Two Pointers'),
+    ('pattern', 'Longest vs shortest window: where the update goes', 'topic', 'Sliding Window'),
+    ('pattern', 'Binary search on the answer', 'topic', 'Binary Search'),
+    ('pattern', 'Matrix or graph traversal: mark visited when you push', 'topic', 'Graphs'),
+    ('pattern', 'Two states beat a full table in 1-D DP', 'topic', '1-D DP'),
+    ('pattern', 'Overlap questions start with a sort by start time', 'topic', 'Intervals'),
     ('pattern', 'Matrix or graph traversal: mark visited when you push', 'problem', 'Number of Islands'),
     ('pattern', 'Matrix or graph traversal: mark visited when you push', 'template', 'Tree BFS (level-order)'),
     ('pattern', 'Two states beat a full table in 1-D DP', 'problem', 'House Robber'),
