@@ -1,9 +1,27 @@
-import { LAMP_GRID, lampGridCells } from "./lamp-grid";
+import { LAMP_GRID, type LitCell, lampGridCells } from "./lamp-grid";
 
 const STEP = LAMP_GRID.cell + LAMP_GRID.gap;
 const WIDTH = LAMP_GRID.cols * STEP - LAMP_GRID.gap;
 const HEIGHT = LAMP_GRID.rows * STEP - LAMP_GRID.gap;
 const CELLS = lampGridCells();
+
+/**
+ * All cells of one level as a single path: the markup is sent twice (HTML and the Server
+ * Component payload), so one element per cell was most of the page. Each cell is a square
+ * inset by the corner radius, and a round-joined stroke of twice that radius grows it back to
+ * the full cell with rounded corners.
+ */
+export function cellsPath(level: LitCell["level"]): string {
+  const { cell, radius } = LAMP_GRID;
+  const side = cell - 2 * radius;
+  return CELLS.filter((lit) => lit.level === level)
+    .map(
+      (lit) => `M${lit.col * STEP + radius} ${lit.row * STEP + radius}h${side}v${side}h-${side}z`,
+    )
+    .join("");
+}
+
+const LEVELS = [1, 2, 3, 4] as const;
 
 /**
  * The lamp as plain markup, rendered only inside `<noscript>` (no JavaScript,
@@ -26,15 +44,14 @@ export function LampStatic() {
         />
       </svg>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="lamp-static-band" aria-hidden="true">
-        {CELLS.map((cell) => (
-          <rect
-            key={`${cell.col}-${cell.row}`}
-            x={cell.col * STEP}
-            y={cell.row * STEP}
-            width={LAMP_GRID.cell}
-            height={LAMP_GRID.cell}
-            rx={LAMP_GRID.radius}
-            fill={`var(--heat-${cell.level})`}
+        {LEVELS.map((level) => (
+          <path
+            key={level}
+            d={cellsPath(level)}
+            fill={`var(--heat-${level})`}
+            stroke={`var(--heat-${level})`}
+            strokeWidth={LAMP_GRID.radius * 2}
+            strokeLinejoin="round"
           />
         ))}
       </svg>
