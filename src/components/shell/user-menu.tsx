@@ -38,7 +38,7 @@ export function UserMenu({
             {username}
           </span>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="min-w-60 p-2">
+        <DropdownMenuContent side="top" align="start" className="min-w-popover p-2">
           <DropdownMenuLabel className="flex flex-col px-3 py-2">
             <span className="font-medium text-15 text-gray-12">{username}</span>
             <span className="truncate text-13 text-gray-11">{email}</span>

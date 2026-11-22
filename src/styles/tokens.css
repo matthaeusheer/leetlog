@@ -205,7 +205,9 @@
   --spacing-3: 0.75rem;
   --spacing-4: 1rem;
   --spacing-6: 1.5rem;
+  --spacing-5: 1.25rem; /* 20px icons in roomy menus */
   --spacing-8: 2rem;
+  --spacing-10: 2.5rem; /* 40px menu rows and large fields */
   --spacing-12: 3rem;
   --spacing-16: 4rem;
 
@@ -215,6 +217,7 @@
   --spacing-popover: 16rem;
   --spacing-sheet: 32rem;
   --spacing-mascot: 5rem;
+  --spacing-avatar-lg: 5rem;
   --spacing-col-xs: 5rem;
   --spacing-col-sm: 7rem;
   --spacing-col-md: 10rem;

@@ -83,13 +83,13 @@ export function AvatarCard({
           onClick={() => input.current?.click()}
           disabled={pending}
           aria-label="Upload a new avatar"
-          className="size-20 cursor-pointer self-start rounded-full outline-offset-2 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+          className="size-avatar-lg cursor-pointer self-start rounded-full outline-offset-2 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
         >
           <Avatar
             key={uploaded ?? providerSrc ?? "generated"}
             name={name}
             src={uploaded ?? providerSrc}
-            className="size-20 text-24"
+            className="size-avatar-lg text-24"
           />
         </button>
         <input

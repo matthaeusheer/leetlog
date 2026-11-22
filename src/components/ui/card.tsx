@@ -58,7 +58,7 @@ export function CardFooter({ className, ...props }: React.ComponentProps<"div">)
   return (
     <div
       className={cn(
-        "flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-gray-6 border-t bg-card-footer px-6 py-3 text-13 text-gray-11",
+        "flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-gray-6 border-t bg-card-footer px-6 py-3 text-13 text-gray-11",
         className,
       )}
       {...props}
