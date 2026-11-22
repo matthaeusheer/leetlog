@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDayFull, formatDayOrdinal } from "./dates";
+import { formatDateCompact, formatDayFull, formatDayOrdinal } from "./dates";
 
 describe("formatDayOrdinal", () => {
   it("writes the month and the day with an ordinal suffix", () => {
@@ -13,6 +13,14 @@ describe("formatDayOrdinal", () => {
     expect(formatDayOrdinal("2026-05-11")).toBe("May 11th");
     expect(formatDayOrdinal("2026-05-12")).toBe("May 12th");
     expect(formatDayOrdinal("2026-05-13")).toBe("May 13th");
+  });
+});
+
+describe("formatDateCompact", () => {
+  it("leaves the year out in the current year only", () => {
+    expect(formatDateCompact("2026-01-01", "2026-11-22")).toBe("01.01.");
+    expect(formatDateCompact("2025-12-31", "2026-01-01")).toBe("31.12.2025");
+    expect(formatDateCompact("2027-01-05", "2026-11-22")).toBe("05.01.2027");
   });
 });
 

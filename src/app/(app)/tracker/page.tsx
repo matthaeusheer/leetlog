@@ -14,7 +14,7 @@ export default async function TrackerPage() {
   ]);
   return (
     <Suspense>
-      <TrackerView {...data} plan={profile?.plan ?? "free"} />
+      <TrackerView {...data} userId={user.id} plan={profile?.plan ?? "free"} />
     </Suspense>
   );
 }

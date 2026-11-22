@@ -12,6 +12,10 @@ _Avoid_: Question, item, entry
 One sitting at a Problem on a given date, with its time, outcome and reflection. A Problem has one or more Attempts.
 _Avoid_: Try, submission, log entry
 
+**Draft attempt**:
+An Attempt being logged that is not saved yet: the highlighted row in the Tracker with today's date. The first value entered, or Done, makes it an Attempt; Esc or leaving it untouched forgets it, together with its Problem when that is new too. At most one at a time, and it counts nowhere. An Attempt whose saving failed is not a draft any more but keeps its values in the Tracker, marked as not saved, until it is saved or deleted.
+_Avoid_: Empty attempt, placeholder, unsaved row
+
 **Sample Problem**:
 The one Problem ("My First Problem", Easy, solved, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. It counts toward the Free Problem limit until deleted. Accounts created before the rename keep the old name ("First Sample Problem").
 _Avoid_: Starter problem, tutorial problem, onboarding problem
@@ -124,8 +128,11 @@ _Avoid_: Category, tag, section (a section is the page layout for one Topic)
 The block on the Templates and Patterns pages holding the items of one Topic: header with the Topic's name only (no count, no color dot), collapsible. An item with several Topics appears in each of their sections, so every badge has a section; items without a Topic are in a last "No topic" section.
 
 **Page search**:
-The fuzzy search field of a list page (Tracker, Templates, Patterns, Graph), focused with Cmd/Ctrl+K. Styled unmistakably as a search field: bordered, search icon, "Search <noun>..." placeholder and the shortcut badge at its right; the Filter button beside it is a separate bordered control. It filters what the page already has in the browser. There is no global search.
+The fuzzy search field of a list page (Tracker, Templates, Patterns, Graph), focused with Cmd/Ctrl+K. Styled unmistakably as a search field: bordered, search icon, "Search <noun>..." placeholder and the shortcut badge at its right; the Filter button beside it is a separate bordered control. It filters what the page already has in the browser. There is no global search. On the Tracker it has the focus when the page opens (not on touch devices, nor when the link points at a Problem) and finds name, LeetCode number, Topic and Difficulty.
 _Avoid_: Global search, command palette
 
 **Filter bar**:
-The row under a list page's title: Page search, then "Field is value" pills (the Topic filter everywhere, more on the Tracker), a Filter menu to add one, Clear and an "N of M" count. One design, used by all four list pages.
+The row under a list page's title: Page search, then "Field is value" pills (the Topic filter everywhere, more on the Tracker), a Filter menu to add one, Clear and an "N of M" count. One design, used by all four list pages. The Tracker's also shows its Sort order when that is not the default.
+
+**Sort order**:
+The order of the Problems in the Tracker. The default is newest first: the Problem with the latest Attempt on top.

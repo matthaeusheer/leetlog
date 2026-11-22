@@ -19,7 +19,10 @@ export const ATTEMPT_COLUMNS =
   "id, problem_id, attempted_on, time_taken_min, redo_on, review_on, solved, reflection, created_at, updated_at";
 export const TOPIC_COLUMNS = "id, name, hue, position, created_at";
 
-export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: string };
+export type ActionResult<T = null> =
+  | { ok: true; data: T }
+  /** `uncertain`: the server may have kept part of the write. */
+  | { ok: false; error: string; uncertain?: boolean };
 
 export function leetcodeUrl(problem: Pick<Problem, "url" | "name">): string {
   if (problem.url) return problem.url;

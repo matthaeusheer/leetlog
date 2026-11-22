@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { themeScript } from "@/components/shell/theme";
 import { WebVitals } from "@/components/shell/web-vitals";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { clearUnsavedScript } from "@/features/tracker/pending-rows";
 import { siteUrl } from "@/lib/seo/site";
 import "./globals.css";
 
@@ -25,6 +26,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static theme bootstrap */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static, clears the tab's unsaved copies after sign-out */}
+        <script dangerouslySetInnerHTML={{ __html: clearUnsavedScript }} />
       </head>
       <body>
         <WebVitals />
