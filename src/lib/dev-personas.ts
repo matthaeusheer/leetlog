@@ -10,4 +10,5 @@ export const DEV_PERSONAS = [
   { name: "Peter Pro", email: "peter@leetlog.test", plan: "Pro", problems: 35 },
   { name: "Lulu Lifetime", email: "lulu@leetlog.test", plan: "Lifetime", problems: 35 },
   { name: "Larry Lapsed", email: "larry@leetlog.test", plan: "Lapsed", problems: 35 },
+  { name: "Emil Empty", email: "emil@leetlog.test", plan: "Free", problems: 0 },
 ] as const;
