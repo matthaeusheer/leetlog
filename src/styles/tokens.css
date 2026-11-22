@@ -442,10 +442,23 @@
     transparent 100%
   );
 }
+/* The reveal: the light (canvas) and the "L" itself start invisible and fade in
+   together, on the same clock, once the first frame is drawn (the lamp root gets
+   `data-ready`). Without JavaScript GlowMark's <noscript> style keeps the L shown. */
 @utility lamp-canvas {
   opacity: 0;
   transition: opacity 700ms var(--ease-out);
   &[data-ready] {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+@utility lamp-mark {
+  opacity: 0;
+  transition: opacity 700ms var(--ease-out);
+  [data-lamp-root][data-ready] & {
     opacity: 1;
   }
   @media (prefers-reduced-motion: reduce) {

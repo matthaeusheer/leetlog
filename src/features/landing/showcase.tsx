@@ -109,14 +109,10 @@ export function Showcase() {
   }
 
   return (
-    <section id="product-shot" aria-labelledby="showcase-title" className="py-16">
+    <section id="product-shot" aria-label="Product tour" className="py-16">
       <LandingContainer>
-        <h2 id="showcase-title" className="font-semibold text-20 text-gray-12 tracking-tight">
-          See it in action
-        </h2>
         <div
           ref={sectionRef}
-          className="mt-6"
           onPointerEnter={() => setHeld(true)}
           onPointerLeave={() => setHeld(false)}
           onFocusCapture={() => setHeld(true)}

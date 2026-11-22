@@ -15,8 +15,12 @@ export function GlowMark({ className }: { className?: string }) {
       <noscript>
         <LampStatic />
       </noscript>
+      {/* The L stays hidden until the lamp's first frame, then fades in with it. */}
+      <noscript>
+        <style>{".lamp-mark{opacity:1}"}</style>
+      </noscript>
       <HeatmapLamp />
-      <svg viewBox="6.5 5.75 20 20" className="relative size-full" aria-hidden="true">
+      <svg viewBox="6.5 5.75 20 20" className="lamp-mark relative size-full" aria-hidden="true">
         <path
           d="M11 8.5v14.5h11"
           stroke="var(--hero-mark)"
