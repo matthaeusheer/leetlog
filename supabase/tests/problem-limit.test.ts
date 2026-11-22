@@ -22,22 +22,24 @@ async function problemCount(client: Client) {
   return count ?? 0;
 }
 
-type Row = {
-  name: string;
-  topic_id: string | null;
-  difficulty: Database["public"]["Enums"]["difficulty"] | null;
-  solved_before: boolean | null;
-};
-
 // Restoring over the limit goes through the service role, which is exempt.
-function restoreRows(rows: Row[], userId: string) {
-  return rows.map(({ name, topic_id, difficulty, solved_before }) => ({
-    name,
-    topic_id,
-    difficulty,
-    solved_before,
-    user_id: userId,
-  }));
+// Deleting a Problem cascades to its Attempts, so the restore brings them back too.
+type Full = Database["public"]["Tables"]["problems"]["Row"];
+type FullAttempt = Database["public"]["Tables"]["attempts"]["Row"];
+
+async function snapshotProblems(client: Client, ids: string[]) {
+  const { data: problems } = await client.from("problems").select("*").in("id", ids);
+  const { data: attempts } = await client.from("attempts").select("*").in("problem_id", ids);
+  return { problems: problems ?? [], attempts: attempts ?? [] };
+}
+
+async function restore(snapshot: { problems: Full[]; attempts: FullAttempt[] }) {
+  const withoutFts = <T extends { fts?: unknown }>(rows: T[]) =>
+    rows.map(({ fts: _fts, ...rest }) => rest);
+  const problems = await admin.from("problems").insert(withoutFts(snapshot.problems));
+  expect(problems.error).toBeNull();
+  const attempts = await admin.from("attempts").insert(withoutFts(snapshot.attempts));
+  expect(attempts.error).toBeNull();
 }
 
 async function login(email: string) {
@@ -55,12 +57,13 @@ afterEach(async () => {
 describe("the Problem limit", () => {
   it("lets Fiona create Problems up to 20 and then blocks the 21st", async () => {
     const fiona = await login("fiona@leetlog.test");
-    for (let n = 1; n <= 12; n++) {
+    const room = 20 - (await problemCount(fiona));
+    for (let n = 1; n <= room; n++) {
       const { error } = await addProblem(fiona, n);
       expect(error).toBeNull();
     }
     expect(await problemCount(fiona)).toBe(20);
-    const { error } = await addProblem(fiona, 13);
+    const { error } = await addProblem(fiona, room + 1);
     expect(error?.message).toBe("problem_limit_reached");
   });
 
@@ -78,14 +81,11 @@ describe("the Problem limit", () => {
 
   it("keeps Larry's data usable while blocking new Problems, and unblocks at 20", async () => {
     const larry = await login("larry@leetlog.test");
-    const larryId = (await larry.auth.getUser()).data.user?.id as string;
     expect((await addProblem(larry, 1)).error?.message).toBe("problem_limit_reached");
 
-    const { data: existing } = await larry
-      .from("problems")
-      .select("id, name, topic_id, difficulty, solved_before")
-      .order("name");
-    expect(existing).toHaveLength(35);
+    const { data: existing } = await larry.from("problems").select("id").order("name");
+    const total = existing?.length ?? 0;
+    expect(total).toBeGreaterThan(20);
     const target = existing?.[0];
     if (!target) throw new Error("no problem");
 
@@ -108,56 +108,43 @@ describe("the Problem limit", () => {
     await larry.from("problems").update({ url: null }).eq("id", target.id);
 
     // Delete down to 20, create once, then restore the exact seeded rows.
-    const toDelete = (existing ?? []).slice(-15);
-    const del = await larry
-      .from("problems")
-      .delete()
-      .in(
-        "id",
-        toDelete.map((p) => p.id),
-      );
+    const ids = (existing ?? []).slice(20).map((p) => p.id);
+    const saved = await snapshotProblems(larry, ids);
+    const del = await larry.from("problems").delete().in("id", ids);
     expect(del.error).toBeNull();
     try {
       expect(await problemCount(larry)).toBe(20);
       expect((await addProblem(larry, 1)).error?.message).toBe("problem_limit_reached");
     } finally {
-      const restore = await admin.from("problems").insert(restoreRows(toDelete, larryId));
-      expect(restore.error).toBeNull();
+      await restore(saved);
     }
   });
 
   it("lets Larry create again once he deletes below 20", async () => {
     const larry = await login("larry@leetlog.test");
-    const larryId = (await larry.auth.getUser()).data.user?.id as string;
-    const { data: all } = await larry
-      .from("problems")
-      .select("id, name, topic_id, difficulty, solved_before")
-      .order("name");
-    const toDelete = (all ?? []).slice(-16);
-    await larry
-      .from("problems")
-      .delete()
-      .in(
-        "id",
-        toDelete.map((p) => p.id),
-      );
+    const { data: all } = await larry.from("problems").select("id").order("name");
+    const before = all?.length ?? 0;
+    const ids = (all ?? []).slice(19).map((p) => p.id);
+    const saved = await snapshotProblems(larry, ids);
+    await larry.from("problems").delete().in("id", ids);
     try {
       expect(await problemCount(larry)).toBe(19);
       expect((await addProblem(larry, 1)).error).toBeNull();
       expect((await addProblem(larry, 2)).error?.message).toBe("problem_limit_reached");
     } finally {
       await larry.from("problems").delete().like("name", `${PREFIX}%`);
-      await admin.from("problems").insert(restoreRows(toDelete, larryId));
+      await restore(saved);
     }
-    expect(await problemCount(larry)).toBe(35);
+    expect(await problemCount(larry)).toBe(before);
   });
 
   for (const email of ["peter@leetlog.test", "lulu@leetlog.test"]) {
     it(`has no limit for ${email}`, async () => {
       const client = await login(email);
+      const before = await problemCount(client);
       const { error } = await addProblem(client, 1);
       expect(error).toBeNull();
-      expect(await problemCount(client)).toBe(36);
+      expect(await problemCount(client)).toBe(before + 1);
     });
   }
 });
