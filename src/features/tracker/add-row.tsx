@@ -41,6 +41,18 @@ export function AddRow({
   const [open, setOpen] = useState(false);
   const [catalog, setCatalog] = useState<LeetcodeProblem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listId = useRef<string | null>(null);
+
+  // cmdk always sets aria-controls (the list) and aria-expanded="true", but the
+  // list only exists while the popover is open: keep the attributes truthful.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    listId.current ??= input.getAttribute("aria-controls");
+    if (open && listId.current) input.setAttribute("aria-controls", listId.current);
+    else input.removeAttribute("aria-controls");
+    input.setAttribute("aria-expanded", String(open));
+  }, [open]);
 
   useEffect(() => {
     loadLeetcodeCatalog().then(setCatalog);

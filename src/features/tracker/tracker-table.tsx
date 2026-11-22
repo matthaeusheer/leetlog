@@ -261,7 +261,9 @@ export function TrackerTable({
                 </th>
               );
             })}
-            <th className="h-8 border-gray-6 border-b" aria-label="Actions" />
+            <th className="h-8 border-gray-6 border-b">
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         ))}
       </thead>

@@ -73,7 +73,6 @@ export function DatePicker({
       }}
     >
       <PopoverTrigger
-        aria-label={ariaLabel}
         data-cell={cell}
         className={cn(
           "flex min-w-0 items-center text-left text-13 tabular-nums outline-none",
@@ -85,6 +84,7 @@ export function DatePicker({
           className,
         )}
       >
+        {ariaLabel ? <span className="sr-only">{ariaLabel}: </span> : null}
         {value ? format(value) : placeholder}
       </PopoverTrigger>
       <PopoverContent className="w-popover p-2">
