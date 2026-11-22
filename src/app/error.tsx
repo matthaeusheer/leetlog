@@ -11,6 +11,6 @@ export default function AppError({
   retry: () => void;
 }) {
   return (
-    <ErrorView error={error} retry={retry} source="app" homeHref="/home" homeLabel="Go to home" />
+    <ErrorView error={error} retry={retry} source="app" homeHref="/" homeLabel="Back to LeetLog" />
   );
 }

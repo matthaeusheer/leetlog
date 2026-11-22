@@ -11,9 +11,29 @@ export type TrackOptions = {
   demo?: boolean;
 };
 
+/** Plain-object errors (e.g. Supabase's PostgrestError) keep their message. */
 function toError(value: unknown): Error {
   if (value instanceof Error) return value;
-  return new Error(typeof value === "string" ? value : "Unknown error");
+  if (typeof value === "string") return new Error(value);
+  if (typeof value === "object" && value !== null && "message" in value) {
+    return new Error(String(value.message), { cause: value });
+  }
+  return new Error("Unknown error", { cause: value });
+}
+
+/** A hung vendor call must not hold a response: give up after this long. */
+const PROVIDER_TIMEOUT_MS = 1500;
+
+async function settle(call: () => void | Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("provider timed out")), PROVIDER_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([Promise.resolve().then(call), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -31,14 +51,14 @@ export function createTelemetry(provider: TelemetryProvider) {
     ): Promise<void> {
       if (options?.demo) return;
       try {
-        await provider.track(event, props);
+        await settle(() => provider.track(event, props));
       } catch (error) {
         console.warn("[telemetry] track failed", event, error);
       }
     },
     async captureError(error: unknown, context?: ErrorContext): Promise<void> {
       try {
-        await provider.captureError(toError(error), context);
+        await settle(() => provider.captureError(toError(error), context));
       } catch (failure) {
         console.warn("[telemetry] captureError failed", failure);
       }

@@ -29,6 +29,7 @@ Goal: failures look deliberate and are reportable, and the user can plug in anal
 
 - Choosing and configuring a vendor (user; LAUNCH.md items 19, 20) and the consent banner decision (item 15).
 - Demo-session skip: `options.demo` exists; callers pass it once `ll_demo` (#32) is on main.
+- Known approximations: `sign_up` is inferred from account age (rare double or missed count); `plan_upgraded` is derived from the profile read before the write (two parallel webhook events could both report); every web vital is sent individually, so add sampling in the provider adapter. Provider calls are capped at 1.5 s so a hung vendor cannot hold a response. Error messages go to the provider as-is, so a provider adapter should scrub if needed.
 - Source map upload, release tagging, alerts (vendor-specific).
 
 ## Acceptance

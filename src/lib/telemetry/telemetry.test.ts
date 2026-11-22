@@ -34,6 +34,17 @@ describe("track", () => {
     expect(track).not.toHaveBeenCalled();
   });
 
+  it("gives up on a provider that never settles", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const t = createTelemetry({ track: () => new Promise(() => {}), captureError: () => {} });
+    const done = t.track("sign_up");
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect(done).resolves.toBeUndefined();
+    warn.mockRestore();
+    vi.useRealTimers();
+  });
+
   it("never throws when the provider throws or rejects", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const t = createTelemetry({
@@ -49,6 +60,12 @@ describe("track", () => {
 });
 
 describe("captureError", () => {
+  it("keeps the message of plain-object errors", async () => {
+    const { provider, captureError } = recorder();
+    await createTelemetry(provider).captureError({ message: "permission denied", code: "42501" });
+    expect(captureError.mock.calls[0][0].message).toBe("permission denied");
+  });
+
   it("passes Errors through with their context", async () => {
     const { provider, captureError } = recorder();
     const err = new Error("bad");

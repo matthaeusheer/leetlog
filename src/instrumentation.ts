@@ -12,6 +12,7 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
   await captureError(err, {
     source: `server:${context.routeType}`,
     digest,
-    route: request.path.split("?")[0],
+    // The route template (/patterns/[id]), not the URL: no ids reach the provider.
+    route: context.routePath,
   });
 };
