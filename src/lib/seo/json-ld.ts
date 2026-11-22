@@ -8,7 +8,7 @@ export function softwareApplicationJsonLd({
 }: {
   url: string;
   description: string;
-  plans: readonly Pick<Plan, "name" | "price">[];
+  plans: readonly Pick<Plan, "name" | "price" | "cadence">[];
 }) {
   return {
     "@context": "https://schema.org",
@@ -18,12 +18,24 @@ export function softwareApplicationJsonLd({
     description,
     applicationCategory: "EducationalApplication",
     operatingSystem: "Web",
-    offers: plans.map((plan) => ({
-      "@type": "Offer",
-      name: plan.name,
-      price: plan.price.replace(/[^0-9.]/g, ""),
-      priceCurrency: "USD",
-    })),
+    offers: plans.map((plan) => {
+      const price = plan.price.replace(/[^0-9.]/g, "");
+      return {
+        "@type": "Offer",
+        name: plan.name,
+        price,
+        priceCurrency: "USD",
+        // A monthly Plan is a recurring price, not a one-off one.
+        ...(plan.cadence === "/month" && {
+          priceSpecification: {
+            "@type": "UnitPriceSpecification",
+            price,
+            priceCurrency: "USD",
+            unitCode: "MON",
+          },
+        }),
+      };
+    }),
   };
 }
 

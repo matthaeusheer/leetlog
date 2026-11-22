@@ -16,6 +16,11 @@ describe("softwareApplicationJsonLd", () => {
       ["Lifetime", "100", "USD"],
     ]);
   });
+
+  it("marks only the monthly Plan as recurring", () => {
+    const ld = softwareApplicationJsonLd({ url: "u", description: "d", plans: PLANS });
+    expect(ld.offers.map((o) => "priceSpecification" in o)).toEqual([false, true, false]);
+  });
 });
 
 describe("jsonLdString", () => {
