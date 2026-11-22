@@ -16,9 +16,14 @@ describe("the default Hash Map Template and Pattern", () => {
       .select("*", { count: "exact", head: true });
     expect(examples).toBe(1);
     const { data: links } = await client.from("links").select("a_kind, a_id, b_kind, b_id");
-    expect(links).toHaveLength(1);
-    const ids = [links?.[0]?.a_id, links?.[0]?.b_id].sort();
-    expect(ids).toEqual([templates?.[0]?.id, patterns?.[0]?.id].sort());
+    // Template link and Topic link.
+    expect(links).toHaveLength(2);
+    const kinds = (links ?? []).flatMap((l) => [l.a_kind, l.b_kind]).sort();
+    expect(kinds).toEqual(["pattern", "pattern", "template", "topic"]);
+    const templateLink = links?.find((l) => l.a_kind === "template" || l.b_kind === "template");
+    expect([templateLink?.a_id, templateLink?.b_id].sort()).toEqual(
+      [templates?.[0]?.id, patterns?.[0]?.id].sort(),
+    );
   });
 
   it("does not bring them back once deleted", async () => {
