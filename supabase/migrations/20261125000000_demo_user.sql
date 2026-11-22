@@ -9,9 +9,6 @@
 
 alter table public.profiles add column is_demo boolean not null default false;
 
--- At most one demo user.
-create unique index profiles_single_demo_key on public.profiles (is_demo) where is_demo;
-
 -- True when the calling user is the demo user. SECURITY DEFINER so it reads
 -- the profile regardless of the caller's own privileges; it only ever answers
 -- about auth.uid(), so it leaks nothing. Used by the read-only RLS policies.

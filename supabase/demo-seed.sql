@@ -15,7 +15,7 @@ declare
   problem_id uuid;
   item record;
 begin
-  select user_id into uid from public.profiles where is_demo;
+  select user_id into uid from public.profiles where is_demo order by created_at limit 1;
   if uid is null then
     raise exception 'no demo user: run scripts/seed-demo.sh first';
   end if;
