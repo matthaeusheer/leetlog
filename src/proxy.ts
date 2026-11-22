@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
-import { routeRequest } from "@/lib/auth/route-request";
+import { endsDemo, routeRequest } from "@/lib/auth/route-request";
 import { DEMO_COOKIE, DEMO_RESPONSE_HEADERS, isDemoEnabled } from "@/lib/demo/config";
 
 /**
@@ -40,12 +40,21 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims ? { email: data.claims.email } : null;
 
-  // The demo cookie counts only with the flag on and no real session.
-  const demo = !user && isDemoEnabled() && request.cookies.has(DEMO_COOKIE);
+  // Signing in ends the demo, however it happened (Google callback, password, a refresh after
+  // one), and so does merely entering an auth page (login, signup, OAuth callback): the flag
+  // cookie is dropped. Prefetches are exempt: they must not end a demo the visitor still sits in.
+  const prefetch =
+    request.headers.has("next-router-prefetch") || request.headers.get("purpose") === "prefetch";
+  const ends = endsDemo({
+    path: request.nextUrl.pathname,
+    search: request.nextUrl.search,
+    signedIn: Boolean(user),
+    prefetch,
+  });
+  const staleDemoCookie = ends && request.cookies.has(DEMO_COOKIE);
 
-  // Signing in ends the demo, however the login happened (Google callback, password, a refresh
-  // after one): a real session makes the flag cookie stale, so drop it.
-  const staleDemoCookie = Boolean(user) && request.cookies.has(DEMO_COOKIE);
+  // The demo cookie counts only with the flag on, no real session and not on its way out.
+  const demo = !user && !ends && isDemoEnabled() && request.cookies.has(DEMO_COOKIE);
 
   const decision = routeRequest({
     path: request.nextUrl.pathname,

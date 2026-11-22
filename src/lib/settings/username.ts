@@ -7,6 +7,14 @@ export function normalizeUsername(input: string): string {
   return input.trim();
 }
 
+/**
+ * Whether saving `typed` would change the stored username. Case counts: "peter" to "Peter" is a
+ * change (uniqueness ignores case, but the spelling is the user's to choose).
+ */
+export function usernameChanged(typed: string, saved: string): boolean {
+  return normalizeUsername(typed) !== saved;
+}
+
 export type UsernameCheck = { ok: true; value: string } | { ok: false; error: string };
 
 /** Mirrors the `profiles.username` check constraint. */

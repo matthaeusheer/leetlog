@@ -18,7 +18,7 @@ export default function DemoUnavailablePage() {
         </p>
         <div className="flex gap-2">
           <Button asChild>
-            <Link href="/login?mode=signup">Create your free account</Link>
+            <a href="/demo/exit?to=signup">Create your free account</a>
           </Button>
           <Button asChild variant="secondary">
             <Link href="/demo/exit">Back to home</Link>

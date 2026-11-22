@@ -23,6 +23,32 @@ export type RouteDecision =
 /** Pages Supabase can send an OAuth `code` to when it ignores our `redirectTo` and uses the Site URL. */
 const STRAY_CODE_PATHS = ["/", "/home", "/login"];
 
+/** Pages where someone signs in or up. Entering one ends the demo. */
+const AUTH_PATHS = ["/login", "/auth"];
+
+/**
+ * True when this request must end demo mode (drop the `ll_demo` cookie): a real session exists,
+ * or the visitor is on an auth page (login/signup, OAuth start or callback), or an OAuth `code`
+ * landed on a stray page. `prefetch` requests never end it: a link prefetched in the demo must
+ * not log the visitor out of it.
+ */
+export function endsDemo({
+  path,
+  search,
+  signedIn,
+  prefetch = false,
+}: {
+  path: string;
+  search: string;
+  signedIn: boolean;
+  prefetch?: boolean;
+}): boolean {
+  if (signedIn) return true;
+  if (prefetch) return false;
+  if (AUTH_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return true;
+  return STRAY_CODE_PATHS.includes(path) && new URLSearchParams(search).has("code");
+}
+
 function isPublic(path: string): boolean {
   return PUBLIC_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
