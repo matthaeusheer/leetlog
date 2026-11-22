@@ -1,7 +1,12 @@
 import type * as React from "react";
 import { cn } from "@/lib/cn";
 import { LandingContainer } from "./landing-container";
-import { type Testimonial, testimonials } from "./testimonials-data";
+import {
+  dealColumns,
+  type Testimonial,
+  testimonials,
+  visibleTestimonials,
+} from "./testimonials-data";
 
 /** Loop length per card, so columns of any length move at a steady pace. */
 const SECONDS_PER_CARD = { slow: 9, fast: 6.5 };
@@ -35,15 +40,6 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
       <blockquote className="text-14 text-gray-11">{testimonial.quote}</blockquote>
     </figure>
   );
-}
-
-/** Deal the quotes round-robin into `count` columns. */
-function columnsOf(count: number) {
-  const columns: Testimonial[][] = Array.from({ length: count }, () => []);
-  testimonials.forEach((testimonial, index) => {
-    columns[index % count].push(testimonial);
-  });
-  return columns;
 }
 
 /**
@@ -86,16 +82,25 @@ function ScrollingColumn({ items, pace }: { items: Testimonial[]; pace: "slow" |
 }
 
 /** The wall at one column count; neighbouring columns alternate slow and fast. */
-function Wall({ count, className }: { count: 1 | 2 | 3; className: string }) {
+function Wall({
+  shown,
+  count,
+  className,
+}: {
+  shown: readonly Testimonial[];
+  count: 1 | 2 | 3;
+  className: string;
+}) {
+  const columns = dealColumns(shown, count);
   return (
     <div
       className={cn(
         "grid items-start gap-4 motion-safe:h-wall motion-safe:overflow-hidden motion-safe:mask-fade-y",
-        count === 3 ? "grid-cols-3" : count === 2 ? "grid-cols-2" : "grid-cols-1",
+        columns.length === 3 ? "grid-cols-3" : columns.length === 2 ? "grid-cols-2" : "grid-cols-1",
         className,
       )}
     >
-      {columnsOf(count).map((items, index) => (
+      {columns.map((items, index) => (
         <ScrollingColumn
           key={items[0]?.handle ?? index}
           items={items}
@@ -106,8 +111,14 @@ function Wall({ count, className }: { count: 1 | 2 | 3; className: string }) {
   );
 }
 
-/** A wall of short quotes from people using LeetLog, in slowly scrolling columns. */
+/**
+ * A wall of short quotes from people using LeetLog, in slowly scrolling columns.
+ * Launch guard: only verified quotes show outside `next dev`; with none, the
+ * whole section is omitted (see `testimonials-data.ts`).
+ */
 export function Testimonials() {
+  const shown = visibleTestimonials(testimonials, process.env.NODE_ENV);
+  if (shown.length === 0) return null;
   return (
     <section id="testimonials" aria-labelledby="testimonials-title" className="py-16">
       <LandingContainer className="flex flex-col gap-8">
@@ -115,9 +126,9 @@ export function Testimonials() {
           Notes from the grind
         </h2>
         {/* One wall per breakpoint (3 / 2 / 1 columns); the hidden ones are display: none. */}
-        <Wall count={1} className="sm:hidden" />
-        <Wall count={2} className="hidden sm:grid lg:hidden" />
-        <Wall count={3} className="hidden lg:grid" />
+        <Wall shown={shown} count={1} className="sm:hidden" />
+        <Wall shown={shown} count={2} className="hidden sm:grid lg:hidden" />
+        <Wall shown={shown} count={3} className="hidden lg:grid" />
       </LandingContainer>
     </section>
   );
