@@ -18,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMemo } from "react";
+import { useDemo } from "@/components/shell/demo";
 import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
@@ -119,6 +120,7 @@ export function TrackerTable({
   onOpenProblem,
   onFilter,
 }: Props) {
+  const demo = useDemo();
   const topicOptions = useMemo<ChipOption[]>(
     () => topics.map((topic) => ({ value: topic.id, label: topic.name, tint: topic.hue })),
     [topics],
@@ -298,6 +300,7 @@ export function TrackerTable({
                         <div className="group/name flex h-8 items-center">
                           <InlineInputCell
                             cell={`${r}:0`}
+                            disabled={demo}
                             ariaLabel="Problem name"
                             value={problem.name}
                             display={
@@ -348,6 +351,7 @@ export function TrackerTable({
                               store.patchProblem(problem.id, { topic_id: value })
                             }
                             cell={`${r}:1`}
+                            disabled={demo}
                           />
                         </div>
                       </td>
@@ -365,6 +369,7 @@ export function TrackerTable({
                               store.patchProblem(problem.id, { difficulty: value })
                             }
                             cell={`${r}:2`}
+                            disabled={demo}
                           />
                         </div>
                       </td>
@@ -390,6 +395,7 @@ export function TrackerTable({
                               })
                             }
                             cell={`${r}:3`}
+                            disabled={demo}
                           />
                         </div>
                       </td>
@@ -406,11 +412,13 @@ export function TrackerTable({
                         value && store.patchAttempt(attempt.id, { attempted_on: value })
                       }
                       cell={`${r}:4`}
+                      disabled={demo}
                     />
                   </td>
                   <td className={attemptCell}>
                     <InlineInputCell
                       cell={`${r}:5`}
+                      disabled={demo}
                       type="number"
                       ariaLabel="Time taken in minutes"
                       value={attempt.time_taken_min?.toString() ?? ""}
@@ -432,6 +440,7 @@ export function TrackerTable({
                       format={formatDateCompact}
                       onChange={(value) => store.patchAttempt(attempt.id, { redo_on: value })}
                       cell={`${r}:6`}
+                      disabled={demo}
                     />
                   </td>
                   <td className={attemptCell}>
@@ -445,18 +454,20 @@ export function TrackerTable({
                       placeholder=""
                       onChange={(value) => store.patchAttempt(attempt.id, { solved: value })}
                       cell={`${r}:7`}
+                      disabled={demo}
                     />
                   </td>
                   <td className={attemptCell}>
                     <ReflectionCell
                       cell={`${r}:8`}
+                      readOnly={demo}
                       value={attempt.reflection}
                       onSave={(reflection) => store.patchAttempt(attempt.id, { reflection })}
                     />
                   </td>
                   <td className={cn(attemptCell, "px-1")}>
                     <div className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100">
-                      {last ? (
+                      {last && !demo ? (
                         <Tooltip content="Log another attempt">
                           <button
                             type="button"
@@ -480,13 +491,15 @@ export function TrackerTable({
                             <PanelRight strokeWidth={1.5} />
                             Problem details
                           </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="text-danger"
-                            onSelect={() => store.removeAttempt(attempt.id)}
-                          >
-                            <Trash2 strokeWidth={1.5} />
-                            Delete attempt
-                          </DropdownMenuItem>
+                          {demo ? null : (
+                            <DropdownMenuItem
+                              className="text-danger"
+                              onSelect={() => store.removeAttempt(attempt.id)}
+                            >
+                              <Trash2 strokeWidth={1.5} />
+                              Delete attempt
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>

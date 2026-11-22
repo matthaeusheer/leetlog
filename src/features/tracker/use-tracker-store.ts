@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { LIMIT_ERROR } from "@/lib/billing/limit";
 import { todayIso } from "@/lib/dates";
+import { DEMO_READONLY_MESSAGE } from "@/lib/demo/config";
 import type { Difficulty } from "@/lib/enums";
 import type { ActionResult, Attempt, Problem } from "@/lib/types";
 import {
@@ -36,16 +37,27 @@ function blankAttempt(id: string, problemId: string, date: string): Attempt {
 /**
  * Tracker state with optimistic updates: every edit applies locally first,
  * then runs the server action, and rolls back (with a toast) on error.
+ * `readOnly` (the demo) skips every mutation: nothing is applied or sent.
  */
-export function useTrackerStore(initial: State, options: { onLimitReached?: () => void } = {}) {
-  const { onLimitReached } = options;
+export function useTrackerStore(
+  initial: State,
+  options: { onLimitReached?: () => void; readOnly?: boolean } = {},
+) {
+  const { onLimitReached, readOnly = false } = options;
   const [state, setState] = useState<State>(initial);
   const stateRef = useRef(state);
   stateRef.current = state;
   const { notify } = useToast();
 
   const run = useCallback(
-    async <T>(apply: (state: State) => State, action: () => Promise<ActionResult<T>>) => {
+    async <T>(
+      apply: (state: State) => State,
+      action: () => Promise<ActionResult<T>>,
+    ): Promise<ActionResult<T>> => {
+      if (readOnly) {
+        notify(DEMO_READONLY_MESSAGE, "danger");
+        return { ok: false, error: DEMO_READONLY_MESSAGE };
+      }
       const before = stateRef.current;
       setState(apply);
       const result = await action();
@@ -56,7 +68,7 @@ export function useTrackerStore(initial: State, options: { onLimitReached?: () =
       }
       return result;
     },
-    [notify, onLimitReached],
+    [notify, onLimitReached, readOnly],
   );
 
   const patchProblem = useCallback(

@@ -10,11 +10,10 @@ import {
   type SimulationLinkDatum,
   type SimulationNodeDatum,
 } from "d3-force";
-import { Pause, Play, RotateCcw, Share2 } from "lucide-react";
+import { Pause, Play, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/cn";
 import type { EntityKind } from "@/lib/types";
 import { type GraphData, type GraphNode, visibleAt } from "./build";
@@ -384,10 +383,6 @@ export function GraphView({ graph }: { graph: GraphData }) {
     null,
   );
 
-  if (!graph.nodes.length) {
-    return <EmptyState icon={Share2} title="Nothing to graph yet" />;
-  }
-
   const counts = Object.fromEntries(
     KINDS.map(({ kind }) => [
       kind,
@@ -398,7 +393,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
     hovered && hovered.kind !== "topic" ? byKey.get(`topic:${hovered.topics[0]}`) : null;
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-viewport flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
         <h1 className="font-semibold text-20 tracking-tight">Graph</h1>
         <div className="flex flex-wrap items-center gap-1">

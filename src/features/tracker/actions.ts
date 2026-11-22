@@ -3,7 +3,8 @@
 import { isLimitError, LIMIT_ERROR } from "@/lib/billing/limit";
 import type { Database } from "@/lib/database.types";
 import type { Difficulty } from "@/lib/enums";
-import { requireUser } from "@/lib/supabase/server";
+import { friendlyDbError } from "@/lib/limits";
+import { requireWritableUser } from "@/lib/supabase/server";
 import {
   type ActionResult,
   ATTEMPT_COLUMNS,
@@ -33,14 +34,16 @@ function fail(
   if (isLimitError(error)) return { ok: false, error: LIMIT_ERROR };
   if (error?.code === "23505")
     return { ok: false, error: "A problem with that name already exists." };
-  return { ok: false, error: error?.message ?? "Unknown error" };
+  return { ok: false, error: error ? friendlyDbError(error) : "Unknown error" };
 }
 
 export async function updateProblem(
   id: string,
   patch: ProblemPatch,
 ): Promise<ActionResult<Problem>> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { data, error } = await supabase
     .from("problems")
     .update(patch)
@@ -54,7 +57,9 @@ export async function updateAttempt(
   id: string,
   patch: AttemptPatch,
 ): Promise<ActionResult<Attempt>> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { data, error } = await supabase
     .from("attempts")
     .update(patch)
@@ -69,7 +74,9 @@ export async function createAttempt(
   attemptedOn: string,
   id?: string,
 ): Promise<ActionResult<Attempt>> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { data, error } = await supabase
     .from("attempts")
     .insert({ id, problem_id: problemId, attempted_on: attemptedOn })
@@ -90,7 +97,9 @@ export async function createProblemWithAttempt(input: {
   attemptedOn: string;
   catalog?: { number: number; difficulty: Difficulty; url: string; topic: string | null };
 }): Promise<ActionResult<{ problem: Problem; attempt: Attempt }>> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Name is required." };
   let topicId: string | null = null;
@@ -125,13 +134,17 @@ export async function createProblemWithAttempt(input: {
 }
 
 export async function deleteAttempt(id: string): Promise<ActionResult> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { error } = await supabase.from("attempts").delete().eq("id", id);
   return error ? fail(error) : { ok: true, data: null };
 }
 
 export async function deleteProblem(id: string): Promise<ActionResult> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { error } = await supabase.from("problems").delete().eq("id", id);
   return error ? fail(error) : { ok: true, data: null };
 }

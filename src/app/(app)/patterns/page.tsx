@@ -52,8 +52,12 @@ export default async function PatternsPage({
                 />
               </Suspense>
             ) : null}
-            <ImportDialog kind="patterns" />
-            <NewEntryButton kind="pattern" />
+            {patterns.length ? (
+              <>
+                <ImportDialog kind="patterns" />
+                <NewEntryButton kind="pattern" />
+              </>
+            ) : null}
           </>
         }
       />
@@ -74,6 +78,19 @@ export default async function PatternsPage({
         <EmptyState
           icon={Lightbulb}
           title={patterns.length ? "No patterns for this topic" : "No patterns yet"}
+          description={
+            patterns.length
+              ? undefined
+              : "A pattern is a rule you learned the hard way, such as a language trap or an edge case, written down once so you stop repeating the mistake."
+          }
+          action={
+            patterns.length ? undefined : (
+              <div className="flex flex-wrap items-center gap-2">
+                <NewEntryButton kind="pattern" />
+                <ImportDialog kind="patterns" />
+              </div>
+            )
+          }
         />
       )}
     </PageColumn>

@@ -133,3 +133,20 @@ export function parseSheet(text: string): SheetParseResult {
   }
   return { problems: [...problems.values()], warnings };
 }
+
+type CsvCell = string | number | boolean | null | undefined;
+
+/** A cell that a spreadsheet would run as a formula gets a leading apostrophe. */
+function guardCell(value: string): string {
+  return /^[=+@\t\r]/.test(value) ? `'${value}` : value;
+}
+
+/** RFC 4180 CSV (CRLF rows). Null/undefined become empty cells; formula-looking text is defused. */
+export function toCsv(rows: CsvCell[][]): string {
+  const cell = (value: CsvCell) => {
+    if (value === null || value === undefined) return "";
+    const text = typeof value === "string" ? guardCell(value) : String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  };
+  return `${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
+}

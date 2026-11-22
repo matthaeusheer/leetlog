@@ -10,6 +10,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { ProblemName } from "@/components/ui/problem-name";
 import { cn } from "@/lib/cn";
+import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { difficultyTint } from "@/lib/enums";
 import { fuzzyFilter } from "@/lib/fuzzy";
 import { type LeetcodeProblem, loadLeetcodeCatalog } from "@/lib/knowledge/leetcode-catalog";
@@ -25,12 +26,15 @@ type Hit =
  * with number, difficulty, URL and topic; anything else → custom problem.
  */
 export function AddRow({
+  disabled = false,
   problems,
   attemptCounts,
   onPickExisting,
   onPickCatalog,
   onCreateCustom,
 }: {
+  /** Visible but not usable (read-only demo). */
+  disabled?: boolean;
   problems: Problem[];
   attemptCounts: Map<string, number>;
   onPickExisting: (problem: Problem) => void;
@@ -147,7 +151,14 @@ export function AddRow({
               onFocus={() => setOpen(true)}
               placeholder="Log an attempt"
               aria-label="Log an attempt"
-              className={cn(fieldClass, "h-8 pr-8 pl-8")}
+              disabled={disabled}
+              aria-disabled={disabled || undefined}
+              title={disabled ? DEMO_DISABLED_HINT : undefined}
+              className={cn(
+                fieldClass,
+                "h-8 pr-8 pl-8",
+                disabled && "cursor-not-allowed opacity-60",
+              )}
             />
             <span className="pointer-events-none absolute top-2 right-2 hidden sm:flex">
               <Kbd>/</Kbd>

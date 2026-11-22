@@ -1,0 +1,55 @@
+# Security review (pre-launch)
+
+Scope: browser headers, database privileges and RLS, secret handling, payload bounds. Spec: `docs/specs/security-hardening.md`. Written with demo mode (PR #32) in the schema.
+
+## What is guarded automatically
+
+| Guard | Where | Fails when |
+| --- | --- | --- |
+| RLS audit | `supabase/tests/rls-audit.test.ts` (`pnpm test:db`) | a table in `public` has RLS off, `anon` has any privilege, `authenticated` holds a privilege no policy backs (incl. TRUNCATE), a policy targets `anon`/`public`, a user-writable table lacks the demo read-only policies, or `anon` can execute a function |
+| Secret hygiene | `scripts/check-secrets.mjs` (`pnpm check`, CI) | a server secret is read outside a `server-only` module or route handler, in a client component, or a `NEXT_PUBLIC_` name looks like a secret |
+| Webhook signature | `src/lib/stripe/verify.test.ts` | bad, missing, empty, stale or tampered signatures are accepted |
+| Text limits | `src/lib/limits.test.ts`, `supabase/tests/text-limits.test.ts` | SQL and TS limits drift, or the database accepts over-long text |
+| Headers | `src/lib/security-headers.test.ts` | the policy loses Supabase, Stripe form targets, frame blocking, or HSTS rules |
+
+## Findings and fixes
+
+1. **`anon` and `authenticated` held more table privileges than needed (fixed).** Supabase's default privileges grant API roles broad rights on new tables; the schema's "anon gets nothing" comment was only true for `profiles` and `stripe_events`. RLS already blocked every row, but `TRUNCATE` is not subject to RLS, so an `authenticated` grant on it was a latent data-wipe path. Migration `20261126000000_least_privilege.sql` revokes it and makes future tables start closed.
+2. **Functions were executable by `PUBLIC` (fixed).** Postgres grants EXECUTE to everyone by default. `handle_new_user` is `SECURITY DEFINER`. Trigger functions cannot be called directly, so exposure was low, but the same migration closes all of them and re-grants only what callers need.
+3. **Unbounded text columns (fixed).** `20261126000001_text_limits.sql` adds length checks (names 200, url 2048, prose 20,000, code 100,000). Over-limit writes return "That text is too long." The paste import is capped at 1,000,000 characters and the search query at 200.
+4. **No security headers (fixed).** See below.
+
+Checked and found fine: the OAuth callback's `next` is sanitised (`safeNext`); the service-role client and Stripe client are `server-only`; `DEMO_USER_PASSWORD` is only read on the server; the demo user is read-only by restrictive RLS policies (enforced in the database, not only the app); webhook processing verifies the signature over the raw body and dedupes by event id.
+
+## Headers
+
+Sent on every response (from `next.config.ts` via `src/lib/security-headers.ts`):
+
+- `Content-Security-Policy-Report-Only` (switch to enforcing with `CSP_MODE=enforce`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb off).
+- `Strict-Transport-Security: max-age=63072000; includeSubDomains` in production only.
+
+CSP allows: own origin; inline scripts and styles (Next's bootstrap and the theme script are inline); images and fonts from self plus `data:`/`blob:`; `connect-src` to the Supabase project URL (http/ws derived from `NEXT_PUBLIC_SUPABASE_URL` at build time); `form-action` to Stripe Checkout and the billing portal; no framing; no plugins.
+
+I ran a production build with `CSP_MODE=enforce` against the local stack and loaded the landing page, login, privacy page, demo entry and demo pages, and every signed-in page (dashboard, tracker, templates, patterns, graph, account) with a persona sign-in, in headless Chromium: no CSP violation events and no console errors or warnings. Stripe Checkout itself was not exercised (no Stripe keys here): it is a server redirect, so the CSP does not apply to the Stripe-hosted page.
+
+## What you need to do
+
+1. Deploy with `CSP_MODE` unset, open a preview and production in a browser with the console open, sign in, open the pricing/checkout flow and the account page. If there are no `Content-Security-Policy-Report-Only` violations, set `CSP_MODE=enforce` in Vercel and redeploy.
+2. `NEXT_PUBLIC_SUPABASE_URL` must be set at build time in Vercel (it already must be for the app). Changing it later needs a rebuild, since headers are built then.
+3. Run `supabase db push` for the two new migrations on staging first. The text limits migration validates existing rows and aborts if any exceed a limit; check with a quick query if you imported large notes.
+4. Supabase dashboard (not code): enable Auth rate limits and CAPTCHA, leaked-password protection, and email confirmation as you intend. Vercel firewall rule for `/demo` (see `docs/runbook-demo.md`).
+
+## Residual risks and follow-ups
+
+- **`script-src 'unsafe-inline'`**: the CSP does not stop injected inline scripts. React escapes output and the only `dangerouslySetInnerHTML` is syntax-highlighted code from Shiki, but a nonce/hash CSP (needs dynamic rendering or Next's experimental SRI) would be stronger. Decide after the performance pass.
+- **No CSP report collector**: report-only violations only show in the browser console. Add `report-to` with a hosted endpoint if you want field data.
+- **HSTS `preload`** is deliberately not set; it is irreversible for all subdomains.
+- **Adding Stripe.js, analytics or error monitoring** (P-09) needs new CSP entries (`script-src`, `connect-src`, `frame-src`); update `src/lib/security-headers.ts` and its test with the tool.
+- **No application-level rate limiting**: relies on Supabase Auth limits and Vercel's firewall.
+- A fresh `supabase db reset` applies default privileges from migrations; on a hosted project, `alter default privileges` affects objects created later by the `postgres` role only.
+
+## Notes for PR #32 (found by the code review of this stack, not changed here)
+
+- `src/lib/demo/app-url.ts` builds redirect targets from `X-Forwarded-Host`/`Host`; prefer the request origin or `NEXT_PUBLIC_SITE_URL` (low risk behind Vercel, which sets these headers itself).
+- Sign-out does not clear the httpOnly `ll_demo` cookie, so a user who entered the demo before signing up lands back in the demo after signing out.
+- `dropDemoSession()` is never called, so a rotated demo password leaves a dead cached token for up to an hour.

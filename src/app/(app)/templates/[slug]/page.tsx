@@ -6,13 +6,13 @@ import { loadLinks } from "@/features/links/queries";
 import { loadTemplate } from "@/features/templates/queries";
 import { TemplateDetail } from "@/features/templates/template-detail";
 import { loadTopics } from "@/features/tracker/queries";
-import { createClient, requireUser } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/supabase/server";
 
 type Params = { params: Promise<{ slug: string }>; searchParams: Promise<{ edit?: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const supabase = await createClient();
+  const { supabase } = await requireUser();
   const { data } = await supabase.from("templates").select("name").eq("slug", slug).maybeSingle();
   return { title: data?.name ?? "Template" };
 }

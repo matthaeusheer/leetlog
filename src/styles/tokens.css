@@ -303,6 +303,12 @@
 }
 
 /* Tint utilities: set --h (and --k) via tintStyle(), see src/lib/tints.ts. */
+/* Full viewport height of the app area: the demo banner (when shown) takes its own height
+   out, set as --demo-banner-h on the app shell. */
+@utility h-viewport {
+  height: calc(100dvh - var(--demo-banner-h, 0px));
+}
+
 @utility tint-chip {
   background-color: oklch(var(--tint-bg-l) calc(var(--tint-bg-c) * var(--k, 1)) var(--h, 0));
   color: oklch(var(--tint-fg-l) calc(var(--tint-fg-c) * var(--k, 1)) var(--h, 0));

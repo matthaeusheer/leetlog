@@ -41,7 +41,7 @@ export type RecentAttempt = {
 };
 
 export async function loadDashboard(supabase: ServerClient, today: string) {
-  const [stats, due, recent, timings] = await Promise.all([
+  const [stats, due, recent, timings, problemCount] = await Promise.all([
     supabase.rpc("dashboard_stats"),
     supabase.rpc("due_items", { today }),
     supabase
@@ -56,7 +56,9 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
       .from("attempts")
       .select("time_taken_min, problems(difficulty)")
       .not("time_taken_min", "is", null),
+    supabase.from("problems").select("id", { count: "exact", head: true }),
   ]);
+  if (problemCount.error) throw problemCount.error;
   if (stats.error) throw stats.error;
   if (due.error) throw due.error;
   if (recent.error) throw recent.error;
@@ -82,6 +84,7 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
     topics: raw.topics.map((topic) => ({ ...topic, hue: toTint(topic.hue) })),
     totalAttempts: raw.total_attempts,
     catalog: raw.catalog,
+    problemCount: problemCount.count ?? 0,
     due: due.data.map(
       (row): DueItem => ({
         kind: row.kind as DueItem["kind"],

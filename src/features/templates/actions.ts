@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/supabase/server";
+import { friendlyDbError } from "@/lib/limits";
+import { requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
 export type TemplateFields = {
@@ -24,7 +25,9 @@ export async function saveTemplate(
   fields: TemplateFields,
   examples: ExampleInput[],
 ): Promise<ActionResult<{ slug: string }>> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   if (!fields.name.trim()) return { ok: false, error: "Name is required." };
   const { data, error } = await supabase
     .from("templates")
@@ -44,7 +47,10 @@ export async function saveTemplate(
   if (error) {
     return {
       ok: false,
-      error: error.code === "23505" ? "A template with that name already exists." : error.message,
+      error:
+        error.code === "23505"
+          ? "A template with that name already exists."
+          : friendlyDbError(error),
     };
   }
 
@@ -66,7 +72,7 @@ export async function saveTemplate(
         position,
       })),
     );
-    if (upsertError) return { ok: false, error: upsertError.message };
+    if (upsertError) return { ok: false, error: friendlyDbError(upsertError) };
   }
   revalidatePath("/templates");
   return { ok: true, data: { slug: data.slug ?? "" } };
@@ -74,7 +80,9 @@ export async function saveTemplate(
 
 /** Creates "Untitled template" (or "… 2", "… 3") to be named on its edit page. */
 export async function createTemplate(): Promise<ActionResult<{ slug: string }>> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { data: existing } = await supabase
     .from("templates")
     .select("name")
@@ -83,15 +91,17 @@ export async function createTemplate(): Promise<ActionResult<{ slug: string }>> 
   let name = "Untitled template";
   for (let index = 2; taken.has(name); index++) name = `Untitled template ${index}`;
   const { data, error } = await supabase.from("templates").insert({ name }).select("slug").single();
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: friendlyDbError(error) };
   revalidatePath("/templates");
   return { ok: true, data: { slug: data.slug ?? "" } };
 }
 
 export async function deleteTemplate(id: string): Promise<ActionResult> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { error } = await supabase.from("templates").delete().eq("id", id);
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: friendlyDbError(error) };
   revalidatePath("/templates");
   return { ok: true, data: null };
 }

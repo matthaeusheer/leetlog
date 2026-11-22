@@ -5,13 +5,14 @@ import { EditableLinks } from "@/features/links/editable-links";
 import { loadLinks } from "@/features/links/queries";
 import { PatternDetail } from "@/features/patterns/pattern-detail";
 import { loadPattern } from "@/features/patterns/queries";
-import { createClient, requireUser } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/supabase/server";
 
 type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
-  const pattern = await loadPattern(await createClient(), id);
+  const { supabase } = await requireUser();
+  const pattern = await loadPattern(supabase, id);
   return { title: pattern?.title ?? "Pattern" };
 }
 

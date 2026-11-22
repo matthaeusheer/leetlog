@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
 import { routeRequest } from "@/lib/auth/route-request";
+import { DEMO_COOKIE, DEMO_RESPONSE_HEADERS, isDemoEnabled } from "@/lib/demo/config";
 
 /**
  * Refreshes the Supabase session cookie on every request and carries out the
@@ -38,14 +39,26 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // The demo cookie counts only with the flag on and no real session.
+  const demo = !user && isDemoEnabled() && request.cookies.has(DEMO_COOKIE);
+
   const decision = routeRequest({
     path: request.nextUrl.pathname,
     search: request.nextUrl.search,
     signedIn: Boolean(user),
     emailAllowed: isEmailAllowed(user?.email, parseAllowlist(process.env.ALLOWED_EMAILS)),
+    demo,
   });
 
-  if (decision.kind === "continue") return response;
+  if (decision.kind === "continue") {
+    // No shared cache may keep demo pages, and search engines must not index them.
+    if (demo) {
+      for (const [key, value] of Object.entries(DEMO_RESPONSE_HEADERS)) {
+        response.headers.set(key, value);
+      }
+    }
+    return response;
+  }
 
   // Local scope always clears the cookies, even if revoking on the server fails;
   // otherwise a failed revoke would loop between the proxy and /login.
@@ -60,5 +73,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  // Skipped: static assets and the generated brand files (share images, icons, manifest),
+  // which crawlers and browsers fetch signed out and which carry no session.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|opengraph-image|twitter-image|apple-icon|maskable-icon|icon/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
 };

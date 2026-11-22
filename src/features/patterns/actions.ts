@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/supabase/server";
+import { friendlyDbError } from "@/lib/limits";
+import { requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult, Pattern } from "@/lib/types";
 
 export type PatternFields = Pick<
@@ -12,7 +13,9 @@ export type PatternFields = Pick<
 const blankToNull = (value: string | null) => (value?.trim() ? value : null);
 
 export async function savePattern(id: string, fields: PatternFields): Promise<ActionResult> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   if (!fields.title.trim() || !fields.rule.trim()) {
     return { ok: false, error: "Title and rule are required." };
   }
@@ -30,7 +33,10 @@ export async function savePattern(id: string, fields: PatternFields): Promise<Ac
   if (error) {
     return {
       ok: false,
-      error: error.code === "23505" ? "A pattern with that title already exists." : error.message,
+      error:
+        error.code === "23505"
+          ? "A pattern with that title already exists."
+          : friendlyDbError(error),
     };
   }
   revalidatePath("/patterns");
@@ -39,7 +45,9 @@ export async function savePattern(id: string, fields: PatternFields): Promise<Ac
 
 /** Creates "Untitled pattern" (or "… 2", …) to be filled in on its edit page. */
 export async function createPattern(): Promise<ActionResult<{ id: string }>> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { data: existing } = await supabase
     .from("patterns")
     .select("title")
@@ -52,15 +60,17 @@ export async function createPattern(): Promise<ActionResult<{ id: string }>> {
     .insert({ title, rule: "If … → do …" })
     .select("id")
     .single();
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: friendlyDbError(error) };
   revalidatePath("/patterns");
   return { ok: true, data: { id: data.id } };
 }
 
 export async function deletePattern(id: string): Promise<ActionResult> {
-  const { supabase } = await requireUser();
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const { supabase } = writable;
   const { error } = await supabase.from("patterns").delete().eq("id", id);
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: friendlyDbError(error) };
   revalidatePath("/patterns");
   return { ok: true, data: null };
 }

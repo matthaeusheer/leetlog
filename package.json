@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "check:tokens": "node scripts/check-arbitrary.mjs",
-    "check": "biome check && node scripts/check-arbitrary.mjs && tsc --noEmit && vitest run --passWithNoTests",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "check": "biome check && node scripts/check-arbitrary.mjs && node scripts/check-secrets.mjs && tsc --noEmit && vitest run --passWithNoTests",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "test:db": "./scripts/test-db.sh",
@@ -22,7 +23,10 @@
     "seed:neetcode": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/seed-neetcode.ts",
     "prepare": "husky",
     "catalog:build": "tsx scripts/build-leetcode-catalog.ts",
-    "seed:local": "./scripts/seed-local.sh"
+    "seed:perf": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/seed-perf.ts",
+    "seed:demo": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/seed-demo.ts",
+    "seed:local": "./scripts/seed-local.sh",
+    "preflight": "tsx scripts/launch-preflight.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -52,9 +56,11 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@types/d3-force": "^3.0.10",
     "@types/node": "^22.20.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "husky": "^9.1.7",
+    "pg": "^8.23.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",

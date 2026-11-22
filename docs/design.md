@@ -121,7 +121,7 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 - **Pill buttons.** Hero calls to action are `Button` at `h-12 rounded-full px-6 text-16`.
 - **Continuous motion**, the only looping animation anywhere, both disabled under `prefers-reduced-motion`:
   - the **lamp** answers the mouse only near the mark: the side facing the pointer brightens (and the far side softens) without anything shifting, so no shadow appears, and the light flares as the pointer nears the mark. Further away the pull fades out smoothly, so a distant pointer leaves the light in its default state. On its own, patches of light shimmer around the mark and the whole breathes gently on an irregular rhythm (the only motion on touch devices). It follows slowly, so the light lingers. Position and intensity come from the pure `lampTarget` (`src/features/landing/lamp-motion.ts`); one animation loop redraws the canvas and stops while the hero is off-screen or the tab is hidden. Reduced motion: one still, lit frame. The login page's mark uses the same lamp.
-  - the **testimonials** columns (3 / 2 / 1 by breakpoint) drift upward in an endless loop (`animate-scroll-up`, transform only), neighbours alternating slower and faster, pausing on hover. Reduced motion: a static wall.
+  - the **testimonials** columns (3 / 2 / 1 by breakpoint) drift upward in an endless loop (`animate-scroll-up`, transform only), neighbours alternating slower and faster, pausing on hover. Reduced motion: a static wall. Launch guard: only quotes flagged `verified` show outside `next dev`; with none, the whole section is omitted (`testimonials-data.ts`).
   
   These two lift the "opacity and transform only" rule: the lamp redraws a canvas each frame.
 - Otherwise motion is unchanged: at most `animate-fade-in` on the hero mark.
@@ -141,7 +141,7 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 | `mask-fade-y` | linear mask | The testimonials wall's top and bottom fade |
 | `animate-scroll-up` (`--scroll-duration`) | linear, infinite | A testimonials column's loop |
 
-**Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#demo`) pills on the left, the app icon's "L" without its box in the centre (solid black, no rim, lit from behind by the heatmap lamp), the pitch on the right in `gray-12` as four short stacked lines ("Explore patterns. / Build templates. / Connect it all. / Become a LeetCode mastermind."). Below `lg` it stacks: headline, mark, pitch. No logo strip.
+**Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#product-shot`) pills on the left (with `DEMO_ENABLED`, a "Try the demo" pill (`/demo`) replaces "See it in action"; the landing nav gets the same link; the screenshot section below keeps `#product-shot`), the app icon's "L" without its box in the centre (solid black, no rim, lit from behind by the heatmap lamp), the pitch on the right in `gray-12` as four short stacked lines ("Explore patterns. / Build templates. / Connect it all. / Become a LeetCode mastermind."). Below `lg` it stacks: headline, mark, pitch. No logo strip.
 
 ## Primitives (`src/components/ui/`)
 | Primitive | Notes |
