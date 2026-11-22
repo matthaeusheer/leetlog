@@ -166,14 +166,13 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 
 **Landing showcase** (no heading, `aria-label="Product tour"`, `src/features/landing/showcase.tsx`, content in `showcase-data.ts`): the Dashboard and the Graph of the Demo in one browser frame, then a dot per view and a quote. The views are stacked in one grid cell and cross-fade (500ms), so the frame never changes size (explicit `width`/`height`, `next/image`, lazy). It turns every 6s (`SHOWCASE_INTERVAL_MS`) only while it is on screen, the tab is visible, nothing inside is hovered or focused, and `prefers-reduced-motion` is off; picking a view by hand restarts the interval. The dots are a `tablist` (`role="tab"`, `aria-label="Show the Dashboard"`, arrow keys / Home / End). The quote is `SHOWCASE_QUOTE`, a placeholder ("LeetLog Creator"): one object to swap, e.g. for a NeetCode-creator quote later.
 
-Re-capture the images (after the Demo data or the app UI changes) with the dev or production server running with `DEMO_ENABLED=true` and the demo seed applied:
+The images show a real signed-in user, not the Demo (whose banner and "Create account" button are not what the product looks like): Lulu, one of the seeded test personas (47 Problems, 11 Patterns, 12 Templates, a Redo row, a display name in the user menu). Re-capture them after the persona data or the app UI changes, with a dev or production server built with `NEXT_PUBLIC_DEV_LOGIN=true` (`pnpm demo:serve`, or `next dev` with `ALLOWED_EMAILS` empty) on the local stack:
 
 ```
-pnpm seed:demo
-node scripts/capture-showcase.mjs http://localhost:3000 [--shots <dir>]
+node scripts/capture-showcase.mjs http://127.0.0.1:<port> [--persona lulu@leetlog.test] [--shots <dir>]
 ```
 
-It drives Playwright Chromium (dark scheme, 1280x800 at deviceScaleFactor 2, demo banner and mascot hidden), and writes `public/landing/showcase-dashboard.webp` and `showcase-graph.webp` (2560x1600, WebP quality 80, ~70 to 80 KB each). Look at them before committing.
+It signs in through the login page's persona button, forces the dark theme through the app's own `leetlog-theme` setting, captures a 1440x1180 viewport at 1.5x (2160x1770: tall enough for the whole Dashboard with the solve time chart and the month heatmap), and writes `public/landing/showcase-dashboard.webp` and `showcase-graph.webp` (WebP quality 80, about 100 and 60 KB). Only the framework's dev badge is hidden. The URL is required and must be 127.0.0.1 or localhost (port 3000, the demo server, needs `--allow-demo-port`); both images are rendered and checked (no demo banner, a user menu) before either is written, and they are replaced all or nothing, in this repo whatever the current directory. Lulu is the default persona because her Dashboard is richer than Peter's (a Redo row, a longer heatmap history, a Hard line in the chart, more Graph links). Both views have the same size, so the frame never shifts. The Graph layout is deterministic (seeded start positions, 300 fixed ticks); the Dashboard shows relative dates, the streak and the year, so the same day, the same data and the same sharp version give the same bytes. A dev server caches optimised images in `.next/dev/cache/images`: delete it to see replaced files. Look at the images before committing.
 
 ## Primitives (`src/components/ui/`)
 | Primitive | Notes |

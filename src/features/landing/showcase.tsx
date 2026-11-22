@@ -175,7 +175,7 @@ export function Showcase() {
             ))}
           </div>
         </div>
-        <figure className="mx-auto mt-10 max-w-2xl text-center">
+        <figure className="mx-auto mt-10 max-w-prose text-center">
           <blockquote className="text-balance font-medium text-20 text-gray-12 tracking-tight">
             <p>&ldquo;{SHOWCASE_QUOTE.text}&rdquo;</p>
           </blockquote>

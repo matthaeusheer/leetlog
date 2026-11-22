@@ -80,10 +80,7 @@ export function AvatarCard({
 
   return (
     <>
-      <CardBody
-        title="Avatar"
-        description="Click the picture to upload your own. It is cropped to a square."
-      >
+      <CardBody title="Avatar" description="Click the picture to upload your own.">
         <button
           type="button"
           onClick={() => input.current?.click()}
@@ -118,7 +115,7 @@ export function AvatarCard({
             {error}
           </p>
         ) : (
-          <p>JPEG, PNG or WebP, up to 5 MB. Without one, you get a generated avatar.</p>
+          <p>JPEG, PNG or WebP, up to 5 MB.</p>
         )}
         {uploaded ? (
           <Button

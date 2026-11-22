@@ -13,8 +13,8 @@ export type LoginView = {
 };
 
 const ERRORS: Record<string, string> = {
-  exchange_failed: "Sign-in failed. Try again.",
-  missing_code: "Sign-in was interrupted. Try again.",
+  exchange_failed: "Login failed. Try again.",
+  missing_code: "Login was interrupted. Try again.",
 };
 
 /** `next` if it is a same-origin path, else "/" (never `//host` or a full URL). */

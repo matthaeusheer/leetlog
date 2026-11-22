@@ -50,18 +50,12 @@ export function AddRow({
   const [open, setOpen] = useState(false);
   const [catalog, setCatalog] = useState<LeetcodeProblem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const listId = useRef<string | null>(null);
   const expanded = open && query.trim().length > 0;
 
-  // cmdk always sets aria-controls (the list) and aria-expanded="true", but the
-  // list only exists while the popover is open: keep the attributes truthful.
+  // cmdk hard-codes aria-expanded="true"; keep it truthful. (aria-controls is handled by the
+  // hidden list below, which stays mounted while the popover is closed.)
   useEffect(() => {
-    const input = inputRef.current;
-    if (!input) return;
-    listId.current ??= input.getAttribute("aria-controls");
-    if (expanded && listId.current) input.setAttribute("aria-controls", listId.current);
-    else input.removeAttribute("aria-controls");
-    input.setAttribute("aria-expanded", String(expanded));
+    inputRef.current?.setAttribute("aria-expanded", String(expanded));
   }, [expanded]);
 
   useEffect(() => {
@@ -145,6 +139,8 @@ export function AddRow({
 
   return (
     <C shouldFilter={false} loop className="w-full max-w-sheet">
+      {/* The input's aria-controls (set by cmdk) must name an element even while the popover is closed. */}
+      {expanded ? null : <CommandList hidden />}
       <Popover open={expanded} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <div className="relative">

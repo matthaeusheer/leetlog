@@ -54,7 +54,5 @@ export function ListPageHeader({
 
 /** Standard content column. The list pages skip it: they are full-bleed below their header. */
 export function PageColumn({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div className={cn("mx-auto w-full max-w-content px-4 pb-16 lg:px-8", className)} {...props} />
-  );
+  return <div className={cn("mx-auto w-full max-w-content px-4 pb-16", className)} {...props} />;
 }
