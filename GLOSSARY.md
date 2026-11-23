@@ -181,3 +181,37 @@ _Avoid_: Version, launch, deploy (a Release is what triggers a deploy)
 **Persona**:
 A seeded sign-in with a fixed id and email (`*@leetlog.test`), one per Plan state, with a believable log from a deterministic generator. Re-created by the deploy on Test (dev password) and Production (its own password); their Plan is set on the profile with no Stripe objects. Personas and the Demo user are left out of the nightly export. They are kept in one list (`src/lib/dev-personas.ts`) that the seed tests keep in sync, and are exempt from the allowlist, so the beta stays invite-only. Locally the dev login signs in as one. Where an admin (`ADMIN_EMAILS`) is signed in, the Account page's persona switcher ("View as persona") signs in as one with the environment's `PERSONA_PASSWORD`, replacing the admin's session; going back means logging out and in with Google.
 _Avoid_: Test user, test account, fixture, dummy account, fake user, impersonation
+
+## Insights
+
+**Insights**:
+What the owner reads about how LeetLog is doing, on two dashboards: the **Business dashboard** (Sign-ups, Logins, Customers, Revenue) and the **Technical dashboard** (availability, latency, App errors, Web Vitals, database health). One of each, with the environment as a choice on the dashboard.
+_Avoid_: Analytics (suggests tracking visitors), metrics (too narrow), reports
+
+**Seeded account**:
+A Persona or the Demo user: an account the deploy creates, not a person. Business numbers leave them out.
+_Avoid_: Test account, fake user
+
+**Sign-up**:
+A new account: its first successful sign-in.
+_Avoid_: Registration, new user
+
+**Login**:
+A successful sign-in by any route (Google, the dev sign-in form, "View as persona"). Entering the Demo is not a Login. Counted per sign-in, not per person.
+_Avoid_: Session, visit
+
+**Customer**:
+A user, other than a Seeded account, whose Plan is Pro or Lifetime right now. A Lapsed user is no longer a Customer.
+_Avoid_: Paying user, subscriber (Lifetime is not a subscription), client
+
+**Payment**:
+Money received from a user through Stripe: a first Pro payment, a Pro renewal, or a Lifetime purchase. Recorded once, in the currency it was paid in.
+_Avoid_: Charge, transaction, invoice
+
+**Revenue**:
+The sum of Payments in a period. Refunds are not subtracted yet.
+_Avoid_: Income, sales, MRR (not shown)
+
+**App error**:
+A failure LeetLog reports about itself: a server error, an error boundary in the browser, or a failed webhook, with where it happened but never who it happened to.
+_Avoid_: Exception, crash, bug
