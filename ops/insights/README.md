@@ -4,7 +4,7 @@ LeetLog's dashboards in the agent VM's Grafana (`http://100.92.170.15:3900`, fol
 
 **LeetLog Business** shows Users, Customers (Pro or Lifetime now), Sign-ups in range, Sign-ups per day and Users by Plan. Seeded accounts (the Personas and the Demo user) are left out of every number. The **Environment** selector switches between Test and Production.
 
-**LeetLog Technical** shows Availability (24 h) and p95 latency of `/login`, latency and probe status over time, and the Supabase project's connections, database size, CPU, Auth responses by status class and Auth logins (`/token`, `/callback`). Its data comes from the collector (below) through VictoriaMetrics, not from the app database. Production's Supabase panels show "No data" until a Production key is configured for the collector.
+**LeetLog Technical** shows Availability (24 h) and p95 latency of `/login`, latency over time, and the Supabase project's connections, database size, CPU, Auth responses by status class and Auth logins (`/token`, `/callback`). Its data comes from the collector (below) through VictoriaMetrics, not from the app database. Production's Supabase panels show "No data" until a Production key is configured for the collector.
 
 ## Data flow
 
