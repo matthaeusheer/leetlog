@@ -39,6 +39,51 @@ class ConfigTest(unittest.TestCase):
         config = collector.load_config({})
         self.assertTrue(all(p.headers == {} for p in config.probes))
 
+    def test_database_size_limit_is_read_per_environment(self):
+        config = collector.load_config(
+            {
+                "INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES": "524288000",
+                "INSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES": " 8589934592 ",
+            }
+        )
+        self.assertEqual(config.size_limits, {"test": 524288000, "prod": 8589934592})
+        self.assertEqual(config.invalid_settings, [])
+
+    def test_no_database_size_limit_by_default(self):
+        config = collector.load_config({})
+        self.assertEqual((config.size_limits, config.invalid_settings), ({}, []))
+
+    def test_invalid_database_size_limits_are_skipped_by_name(self):
+        config = collector.load_config(
+            {
+                "INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES": "500MB",
+                "INSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES": "0",
+            }
+        )
+        self.assertEqual(config.size_limits, {})
+        self.assertEqual(
+            config.invalid_settings,
+            ["INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES", "INSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES"],
+        )
+        for value in ("-1", "1.5", "1e9", ""):
+            limits = collector.load_config({"INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES": value}).size_limits
+            self.assertEqual(limits, {}, value)
+
+
+class StartupMessagesTest(unittest.TestCase):
+    def test_invalid_limit_is_named_once_without_its_value(self):
+        config = collector.load_config(
+            {"INSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES": "s3cret-ish", "INSIGHTS_VERCEL_BYPASS_SECRET": "b"}
+        )
+        messages = collector.startup_messages(config)
+        invalid = [m for m in messages if "INSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES" in m]
+        self.assertEqual(len(invalid), 1)
+        self.assertNotIn("s3cret-ish", "\n".join(messages))
+
+    def test_started_line_names_the_size_limits(self):
+        config = collector.load_config({"INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES": "524288000"})
+        self.assertIn("database size limit for test", collector.startup_messages(config)[0])
+
 
 class LinesTest(unittest.TestCase):
     def test_probe_lines(self):
@@ -49,6 +94,13 @@ class LinesTest(unittest.TestCase):
             'leetlog_probe_status_code{env="test",target="login"} 200\n'
             'leetlog_probe_duration_seconds{env="test",target="login"} 0.123457\n',
         )
+
+    def test_size_limit_lines(self):
+        self.assertEqual(
+            collector.size_limit_lines({"test": 524288000}),
+            'leetlog_database_size_limit_bytes{env="test"} 524288000\n',
+        )
+        self.assertEqual(collector.size_limit_lines({}), "")
 
     def test_up_means_2xx_or_3xx(self):
         up = {code: collector.ProbeResult("t", "x", code, 0).up for code in (0, 199, 200, 307, 399, 401, 500)}
@@ -151,7 +203,7 @@ class ProbeTest(unittest.TestCase):
 
 
 class RunOnceTest(unittest.TestCase):
-    def run_cycles(self, statuses):
+    def run_cycles(self, statuses, size_limits=None):
         """Run one cycle per status of the Test probe; return (pushed texts, log lines)."""
         config = collector.Config(
             probes=[collector.Probe("test", "login", "http://unused/login")],
@@ -159,6 +211,7 @@ class RunOnceTest(unittest.TestCase):
             victoriametrics="http://vm",
             interval=60,
             timeout=1,
+            size_limits=size_limits or {},
         )
         pushed, logged, failing = [], [], {}
         originals = collector.run_probe, collector.push, collector.log
@@ -179,6 +232,11 @@ class RunOnceTest(unittest.TestCase):
         self.assertIn("leetlog_collector_last_success_timestamp", pushed[0])
         self.assertNotIn("leetlog_collector_last_success_timestamp", pushed[1])
         self.assertIn('leetlog_probe_up{env="test",target="login"} 0', pushed[1])
+
+    def test_size_limit_is_pushed_every_cycle_without_a_supabase_key(self):
+        pushed, _ = self.run_cycles([200, 0], size_limits={"test": 524288000})
+        for text in pushed:
+            self.assertIn('leetlog_database_size_limit_bytes{env="test"} 524288000\n', text)
 
     def test_failures_and_recoveries_are_logged_once(self):
         _, logged = self.run_cycles([503, 503, 0, 200, 200])
@@ -238,8 +296,53 @@ class CollectorSecretsTest(unittest.TestCase):
             with open(out) as handle:
                 self.assertEqual(
                     ops.parse_env(handle.read()),
-                    {"INSIGHTS_PROD_SUPABASE_URL": "https://p.supabase.co", "INSIGHTS_VERCEL_BYPASS_SECRET": "new"},
+                    {
+                        "INSIGHTS_PROD_SUPABASE_URL": "https://p.supabase.co",
+                        "INSIGHTS_VERCEL_BYPASS_SECRET": "new",
+                        "INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES": "524288000",
+                    },
                 )
+
+
+class CollectorDefaultsTest(unittest.TestCase):
+    def write_collector_env(self, existing):
+        """Run collector-secrets on a collector.env with `existing` text; return the result."""
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "collector.env")
+            if existing is not None:
+                with open(out, "w") as handle:
+                    handle.write(existing)
+            saved = {k: os.environ.pop(k) for k in list(os.environ) if k in ops.COLLECTOR_KEYS.values()}
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    ops.main(["collector-secrets", out])
+            finally:
+                os.environ.update(saved)
+            with open(out) as handle:
+                return handle.read()
+
+    def test_new_file_gets_the_test_free_plan_limit(self):
+        text = self.write_collector_env(None)
+        self.assertEqual(ops.parse_env(text).get("INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES"), "524288000")
+        self.assertIn("INSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES", text)  # named in the header comment
+
+    def test_missing_line_is_added_once(self):
+        once = self.write_collector_env("INSIGHTS_VERCEL_BYPASS_SECRET=x\n")
+        self.assertEqual(once.count("INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES="), 1)
+        twice = self.write_collector_env(once)
+        self.assertEqual(twice.count("INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES="), 1)
+
+    def test_existing_value_is_kept(self):
+        text = self.write_collector_env(
+            "INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES=1073741824\nINSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES=524288000\n"
+        )
+        self.assertEqual(
+            {k: v for k, v in ops.parse_env(text).items() if k.endswith("_LIMIT_BYTES")},
+            {
+                "INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES": "1073741824",
+                "INSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES": "524288000",
+            },
+        )
 
 
 if __name__ == "__main__":

@@ -6,6 +6,8 @@ Every INSIGHTS_INTERVAL_SECONDS (default 60) it
   * pulls each configured Supabase project's Prometheus metrics endpoint
     (Test always; Production only when its URL and secret key are configured) and
     pushes them with an env label;
+  * pushes leetlog_database_size_limit_bytes{env} for each environment whose
+    INSIGHTS_<ENV>_DATABASE_SIZE_LIMIT_BYTES is set (the plan's database size quota);
   * pushes leetlog_collector_last_success_timestamp{job,env} for every job that worked
     (a probe that got a 2xx/3xx answer, a Supabase pull that was stored).
 
@@ -75,6 +77,15 @@ class Config:
     victoriametrics: str
     interval: float
     timeout: float
+    # Environment -> the plan's database size quota in bytes (only where one is set).
+    size_limits: dict[str, int] = field(default_factory=dict)
+    # Names of settings that were set but invalid (their values are never logged).
+    invalid_settings: list[str] = field(default_factory=list)
+
+
+def _positive_int(value: str) -> int | None:
+    value = value.strip()
+    return int(value) if value.isascii() and value.isdigit() and int(value) > 0 else None
 
 
 def load_config(env: dict[str, str]) -> Config:
@@ -91,12 +102,24 @@ def load_config(env: dict[str, str]) -> Config:
         key = env.get(f"INSIGHTS_{name.upper()}_SUPABASE_SECRET_KEY", "")
         if url and key:
             supabase.append(SupabaseJob(name, url, key))
+    size_limits, invalid = {}, []
+    for name in APPS:
+        setting = f"INSIGHTS_{name.upper()}_DATABASE_SIZE_LIMIT_BYTES"
+        if not env.get(setting, "").strip():  # unset or empty: no quota
+            continue
+        limit = _positive_int(env[setting])
+        if limit is None:
+            invalid.append(setting)
+        else:
+            size_limits[name] = limit
     return Config(
         probes=probes,
         supabase=supabase,
         victoriametrics=env.get("INSIGHTS_VICTORIAMETRICS_URL", "http://127.0.0.1:8428").rstrip("/"),
         interval=float(env.get("INSIGHTS_INTERVAL_SECONDS", "60")),
         timeout=float(env.get("INSIGHTS_TIMEOUT_SECONDS", "10")),
+        size_limits=size_limits,
+        invalid_settings=invalid,
     )
 
 
@@ -115,6 +138,14 @@ def probe_lines(result: ProbeResult) -> str:
         f"leetlog_probe_up{labels} {1 if result.up else 0}\n"
         f"leetlog_probe_status_code{labels} {result.status_code}\n"
         f"leetlog_probe_duration_seconds{labels} {result.duration_seconds:.6f}\n"
+    )
+
+
+def size_limit_lines(size_limits: dict[str, int]) -> str:
+    """One leetlog_database_size_limit_bytes line per environment with a quota."""
+    return "".join(
+        f"leetlog_database_size_limit_bytes{_labels(env=env)} {limit}\n"
+        for env, limit in size_limits.items()
     )
 
 
@@ -213,7 +244,8 @@ def run_once(config: Config, failing: dict[str, str]) -> None:
             failing[job] = problem
             log(f"{job}: {problem}")
 
-    lines = []
+    # The plan limits are configuration: pushed every cycle, with or without a Supabase key.
+    lines = [size_limit_lines(config.size_limits)]
     for probe in config.probes:
         result = run_probe(probe, config.timeout)
         lines.append(probe_lines(result))
@@ -244,18 +276,27 @@ def run_once(config: Config, failing: dict[str, str]) -> None:
             report(name, describe(error))
 
 
+def startup_messages(config: Config) -> list[str]:
+    """What the collector logs once at start: its jobs and any setting it ignores."""
+    envs = ", ".join(job.env for job in config.supabase) or "none"
+    limits = ", ".join(config.size_limits) or "none"
+    messages = [
+        f"collector started: {len(config.probes)} probes, Supabase metrics for {envs}, "
+        f"database size limit for {limits}, every {config.interval:g} s"
+    ]
+    if not any(p.headers for p in config.probes):
+        messages.append("no Vercel bypass secret: the Test probe will see Deployment Protection (401)")
+    messages += [f"{name} is not a positive integer (bytes); ignored" for name in config.invalid_settings]
+    return messages
+
+
 def main() -> int:
     config = load_config(dict(os.environ))
     stop = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
-    envs = ", ".join(job.env for job in config.supabase) or "none"
-    log(
-        f"collector started: {len(config.probes)} probes, Supabase metrics for {envs}, "
-        f"every {config.interval:g} s"
-    )
-    if not any(p.headers for p in config.probes):
-        log("no Vercel bypass secret: the Test probe will see Deployment Protection (401)")
+    for message in startup_messages(config):
+        log(message)
     failing: dict[str, str] = {}
     while not stop.is_set():
         started = time.monotonic()

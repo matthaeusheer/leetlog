@@ -277,6 +277,11 @@ COLLECTOR_KEYS = {
     "INSIGHTS_TEST_SUPABASE_URL": "SUPABASE_URL_TEST",
     "INSIGHTS_TEST_SUPABASE_SECRET_KEY": "SUPABASE_SECRET_KEY_TEST",
 }
+# Collector settings written once when missing; an existing value (set by hand) is kept.
+# Test runs on Supabase's Free plan: 500 MiB database size quota, as its usage page measures it.
+COLLECTOR_DEFAULTS = {
+    "INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES": "524288000",
+}
 # systemd's EnvironmentFile parses quotes and backslashes: allow plain characters only.
 _COLLECTOR_VALUE = re.compile(r"^[A-Za-z0-9._:/+=-]+$")
 
@@ -325,13 +330,16 @@ def cmd_collector_secrets(out_env: str, files: list[str]) -> int:
         existing = (
             "# LeetLog Insights collector (root only, mode 600), read by\n"
             "# leetlog-insights-collector.service. Written by ops/insights/install.sh.\n"
-            "# Optional, by hand: INSIGHTS_PROD_SUPABASE_URL, INSIGHTS_PROD_SUPABASE_SECRET_KEY.\n"
+            "# Optional, by hand: INSIGHTS_PROD_SUPABASE_URL, INSIGHTS_PROD_SUPABASE_SECRET_KEY,\n"
+            "# and INSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES=524288000 if Production is on the Free plan.\n"
         )
-    updated = set_env(existing, settings)
+    present = parse_env(existing)
+    defaults = {key: value for key, value in COLLECTOR_DEFAULTS.items() if key not in present}
+    updated = set_env(existing, {**defaults, **settings})
     os.makedirs(os.path.dirname(out_env) or ".", exist_ok=True)
     _write(out_env, updated, 0o600)
     present = parse_env(updated)
-    for key in COLLECTOR_KEYS:
+    for key in [*COLLECTOR_KEYS, *COLLECTOR_DEFAULTS]:
         print(f"  {key}: {'set' if present.get(key) else 'MISSING'}")
     return 0
 

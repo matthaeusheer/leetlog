@@ -37,6 +37,8 @@ leetlog-insights-collector.service (every 60 s, collector.py, stdlib Python)
       -> leetlog_probe_up / _status_code / _duration_seconds {env, target}
   GET <Supabase URL>/customer/v1/privileged/metrics   (basic auth service_role:<secret key>)
       -> Supabase's ~1,800 series, minus go_*, process_*, promhttp_*, otel_scope_*, with env=<env>
+  INSIGHTS_<ENV>_DATABASE_SIZE_LIMIT_BYTES   (optional setting, the plan's database size quota)
+      -> leetlog_database_size_limit_bytes {env}
   -> POST http://127.0.0.1:8428/api/v1/import/prometheus   (agent-vm's VictoriaMetrics)
        -> Grafana data source "VictoriaMetrics" (uid victoriametrics, agent-vm's) -> LeetLog Technical
 ```
@@ -85,6 +87,8 @@ Once per environment, after its database has the migration (Test: every merge to
 
 5. For Pro renewals in Revenue, the environment's Stripe webhook endpoint must send `invoice.paid`. Test's endpoint does (since #193). **Production's does not yet**: at go-live the owner adds `invoice.paid` to the leetlog-prod endpoint (Stripe dashboard: Developers, Webhooks, the leetlog-prod endpoint, "Select events"; or the API call in `docs/payments.md`, which passes the full list). Without it, Production records first payments and Lifetime purchases but no renewals.
 
+6. Optional, for the Technical dashboard's Database panels: give the collector the environment's Supabase key (Production: `INSIGHTS_PROD_SUPABASE_URL` and `INSIGHTS_PROD_SUPABASE_SECRET_KEY`, see the collector section below) and, only if the project is on the Free plan, `INSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES=524288000` in `collector.env`; then `sudo systemctl restart leetlog-insights-collector`. Test gets its key and limit from `install.sh`.
+
 ## The collector (Technical dashboard)
 
 `install.sh` also installs `leetlog-insights-collector.service` and (re)writes its settings in `/etc/leetlog-insights/collector.env` (root, 600; systemd reads it before it drops to its unprivileged dynamic user). The values are parsed, never sourced, from the sudo user's operator files and are never printed:
@@ -94,6 +98,9 @@ Once per environment, after its database has the migration (Test: every merge to
 | `INSIGHTS_VERCEL_BYPASS_SECRET` | `VERCEL_AUTOMATION_BYPASS_SECRET` in `~/leetlog-secrets.env` |
 | `INSIGHTS_TEST_SUPABASE_URL` | `SUPABASE_URL_TEST` in `~/leetlog-derived.env` |
 | `INSIGHTS_TEST_SUPABASE_SECRET_KEY` | `SUPABASE_SECRET_KEY_TEST` in `~/leetlog-derived.env` |
+| `INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES` | Written as `524288000` (500 MiB, the Free plan's database size quota as Supabase's usage page measures it) when the line is missing; an existing value is kept |
+
+**Database size limit.** `INSIGHTS_<ENV>_DATABASE_SIZE_LIMIT_BYTES` (optional, per environment, a positive integer in bytes) is pushed every cycle as `leetlog_database_size_limit_bytes{env}`, with or without a Supabase key; the Technical dashboard compares the database size with it. Set it only for a project on the Free plan: paid plans have no fixed database size cap (they bill for disk), and without the line the dashboard shows "No Limit on This Plan". An invalid value is skipped and named once in the log at start (never its value).
 
 The Production probe needs nothing (it loads the public `/login`). **Production's Supabase metrics are optional**: to show them, the owner adds `INSIGHTS_PROD_SUPABASE_URL=https://<ref>.supabase.co` and `INSIGHTS_PROD_SUPABASE_SECRET_KEY=<a Production secret key>` to `collector.env` by hand (`sudo editor /etc/leetlog-insights/collector.env`) and runs `sudo systemctl restart leetlog-insights-collector`; `install.sh` keeps those lines. Without them the Production Supabase panels show "No data".
 
