@@ -69,17 +69,16 @@ class LinesTest(unittest.TestCase):
             'node_cpu_seconds_total{cpu="0",mode="idle"} 5\n'
             'http_status_codes_total{code="200",service_type="gotrue"} 9\n'
         )
-        filtered, count = collector.filter_metrics(text)
+        filtered = collector.filter_metrics(text)
         self.assertEqual(
             filtered,
             'pg_database_size_bytes{datname="postgres"} 1e+07\n'
             'node_cpu_seconds_total{cpu="0",mode="idle"} 5\n'
             'http_status_codes_total{code="200",service_type="gotrue"} 9\n',
         )
-        self.assertEqual(count, 3)
 
     def test_filter_of_nothing(self):
-        self.assertEqual(collector.filter_metrics("# only comments\n"), ("", 0))
+        self.assertEqual(collector.filter_metrics("# only comments\n"), "")
 
     def test_import_url_adds_env_as_extra_label(self):
         self.assertEqual(
@@ -149,6 +148,44 @@ class ProbeTest(unittest.TestCase):
     def test_no_response_is_status_zero(self):
         result = collector.run_probe(collector.Probe("test", "login", "http://127.0.0.1:1/login"), 2)
         self.assertEqual((result.status_code, result.up), (0, False))
+
+
+class RunOnceTest(unittest.TestCase):
+    def run_cycles(self, statuses):
+        """Run one cycle per status of the Test probe; return (pushed texts, log lines)."""
+        config = collector.Config(
+            probes=[collector.Probe("test", "login", "http://unused/login")],
+            supabase=[],
+            victoriametrics="http://vm",
+            interval=60,
+            timeout=1,
+        )
+        pushed, logged, failing = [], [], {}
+        originals = collector.run_probe, collector.push, collector.log
+        try:
+            collector.push = lambda url, text, timeout: pushed.append(text)
+            collector.log = logged.append
+            for status in statuses:
+                collector.run_probe = lambda probe, timeout, s=status: collector.ProbeResult(
+                    probe.env, probe.target, s, 0.5
+                )
+                collector.run_once(config, failing)
+        finally:
+            collector.run_probe, collector.push, collector.log = originals
+        return pushed, logged
+
+    def test_success_timestamp_only_for_a_probe_that_answered(self):
+        pushed, _ = self.run_cycles([200, 503])
+        self.assertIn("leetlog_collector_last_success_timestamp", pushed[0])
+        self.assertNotIn("leetlog_collector_last_success_timestamp", pushed[1])
+        self.assertIn('leetlog_probe_up{env="test",target="login"} 0', pushed[1])
+
+    def test_failures_and_recoveries_are_logged_once(self):
+        _, logged = self.run_cycles([503, 503, 0, 200, 200])
+        self.assertEqual(
+            logged,
+            ["probe test/login: down (status 503)", "probe test/login: down (status 0)", "probe test/login: ok again"],
+        )
 
 
 class CollectorSecretsTest(unittest.TestCase):
