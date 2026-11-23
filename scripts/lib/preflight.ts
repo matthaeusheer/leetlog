@@ -347,15 +347,21 @@ export async function checkRemote(
   }
 
   if (opts.demo) {
+    // A live demo sets its cookie and redirects into the app (src/app/demo/route.ts).
     const demo = await call(`${origin}/demo`);
-    const live = is(demo, 200);
+    const location = demo instanceof Error ? null : demo.headers.get("location");
+    const live =
+      !(demo instanceof Error) &&
+      demo.status >= 300 &&
+      demo.status < 400 &&
+      (location === "/" || location === `${origin}/`);
     add(
       "demo",
       opts.demo === "on" ? live : !live,
       `/demo is ${opts.demo} as intended`,
       opts.demo === "on"
-        ? "/demo should answer 200 (demo is on)"
-        : "/demo should not answer 200 (demo is off)",
+        ? "/demo should redirect into the app (demo is on)"
+        : "/demo should not redirect into the app (demo is off)",
       demo,
     );
   }

@@ -175,6 +175,22 @@ describe("checkRemote", () => {
   it("checks /demo against the stated intent", async () => {
     const on = await checkRemote(site, { fetch: fakeFetch(ok), demo: "on" });
     expect(failed(on)).toContain("remote:demo");
+    // A live demo sets its cookie and redirects into the app (src/app/demo/route.ts).
+    for (const location of ["/", `${site}/`]) {
+      const live = { ...ok, [`GET ${site}/demo`]: { status: 303, location } };
+      expect(failed(await checkRemote(site, { fetch: fakeFetch(live), demo: "on" }))).toEqual([]);
+      expect(failed(await checkRemote(site, { fetch: fakeFetch(live), demo: "off" }))).toContain(
+        "remote:demo",
+      );
+    }
+    // A redirect elsewhere (e.g. to the Vercel login) is not a live demo.
+    const elsewhere = {
+      ...ok,
+      [`GET ${site}/demo`]: { status: 302, location: "https://vercel.com/sso-api" },
+    };
+    expect(failed(await checkRemote(site, { fetch: fakeFetch(elsewhere), demo: "on" }))).toContain(
+      "remote:demo",
+    );
     const skipped = await checkRemote(site, { fetch: fakeFetch(ok) });
     expect(skipped.find((r) => r.id === "remote:demo")).toBeUndefined();
   });
