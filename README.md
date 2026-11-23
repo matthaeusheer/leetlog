@@ -57,6 +57,10 @@ devbox run check                        # Biome, token guard, tsc, Vitest
 
 The full design is in [`docs/design.md`](docs/design.md), and the concepts behind it are in [`docs/concepts/`](docs/concepts).
 
+## Ops tools
+
+[`ops/links-dashboard/`](ops/links-dashboard/README.md) is one page of links to every console LeetLog runs on (Supabase, Vercel, Stripe, Grafana, GitHub and more). It runs on the agent VM, not with the app, and is left out of Vercel deploys and GitHub Release archives.
+
 ## License
 
 [MIT](LICENSE)
