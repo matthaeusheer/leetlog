@@ -3,8 +3,12 @@
  * a deployed site over plain HTTP. See docs/runbook-launch.md.
  *
  *   pnpm preflight --env-file .env.production.local
- *   pnpm preflight --env-file .env.production.local --url https://leetlog.io --demo off
- *   pnpm preflight --target staging --url https://staging.leetlog.io
+ *   pnpm preflight --env-file .env.production.local --url https://leetlog.dev --demo off
+ *   pnpm preflight --target test --url https://test.leetlog.dev
+ *
+ * With --url and no --env-file only the deployed site is checked (the deploy pipeline has no
+ * production variables). VERCEL_AUTOMATION_BYPASS_SECRET, when set, is sent with every request
+ * to the site (Vercel Authentication protects the Test environment).
  *
  * Exit code 1 if any check fails, 2 on bad arguments.
  */
@@ -43,7 +47,7 @@ function parse() {
 const values = parse();
 
 const target = values.target;
-if (target !== "production" && target !== "staging") fail("--target must be production or staging");
+if (target !== "production" && target !== "test") fail("--target must be production or test");
 if (values.demo !== undefined && values.demo !== "on" && values.demo !== "off") {
   fail("--demo must be on or off");
 }
@@ -70,10 +74,18 @@ try {
   testimonials = null;
 }
 
-const results: Result[] = [...checkEnv(env, target as Target), ...checkTestimonials(testimonials)];
+const urlOnly = Boolean(values.url) && !values["env-file"];
+const results: Result[] = urlOnly
+  ? []
+  : [...checkEnv(env, target as Target), ...checkTestimonials(testimonials)];
 if (values.url) {
   results.push(
-    ...(await checkRemote(values.url, { fetch, demo: values.demo as "on" | "off" | undefined })),
+    ...(await checkRemote(values.url, {
+      fetch,
+      demo: values.demo as "on" | "off" | undefined,
+      bypassSecret: process.env.VERCEL_AUTOMATION_BYPASS_SECRET || undefined,
+      wwwRedirect: target === "production",
+    })),
   );
 }
 

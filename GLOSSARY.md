@@ -39,7 +39,7 @@ A day with at least one Attempt.
 A run of consecutive Active days. The current streak ends today, or yesterday while today has no Attempt yet (it stays alive until midnight); the max streak is the longest run. The progress card shows them; the Heatmap does not repeat them.
 
 **Default knowledge**:
-The one Template ("Hash Map", with a code example) and one Pattern ("Trade space for time with a hash map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. They are copies of the Library's two default items (one source, `content/library/`), made by the same function as an Adoption and logged as default Adoptions that the pace limit does not count. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Test personas have these two plus, for the seasoned ones, extra Templates and Patterns from the seed generator's catalog; Newton New and Emil Empty have exactly these two. The Demo user has the largest library.
+The one Template ("Hash Map", with a code example) and one Pattern ("Trade space for time with a hash map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. They are copies of the Library's two default items (one source, `content/library/`), made by the same function as an Adoption and logged as default Adoptions that the pace limit does not count. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Personas have these two plus, for the seasoned ones, extra Templates and Patterns from the seed generator's catalog; Newton New and Emil Empty have exactly these two. The Demo user has the largest library.
 _Avoid_: Starter template, starter pattern, onboarding content
 
 ## Plans
@@ -163,3 +163,21 @@ The row under a list page's title: Page search, then "Field is value" pills (the
 
 **Sort order**:
 The order of the Problems in the Tracker. The default is newest first: the Problem with the latest Attempt on top.
+
+## Deployment
+
+**Test environment**:
+The deployed copy of `main` at `test.leetlog.dev`, with its own Supabase project, Stripe test mode and the dev sign-in form. Updated by every merge to `main`; protected by Vercel Authentication. Nothing a real user owns lives there.
+_Avoid_: Staging, preview (a preview is a branch's automatic deployment, not this)
+
+**Production**:
+The live site at `leetlog.dev` and its own Supabase project, with real users and Stripe live mode. Changes only when a Release is published.
+_Avoid_: Prod, live
+
+**Release**:
+A published GitHub release tagged `v*`. Publishing one deploys its tag to Production; nothing else does. Rolling back means Vercel's instant rollback, and the fix ships as the next Release.
+_Avoid_: Version, launch, deploy (a Release is what triggers a deploy)
+
+**Persona**:
+A seeded sign-in with a fixed id and email (`*@leetlog.test`), one per Plan state, with a believable log from a deterministic generator. Re-created by the deploy on Test (dev password) and Production (its own password); their Plan is set on the profile with no Stripe objects. Personas and the Demo user are left out of the nightly export.
+_Avoid_: Test user, fixture, dummy account

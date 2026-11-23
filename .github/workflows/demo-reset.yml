@@ -2,7 +2,7 @@ name: demo-reset
 
 # Re-applies the demo seed (supabase/demo-seed.sql): defines public.reset_demo() and runs it, so
 # the demo log gets fresh relative dates every night and after the seed changes. See
-# docs/specs/demo-mode.md. Reuses the SUPABASE_DB_URL secret of the nightly export.
+# docs/specs/demo-mode.md. Reads SUPABASE_DB_URL from the production GitHub Environment.
 #
 # Ships dark: does nothing until the repository variable DEMO_RESET_ENABLED is "true"
 # (Settings -> Secrets and variables -> Actions -> Variables), after scripts/seed-demo.sh has
@@ -26,9 +26,10 @@ concurrency:
 jobs:
   reset:
     if: ${{ vars.DEMO_RESET_ENABLED == 'true' }}
+    environment: production
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install psql
         run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client

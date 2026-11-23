@@ -1,0 +1,35 @@
+name: deploy test
+
+# A push to main deploys the Test environment (test.leetlog.dev). Ships dark: does nothing until the
+# repository variable DEPLOY_ENABLED is "true". Steps: deploy-shared.yml. Setup: docs/runbook-launch.md.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A deploy in progress is never cancelled; of the pushes that arrive meanwhile only the newest waits.
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+jobs:
+  skipped:
+    if: ${{ vars.DEPLOY_ENABLED != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::notice::Deploy skipped, the repository variable DEPLOY_ENABLED is not true."
+
+  deploy:
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    uses: ./.github/workflows/deploy-shared.yml
+    secrets: inherit
+    with:
+      # environment: test (a GitHub Environment that only main may deploy to)
+      environment: test
+      ref: ${{ github.sha }}
+      production: false
+      url: https://test.leetlog.dev
+      preflight: --target test --url https://test.leetlog.dev

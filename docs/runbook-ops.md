@@ -6,15 +6,15 @@ Design: [`specs/export-backup.md`](specs/export-backup.md).
 
 `.github/workflows/export.yml` runs at 03:17 UTC and on demand (*Actions → nightly-export → Run workflow*). It:
 
-1. runs `select 1` against the database (keeps the free-tier Supabase project active);
-2. exports the 7 tables as CSV, excluding the Demo user (`profiles.is_demo`);
+1. pings the Test database with `select 1` in its own job, environment `test` (keeps the free-tier Supabase project active);
+2. in environment `production`, exports the 7 tables as CSV, excluding the Demo user (`profiles.is_demo`) and the Personas (fixed ids `d0000000-0000-4000-8000-...`);
 3. uploads them as the workflow artifact `leetlog-export-<run id>`, **kept 14 days**.
 
-Nothing is committed to git. User rows never enter the repository or its history.
+Nothing is committed to git. User rows never enter the repository or its history. Both jobs run only while the repository variable `DEPLOY_ENABLED` is `true`.
 
 | Secret | Required | Notes |
 | --- | --- | --- |
-| `SUPABASE_DB_URL` | yes | Supabase → Connect → Session pooler connection string, with the DB password. |
+| `SUPABASE_DB_URL` | yes, in both GitHub Environments | `test`: the Test project (keep-alive). `production`: Supabase → Connect → Session pooler connection string, with the DB password. |
 | `BACKUP_AGE_RECIPIENT` | recommended | An `age` public key (`age1...`). With it, the artifact is a single encrypted `export.tar.gz.age`. Mandatory if the repository is public: the run fails rather than upload plain CSV. |
 
 ### Set up encryption (once)

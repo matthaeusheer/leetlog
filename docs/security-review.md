@@ -39,7 +39,7 @@ I ran a production build with `CSP_MODE=enforce` against the local stack and loa
 
 1. Deploy with `CSP_MODE` unset, open a preview and production in a browser with the console open, sign in, open the pricing/checkout flow and the account page. If there are no `Content-Security-Policy-Report-Only` violations, set `CSP_MODE=enforce` in Vercel and redeploy.
 2. `NEXT_PUBLIC_SUPABASE_URL` must be set at build time in Vercel (it already must be for the app). Changing it later needs a rebuild, since headers are built then.
-3. Run `supabase db push` for the two new migrations on staging first. The text limits migration validates existing rows and aborts if any exceed a limit; check with a quick query if you imported large notes.
+3. Run `supabase db push` for the two new migrations on the Test environment first. The text limits migration validates existing rows and aborts if any exceed a limit; check with a quick query if you imported large notes.
 4. Supabase dashboard (not code): enable Auth rate limits and CAPTCHA, leaked-password protection, and email confirmation as you intend. Vercel firewall rule for `/demo` (see `docs/runbook-demo.md`).
 
 ## Residual risks and follow-ups
