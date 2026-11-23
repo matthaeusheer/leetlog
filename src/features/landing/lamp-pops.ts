@@ -195,3 +195,23 @@ export function spawnPop(seconds: number, random: () => number): Pop {
     arrow: null,
   };
 }
+
+/** Chance that a new day shoots an arrow, when no other label is on screen. */
+export const ARROW_CHANCE = 0.65;
+
+/**
+ * Now and then a new day shoots an arrow to a label: one label on screen at a
+ * time, counted only while it is visible. `random` returns values in [0, 1).
+ */
+export function pickArrow(
+  pop: Pop,
+  pops: Pop[],
+  seconds: number,
+  space: Space,
+  random: () => number,
+): Arrow | null {
+  const busy = pops.some((other) => other.arrow && seconds - other.born < ARROW_LIFE);
+  if (busy || random() >= ARROW_CHANCE) return null;
+  const order: Direction[] = random() < 0.5 ? ["up", "down"] : ["down", "up"];
+  return planArrow(popX(pop, seconds), pop.y, order, [], space);
+}
