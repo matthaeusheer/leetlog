@@ -1,0 +1,264 @@
+"""The provisioned dashboards against the layout in spec #202 (stdlib only).
+
+The expected rows, titles and positions are written out by hand from the spec's tables,
+independently of the JSON, so any drift in the dashboards fails here.
+"""
+
+import json
+import os
+import re
+import unittest
+
+DASHBOARDS = os.path.join(os.path.dirname(__file__), "..", "grafana", "dashboards")
+
+# Title Case (spec #202): every word capitalized except these, unless first; both parts
+# of a hyphenated word capitalized; abbreviations keep their usual form.
+SMALL_WORDS = {"a", "an", "the", "and", "or", "by", "in", "of", "on", "per", "to", "vs"}
+ABBREVIATIONS = {"p75", "p95", "h"}
+
+
+def load(name):
+    with open(os.path.join(DASHBOARDS, name)) as handle:
+        return json.load(handle)
+
+
+def title_case_problems(title):
+    """The words of `title` that break the Title Case rule (empty when it follows it)."""
+    problems = []
+    for index, word in enumerate(title.split()):
+        bare = word.strip("()[],:")
+        if not bare or not re.search("[A-Za-z]", bare) or bare in ABBREVIATIONS:
+            continue
+        if index > 0 and bare in SMALL_WORDS:
+            continue
+        if any(part and not part[0].isupper() for part in bare.split("-")):
+            problems.append(word)
+    return problems
+
+
+def sections(dashboard):
+    """[(row title or None, [panel, ...]), ...] in the JSON's order; collapsed rows hold
+    their panels inside the row panel."""
+    result = [(None, [])]
+    for panel in dashboard["panels"]:
+        if panel["type"] == "row":
+            result.append((panel["title"], list(panel.get("panels", []))))
+        else:
+            result[-1][1].append(panel)
+    return [(row, panels) for row, panels in result if row is not None or panels]
+
+
+def layout(dashboard):
+    """[(row, [(title, x, w, h), ...]), ...]"""
+    return [
+        (row, [(p["title"], p["gridPos"]["x"], p["gridPos"]["w"], p["gridPos"]["h"]) for p in panels])
+        for row, panels in sections(dashboard)
+    ]
+
+
+def all_panels(dashboard):
+    return [panel for _, panels in sections(dashboard) for panel in panels]
+
+
+def overlaps(a, b):
+    return not (
+        a["x"] + a["w"] <= b["x"]
+        or b["x"] + b["w"] <= a["x"]
+        or a["y"] + a["h"] <= b["y"]
+        or b["y"] + b["h"] <= a["y"]
+    )
+
+
+class TitleCaseCheckerTest(unittest.TestCase):
+    def test_accepts_the_rule(self):
+        for title in (
+            "Sign-Ups per Day",
+            "Logins and Checkout",
+            "% Paying",
+            "Availability (24 h)",
+            "Response Time p95",
+            "Web Vitals p75 (LCP, INP, FCP, TTFB)",
+            "Free Users (Cumulative)",
+            "In Range",
+        ):
+            self.assertEqual(title_case_problems(title), [], title)
+
+    def test_rejects_lower_case_words_and_hyphen_parts(self):
+        self.assertEqual(title_case_problems("Sign-ups in range"), ["Sign-ups", "range"])
+        self.assertEqual(title_case_problems("Checkout funnel"), ["funnel"])
+        self.assertEqual(title_case_problems("p95 probe latency"), ["probe", "latency"])
+
+
+class DashboardContract:
+    """Checks shared by both dashboards; subclasses set FILE, UID, TITLE, EXPECTED."""
+
+    FILE = UID = TITLE = None
+    EXPECTED = []
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dashboard = load(cls.FILE)
+
+    def test_rows_and_panels_follow_the_spec_in_order(self):
+        self.assertEqual(layout(self.dashboard), self.EXPECTED)
+
+    def test_uid_and_title_are_unchanged(self):
+        self.assertEqual((self.dashboard["uid"], self.dashboard["title"]), (self.UID, self.TITLE))
+
+    def test_titles_are_title_case_without_excl(self):
+        titles = [title for row, _ in sections(self.dashboard) if row for title in [row]]
+        titles += [p["title"] for p in all_panels(self.dashboard)]
+        titles += [v["label"] for v in self.dashboard["templating"]["list"]]
+        for title in titles:
+            self.assertEqual(title_case_problems(title), [], title)
+            self.assertNotIn("excl.", title)
+
+    def test_every_panel_has_a_description_and_no_data_text(self):
+        for panel in all_panels(self.dashboard):
+            self.assertTrue(panel.get("description", "").strip(), panel["title"])
+            self.assertTrue(
+                panel["fieldConfig"]["defaults"].get("noValue", "").strip(), panel["title"]
+            )
+
+    def test_grid_stays_in_24_columns_without_overlaps(self):
+        top = [p for p in self.dashboard["panels"]]
+        groups = [top] + [p.get("panels", []) for p in top if p["type"] == "row" and p.get("collapsed")]
+        for group in groups:
+            for panel in group:
+                pos = panel["gridPos"]
+                self.assertGreaterEqual(pos["x"], 0, panel["title"])
+                self.assertLessEqual(pos["x"] + pos["w"], 24, panel["title"])
+            for i, a in enumerate(group):
+                for b in group[i + 1 :]:
+                    self.assertFalse(overlaps(a["gridPos"], b["gridPos"]), (a["title"], b["title"]))
+
+    def test_panels_are_in_reading_order(self):
+        top = [(p["gridPos"]["y"], p["gridPos"]["x"]) for p in self.dashboard["panels"]]
+        self.assertEqual(top, sorted(top))
+
+    def test_panel_ids_are_unique(self):
+        top = self.dashboard["panels"]
+        ids = [p["id"] for p in top] + [c["id"] for p in top for c in p.get("panels", [])]
+        self.assertEqual(len(ids), len(set(ids)))
+
+
+class BusinessDashboardTest(DashboardContract, unittest.TestCase):
+    FILE = "leetlog-business.json"
+    UID = "leetlog-business"
+    TITLE = "LeetLog Business"
+    EXPECTED = [
+        (
+            "Users",
+            [
+                ("Users", 0, 5, 4),
+                ("Customers", 5, 5, 4),
+                ("% Paying", 10, 4, 4),
+                ("Sign-Ups in Range", 14, 5, 4),
+                ("Logins in Range", 19, 5, 4),
+                ("Sign-Ups per Day", 0, 12, 8),
+                ("Sign-Ups (Cumulative)", 12, 12, 8),
+                ("Users by Plan", 0, 12, 8),
+                ("Free Users (Cumulative)", 12, 4, 8),
+                ("Pro Users (Cumulative)", 16, 4, 8),
+                ("Lifetime Users (Cumulative)", 20, 4, 8),
+            ],
+        ),
+        (
+            "Logins and Checkout",
+            [
+                ("Logins per Day by Method", 0, 12, 8),
+                ("Checkout Funnel in Range", 12, 12, 8),
+            ],
+        ),
+        (
+            "Revenue",
+            [
+                ("Revenue in Range", 0, 24, 4),
+                ("Revenue per Day by Plan", 0, 12, 8),
+                ("Latest Payments", 12, 12, 8),
+            ],
+        ),
+    ]
+    USER_PANELS = {
+        "Users",
+        "Customers",
+        "% Paying",
+        "Sign-Ups in Range",
+        "Sign-Ups per Day",
+        "Sign-Ups (Cumulative)",
+        "Users by Plan",
+        "Free Users (Cumulative)",
+        "Pro Users (Cumulative)",
+        "Lifetime Users (Cumulative)",
+    }
+
+    def panel(self, title):
+        return next(p for p in all_panels(self.dashboard) if p["title"] == title)
+
+    def sql(self, title):
+        return " ".join(t["rawSql"] for t in self.panel(title)["targets"])
+
+    def test_environment_variable_is_unchanged(self):
+        env = self.dashboard["templating"]["list"][0]
+        self.assertEqual(
+            (env["name"], env["label"], env["type"], env["query"], env["regex"]),
+            ("env", "Environment", "datasource", "grafana-postgresql-datasource", "/^LeetLog /"),
+        )
+        self.assertEqual(env["current"]["value"], "leetlog-test")
+        self.assertEqual(self.dashboard["time"], {"from": "now-30d", "to": "now"})
+
+    def test_seeded_switch_keeps_its_values(self):
+        seeded = self.dashboard["templating"]["list"][1]
+        self.assertEqual(
+            (seeded["name"], seeded["label"], seeded["query"]),
+            ("seeded", "Seeded Accounts in Revenue", "Exclude : false,Include : true"),
+        )
+
+    def test_every_panel_reads_the_selected_environment(self):
+        for panel in all_panels(self.dashboard):
+            self.assertEqual(panel["datasource"]["uid"], "${env}", panel["title"])
+            for target in panel["targets"]:
+                self.assertIn(target.get("datasource", {"uid": "${env}"})["uid"], "${env}")
+
+    def test_user_numbers_leave_out_seeded_accounts(self):
+        for title in self.USER_PANELS:
+            self.assertRegex(self.sql(title), r"not (u\.)?seeded", title)
+        for title in ("Users", "Customers", "Sign-Ups in Range", "Users by Plan"):
+            self.assertIn("Seeded accounts (Personas, Demo user) are left out.", self.panel(title)["description"])
+
+    def test_revenue_panels_follow_the_seeded_switch(self):
+        for title in ("Revenue in Range", "Revenue per Day by Plan", "Latest Payments"):
+            self.assertIn("${seeded:raw}", self.sql(title), title)
+
+    def test_paying_share_is_a_percentage_of_users(self):
+        panel = self.panel("% Paying")
+        self.assertEqual(panel["fieldConfig"]["defaults"]["unit"], "percentunit")
+        self.assertEqual(panel["fieldConfig"]["defaults"]["decimals"], 1)
+        self.assertIn("nullif(count(*), 0)", self.sql("% Paying"))
+
+    def test_cumulative_graphs_count_up_to_each_day_from_before_the_range(self):
+        for title, plan in (
+            ("Sign-Ups (Cumulative)", None),
+            ("Free Users (Cumulative)", "free"),
+            ("Pro Users (Cumulative)", "pro"),
+            ("Lifetime Users (Cumulative)", "lifetime"),
+        ):
+            sql = self.sql(title)
+            self.assertIn("generate_series", sql, title)
+            self.assertNotIn("$__timeFilter", sql, title)  # all Sign-ups before the range count
+            panel = self.panel(title)
+            self.assertEqual(panel["fieldConfig"]["defaults"]["custom"]["lineInterpolation"], "stepAfter")
+            if plan:
+                self.assertIn(f"u.plan = '{plan}'", sql, title)
+                self.assertIn("current Plan", panel["description"], title)
+            else:
+                self.assertIn("last_sign_in_at is not null", sql, title)
+
+    def test_login_methods_have_readable_names(self):
+        sql = self.sql("Logins per Day by Method")
+        for name in ("'Google'", "'Dev Form'", "'Persona'"):
+            self.assertIn(name, sql)
+
+
+if __name__ == "__main__":
+    unittest.main()
