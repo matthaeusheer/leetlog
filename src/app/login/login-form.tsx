@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { safeNext as toSafeNext } from "@/lib/auth/safe-next";
 import { DEV_PASSWORD, DEV_PERSONAS } from "@/lib/dev-personas";
+import { track } from "@/lib/telemetry";
 
 /**
  * The browser Supabase client is about 70 kB gzipped and only needed once someone signs in, so it
@@ -59,6 +60,11 @@ export function LoginForm({
       setError(signInError.message);
       setPending(null);
       return;
+    }
+    // A beacon: it survives the navigation below and never delays it. Personas (@leetlog.test)
+    // are Seeded accounts, which business numbers leave out, so their sign-ins are not Logins.
+    if (!email.trim().toLowerCase().endsWith("@leetlog.test")) {
+      void track("login", { method: "password" });
     }
     router.replace(safeNext);
     router.refresh();

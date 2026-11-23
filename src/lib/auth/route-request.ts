@@ -1,6 +1,7 @@
 import { safeNext } from "./safe-next";
 
 // /api/stripe/webhook is called by Stripe, never by a signed-in user; it authenticates by signature.
+// /api/telemetry takes beacons from any page, signed in or out; it checks the Origin instead.
 const PUBLIC_PATHS = [
   "/home",
   "/privacy",
@@ -11,6 +12,7 @@ const PUBLIC_PATHS = [
   "/auth/callback",
   "/auth/signout",
   "/api/stripe/webhook",
+  "/api/telemetry",
   // Demo entry, exit and "unavailable" page. `/demo` itself answers 404 while the flag is off.
   "/demo",
 ];

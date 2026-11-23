@@ -1,5 +1,5 @@
 import type { Instrumentation } from "next";
-import { captureError } from "@/lib/telemetry";
+import { captureError } from "@/lib/telemetry/server";
 
 /**
  * Reports server-side errors (render, route handlers, actions) to the

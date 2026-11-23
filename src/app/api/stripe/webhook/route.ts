@@ -8,8 +8,8 @@ import {
 } from "@/lib/stripe/plan-from-event";
 import { verifyWebhook } from "@/lib/stripe/verify";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { captureError, track } from "@/lib/telemetry";
 import { upgradedPlan } from "@/lib/telemetry/funnel";
+import { captureError, track } from "@/lib/telemetry/server";
 
 const PROFILE_COLUMNS =
   "user_id, plan, stripe_customer_id, stripe_subscription_id, current_period_end";

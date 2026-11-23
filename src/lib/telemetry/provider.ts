@@ -4,11 +4,18 @@
  * To plug in a vendor (Sentry, PostHog, Plausible ...): write an adapter that
  * implements `TelemetryProvider`, add a `case` to `resolveProvider` below, and
  * set `NEXT_PUBLIC_TELEMETRY_PROVIDER` to its name. No call site changes.
+ *
+ * Two entry points: `@/lib/telemetry` for client components and
+ * `@/lib/telemetry/server` for server code. They differ only in the `database`
+ * provider: the browser posts to `POST /api/telemetry`, the server inserts
+ * with the secret key (which must never reach a client bundle).
  * Keep event props free of personal data (no emails, ids or free text).
  */
 
 export type TelemetryEvents = {
   sign_up: undefined;
+  /** A real sign-in: Google (auth callback), the dev sign-in form, or "View as persona". */
+  login: { method: "google" | "password" | "persona" };
   checkout_started: { plan: "pro" | "lifetime" };
   plan_upgraded: { plan: "pro" | "lifetime" };
   web_vital: { name: string; value: number; rating?: string };
@@ -45,11 +52,19 @@ export const consoleProvider: TelemetryProvider = {
   },
 };
 
-/** Maps the env value to a provider. Unset or unknown means no-op, never an error. */
-export function resolveProvider(name: string | undefined): TelemetryProvider {
+/**
+ * Maps the env value to a provider. Unset or unknown means no-op, never an error.
+ * `database` is the entry point's own provider (browser: beacon, server: insert).
+ */
+export function resolveProvider(
+  name: string | undefined,
+  database: TelemetryProvider = noopProvider,
+): TelemetryProvider {
   switch (name) {
     case "console":
       return consoleProvider;
+    case "database":
+      return database;
     // case "sentry": return sentryProvider;
     default:
       return noopProvider;

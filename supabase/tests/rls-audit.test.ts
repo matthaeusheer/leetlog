@@ -34,7 +34,13 @@ describe("RLS audit: every table in public", () => {
   it("has at least the expected tables (the audit is not vacuous)", async () => {
     const tables = await tablesWhere("true");
     expect(tables).toEqual(
-      expect.arrayContaining(["problems", "attempts", "profiles", "stripe_events"]),
+      expect.arrayContaining([
+        "problems",
+        "attempts",
+        "profiles",
+        "stripe_events",
+        "telemetry_events",
+      ]),
     );
   });
 
