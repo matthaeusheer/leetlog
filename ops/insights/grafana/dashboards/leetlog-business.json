@@ -343,7 +343,7 @@
       "id": 6,
       "type": "stat",
       "title": "Logins in Range",
-      "description": "Real Logins in the selected time range: Google and the dev sign-in form. Persona Logins (\"View as persona\", Seeded accounts) are left out; see Logins per Day by Method. Entering the Demo is not a Login.",
+      "description": "Real Logins in the selected time range: Google and the dev sign-in form. Seeded accounts (Personas, Demo user) are left out. Persona Logins (\"View as persona\") are not counted; see Logins per Day by Method. Entering the Demo is not a Login.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -609,7 +609,7 @@
       "id": 14,
       "type": "timeseries",
       "title": "Free Users (Cumulative)",
-      "description": "Users whose current Plan is Free, counted up to the end of each day (UTC) by the day they signed up. Derived from each User's current Plan and sign-up day; there is no plan history. A User who upgraded later counts on their current Plan from their sign-up day, and a Lapsed user or a downgrade drops out of the paid curves entirely, so this is not a history of upgrades. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
+      "description": "Users whose current Plan is Free, counted by the day (UTC) their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation day, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -677,7 +677,7 @@
       "id": 15,
       "type": "timeseries",
       "title": "Pro Users (Cumulative)",
-      "description": "Users whose current Plan is Pro, counted up to the end of each day (UTC) by the day they signed up. Derived from each User's current Plan and sign-up day; there is no plan history. A User who upgraded later counts on their current Plan from their sign-up day, and a Lapsed user or a downgrade drops out of the paid curves entirely, so this is not a history of upgrades. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
+      "description": "Users whose current Plan is Pro, counted by the day (UTC) their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation day, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -745,7 +745,7 @@
       "id": 16,
       "type": "timeseries",
       "title": "Lifetime Users (Cumulative)",
-      "description": "Users whose current Plan is Lifetime, counted up to the end of each day (UTC) by the day they signed up. Derived from each User's current Plan and sign-up day; there is no plan history. A User who upgraded later counts on their current Plan from their sign-up day, and a Lapsed user or a downgrade drops out of the paid curves entirely, so this is not a history of upgrades. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
+      "description": "Users whose current Plan is Lifetime, counted by the day (UTC) their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation day, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"

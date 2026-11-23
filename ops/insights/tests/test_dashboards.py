@@ -29,7 +29,9 @@ def title_case_problems(title):
         bare = word.strip("()[],:")
         if not bare or not re.search("[A-Za-z]", bare) or bare in ABBREVIATIONS:
             continue
-        if index > 0 and bare in SMALL_WORDS:
+        if index > 0 and bare.lower() in SMALL_WORDS:
+            if bare != bare.lower():
+                problems.append(word)
             continue
         if any(part and not part[0].isupper() for part in bare.split("-")):
             problems.append(word)
@@ -88,6 +90,11 @@ class TitleCaseCheckerTest(unittest.TestCase):
         self.assertEqual(title_case_problems("Checkout funnel"), ["funnel"])
         self.assertEqual(title_case_problems("p95 probe latency"), ["probe", "latency"])
 
+    def test_rejects_capitalized_small_words_after_the_first(self):
+        self.assertEqual(title_case_problems("Sign-Ups Per Day"), ["Per"])
+        self.assertEqual(title_case_problems("Logins And Checkout"), ["And"])
+        self.assertEqual(title_case_problems("In Range"), [])
+
 
 class DashboardContract:
     """Checks shared by both dashboards; subclasses set FILE, UID, TITLE, EXPECTED."""
@@ -106,7 +113,7 @@ class DashboardContract:
         self.assertEqual((self.dashboard["uid"], self.dashboard["title"]), (self.UID, self.TITLE))
 
     def test_titles_are_title_case_without_excl(self):
-        titles = [title for row, _ in sections(self.dashboard) if row for title in [row]]
+        titles = [row for row, _ in sections(self.dashboard) if row]
         titles += [p["title"] for p in all_panels(self.dashboard)]
         titles += [v["label"] for v in self.dashboard["templating"]["list"]]
         for title in titles:
@@ -218,12 +225,12 @@ class BusinessDashboardTest(DashboardContract, unittest.TestCase):
         for panel in all_panels(self.dashboard):
             self.assertEqual(panel["datasource"]["uid"], "${env}", panel["title"])
             for target in panel["targets"]:
-                self.assertIn(target.get("datasource", {"uid": "${env}"})["uid"], "${env}")
+                self.assertEqual(target.get("datasource", {"uid": "${env}"})["uid"], "${env}")
 
     def test_user_numbers_leave_out_seeded_accounts(self):
         for title in self.USER_PANELS:
             self.assertRegex(self.sql(title), r"not (u\.)?seeded", title)
-        for title in ("Users", "Customers", "Sign-Ups in Range", "Users by Plan"):
+        for title in self.USER_PANELS | {"Logins in Range"}:
             self.assertIn("Seeded accounts (Personas, Demo user) are left out.", self.panel(title)["description"])
 
     def test_revenue_panels_follow_the_seeded_switch(self):
