@@ -185,7 +185,7 @@ _Avoid_: Test user, test account, fixture, dummy account, fake user, impersonati
 ## Insights
 
 **Insights**:
-What the owner reads about how LeetLog is doing, on two dashboards: the **Business dashboard** (Sign-ups, Logins, Customers, Revenue) and the **Technical dashboard** (availability, latency, App errors, Web Vitals, database health). One of each, with the environment as a choice on the dashboard.
+What the owner reads about how LeetLog is doing, on two dashboards: the **Business dashboard** (Sign-ups, Logins, Customers, Revenue) and the **Technical dashboard** (availability, performance, App errors, database health). One of each, with the environment as a choice on the dashboard.
 _Avoid_: Analytics (suggests tracking visitors), metrics (too narrow), reports
 
 **Seeded account**:
@@ -215,3 +215,7 @@ _Avoid_: Income, sales, MRR (not shown)
 **App error**:
 A failure LeetLog reports about itself: a server error, an error boundary in the browser, or a failed webhook, with where it happened but never who it happened to.
 _Avoid_: Exception, crash, bug
+
+**Site probe**:
+The collector's anonymous request for the public sign-in page, once a minute from the agent VM: no account, no cookies. Availability and Response Time come from it.
+_Avoid_: Login probe, health check, ping
