@@ -1231,7 +1231,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 5,
+        "w": 4,
         "x": 0,
         "y": 51
       },
@@ -1296,8 +1296,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 5,
-        "x": 5,
+        "w": 4,
+        "x": 4,
         "y": 51
       },
       "fieldConfig": {
@@ -1419,7 +1419,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 10,
+        "x": 8,
         "y": 51
       }
     },
@@ -1434,8 +1434,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 5,
-        "x": 14,
+        "w": 4,
+        "x": 12,
         "y": 51
       },
       "fieldConfig": {
@@ -1489,10 +1489,87 @@
       ]
     },
     {
+      "id": 47,
+      "type": "stat",
+      "title": "Database Space Remaining",
+      "description": "The plan's database size quota minus Database Size: how much the databases can still grow before the project goes read-only (INSIGHTS_<ENV>_DATABASE_SIZE_LIMIT_BYTES in the collector; 500 MB on the Free plan). \"No Limit on This Plan\" when no limit is set. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 51
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "bytes",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "No Limit on This Plan",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "(max(leetlog_database_size_limit_bytes{env=\"$env\"}) - sum(pg_database_size_bytes{env=\"$env\"})) or (sum(pg_database_size_bytes{env=\"$env\"}) * 0 - 1)",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
       "id": 43,
       "type": "gauge",
-      "title": "Database Size Limit Used (%)",
-      "description": "Database size against the plan's database size quota (INSIGHTS_<ENV>_DATABASE_SIZE_LIMIT_BYTES in the collector; the Free plan's 500 MB puts the project into read-only mode when exceeded). \"No Limit on This Plan\" when no limit is set (paid plans bill for disk instead). Orange from 80 %, red from 90 %. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "title": "Database Size Used (%)",
+      "description": "Database Size as a share of the plan's database size quota (INSIGHTS_<ENV>_DATABASE_SIZE_LIMIT_BYTES in the collector; the Free plan's 500 MB puts the project into read-only mode when exceeded). \"No Limit on This Plan\" when no limit is set (paid plans bill for disk instead). Orange from 80 %, red from 90 %. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -1568,8 +1645,8 @@
       ],
       "gridPos": {
         "h": 4,
-        "w": 5,
-        "x": 19,
+        "w": 4,
+        "x": 20,
         "y": 51
       }
     },
