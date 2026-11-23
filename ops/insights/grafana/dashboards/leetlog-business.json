@@ -1,7 +1,7 @@
 {
   "title": "LeetLog Business",
   "uid": "leetlog-business",
-  "description": "Sign-ups, Logins, Users, Customers, Revenue and the checkout funnel of LeetLog, read from the insights views of the selected Environment. Seeded accounts are excluded where the data allows. Source: leetlog ops/insights.",
+  "description": "Users, Sign-ups, Logins, the checkout funnel and Revenue of LeetLog, read from the insights views of the selected Environment. Seeded accounts are left out of every user number. Source: leetlog ops/insights.",
   "tags": ["leetlog", "insights"],
   "editable": false,
   "graphTooltip": 0,
@@ -42,7 +42,7 @@
       },
       {
         "name": "seeded",
-        "label": "Seeded accounts in Revenue",
+        "label": "Seeded Accounts in Revenue",
         "type": "custom",
         "query": "Exclude : false,Include : true",
         "current": {
@@ -71,19 +71,32 @@
   },
   "panels": [
     {
+      "id": 20,
+      "type": "row",
+      "title": "Users",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
       "id": 1,
       "type": "stat",
       "title": "Users",
-      "description": "All accounts right now. Seeded accounts (Personas, Demo user) are left out.",
+      "description": "All accounts right now, including those that never signed in. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 5,
         "x": 0,
-        "y": 0
+        "y": 1
       },
       "fieldConfig": {
         "defaults": {
@@ -145,9 +158,9 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 0
+        "w": 5,
+        "x": 5,
+        "y": 1
       },
       "fieldConfig": {
         "defaults": {
@@ -199,10 +212,10 @@
       ]
     },
     {
-      "id": 3,
+      "id": 12,
       "type": "stat",
-      "title": "Sign-ups in range",
-      "description": "New accounts in the selected time range that have signed in at least once. Seeded accounts (Personas, Demo user) are left out.",
+      "title": "% Paying",
+      "description": "Share of Users who are Customers (Plan Pro or Lifetime) right now: Customers divided by Users. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -210,8 +223,72 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 8,
-        "y": 0
+        "x": 10,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "percentunit",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select (count(*) filter (where plan in ('pro', 'lifetime')))::float8\n  / nullif(count(*), 0) as \"% Paying\"\nfrom insights.users\nwhere not seeded",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Sign-Ups in Range",
+      "description": "Sign-ups in the selected time range: new accounts that have signed in at least once. Seeded accounts (Personas, Demo user) are left out.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 14,
+        "y": 1
       },
       "fieldConfig": {
         "defaults": {
@@ -263,10 +340,74 @@
       ]
     },
     {
+      "id": 6,
+      "type": "stat",
+      "title": "Logins in Range",
+      "description": "Real Logins in the selected time range: Google and the dev sign-in form. Seeded accounts (Personas, Demo user) are left out. Persona Logins (\"View as persona\") are not counted; see Logins per Day by Method. Entering the Demo is not a Login.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select count(*) as \"Logins\"\nfrom insights.events\nwhere name = 'login' and props->>'method' <> 'persona' and $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
       "id": 4,
       "type": "timeseries",
-      "title": "Sign-ups per day (excl. seeded accounts)",
-      "description": "New accounts per day that have signed in at least once. Seeded accounts (Personas, Demo user) are left out.",
+      "title": "Sign-Ups per Day",
+      "description": "Sign-ups per day (UTC): new accounts that have signed in at least once, by the day they were created. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -275,7 +416,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 4
+        "y": 5
       },
       "interval": "1d",
       "fieldConfig": {
@@ -333,9 +474,79 @@
       ]
     },
     {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Sign-Ups (Cumulative)",
+      "description": "Sign-ups up to the end of each day (UTC), including all before the selected range: accounts that have signed in at least once. Deleted accounts drop out, so it can be lower than the sum of past Sign-ups per day. Seeded accounts (Personas, Demo user) are left out.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisDecimals": 0,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "lineInterpolation": "stepAfter",
+            "axisSoftMax": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "select d.day at time zone 'UTC' as time,\n  (select count(*) from insights.users u\n   where not u.seeded and u.last_sign_in_at is not null\n     and u.created_at < (d.day + interval '1 day') at time zone 'UTC') as \"Sign-ups\"\nfrom generate_series(\n  date_trunc('day', $__timeFrom()::timestamptz at time zone 'UTC'),\n  $__timeTo()::timestamptz at time zone 'UTC',\n  interval '1 day') as d (day)\norder by 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
       "id": 5,
       "type": "barchart",
-      "title": "Users by Plan (excl. seeded accounts)",
+      "title": "Users by Plan",
       "description": "Users on each Plan right now. A Lapsed user is on Free. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -345,7 +556,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 12
+        "y": 13
       },
       "fieldConfig": {
         "defaults": {
@@ -397,19 +608,89 @@
       ]
     },
     {
-      "id": 6,
-      "type": "stat",
-      "title": "Logins in range",
-      "description": "Real sign-ins in the selected time range: Google and the dev sign-in form. Persona Logins (\"View as persona\", Seeded accounts) are left out; see the chart. Entering the Demo is not a Login.",
+      "id": 14,
+      "type": "timeseries",
+      "title": "Free Users (Cumulative)",
+      "description": "Users whose current Plan is Free, counted by the day (UTC) their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation day, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
       },
       "gridPos": {
-        "h": 4,
+        "h": 8,
         "w": 4,
         "x": 12,
-        "y": 0
+        "y": 13
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisDecimals": 0,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "lineInterpolation": "stepAfter",
+            "axisSoftMax": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "select d.day at time zone 'UTC' as time,\n  (select count(*) from insights.users u\n   where not u.seeded and u.plan = 'free'\n     and u.created_at < (d.day + interval '1 day') at time zone 'UTC') as \"Free Users\"\nfrom generate_series(\n  date_trunc('day', $__timeFrom()::timestamptz at time zone 'UTC'),\n  $__timeTo()::timestamptz at time zone 'UTC',\n  interval '1 day') as d (day)\norder by 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Pro Users (Cumulative)",
+      "description": "Users whose current Plan is Pro, counted by the day (UTC) their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation day, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 4,
+        "x": 16,
+        "y": 13
       },
       "fieldConfig": {
         "defaults": {
@@ -420,31 +701,37 @@
             "mode": "fixed",
             "fixedColor": "green"
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisDecimals": 0,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "lineInterpolation": "stepAfter",
+            "axisSoftMax": 1
           }
         },
         "overrides": []
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
         },
-        "textMode": "value",
-        "wideLayout": true,
-        "showPercentChange": false
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
       },
       "targets": [
         {
@@ -453,18 +740,101 @@
             "uid": "${env}"
           },
           "editorMode": "code",
-          "format": "table",
+          "format": "time_series",
           "rawQuery": true,
-          "rawSql": "select count(*) as \"Logins\"\nfrom insights.events\nwhere name = 'login' and props->>'method' <> 'persona' and $__timeFilter(created_at)",
+          "rawSql": "select d.day at time zone 'UTC' as time,\n  (select count(*) from insights.users u\n   where not u.seeded and u.plan = 'pro'\n     and u.created_at < (d.day + interval '1 day') at time zone 'UTC') as \"Pro Users\"\nfrom generate_series(\n  date_trunc('day', $__timeFrom()::timestamptz at time zone 'UTC'),\n  $__timeTo()::timestamptz at time zone 'UTC',\n  interval '1 day') as d (day)\norder by 1",
           "refId": "A"
         }
       ]
     },
     {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Lifetime Users (Cumulative)",
+      "description": "Users whose current Plan is Lifetime, counted by the day (UTC) their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation day, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 4,
+        "x": 20,
+        "y": 13
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisDecimals": 0,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "lineInterpolation": "stepAfter",
+            "axisSoftMax": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "select d.day at time zone 'UTC' as time,\n  (select count(*) from insights.users u\n   where not u.seeded and u.plan = 'lifetime'\n     and u.created_at < (d.day + interval '1 day') at time zone 'UTC') as \"Lifetime Users\"\nfrom generate_series(\n  date_trunc('day', $__timeFrom()::timestamptz at time zone 'UTC'),\n  $__timeTo()::timestamptz at time zone 'UTC',\n  interval '1 day') as d (day)\norder by 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "row",
+      "title": "Logins and Checkout",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      }
+    },
+    {
       "id": 7,
       "type": "timeseries",
-      "title": "Logins per day by method",
-      "description": "Logins per day: google (auth callback), password (dev sign-in form), persona (\"View as persona\", a Seeded account). Recorded since the database telemetry provider was switched on.",
+      "title": "Logins per Day by Method",
+      "description": "Logins per day (UTC) by method: Google (auth callback), Dev Form (the dev sign-in form) and Persona (\"View as persona\", a Seeded account). Recorded since the database telemetry provider was switched on.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -472,8 +842,8 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 12,
-        "y": 4
+        "x": 0,
+        "y": 22
       },
       "interval": "1d",
       "fieldConfig": {
@@ -523,7 +893,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "select\n  $__timeGroupAlias(created_at, '1d', 0),\n  props->>'method' as metric,\n  count(*) as value\nfrom insights.events\nwhere name = 'login' and $__timeFilter(created_at)\ngroup by 1, 2\norder by 1",
+          "rawSql": "select\n  $__timeGroupAlias(created_at, '1d', 0),\n  case props->>'method' when 'google' then 'Google' when 'password' then 'Dev Form'\n    when 'persona' then 'Persona' else props->>'method' end as metric,\n  count(*) as value\nfrom insights.events\nwhere name = 'login' and $__timeFilter(created_at)\ngroup by 1, 2\norder by 1",
           "refId": "A"
         }
       ]
@@ -531,7 +901,7 @@
     {
       "id": 8,
       "type": "barchart",
-      "title": "Checkout funnel in range",
+      "title": "Checkout Funnel in Range",
       "description": "Checkouts started (a Stripe Checkout URL was created) against Plans upgraded (the webhook moved a profile to Pro or Lifetime), per Plan, in the selected time range. Events carry no user, so Seeded accounts are not told apart here.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -541,7 +911,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 12
+        "y": 22
       },
       "fieldConfig": {
         "defaults": {
@@ -592,19 +962,32 @@
       ]
     },
     {
+      "id": 22,
+      "type": "row",
+      "title": "Revenue",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      }
+    },
+    {
       "id": 9,
       "type": "stat",
-      "title": "Revenue in range",
-      "description": "Sum of Payments (first Pro payments, Pro renewals, Lifetime purchases) paid in the selected time range, one value per currency. Refunds are not subtracted; Payments start counting when the webhook began recording them (no backfill). Seeded accounts (Personas, Demo user) are left out unless \"Seeded accounts in Revenue\" is set to Include (useful on Test, where test purchases are made as a Persona).",
+      "title": "Revenue in Range",
+      "description": "Sum of Payments (first Pro payments, Pro renewals, Lifetime purchases) paid in the selected time range, one value per currency. Refunds are not subtracted; Payments start counting when the webhook began recording them (no backfill). Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts in Revenue\" is set to Include (useful on Test, where test purchases are made as a Persona).",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
       },
       "gridPos": {
         "h": 4,
-        "w": 8,
-        "x": 16,
-        "y": 0
+        "w": 24,
+        "x": 0,
+        "y": 31
       },
       "fieldConfig": {
         "defaults": {
@@ -682,8 +1065,8 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Revenue per day by Plan",
-      "description": "Payments per day (UTC), stacked by Plan, one series per Plan and currency. Pro includes first payments and renewals. Refunds are not subtracted. Seeded accounts (Personas, Demo user) are left out unless \"Seeded accounts in Revenue\" is set to Include (useful on Test, where test purchases are made as a Persona).",
+      "title": "Revenue per Day by Plan",
+      "description": "Payments per day (UTC), stacked by Plan, one series per Plan and currency. Pro includes first payments and renewals. Refunds are not subtracted. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts in Revenue\" is set to Include (useful on Test, where test purchases are made as a Persona).",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -692,7 +1075,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 20
+        "y": 35
       },
       "interval": "1d",
       "fieldConfig": {
@@ -857,7 +1240,7 @@
       "id": 11,
       "type": "table",
       "title": "Latest Payments",
-      "description": "The 20 most recent Payments in the selected time range: when, Plan, first payment or renewal, amount. No user is shown. Seeded accounts (Personas, Demo user) are left out unless \"Seeded accounts in Revenue\" is set to Include (useful on Test, where test purchases are made as a Persona).",
+      "description": "The 20 most recent Payments in the selected time range: when, Plan, first payment or renewal, amount. No user is shown. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts in Revenue\" is set to Include (useful on Test, where test purchases are made as a Persona).",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -866,7 +1249,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 20
+        "y": 35
       },
       "fieldConfig": {
         "defaults": {
