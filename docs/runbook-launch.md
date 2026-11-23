@@ -228,7 +228,7 @@ A project-scoped Vercel token (`vcp_…`) is enough: the Test alias goes through
 
 **10.4 First deploy**
 
-- [ ] Set `DEPLOY_ENABLED` to `true`, then merge anything to `main` (or run *deploy test* from the Actions tab's *Re-run*). The run applies the migrations to the test project, seeds the Demo user and Personas, deploys, points `test.leetlog.dev` at it and runs `pnpm preflight --target test --url https://test.leetlog.dev`.
+- [ ] Set `DEPLOY_ENABLED` to `true`, then merge anything to `main` (or run *Deploy to Test* from the Actions tab's *Re-run*). The run applies the migrations to the test project, seeds the Demo user and Personas, deploys, points `test.leetlog.dev` at it and runs `pnpm preflight --target test --url https://test.leetlog.dev`.
 - [ ] Open `https://test.leetlog.dev`, sign in with a Persona from the dev sign-in form, and check the deployment in Vercel shows its commit and branch.
 - [ ] Supabase (test project): Google provider on with the same OAuth client, and add `https://<test-ref>.supabase.co/auth/v1/callback` to the client's redirect URIs.
 - [ ] Optionally set `ALLOWED_EMAILS` for the Preview scope so strangers cannot sign in to Test.
@@ -268,8 +268,8 @@ A project-scoped Vercel token (`vcp_…`) is enough: the Test alias goes through
 
 Production changes only when you publish a GitHub Release (pre-releases do not deploy). Use a tag that starts with `v` (the `production` Environment only accepts those), for example `v1.0.0`.
 
-1. Check Test: `https://test.leetlog.dev` is on the commit you want and its last *deploy test* run is green.
+1. Check Test: `https://test.leetlog.dev` is on the commit you want and its last *Deploy to Test* run is green.
 2. Check the pending migrations (`supabase/migrations`) are backward-compatible (step 2.2) and take a backup (step 8.1) if one drops or rewrites data.
 3. GitHub, Releases, Draft a new release: create the tag `vX.Y.Z` on `main`, generate the notes, **Publish release** (or `gh release create vX.Y.Z --target main --generate-notes`).
-4. Watch *deploy production* in the Actions tab: it checks out the tag, runs `pnpm check`, builds, applies the migrations to the production project, re-seeds the Demo user and Personas, deploys with `--prod` and runs the preflight against `https://leetlog.dev`. The deployment URL is in the run summary.
+4. Watch *Deploy to Production* in the Actions tab: it checks out the tag, runs `pnpm check`, builds, applies the migrations to the production project, re-seeds the Demo user and Personas, deploys with `--prod` and runs the preflight against `https://leetlog.dev`. The deployment URL is in the run summary.
 5. If it goes wrong, step 13. Never move or delete a published tag; publish a new one.

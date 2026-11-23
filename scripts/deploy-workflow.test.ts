@@ -113,6 +113,19 @@ describe("shared deploy steps", () => {
   });
 });
 
+describe("run names in the Actions tab", () => {
+  it("say which environment is deployed and what the job does", () => {
+    expect(test).toContain("name: Deploy to Test");
+    expect(test).toMatch(/deploy:\n\s+name: Test\n/);
+    expect(production).toContain("name: Deploy to Production");
+    expect(production).toMatch(/deploy:\n\s+name: Production\n/);
+    expect(shared).toMatch(/deploy:\n\s+name: Check, build, migrate, deploy, verify\n/);
+    for (const text of [test, production]) {
+      expect(text).toContain("name: Skipped (DEPLOY_ENABLED is not true)");
+    }
+  });
+});
+
 describe("every workflow", () => {
   it("pins each action to a full commit SHA", () => {
     for (const file of readdirSync(dir)) {
