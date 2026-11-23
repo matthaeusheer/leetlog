@@ -350,6 +350,45 @@ export type Database = {
           },
         ]
       }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: number
+          kind: string
+          paid_at: string
+          plan: string
+          seeded: boolean
+          stripe_object_id: string
+          user_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency: string
+          id?: never
+          kind: string
+          paid_at: string
+          plan: string
+          seeded?: boolean
+          stripe_object_id: string
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: never
+          kind?: string
+          paid_at?: string
+          plan?: string
+          seeded?: boolean
+          stripe_object_id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       problems: {
         Row: {
           catalog_position: number | null

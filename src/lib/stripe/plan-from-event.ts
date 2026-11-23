@@ -41,6 +41,15 @@ type Lookup = { userId: string } | { subscriptionId: string };
 const idOf = (ref: string | { id: string } | null | undefined): string | null =>
   typeof ref === "string" ? ref : (ref?.id ?? null);
 
+/**
+ * The subscription a renewal invoice (billing reason `subscription_cycle`) belongs to, else null.
+ * Since API 2025-03-31 an invoice names its subscription under `parent.subscription_details`.
+ */
+export function renewedSubscription(invoice: Stripe.Invoice): string | null {
+  if (invoice.billing_reason !== "subscription_cycle") return null;
+  return idOf(invoice.parent?.subscription_details?.subscription);
+}
+
 /** Latest period end across a subscription's items, as an ISO timestamp. */
 export function periodEndOf(subscription: Stripe.Subscription): string | null {
   const ends = subscription.items.data.map((item) => item.current_period_end);
@@ -50,7 +59,8 @@ export function periodEndOf(subscription: Stripe.Subscription): string | null {
 /**
  * Which profile an event is about, or null when it never needs one. `ownSite` is this
  * deployment's origin: a checkout tagged with another site belongs to another environment.
- * Subscription events need no such check: their subscription id is unique to one environment.
+ * Subscription events and renewals need no such check: their subscription id is unique to one
+ * environment.
  */
 export function profileLookup(event: Stripe.Event, ownSite?: string): Lookup | null {
   switch (event.type) {
@@ -63,6 +73,11 @@ export function profileLookup(event: Stripe.Event, ownSite?: string): Lookup | n
     case "customer.subscription.updated":
     case "customer.subscription.deleted":
       return { subscriptionId: event.data.object.id };
+    case "invoice.paid": {
+      // Only renewals need a profile (for their Payment); a first invoice is counted by its checkout.
+      const subscriptionId = renewedSubscription(event.data.object);
+      return subscriptionId ? { subscriptionId } : null;
+    }
     default:
       return null;
   }
@@ -103,6 +118,11 @@ export function decidePlanUpdate(
     case "invoice.payment_failed":
       // Pro stays active while Stripe retries; it only Lapses on subscription deletion.
       return { ignore: "payment failure alone does not change the Plan" };
+
+    case "invoice.paid":
+      // A renewal keeps Pro; its new period end arrives with customer.subscription.updated.
+      // The route still records its Payment (payment-from-event.ts).
+      return { ignore: "a paid invoice does not change the Plan" };
 
     default:
       return { ignore: `unhandled event type ${event.type}` };

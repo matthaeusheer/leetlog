@@ -38,6 +38,7 @@ describe("RLS audit: every table in public", () => {
         "problems",
         "attempts",
         "profiles",
+        "payments",
         "stripe_events",
         "telemetry_events",
       ]),

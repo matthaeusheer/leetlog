@@ -179,6 +179,54 @@ describe("insights.events and insights.app_errors", () => {
   });
 });
 
+describe("insights.payments", () => {
+  it("exposes no ids: time, Plan, kind, amount, currency and the Seeded-account flag", async () => {
+    const rows = await asPostgres<{ column_name: string }>(`
+      select column_name from information_schema.columns
+      where table_schema = 'insights' and table_name = 'payments' order by ordinal_position`);
+    expect(rows.map((r) => r.column_name)).toEqual([
+      "paid_at",
+      "plan",
+      "kind",
+      "amount",
+      "currency",
+      "seeded",
+    ]);
+  });
+
+  it("shows what the webhook recorded, while the table stays closed to the reader", async () => {
+    const tag = `in_dbtest_${randomBytes(4).toString("hex")}`;
+    const paidAt = "2026-01-02T03:04:05.000Z";
+    const { error } = await admin.from("payments").insert({
+      stripe_object_id: tag,
+      plan: "pro",
+      kind: "renewal",
+      amount: 500,
+      currency: "usd",
+      paid_at: paidAt,
+    });
+    expect(error).toBeNull();
+    try {
+      const { rows } = await reader.query(
+        "select plan, kind, amount, currency, seeded from insights.payments where paid_at = $1",
+        [paidAt],
+      );
+      expect(rows).toContainEqual({
+        plan: "pro",
+        kind: "renewal",
+        amount: 500,
+        currency: "usd",
+        seeded: false,
+      });
+      expect(await readerError("select 1 from public.payments limit 1")).toMatch(
+        /permission denied/,
+      );
+    } finally {
+      await asPostgres(`delete from public.payments where stripe_object_id = '${tag}'`);
+    }
+  });
+});
+
 describe("insights_reader", () => {
   it("cannot read public tables or auth.users", async () => {
     for (const table of ["public.profiles", "public.problems", "auth.users"]) {
