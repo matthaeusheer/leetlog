@@ -72,7 +72,7 @@ function checkSiteUrl(raw: string | undefined, target: Target): Result {
   return result("site-url", "pass", "NEXT_PUBLIC_SITE_URL is an https origin");
 }
 
-/** The persona switcher's two server-only variables (docs/concepts/environments-and-secrets.md). */
+/** The persona switcher's two server-only variables (docs/security/secrets.md). */
 function checkPersonaSwitcher(env: Env): Result[] {
   const out: Result[] = [];
   for (const name of ["PERSONA_PASSWORD", "ADMIN_EMAILS"]) {

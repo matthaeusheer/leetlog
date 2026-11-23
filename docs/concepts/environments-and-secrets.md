@@ -29,20 +29,9 @@ That's why `next dev` hits the local stack (`.env.development.local` overrides `
 
 The scripts in `scripts/` load `--env-file .env.local --env-file .env.development.local`, and the later file wins, so they target the local stack by default. To run one against the hosted project, point it at `.env.local` only, for example `node --env-file=.env.local --import tsx scripts/import-sheet.ts file.csv`.
 
-## Secret matrix
+## Which secret goes where
 
-| Value | Laptop | Vercel | GitHub Actions | Supabase dashboard |
-|---|---|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | `.env.local` / `.env.development.local` | ✓ | – | (source) |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same | ✓ | CI build uses a placeholder | (source) |
-| `SUPABASE_SECRET_KEY` 🔒 | `.env.local` (scripts only) | **not needed** | – | (source) |
-| `ALLOWED_EMAILS` | `.env.local` | ✓ | – | – |
-| `ADMIN_EMAILS` | `.env.local` | ✓ (optional) | – | – |
-| `PERSONA_PASSWORD` 🔒 | `.env.local` | ✓ (with `ADMIN_EMAILS`; never `NEXT_PUBLIC_`) | – | – |
-| `NEXT_PUBLIC_DEV_LOGIN` | `.env.development.local` only (and `pnpm demo:serve`, local only) | **never** | – | – |
-| Google client ID | `supabase/.env` (local stack) | – | – | Auth → Providers → Google |
-| Google client secret 🔒 | `supabase/.env` | – | – | Auth → Providers → Google |
-| DB connection string 🔒 | (`supabase link` prompts) | – | `SUPABASE_DB_URL` secret | (source) |
+The full list (purpose, storage, source, rotation) is in [docs/security/secrets.md](../security/secrets.md).
 
 `.gitignore` excludes `*.env`, `*.env.local`, `.env*` (except `.env.example`) and `supabase/.env`. `.env.example` and `supabase/.env.example` document every key without values.
 

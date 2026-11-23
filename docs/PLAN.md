@@ -169,12 +169,12 @@ leetlog/
 
 ## 5b. Concept docs (`docs/concepts/`)
 These are short learning notes. Each one has a one-paragraph summary, then Mermaid diagrams (GitHub renders them), "how it works here" with concrete file and variable names, common pitfalls, and a **References** list of primary sources (RFCs, Supabase/Next.js/Postgres docs). No filler.
-- `iam.md`: authentication vs. authorization.
+- `iam.md` (now `docs/security/iam.md`): authentication vs. authorization.
   - The OAuth 2.0 / OIDC authorization-code flow with PKCE, as a sequence diagram: browser → Next.js → Supabase Auth → Google → callback → session cookie.
   - What each ID and secret is, where it lives and why. Covers the Google client ID and secret, the redirect URIs, the publishable vs. secret key, JWTs and refresh tokens, `ALLOWED_EMAILS`, and RLS with `auth.uid()`.
   - Supabase's "OAuth Server" feature vs. "Sign in with Google".
   - Refs: RFC 6749, RFC 7636, OIDC Core, Supabase Auth docs.
-- `environments-and-secrets.md`: local stack vs. hosted, `.env*` precedence in Next.js, and a matrix of which secret goes where (laptop / Vercel / GitHub Actions / Supabase dashboard).
+- `environments-and-secrets.md`: local stack vs. hosted, `.env*` precedence in Next.js, (the secret list moved to `docs/security/secrets.md`).
 - `rls.md`: Postgres row-level security as the real security boundary. Covers policies, `auth.uid()`, why the publishable key is safe in the browser, and why the secret key must never leave the server.
 - `knowledge-graph.md`: the generic `links` table design vs. typed join tables, the trade-offs, and how the graph's time replay works.
 - `spaced-repetition.md`: the fixed interval ladder vs. SM-2/FSRS, and why fixed was chosen.
