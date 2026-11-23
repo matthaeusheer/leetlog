@@ -13,13 +13,13 @@ const SHOWN = 6;
 /** One bar per topic (NeetCode order): solved alone | with help | remaining. No hover box. */
 export function TopicCoverage({ topics }: { topics: Topic[] }) {
   const [expanded, setExpanded] = useState(false);
-  const list = useId();
+  const listId = useId();
   if (!topics.length) {
     return <p className="text-13 text-gray-11">No topics yet.</p>;
   }
   return (
     <div className="flex flex-col gap-3">
-      <div id={list} className="flex flex-col gap-2">
+      <div id={listId} className="flex flex-col gap-2">
         {topics.map((topic, index) => {
           const remaining = topic.total - topic.clean - topic.assisted;
           const pct = (value: number) => `${topic.total ? (value / topic.total) * 100 : 0}%`;
@@ -67,8 +67,8 @@ export function TopicCoverage({ topics }: { topics: Topic[] }) {
         <Button
           variant="ghost"
           aria-expanded={expanded}
-          aria-controls={list}
-          onClick={() => setExpanded(!expanded)}
+          aria-controls={listId}
+          onClick={() => setExpanded((value) => !value)}
           className="w-full xl:hidden"
         >
           {expanded ? "Show less" : `Show all ${topics.length}`}
