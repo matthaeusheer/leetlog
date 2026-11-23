@@ -1,7 +1,11 @@
 import type * as React from "react";
 import { cn } from "@/lib/cn";
+import { NavMenuButton } from "./nav-drawer";
 
-/** Title + actions. Deliberately no subtitle: the content explains itself. */
+/**
+ * Title + actions. Deliberately no subtitle: the content explains itself. Below `sm` the nav's
+ * menu button comes first in the title row, as in `ListPageHeader`.
+ */
 export function PageHeader({
   title,
   actions,
@@ -15,7 +19,10 @@ export function PageHeader({
     <header
       className={cn("flex min-h-16 flex-wrap items-center justify-between gap-3 py-4", className)}
     >
-      <h1 className="truncate font-semibold text-20 text-gray-12 tracking-tight">{title}</h1>
+      <div className="flex min-w-0 items-center gap-1">
+        <NavMenuButton />
+        <h1 className="truncate font-semibold text-20 text-gray-12 tracking-tight">{title}</h1>
+      </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );
@@ -41,7 +48,10 @@ export function ListPageHeader({
     <header data-page-header className="shrink-0">
       <div className="border-gray-6 border-b">
         <div className="flex h-16 items-center gap-3 px-4">
-          <h1 className="shrink-0 font-semibold text-20 text-gray-12 tracking-tight">{title}</h1>
+          <div className="flex shrink-0 items-center gap-1">
+            <NavMenuButton />
+            <h1 className="font-semibold text-20 text-gray-12 tracking-tight">{title}</h1>
+          </div>
           {actions ? (
             <div className="flex min-w-0 flex-1 items-center justify-end gap-2">{actions}</div>
           ) : null}

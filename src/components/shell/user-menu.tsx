@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/cn";
 
 const ITEM = "h-10 gap-3 px-3 text-15 [&_svg]:size-5";
 
@@ -20,11 +21,14 @@ export function UserMenu({
   displayName,
   email,
   avatarUrl,
+  labelled = false,
 }: {
   userId: string;
   displayName: string;
   email: string;
   avatarUrl?: string;
+  /** The phone drawer's variant: full width, with the name shown at every size. */
+  labelled?: boolean;
 }) {
   // The form lives outside the menu: the menu unmounts its content on select,
   // which would cancel a submit triggered from inside it.
@@ -33,7 +37,12 @@ export function UserMenu({
     <>
       <form ref={logOutForm} action="/auth/signout" method="post" hidden />
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex h-10 min-w-0 items-center gap-3 rounded-control px-2 font-medium text-15 lg:flex-1 lg:justify-start text-gray-11 hover:bg-gray-4 hover:text-gray-12">
+        <DropdownMenuTrigger
+          className={cn(
+            "flex h-10 min-w-0 items-center gap-3 rounded-control px-2 font-medium text-15 lg:flex-1 lg:justify-start text-gray-11 hover:bg-gray-4 hover:text-gray-12",
+            labelled && "w-full px-3",
+          )}
+        >
           <Avatar
             key={avatarUrl}
             seed={userId}
@@ -41,7 +50,7 @@ export function UserMenu({
             src={avatarUrl}
             className="size-6 text-13"
           />
-          <span className="truncate max-lg:sr-only">
+          <span className={labelled ? "truncate" : "truncate max-lg:sr-only"}>
             <span className="sr-only">Account: </span>
             {displayName}
           </span>
