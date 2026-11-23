@@ -12,7 +12,15 @@ Seeded accounts (the Personas and the Demo user) are left out of every user numb
 
 Revenue is the sum of Payments (first Pro payments, Pro renewals, Lifetime purchases) that the Stripe webhook recorded (`docs/payments.md`): no refunds subtracted, no backfill of Payments from before it shipped. Amounts are shown in the currency's main unit; each currency gets its own value and series. Pro renewals are recorded only where the environment's Stripe webhook endpoint sends `invoice.paid` (step 5 below).
 
-**LeetLog Technical** shows Availability (24 h) and p95 latency of `/login`, latency and probe status over time; App errors in range, App errors per hour by source, the latest 50 App errors (time, source, route, error, message, digest), LCP and CLS p75 and Web Vitals p75 over time; and the Supabase project's connections, database size, CPU, Auth responses by status class and Auth logins (`/token`, `/callback`). The probe and Supabase panels come from the collector (below) through VictoriaMetrics; the App panels from the Environment's `insights` views (data source `leetlog-${env}`, so the one **Environment** switch drives both kinds). Production's Supabase panels show "No data" until a Production key is configured for the collector.
+**LeetLog Technical** answers four questions, one section each, plus a collapsed row for the data pipeline:
+
+- **Availability** (is the site up?): Availability (24 h), Last Status Code, Downtime in Range and a timeline of Site Probe Results.
+- **Performance** (is it fast?): Response Time p95, LCP, INP and CLS p75, Response Time over time and Web Vitals p75 over time.
+- **Errors** (is something failing?): App Errors in Range, App Errors per Hour by Source, Supabase Auth Responses by Status Class, Auth Sign-In Responses (`/token`, `/callback`) and the latest 50 App errors (time, source, route, error, message, digest).
+- **Database** (is it healthy, is it filling up?): Disk Used, Disk Available and Disk Used (%) of the database's data volume (`/data`; orange from 80 %, red from 90 %, since Supabase goes read-only at about 95 %), Database Size (all databases, as Supabase's usage page reports it) and Database Size Limit Used (%) against the collector's `INSIGHTS_<ENV>_DATABASE_SIZE_LIMIT_BYTES` ("No Limit on This Plan" without one), both over time, plus Connections and CPU.
+- **Collector** (collapsed): Collector Data Age.
+
+The **Site probe** is the collector's anonymous request for the public sign-in page (`GET /login`, no account, no cookies, once a minute); Availability and Response Time come from it. The probe and Supabase panels come from the collector (below) through VictoriaMetrics; the App panels from the Environment's `insights` views (data source `leetlog-${env}`, so the one **Environment** switch drives both kinds). Production's Database and Auth panels show "No data" until a Production key is configured for the collector.
 
 Logins, App errors, Web Vitals and the funnel events are recorded only where the app runs with `NEXT_PUBLIC_TELEMETRY_PROVIDER=database` (Test: Vercel Preview variable; see `docs/specs/p09-error-boundaries-telemetry.md`). Until then, and before the migration has run, those panels show "No data" or an error mark.
 

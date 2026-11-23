@@ -1,7 +1,7 @@
 {
   "title": "LeetLog Technical",
   "uid": "leetlog-technical",
-  "description": "Availability and latency of LeetLog's /login (probed from the agent VM every minute), App errors and Web Vitals recorded by the app, and the health of the Supabase project of the selected Environment. Data: VictoriaMetrics (fed by leetlog-insights-collector) and the Environment's insights views (data source LeetLog Test / LeetLog Production). Source: leetlog ops/insights.",
+  "description": "Is LeetLog up, fast and healthy? Availability and Response Time from the Site probe (an anonymous request for /login once a minute from the agent VM), Web Vitals and App errors recorded by the app, and the Supabase project's Auth and database health for the selected Environment. Data: VictoriaMetrics (fed by leetlog-insights-collector) and the Environment's insights views. Source: leetlog ops/insights.",
   "tags": ["leetlog", "insights"],
   "editable": false,
   "graphTooltip": 1,
@@ -53,19 +53,32 @@
   },
   "panels": [
     {
+      "id": 31,
+      "type": "row",
+      "title": "Availability",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
       "id": 1,
       "type": "stat",
       "title": "Availability (24 h)",
-      "description": "Share of the last 24 hours' probes of /login (one a minute) that got a 2xx or 3xx answer within 10 s. Always the last 24 hours, whatever the time range.",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. Share of the last 24 hours' Site probes that got a 2xx or 3xx answer within 10 s. Always the last 24 hours, whatever the time range.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
+        "w": 8,
         "x": 0,
-        "y": 0
+        "y": 1
       },
       "fieldConfig": {
         "defaults": {
@@ -125,10 +138,267 @@
       ]
     },
     {
+      "id": 32,
+      "type": "stat",
+      "title": "Last Status Code",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. The HTTP status of the latest Site probe: green for 2xx or 3xx (redirects are not followed), red otherwise; \"Timeout or No Answer\" when no answer came within 10 s.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Timeout or No Answer",
+                  "color": "red",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 200,
+                "to": 399,
+                "result": {
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(leetlog_probe_status_code{env=\"$env\"})",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "type": "stat",
+      "title": "Downtime in Range",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. Time with a failed Site probe in the selected time range: the number of failed probes (no 2xx or 3xx within 10 s) times the 60 s interval. 0 means every probe succeeded.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "s",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "(sum(count_over_time(leetlog_probe_up{env=\"$env\"}[$__range])) - sum(sum_over_time(leetlog_probe_up{env=\"$env\"}[$__range]))) * 60",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "type": "state-timeline",
+      "title": "Site Probe Results",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. Up (green) is a 2xx or 3xx answer within 10 s, Down (red) anything else. Gaps mean the collector did not run.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Down",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Up",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(leetlog_probe_up{env=\"$env\"})",
+          "legendFormat": "Site probe",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      }
+    },
+    {
+      "id": 35,
+      "type": "row",
+      "title": "Performance",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      }
+    },
+    {
       "id": 2,
       "type": "stat",
-      "title": "p95 probe latency",
-      "description": "95th percentile of the /login probe's full response time over the selected time range, measured from the agent VM.",
+      "title": "Response Time p95",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. 95th percentile of the Site probe's full response time over the selected time range.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -136,8 +406,8 @@
       "gridPos": {
         "h": 4,
         "w": 6,
-        "x": 6,
-        "y": 0
+        "x": 0,
+        "y": 11
       },
       "fieldConfig": {
         "defaults": {
@@ -197,10 +467,223 @@
       ]
     },
     {
+      "id": 14,
+      "type": "stat",
+      "title": "LCP p75",
+      "description": "75th percentile of Largest Contentful Paint (LCP) reported by real browsers in the selected time range. Good is 2.5 s or less (green), poor above 4 s (red). Recorded since the database telemetry provider was switched on.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 11
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "ms",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 2500
+              },
+              {
+                "color": "red",
+                "value": 4000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select percentile_cont(0.75) within group (order by (props->>'value')::float8) as \"LCP p75\"\nfrom insights.events\nwhere name = 'web_vital' and props->>'name' = 'LCP' and $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "type": "stat",
+      "title": "INP p75",
+      "description": "75th percentile of Interaction to Next Paint (INP) reported by real browsers in the selected time range. Good is 200 ms or less (green), poor above 500 ms (red). Recorded since the database telemetry provider was switched on.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 11
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "ms",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 200
+              },
+              {
+                "color": "red",
+                "value": 500
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select percentile_cont(0.75) within group (order by (props->>'value')::float8) as \"INP p75\"\nfrom insights.events\nwhere name = 'web_vital' and props->>'name' = 'INP' and $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "CLS p75",
+      "description": "75th percentile of Cumulative Layout Shift (CLS) reported by real browsers in the selected time range. Good is 0.1 or less (green), poor above 0.25 (red). Recorded since the database telemetry provider was switched on.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 11
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 3,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.1
+              },
+              {
+                "color": "red",
+                "value": 0.25
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select percentile_cont(0.75) within group (order by (props->>'value')::float8) as \"CLS p75\"\nfrom insights.events\nwhere name = 'web_vital' and props->>'name' = 'CLS' and $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
       "id": 3,
       "type": "timeseries",
-      "title": "Probe latency",
-      "description": "Response time of each /login probe (one a minute, timeout 10 s), measured from the agent VM. Gaps mean the collector was not running.",
+      "title": "Response Time",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. Each Site probe's full response time (timeout 10 s) and the 95th percentile over the last hour. Gaps mean the collector did not run.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -208,9 +691,9 @@
       "interval": "1m",
       "gridPos": {
         "h": 8,
-        "w": 16,
+        "w": 12,
         "x": 0,
-        "y": 4
+        "y": 15
       },
       "fieldConfig": {
         "defaults": {
@@ -254,7 +737,7 @@
           },
           "editorMode": "code",
           "expr": "leetlog_probe_duration_seconds{env=\"$env\"}",
-          "legendFormat": "{{target}}",
+          "legendFormat": "Site probe",
           "refId": "A",
           "range": true
         },
@@ -272,345 +755,6 @@
       ]
     },
     {
-      "id": 4,
-      "type": "timeseries",
-      "title": "Probe status",
-      "description": "1 when /login answered with a 2xx or 3xx, 0 when it failed (timeout, error, 4xx or 5xx). The status code is in leetlog_probe_status_code.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "interval": "1m",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "none",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "axisSoftMin": 0,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "min": 0,
-          "max": 1,
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "editorMode": "code",
-          "expr": "leetlog_probe_up{env=\"$env\"}",
-          "legendFormat": "{{target}} up",
-          "refId": "A",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 12,
-      "type": "row",
-      "title": "App (app database)",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 12
-      }
-    },
-    {
-      "id": 13,
-      "type": "stat",
-      "title": "App errors in range",
-      "description": "App errors recorded by the app (error boundaries and server errors) in the selected time range. Data: insights.app_errors of the Environment's database.",
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "leetlog-${env}"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 0,
-        "y": 13
-      },
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "red"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "leetlog-${env}"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "select count(*) as \"App errors\"\nfrom insights.app_errors\nwhere $__timeFilter(created_at)",
-          "refId": "A"
-        }
-      ]
-    },
-    {
-      "id": 14,
-      "type": "stat",
-      "title": "LCP p75 in range",
-      "description": "75th percentile of Largest Contentful Paint reported by real browsers in the selected time range. Good is 2.5 s or less.",
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "leetlog-${env}"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 13
-      },
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "ms",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "leetlog-${env}"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "select percentile_cont(0.75) within group (order by (props->>'value')::float8) as \"LCP p75\"\nfrom insights.events\nwhere name = 'web_vital' and props->>'name' = 'LCP' and $__timeFilter(created_at)",
-          "refId": "A"
-        }
-      ]
-    },
-    {
-      "id": 15,
-      "type": "stat",
-      "title": "CLS p75 in range",
-      "description": "75th percentile of Cumulative Layout Shift reported by real browsers in the selected time range. Good is 0.1 or less.",
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "leetlog-${env}"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
-        "y": 13
-      },
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "none",
-          "decimals": 3,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "leetlog-${env}"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "select percentile_cont(0.75) within group (order by (props->>'value')::float8) as \"CLS p75\"\nfrom insights.events\nwhere name = 'web_vital' and props->>'name' = 'CLS' and $__timeFilter(created_at)",
-          "refId": "A"
-        }
-      ]
-    },
-    {
-      "id": 16,
-      "type": "timeseries",
-      "title": "App errors per hour by source",
-      "description": "App errors per hour by where they were caught: app, app-shell, global (error boundaries in the browser), server:render, server:route, server:action (onRequestError), and named server call sites (checkout, stripe-webhook, auth-callback ...).",
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "leetlog-${env}"
-      },
-      "gridPos": {
-        "h": 12,
-        "w": 12,
-        "x": 12,
-        "y": 13
-      },
-      "interval": "1h",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "none",
-          "decimals": 0,
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "lineWidth": 1,
-            "barAlignment": 0,
-            "showPoints": "never",
-            "axisSoftMin": 0,
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "leetlog-${env}"
-          },
-          "editorMode": "code",
-          "format": "time_series",
-          "rawQuery": true,
-          "rawSql": "select\n  $__timeGroupAlias(created_at, '1h', 0),\n  source as metric,\n  count(*) as value\nfrom insights.app_errors\nwhere $__timeFilter(created_at)\ngroup by 1, 2\norder by 1",
-          "refId": "A"
-        }
-      ]
-    },
-    {
       "id": 17,
       "type": "timeseries",
       "title": "Web Vitals p75 (LCP, INP, FCP, TTFB)",
@@ -622,8 +766,8 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 0,
-        "y": 17
+        "x": 12,
+        "y": 15
       },
       "interval": "1h",
       "fieldConfig": {
@@ -679,19 +823,295 @@
       ]
     },
     {
+      "id": 37,
+      "type": "row",
+      "title": "Errors",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "App Errors in Range",
+      "description": "App errors recorded by the app (error boundaries and server errors) in the selected time range. Data: insights.app_errors of the Environment's database.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select count(*) as \"App errors\"\nfrom insights.app_errors\nwhere $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "App Errors per Hour by Source",
+      "description": "App errors per hour by where they were caught: app, app-shell, global (error boundaries in the browser), server:render, server:route, server:action (onRequestError), and named server call sites (checkout, stripe-webhook, auth-callback ...).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 18,
+        "x": 6,
+        "y": 24
+      },
+      "interval": "1h",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "select\n  $__timeGroupAlias(created_at, '1h', 0),\n  source as metric,\n  count(*) as value\nfrom insights.app_errors\nwhere $__timeFilter(created_at)\ngroup by 1, 2\norder by 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Auth Responses by Status Class",
+      "description": "Supabase Auth (GoTrue) responses per minute, grouped by status class (2xx, 3xx, 4xx, 5xx), averaged over 5 minutes. A rise in 5xx means Auth itself fails. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "interval": "1m",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum by (class) (label_replace(rate(http_status_codes_total{env=\"$env\",service_type=\"gotrue\"}[5m]), \"class\", \"${1}xx\", \"code\", \"([0-9]).*\")) * 60",
+          "legendFormat": "{{class}}",
+          "refId": "A",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Auth Sign-In Responses",
+      "description": "Requests per minute to Supabase Auth's /token (password and refresh sign-ins) and /callback (OAuth sign-ins), by status code, averaged over 5 minutes. A cross-check for Logins. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "interval": "1m",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum by (http_route, code) (rate(http_status_codes_total{env=\"$env\",service_type=\"gotrue\",http_route=~\"/token|/callback\"}[5m])) * 60",
+          "legendFormat": "{{http_route}} {{code}}",
+          "refId": "A",
+          "range": true
+        }
+      ]
+    },
+    {
       "id": 18,
       "type": "table",
-      "title": "Latest App errors",
+      "title": "Latest App Errors",
       "description": "The 50 most recent App errors in the selected time range. Digest matches the Reference a user sees on the error page. Messages are capped at 300 characters, email addresses replaced.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "leetlog-${env}"
       },
       "gridPos": {
-        "h": 11,
+        "h": 10,
         "w": 24,
         "x": 0,
-        "y": 25
+        "y": 40
       },
       "fieldConfig": {
         "defaults": {
@@ -789,17 +1209,547 @@
       ]
     },
     {
-      "id": 5,
+      "id": 38,
       "type": "row",
-      "title": "Supabase",
+      "title": "Database",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 36
+        "y": 50
       }
+    },
+    {
+      "id": 39,
+      "type": "stat",
+      "title": "Disk Used",
+      "description": "The database's data volume (/data), where the Postgres files and WAL live. Used is size minus available. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 0,
+        "y": 51
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "bytes",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(node_filesystem_size_bytes{env=\"$env\",mountpoint=\"/data\",service_type=\"db\"}) - max(node_filesystem_avail_bytes{env=\"$env\",mountpoint=\"/data\",service_type=\"db\"})",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "type": "stat",
+      "title": "Disk Available",
+      "description": "The database's data volume (/data), where the Postgres files and WAL live. Space Postgres can still use (root-reserved blocks excluded). Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 5,
+        "y": 51
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "bytes",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(node_filesystem_avail_bytes{env=\"$env\",mountpoint=\"/data\",service_type=\"db\"})",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "type": "gauge",
+      "title": "Disk Used (%)",
+      "description": "The database's data volume (/data), where the Postgres files and WAL live. 1 - available / size. Supabase puts a database into read-only mode when its disk is nearly full (about 95 %): orange from 80 %, red from 90 %. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "percentunit",
+          "decimals": 1,
+          "min": 0,
+          "max": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "orientation": "auto",
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "sizing": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "1 - max(node_filesystem_avail_bytes{env=\"$env\",mountpoint=\"/data\",service_type=\"db\"}) / max(node_filesystem_size_bytes{env=\"$env\",mountpoint=\"/data\",service_type=\"db\"})",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 10,
+        "y": 51
+      }
+    },
+    {
+      "id": 42,
+      "type": "stat",
+      "title": "Database Size",
+      "description": "Size of all databases in the instance (template0 and template1 included), the number Supabase's usage page reports. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 14,
+        "y": 51
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "bytes",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(pg_database_size_bytes{env=\"$env\"})",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "type": "gauge",
+      "title": "Database Size Limit Used (%)",
+      "description": "Database size against the plan's database size quota (INSIGHTS_<ENV>_DATABASE_SIZE_LIMIT_BYTES in the collector; the Free plan's 500 MB puts the project into read-only mode when exceeded). \"No Limit on This Plan\" when no limit is set (paid plans bill for disk instead). Orange from 80 %, red from 90 %. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "percentunit",
+          "decimals": 1,
+          "min": 0,
+          "max": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "No Limit on This Plan",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "orientation": "auto",
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "sizing": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "(sum(pg_database_size_bytes{env=\"$env\"}) / max(leetlog_database_size_limit_bytes{env=\"$env\"})) or (sum(pg_database_size_bytes{env=\"$env\"}) * 0 - 1)",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 51
+      }
+    },
+    {
+      "id": 44,
+      "type": "timeseries",
+      "title": "Disk Usage",
+      "description": "The database's data volume (/data), where the Postgres files and WAL live. Used and total size over time. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "interval": "1m",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 55
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(node_filesystem_size_bytes{env=\"$env\",mountpoint=\"/data\",service_type=\"db\"}) - max(node_filesystem_avail_bytes{env=\"$env\",mountpoint=\"/data\",service_type=\"db\"})",
+          "legendFormat": "Used",
+          "refId": "A",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(node_filesystem_size_bytes{env=\"$env\",mountpoint=\"/data\",service_type=\"db\"})",
+          "legendFormat": "Size",
+          "refId": "B",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "type": "timeseries",
+      "title": "Database Size",
+      "description": "Size of all databases in the instance and, where set, the plan's database size limit (dashed). Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "interval": "1m",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 55
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Limit"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [10, 10]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(pg_database_size_bytes{env=\"$env\"})",
+          "legendFormat": "Database size",
+          "refId": "A",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(leetlog_database_size_limit_bytes{env=\"$env\"})",
+          "legendFormat": "Limit",
+          "refId": "B",
+          "range": true
+        }
+      ]
     },
     {
       "id": 6,
@@ -815,7 +1765,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 37
+        "y": 63
       },
       "fieldConfig": {
         "defaults": {
@@ -889,70 +1839,6 @@
       ]
     },
     {
-      "id": 7,
-      "type": "timeseries",
-      "title": "Database size",
-      "description": "Size of the postgres database. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "interval": "1m",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 37
-      },
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "bytes",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "axisSoftMin": 0,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "editorMode": "code",
-          "expr": "sum(pg_database_size_bytes{env=\"$env\",datname=\"postgres\"})",
-          "legendFormat": "postgres",
-          "refId": "A",
-          "range": true
-        }
-      ]
-    },
-    {
       "id": 8,
       "type": "timeseries",
       "title": "CPU",
@@ -965,8 +1851,8 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 0,
-        "y": 45
+        "x": 12,
+        "y": 63
       },
       "fieldConfig": {
         "defaults": {
@@ -1017,196 +1903,82 @@
       ]
     },
     {
-      "id": 9,
-      "type": "timeseries",
-      "title": "Auth responses by status class",
-      "description": "Supabase Auth (GoTrue) responses per minute, grouped by status class (2xx, 3xx, 4xx, 5xx), averaged over 5 minutes. A rise in 5xx means Auth itself fails. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "interval": "1m",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 45
-      },
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "none",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "axisSoftMin": 0,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
+      "id": 46,
+      "type": "row",
+      "title": "Collector",
+      "collapsed": true,
+      "panels": [
         {
+          "id": 11,
+          "type": "timeseries",
+          "title": "Collector Data Age",
+          "description": "Seconds since the collector last succeeded, per job (probe, supabase). It runs every 60 s; a rising line means it stopped (systemctl status leetlog-insights-collector). Production's supabase job only exists once a Production key is configured.",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "editorMode": "code",
-          "expr": "sum by (class) (label_replace(rate(http_status_codes_total{env=\"$env\",service_type=\"gotrue\"}[5m]), \"class\", \"${1}xx\", \"code\", \"([0-9]).*\")) * 60",
-          "legendFormat": "{{class}}",
-          "refId": "A",
-          "range": true
+          "interval": "1m",
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 72
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "No data",
+              "unit": "s",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisSoftMin": 0,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics"
+              },
+              "editorMode": "code",
+              "expr": "time() - max by (job) (leetlog_collector_last_success_timestamp{env=\"$env\"})",
+              "legendFormat": "{{job}}",
+              "refId": "A",
+              "range": true
+            }
+          ]
         }
-      ]
-    },
-    {
-      "id": 10,
-      "type": "timeseries",
-      "title": "Auth logins (/token, /callback)",
-      "description": "Requests per minute to Auth's /token (password and refresh logins) and /callback (OAuth logins), by status code, averaged over 5 minutes. A cross-check for Logins. Production shows No data until a Production Supabase key is configured for the collector (ops/insights/README.md).",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "interval": "1m",
+      ],
       "gridPos": {
-        "h": 8,
-        "w": 12,
+        "h": 1,
+        "w": 24,
         "x": 0,
-        "y": 53
-      },
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "none",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "axisSoftMin": 0,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "editorMode": "code",
-          "expr": "sum by (http_route, code) (rate(http_status_codes_total{env=\"$env\",service_type=\"gotrue\",http_route=~\"/token|/callback\"}[5m])) * 60",
-          "legendFormat": "{{http_route}} {{code}}",
-          "refId": "A",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 11,
-      "type": "timeseries",
-      "title": "Collector data age",
-      "description": "Seconds since the collector last succeeded, per job (probe, supabase). It runs every 60 s; a rising line means it stopped (systemctl status leetlog-insights-collector). Production's supabase job only exists once a Production key is configured.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "interval": "1m",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 53
-      },
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "s",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "axisSoftMin": 0,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "editorMode": "code",
-          "expr": "time() - max by (job) (leetlog_collector_last_success_timestamp{env=\"$env\"})",
-          "legendFormat": "{{job}}",
-          "refId": "A",
-          "range": true
-        }
-      ]
+        "y": 71
+      }
     }
   ]
 }

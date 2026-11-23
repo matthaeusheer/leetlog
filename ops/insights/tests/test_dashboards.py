@@ -267,5 +267,152 @@ class BusinessDashboardTest(DashboardContract, unittest.TestCase):
             self.assertIn(name, sql)
 
 
+SITE_PROBE = (
+    "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the "
+    "agent VM; no account or cookies."
+)
+NEEDS_PROD_KEY = "Production shows No data until a Production Supabase key is configured for the collector"
+
+
+class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
+    FILE = "leetlog-technical.json"
+    UID = "leetlog-technical"
+    TITLE = "LeetLog Technical"
+    EXPECTED = [
+        (
+            "Availability",
+            [
+                ("Availability (24 h)", 0, 8, 4),
+                ("Last Status Code", 8, 8, 4),
+                ("Downtime in Range", 16, 8, 4),
+                ("Site Probe Results", 0, 24, 5),
+            ],
+        ),
+        (
+            "Performance",
+            [
+                ("Response Time p95", 0, 6, 4),
+                ("LCP p75", 6, 6, 4),
+                ("INP p75", 12, 6, 4),
+                ("CLS p75", 18, 6, 4),
+                ("Response Time", 0, 12, 8),
+                ("Web Vitals p75 (LCP, INP, FCP, TTFB)", 12, 12, 8),
+            ],
+        ),
+        (
+            "Errors",
+            [
+                ("App Errors in Range", 0, 6, 8),
+                ("App Errors per Hour by Source", 6, 18, 8),
+                ("Auth Responses by Status Class", 0, 12, 8),
+                ("Auth Sign-In Responses", 12, 12, 8),
+                ("Latest App Errors", 0, 24, 10),
+            ],
+        ),
+        (
+            "Database",
+            [
+                ("Disk Used", 0, 5, 4),
+                ("Disk Available", 5, 5, 4),
+                ("Disk Used (%)", 10, 4, 4),
+                ("Database Size", 14, 5, 4),
+                ("Database Size Limit Used (%)", 19, 5, 4),
+                ("Disk Usage", 0, 12, 8),
+                ("Database Size", 12, 12, 8),
+                ("Connections", 0, 12, 8),
+                ("CPU", 12, 12, 8),
+            ],
+        ),
+        ("Collector", [("Collector Data Age", 0, 24, 8)]),
+    ]
+    PROBE_PANELS = {
+        "Availability (24 h)",
+        "Last Status Code",
+        "Downtime in Range",
+        "Site Probe Results",
+        "Response Time p95",
+        "Response Time",
+    }
+
+    def panels(self, title):
+        return [p for p in all_panels(self.dashboard) if p["title"] == title]
+
+    def panel(self, title):
+        return self.panels(title)[0]
+
+    def exprs(self, panel):
+        return [t["expr"] for t in panel["targets"] if "expr" in t]
+
+    def test_environment_variable_is_unchanged(self):
+        env = self.dashboard["templating"]["list"][0]
+        self.assertEqual(
+            (env["name"], env["label"], env["type"], env["query"]),
+            ("env", "Environment", "custom", "Test : test,Production : prod"),
+        )
+        self.assertEqual(env["current"]["value"], "test")
+        self.assertEqual(self.dashboard["time"], {"from": "now-24h", "to": "now"})
+
+    def test_collector_row_is_collapsed_and_the_others_are_not(self):
+        rows = {p["title"]: p["collapsed"] for p in self.dashboard["panels"] if p["type"] == "row"}
+        self.assertEqual(
+            rows,
+            {"Availability": False, "Performance": False, "Errors": False, "Database": False, "Collector": True},
+        )
+
+    def test_one_environment_switch_drives_every_panel(self):
+        for panel in all_panels(self.dashboard):
+            uid = panel["datasource"]["uid"]
+            self.assertIn(uid, {"victoriametrics", "leetlog-${env}"}, panel["title"])
+            for target in panel["targets"]:
+                self.assertEqual(target["datasource"]["uid"], uid, panel["title"])
+                if "expr" in target:
+                    for selector in re.findall(r"[a-z_]+\{[^}]*\}", target["expr"]):
+                        self.assertIn('env="$env"', selector, panel["title"])
+
+    def test_site_probe_panels_share_one_description(self):
+        for title in self.PROBE_PANELS:
+            self.assertTrue(self.panel(title)["description"].startswith(SITE_PROBE), title)
+        for panel in all_panels(self.dashboard):
+            self.assertNotRegex(panel["title"], r"(?i)probe latency|/login")
+
+    def test_last_status_code_names_a_timeout(self):
+        mappings = json.dumps(self.panel("Last Status Code")["fieldConfig"]["defaults"]["mappings"])
+        self.assertIn("Timeout or No Answer", mappings)
+
+    def test_disk_panels_read_the_data_volume(self):
+        for title in ("Disk Used", "Disk Available", "Disk Used (%)", "Disk Usage"):
+            for expr in self.exprs(self.panel(title)):
+                self.assertIn('mountpoint="/data"', expr, title)
+                self.assertIn('service_type="db"', expr, title)
+
+    def test_disk_and_limit_gauges_warn_before_read_only(self):
+        for title in ("Disk Used (%)", "Database Size Limit Used (%)"):
+            panel = self.panel(title)
+            self.assertEqual(panel["type"], "gauge", title)
+            steps = panel["fieldConfig"]["defaults"]["thresholds"]["steps"]
+            self.assertEqual([(s["color"], s["value"]) for s in steps], [("green", None), ("orange", 0.8), ("red", 0.9)])
+
+    def test_database_size_counts_every_database(self):
+        for panel in self.panels("Database Size"):
+            expr = self.exprs(panel)[0]
+            self.assertIn('sum(pg_database_size_bytes{env="$env"})', expr)
+            self.assertNotIn("datname", expr)
+
+    def test_limit_comes_from_the_collector_setting(self):
+        gauge = self.panel("Database Size Limit Used (%)")
+        self.assertIn("leetlog_database_size_limit_bytes", " ".join(self.exprs(gauge)))
+        self.assertIn("No Limit on This Plan", json.dumps(gauge["fieldConfig"]["defaults"]["mappings"]))
+        line = self.panels("Database Size")[1]
+        self.assertIn("leetlog_database_size_limit_bytes", " ".join(self.exprs(line)))
+        self.assertIn('"dash"', json.dumps(line["fieldConfig"]["overrides"]))
+
+    def test_database_and_auth_panels_say_they_need_a_production_key(self):
+        titles = ["Auth Responses by Status Class", "Auth Sign-In Responses"]
+        titles += [title for title, *_ in self.EXPECTED[3][1]]
+        for panel in all_panels(self.dashboard):
+            if panel["title"] in titles:
+                self.assertIn(NEEDS_PROD_KEY, panel["description"], panel["title"])
+
+
 if __name__ == "__main__":
     unittest.main()
