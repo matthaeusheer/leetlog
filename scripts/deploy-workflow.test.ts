@@ -121,7 +121,7 @@ describe("run names in the Actions tab", () => {
     expect(production).toMatch(/deploy:\n\s+name: Production\n/);
     expect(shared).toMatch(/deploy:\n\s+name: Check, build, migrate, deploy, verify\n/);
     for (const text of [test, production]) {
-      expect(text).toContain("name: Skipped (DEPLOY_ENABLED is not true)");
+      expect(text).toContain("name: Deploys switched off (DEPLOY_ENABLED)");
     }
   });
 });
