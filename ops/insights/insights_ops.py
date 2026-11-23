@@ -10,6 +10,11 @@ Subcommands:
       settings and password in the secrets file. The password never reaches
       the terminal, argv or the server's statement log (it is sent as a SCRAM
       verifier). --dry-run prints the SQL with the verifier masked.
+  collector-secrets OUT_ENV [--from FILE ...]
+      Write the collector's settings (Vercel bypass secret, Test Supabase URL and
+      secret key) into OUT_ENV (mode 600), taken from the environment or else from
+      the operator's KEY=VALUE files. Other lines of OUT_ENV (e.g. Production's
+      Supabase settings added by hand) are kept. Nothing is printed but key names.
 """
 
 from __future__ import annotations
@@ -266,6 +271,70 @@ def cmd_create_login(env: str, dry_run: bool, secrets_path: str) -> int:
     return 0
 
 
+# Collector setting <- operator variable (in ~/leetlog-secrets.env or ~/leetlog-derived.env).
+COLLECTOR_KEYS = {
+    "INSIGHTS_VERCEL_BYPASS_SECRET": "VERCEL_AUTOMATION_BYPASS_SECRET",
+    "INSIGHTS_TEST_SUPABASE_URL": "SUPABASE_URL_TEST",
+    "INSIGHTS_TEST_SUPABASE_SECRET_KEY": "SUPABASE_SECRET_KEY_TEST",
+}
+# systemd's EnvironmentFile parses quotes and backslashes: allow plain characters only.
+_COLLECTOR_VALUE = re.compile(r"^[A-Za-z0-9._:/+=-]+$")
+
+
+def parse_operator_env(text: str) -> dict[str, str]:
+    """Like parse_env, but tolerates `export ` and one pair of surrounding quotes."""
+    values = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[len("export ") :].lstrip()
+        match = _KEY.match(line)
+        if match:
+            value = match.group(2)
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            values[match.group(1)] = value
+    return values
+
+
+def collector_settings(sources: list[dict[str, str]]) -> dict[str, str]:
+    """The collector settings found in `sources` (first source with a value wins)."""
+    settings = {}
+    for key, operator_key in COLLECTOR_KEYS.items():
+        value = next((s[operator_key] for s in sources if s.get(operator_key)), "")
+        if not value:
+            continue
+        if not _COLLECTOR_VALUE.match(value):
+            raise ValueError(f"{operator_key} has characters that are not allowed")
+        settings[key] = value.rstrip("/") if key.endswith("_URL") else value
+    return settings
+
+
+def cmd_collector_secrets(out_env: str, files: list[str]) -> int:
+    sources = [dict(os.environ)]
+    for path in files:
+        if os.path.exists(path):
+            with open(path) as handle:
+                sources.append(parse_operator_env(handle.read()))
+    settings = collector_settings(sources)
+    existing = ""
+    if os.path.exists(out_env):
+        with open(out_env) as handle:
+            existing = handle.read()
+    if not existing:
+        existing = (
+            "# LeetLog Insights collector (root only, mode 600), read by\n"
+            "# leetlog-insights-collector.service. Written by ops/insights/install.sh.\n"
+            "# Optional, by hand: INSIGHTS_PROD_SUPABASE_URL, INSIGHTS_PROD_SUPABASE_SECRET_KEY.\n"
+        )
+    os.makedirs(os.path.dirname(out_env) or ".", exist_ok=True)
+    _write(out_env, set_env(existing, settings), 0o600)
+    present = parse_env(set_env(existing, settings))
+    for key in COLLECTOR_KEYS:
+        print(f"  {key}: {'set' if present.get(key) else 'MISSING'}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -279,9 +348,14 @@ def main(argv: list[str]) -> int:
     login.add_argument("env", choices=sorted(ENVIRONMENTS))
     login.add_argument("--dry-run", action="store_true")
     login.add_argument("--secrets", default=DEFAULT_SECRETS)
+    collector = commands.add_parser("collector-secrets")
+    collector.add_argument("out_env")
+    collector.add_argument("--from", dest="files", action="append", default=[])
     args = parser.parse_args(argv)
     if args.command == "render-datasources":
         return cmd_render(args.secrets, args.out_yaml, args.password_dir)
+    if args.command == "collector-secrets":
+        return cmd_collector_secrets(args.out_env, args.files)
     return cmd_create_login(args.env, args.dry_run, args.secrets)
 
 

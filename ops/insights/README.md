@@ -4,6 +4,8 @@ LeetLog's dashboards in the agent VM's Grafana (`http://100.92.170.15:3900`, fol
 
 **LeetLog Business** shows Users, Customers (Pro or Lifetime now), Sign-ups in range, Sign-ups per day and Users by Plan. Seeded accounts (the Personas and the Demo user) are left out of every number. The **Environment** selector switches between Test and Production.
 
+**LeetLog Technical** shows Availability (24 h) and p95 latency of `/login`, latency and probe status over time, and the Supabase project's connections, database size, CPU, Auth responses by status class and Auth logins (`/token`, `/callback`). Its data comes from the collector (below) through VictoriaMetrics, not from the app database. Production's Supabase panels show "No data" until a Production key is configured for the collector.
+
 ## Data flow
 
 ```
@@ -18,6 +20,21 @@ app database (per environment)
 
 Grafana only pulls; nothing on the VM is reachable from the internet. The password of each login lives in root-only files on the VM, never in git.
 
+The Technical dashboard is fed by the collector:
+
+```
+leetlog-insights-collector.service (every 60 s, collector.py, stdlib Python)
+  GET https://leetlog-test.vercel.app/login   (x-vercel-protection-bypass header)
+  GET https://leetlog-prod.vercel.app/login   (public page, read only)
+      -> leetlog_probe_up / _status_code / _duration_seconds {env, target}
+  GET <Supabase URL>/customer/v1/privileged/metrics   (basic auth service_role:<secret key>)
+      -> Supabase's ~1,800 series, minus go_*, process_*, promhttp_*, otel_scope_*, with env=<env>
+  -> POST http://127.0.0.1:8428/api/v1/import/prometheus   (agent-vm's VictoriaMetrics)
+       -> Grafana data source "VictoriaMetrics" (uid victoriametrics, agent-vm's) -> LeetLog Technical
+```
+
+`leetlog_probe_up` is 1 for a 2xx or 3xx answer within 10 s (redirects are not followed). `leetlog_collector_last_success_timestamp{job,env}` marks each job (`probe`, `supabase`) that worked. Errors are logged as one short line per job without URLs or keys (`journalctl -u leetlog-insights-collector`).
+
 ## Files
 
 | In the repo | On the VM |
@@ -27,6 +44,10 @@ Grafana only pulls; nothing on the VM is reachable from the internet. The passwo
 | `grafana/provisioning/datasources/leetlog.yaml` (template) | `/etc/grafana/provisioning/datasources/leetlog.yaml`, rendered; it references the passwords with `$__file{...}` |
 | | `/etc/leetlog-insights/secrets.env` (root, 600): the logins |
 | | `/etc/leetlog-insights/grafana/leetlog-<env>.password` (root:grafana, 640) |
+
+| `collector.py` | `/opt/leetlog-insights/collector.py` (644) |
+| `systemd/leetlog-insights-collector.service` | `/etc/systemd/system/leetlog-insights-collector.service` |
+| | `/etc/leetlog-insights/collector.env` (root, 600): the collector's keys |
 
 `secrets.env` holds, per environment (`TEST`, `PROD`): `INSIGHTS_<ENV>_DB_HOST`, `_PORT`, `_NAME`, `_USER`, `_PASSWORD`, and optionally `_SSLMODE` (default `require`). An environment without a host and password is **not wired up**: its data source points at the placeholder host `not-wired-up.invalid`, so it stays in the Environment selector and its panels show "No data" with an error mark. agent-vm's own Grafana files are never changed; the script only reads Grafana's address and admin login from `/etc/agent-vm-monitoring/grafana.env` to reload provisioning.
 
