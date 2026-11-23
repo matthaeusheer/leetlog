@@ -11,7 +11,7 @@ from links import TILES
 ICONS = Path(__file__).resolve().parent.parent / "static" / "icons"
 
 REPO = "https://github.com/matthaeusheer/leetlog"
-GRAFANA = "http://100.92.170.15:3900"
+VM = "http://100.92.170.15:3900"
 
 # The spec's tiles and links (issues #183, #184, #202), written out independently of links.py.
 EXPECTED = {
@@ -30,13 +30,13 @@ EXPECTED = {
         ("Hetzner", "https://console.hetzner.com/projects/16881219/servers/177099967/graphs"),
         (
             "Business Dashboard",
-            f"{GRAFANA}/d/leetlog-business/leetlog-business?var-env=leetlog-prod",
+            f"{VM}/d/leetlog-business/leetlog-business?var-env=leetlog-prod",
         ),
-        ("App Insights (Test)", f"{GRAFANA}/d/leetlog-technical/leetlog-technical?var-env=test"),
-        ("App Insights (Prod)", f"{GRAFANA}/d/leetlog-technical/leetlog-technical?var-env=prod"),
+        ("App Insights (Test)", f"{VM}/d/leetlog-technical/leetlog-technical?var-env=test"),
+        ("App Insights (Prod)", f"{VM}/d/leetlog-technical/leetlog-technical?var-env=prod"),
         (
             "Agent VM",
-            f"{GRAFANA}/d/agent-vm/agent-vm?from=now-6h&to=now&timezone=browser&refresh=30s",
+            f"{VM}/d/agent-vm/agent-vm?from=now-6h&to=now&timezone=browser&refresh=30s",
         ),
     ],
     "GitHub": [

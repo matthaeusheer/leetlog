@@ -10,6 +10,9 @@ account. To deep-link into one project, replace the URL, for example:
     Supabase  https://supabase.com/dashboard/project/<project ref>
     Vercel    https://vercel.com/<team>/<project>
     Google    https://console.cloud.google.com/auth/overview?project=<project id>
+
+The Ops links are deep links on purpose: Hetzner opens the agent VM's own server,
+and the Grafana links open dashboards on the agent VM (VM).
 """
 
 REPO = "https://github.com/matthaeusheer/leetlog"
@@ -58,7 +61,9 @@ TILES = [
                 "icon": "hetzner.svg",
             },
             # The Grafana links keep the dashboards' default time range; only the
-            # Environment variable (`env`) is set.
+            # Environment variable (`env`) is set. Its values differ per dashboard:
+            # Business's `env` is a data source variable (uids leetlog-test /
+            # leetlog-prod), Technical's a custom variable (test / prod).
             {
                 "name": "Business Dashboard",
                 "url": f"{VM}/d/leetlog-business/leetlog-business?var-env=leetlog-prod",

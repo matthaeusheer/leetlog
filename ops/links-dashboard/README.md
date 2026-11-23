@@ -1,6 +1,6 @@
 # LeetLog Links
 
-One page with every leetlog console: the Test and Prod sites, Supabase, Vercel, Stripe, Google Auth Platform, the agent VM in the Hetzner console, the LeetLog Business and Technical dashboards (per Environment) and the Agent VM dashboard in Grafana, and GitHub. Rebuilt from the earlier `bcp-links-dashboard` project.
+One page with every leetlog console: the Test and Prod sites, Supabase, Vercel, Stripe, Google Auth Platform, the agent VM in the Hetzner console, LeetLog Business (Production), LeetLog Technical (Test and Production) and the Agent VM dashboard in Grafana, and GitHub. Rebuilt from the earlier `bcp-links-dashboard` project.
 
 ![LeetLog Links](docs/screenshot.png)
 
