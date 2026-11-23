@@ -17,7 +17,7 @@ VM = "http://100.92.170.15:3900"
 
 TILES = [
     {
-        "title": "Live",
+        "title": "App",
         "links": [
             {"name": "Test", "url": "https://leetlog-test.vercel.app", "icon": "leetlog.svg"},
             {"name": "Prod", "url": "https://leetlog-prod.vercel.app", "icon": "leetlog.svg"},
@@ -52,12 +52,31 @@ TILES = [
     {
         "title": "Ops",
         "links": [
-            # Port 3900 serves Grafana today; update once ArgoCD runs elsewhere.
-            {"name": "ArgoCD", "url": f"{VM}/", "icon": "argo.svg"},
             {
-                "name": "Grafana",
-                "url": f"{VM}/d/default-home-dashboard/home"
-                "?from=now-6h&to=now&timezone=browser&refresh=30s",
+                "name": "Hetzner",
+                "url": "https://console.hetzner.com/projects/16881219/servers/177099967/graphs",
+                "icon": "hetzner.svg",
+            },
+            # The Grafana links keep the dashboards' default time range; only the
+            # Environment variable (`env`) is set.
+            {
+                "name": "Business Dashboard",
+                "url": f"{VM}/d/leetlog-business/leetlog-business?var-env=leetlog-prod",
+                "icon": "grafana.svg",
+            },
+            {
+                "name": "App Insights (Test)",
+                "url": f"{VM}/d/leetlog-technical/leetlog-technical?var-env=test",
+                "icon": "grafana.svg",
+            },
+            {
+                "name": "App Insights (Prod)",
+                "url": f"{VM}/d/leetlog-technical/leetlog-technical?var-env=prod",
+                "icon": "grafana.svg",
+            },
+            {
+                "name": "Agent VM",
+                "url": f"{VM}/d/agent-vm/agent-vm?from=now-6h&to=now&timezone=browser&refresh=30s",
                 "icon": "grafana.svg",
             },
         ],
