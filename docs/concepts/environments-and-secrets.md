@@ -37,6 +37,8 @@ The scripts in `scripts/` load `--env-file .env.local --env-file .env.developmen
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same | ✓ | CI build uses a placeholder | (source) |
 | `SUPABASE_SECRET_KEY` 🔒 | `.env.local` (scripts only) | **not needed** | – | (source) |
 | `ALLOWED_EMAILS` | `.env.local` | ✓ | – | – |
+| `ADMIN_EMAILS` | `.env.local` | ✓ (optional) | – | – |
+| `PERSONA_PASSWORD` 🔒 | `.env.local` | ✓ (with `ADMIN_EMAILS`; never `NEXT_PUBLIC_`) | – | – |
 | `NEXT_PUBLIC_DEV_LOGIN` | `.env.development.local` only (and `pnpm demo:serve`, local only) | **never** | – | – |
 | Google client ID | `supabase/.env` (local stack) | – | – | Auth → Providers → Google |
 | Google client secret 🔒 | `supabase/.env` | – | – | Auth → Providers → Google |

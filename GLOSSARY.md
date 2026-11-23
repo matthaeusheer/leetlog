@@ -179,5 +179,5 @@ A published GitHub release tagged `v*`. Publishing one deploys its tag to Produc
 _Avoid_: Version, launch, deploy (a Release is what triggers a deploy)
 
 **Persona**:
-A seeded sign-in with a fixed id and email (`*@leetlog.test`), one per Plan state, with a believable log from a deterministic generator. Re-created by the deploy on Test (dev password) and Production (its own password); their Plan is set on the profile with no Stripe objects. Personas and the Demo user are left out of the nightly export.
-_Avoid_: Test user, fixture, dummy account
+A seeded sign-in with a fixed id and email (`*@leetlog.test`), one per Plan state, with a believable log from a deterministic generator. Re-created by the deploy on Test (dev password) and Production (its own password); their Plan is set on the profile with no Stripe objects. Personas and the Demo user are left out of the nightly export. They are kept in one list (`src/lib/dev-personas.ts`) that the seed tests keep in sync, and are exempt from the allowlist, so the beta stays invite-only. Locally the dev login signs in as one. Where an admin (`ADMIN_EMAILS`) is signed in, the Account page's persona switcher ("View as persona") signs in as one with the environment's `PERSONA_PASSWORD`, replacing the admin's session; going back means logging out and in with Google.
+_Avoid_: Test user, test account, fixture, dummy account, fake user, impersonation

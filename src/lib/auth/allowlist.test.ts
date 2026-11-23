@@ -20,4 +20,14 @@ describe("allowlist", () => {
   it("allows everyone when the list is empty", () => {
     expect(isEmailAllowed("anyone@x.com", [])).toBe(true);
   });
+
+  it("exempts the exact persona emails, case-insensitively, when the list is restricted", () => {
+    expect(isEmailAllowed("peter@leetlog.test", ["a@x.com"])).toBe(true);
+    expect(isEmailAllowed("Fiona@LeetLog.test", ["a@x.com"])).toBe(true);
+  });
+
+  it("does not exempt other leetlog.test addresses", () => {
+    expect(isEmailAllowed("mallory@leetlog.test", ["a@x.com"])).toBe(false);
+    expect(isEmailAllowed("peter@leetlog.test.evil.com", ["a@x.com"])).toBe(false);
+  });
 });

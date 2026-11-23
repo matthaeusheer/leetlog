@@ -1,8 +1,35 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { decideSwitch, personaPassword } from "@/lib/auth/persona-env";
 import { createClient, requireWritableUser } from "@/lib/supabase/server";
 import { deleteAccountForUser } from "./server";
+
+/**
+ * Admin-only: signs in as a persona on the server, replacing the admin's session. The decision
+ * and the password stay server-side; redirects to / (the dashboard) on success.
+ */
+export async function switchToPersona(
+  personaEmail: unknown,
+): Promise<{ ok: false; error: string }> {
+  const writable = await requireWritableUser();
+  if (!writable.ok) return writable;
+  const email = String(personaEmail ?? "")
+    .trim()
+    .toLowerCase();
+  if (!decideSwitch(writable.user.email, email).ok) {
+    return { ok: false, error: "You cannot view as a persona here." };
+  }
+  const { error } = await writable.supabase.auth.signInWithPassword({
+    email,
+    password: personaPassword(),
+  });
+  if (error) {
+    console.error("persona switch failed", error.message);
+    return { ok: false, error: "That persona is unavailable right now." };
+  }
+  redirect("/");
+}
 
 /**
  * Permanently deletes the signed-in user's account and everything they own,
