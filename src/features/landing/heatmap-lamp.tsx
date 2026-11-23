@@ -9,14 +9,13 @@ import {
   arrowLook,
   BAND_UNITS,
   CELL,
-  type Direction,
   driftOffset,
   labelY,
   laserProfile,
   MAX_POPS,
   PERIOD,
   type Pop,
-  planArrow,
+  pickArrow,
   popLook,
   popX,
   spawnPop,
@@ -154,7 +153,7 @@ function applyGrain(
 
 /** Peak opacity of the laser and of its label: the label stays quiet. */
 const LASER_ALPHA = 0.7;
-const LABEL_ALPHA = 0.55;
+const LABEL_ALPHA = 0.65;
 const LABEL_PX = { min: 10, em: 0.75 } as const;
 
 /** The label font size in CSS px: 0.75 mark units, never below 10px. */
@@ -366,12 +365,7 @@ export function HeatmapLamp() {
       if (!space || seconds < nextPop || pops.length >= MAX_POPS) return;
       nextPop = seconds + 0.5 + Math.random() * 0.9;
       const pop = spawnPop(seconds, Math.random);
-      // Now and then a day shoots an arrow to a label; one at a time.
-      const busy = pops.some((other) => other.arrow);
-      if (!busy && Math.random() < 0.35) {
-        const order = (["up", "down"] as Direction[]).sort(() => Math.random() - 0.5);
-        pop.arrow = planArrow(popX(pop, seconds), pop.y, order, [], space);
-      }
+      pop.arrow = pickArrow(pop, pops, seconds, space, Math.random);
       pops.push(pop);
     };
 

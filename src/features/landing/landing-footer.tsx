@@ -15,7 +15,7 @@ const COLUMNS = [
   },
 ];
 
-/** Contact and Legal centred on the page, the copyright line as the last row below them. */
+/** Contact and Legal centred on the page, the copyright line below them flush with the content column's right edge. */
 export function LandingFooter() {
   return (
     <footer className="border-gray-6 border-t">
@@ -39,7 +39,7 @@ export function LandingFooter() {
             </div>
           ))}
         </div>
-        <p className="text-center text-13 text-gray-10">
+        <p className="self-end text-right text-13 text-gray-10">
           Copyright © 2026 leetlog.io. All rights reserved.
         </p>
       </LandingContainer>
