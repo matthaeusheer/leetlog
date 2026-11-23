@@ -228,7 +228,7 @@
       "id": 33,
       "type": "stat",
       "title": "Downtime in Range",
-      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. Time with a failed Site probe in the selected time range: the number of failed probes (no 2xx or 3xx within 10 s) times the 60 s interval. 0 means every probe succeeded.",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. Time with a failed Site probe in the selected time range: the number of failed probes (no 2xx or 3xx within 10 s) times the collector's default 60 s interval. 0 means every probe that ran succeeded; minutes without a probe (collector not running) are not counted.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -243,7 +243,6 @@
         "defaults": {
           "noValue": "No data",
           "unit": "s",
-          "decimals": 0,
           "color": {
             "mode": "thresholds"
           },

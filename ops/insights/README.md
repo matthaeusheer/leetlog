@@ -16,7 +16,7 @@ Revenue is the sum of Payments (first Pro payments, Pro renewals, Lifetime purch
 
 - **Availability** (is the site up?): Availability (24 h), Last Status Code, Downtime in Range and a timeline of Site Probe Results.
 - **Performance** (is it fast?): Response Time p95, LCP, INP and CLS p75, Response Time over time and Web Vitals p75 over time.
-- **Errors** (is something failing?): App Errors in Range, App Errors per Hour by Source, Supabase Auth Responses by Status Class, Auth Sign-In Responses (`/token`, `/callback`) and the latest 50 App errors (time, source, route, error, message, digest).
+- **Errors** (is something failing?): App Errors in Range, App Errors per Hour by Source, Auth Responses by Status Class and Auth Sign-In Responses (`/token`, `/callback`) from Supabase Auth, and the latest 50 App errors (time, source, route, error, message, digest).
 - **Database** (is it healthy, is it filling up?): Disk Used, Disk Available and Disk Used (%) of the database's data volume (`/data`; orange from 80 %, red from 90 %, since Supabase goes read-only at about 95 %), Database Size (all databases, as Supabase's usage page reports it) and Database Size Limit Used (%) against the collector's `INSIGHTS_<ENV>_DATABASE_SIZE_LIMIT_BYTES` ("No Limit on This Plan" without one), both over time, plus Connections and CPU.
 - **Collector** (collapsed): Collector Data Age.
 

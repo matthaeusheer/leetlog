@@ -334,11 +334,13 @@ class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
         "Response Time",
     }
 
-    def panels(self, title):
-        return [p for p in all_panels(self.dashboard) if p["title"] == title]
-
-    def panel(self, title):
-        return self.panels(title)[0]
+    def panel(self, title, type_=None):
+        """The panel with this title (and type, for the two "Database Size" panels)."""
+        found = [
+            p for p in all_panels(self.dashboard) if p["title"] == title and type_ in (None, p["type"])
+        ]
+        self.assertTrue(found, (title, type_))
+        return found[0]
 
     def exprs(self, panel):
         return [t["expr"] for t in panel["targets"] if "expr" in t]
@@ -366,8 +368,13 @@ class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
             for target in panel["targets"]:
                 self.assertEqual(target["datasource"]["uid"], uid, panel["title"])
                 if "expr" in target:
-                    for selector in re.findall(r"[a-z_]+\{[^}]*\}", target["expr"]):
-                        self.assertIn('env="$env"', selector, panel["title"])
+                    # every metric (bare or with a selector) must be scoped to the Environment;
+                    # label lists in by (...) are not metrics
+                    expr = re.sub(r"\bby\s*\([^)]*\)", "", target["expr"])
+                    for name, selector in re.findall(
+                        r"\b((?:leetlog|pg|node|http|pgbouncer|max)_[A-Za-z0-9_:]*)(\{[^}]*\})?", expr
+                    ):
+                        self.assertIn('env="$env"', selector, (panel["title"], name))
 
     def test_site_probe_panels_share_one_description(self):
         for title in self.PROBE_PANELS:
@@ -375,13 +382,23 @@ class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
         for panel in all_panels(self.dashboard):
             self.assertNotRegex(panel["title"], r"(?i)probe latency|/login")
 
+    def value_texts(self, panel):
+        """{value: text} of a panel's value mappings."""
+        return {
+            value: result.get("text")
+            for mapping in panel["fieldConfig"]["defaults"]["mappings"]
+            if mapping["type"] == "value"
+            for value, result in mapping["options"].items()
+        }
+
     def test_last_status_code_names_a_timeout(self):
-        mappings = json.dumps(self.panel("Last Status Code")["fieldConfig"]["defaults"]["mappings"])
-        self.assertIn("Timeout or No Answer", mappings)
+        self.assertEqual(self.value_texts(self.panel("Last Status Code"))["0"], "Timeout or No Answer")
 
     def test_disk_panels_read_the_data_volume(self):
         for title in ("Disk Used", "Disk Available", "Disk Used (%)", "Disk Usage"):
-            for expr in self.exprs(self.panel(title)):
+            exprs = self.exprs(self.panel(title))
+            self.assertTrue(exprs, title)
+            for expr in exprs:
                 self.assertIn('mountpoint="/data"', expr, title)
                 self.assertIn('service_type="db"', expr, title)
 
@@ -393,25 +410,26 @@ class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
             self.assertEqual([(s["color"], s["value"]) for s in steps], [("green", None), ("orange", 0.8), ("red", 0.9)])
 
     def test_database_size_counts_every_database(self):
-        for panel in self.panels("Database Size"):
-            expr = self.exprs(panel)[0]
+        for type_ in ("stat", "timeseries"):
+            expr = self.exprs(self.panel("Database Size", type_))[0]
             self.assertIn('sum(pg_database_size_bytes{env="$env"})', expr)
             self.assertNotIn("datname", expr)
 
     def test_limit_comes_from_the_collector_setting(self):
         gauge = self.panel("Database Size Limit Used (%)")
-        self.assertIn("leetlog_database_size_limit_bytes", " ".join(self.exprs(gauge)))
-        self.assertIn("No Limit on This Plan", json.dumps(gauge["fieldConfig"]["defaults"]["mappings"]))
-        line = self.panels("Database Size")[1]
+        expr = " ".join(self.exprs(gauge))
+        self.assertIn("/ max(leetlog_database_size_limit_bytes", expr)
+        # without a limit the expression falls back to -1, which the mapping names
+        self.assertRegex(expr, r"\) or \(sum\(pg_database_size_bytes\{env=\"\$env\"\}\) \* 0 - 1\)$")
+        self.assertEqual(self.value_texts(gauge)["-1"], "No Limit on This Plan")
+        line = self.panel("Database Size", "timeseries")
         self.assertIn("leetlog_database_size_limit_bytes", " ".join(self.exprs(line)))
         self.assertIn('"dash"', json.dumps(line["fieldConfig"]["overrides"]))
 
     def test_database_and_auth_panels_say_they_need_a_production_key(self):
-        titles = ["Auth Responses by Status Class", "Auth Sign-In Responses"]
-        titles += [title for title, *_ in self.EXPECTED[3][1]]
-        for panel in all_panels(self.dashboard):
-            if panel["title"] in titles:
-                self.assertIn(NEEDS_PROD_KEY, panel["description"], panel["title"])
+        database = dict(self.EXPECTED)["Database"]
+        for title in {title for title, *_ in database} | {"Auth Responses by Status Class", "Auth Sign-In Responses"}:
+            self.assertIn(NEEDS_PROD_KEY, self.panel(title)["description"], title)
 
 
 if __name__ == "__main__":
