@@ -1,0 +1,50 @@
+# Installed by ops/insights/install.sh to /etc/systemd/system/.
+# Probes LeetLog's Test and Production /login and pulls Supabase metrics into
+# VictoriaMetrics (127.0.0.1:8428) every minute. See ops/insights/README.md.
+[Unit]
+Description=LeetLog Insights collector (probes and Supabase metrics into VictoriaMetrics)
+Documentation=https://github.com/matthaeusheer/leetlog/tree/main/ops/insights
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+# Root-only (600); systemd reads it before it drops to the dynamic user below.
+EnvironmentFile=/etc/leetlog-insights/collector.env
+ExecStart=/usr/bin/python3 -I -u /opt/leetlog-insights/collector.py
+Restart=always
+RestartSec=10
+Nice=10
+MemoryMax=30M
+TasksMax=16
+CPUQuota=20%
+
+# Hardening: a throwaway unprivileged user that can only talk to the network.
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

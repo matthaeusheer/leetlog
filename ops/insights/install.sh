@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Install (or remove) LeetLog's Insights dashboards in the agent VM's Grafana.
+# Install (or remove) LeetLog's Insights dashboards in the agent VM's Grafana and
+# the collector service that feeds the Technical dashboard.
 #
 #   sudo ops/insights/install.sh              install or update; safe to re-run
-#   sudo ops/insights/install.sh --uninstall  remove LeetLog's Grafana files again
+#   sudo ops/insights/install.sh --uninstall  remove LeetLog's Grafana files and the collector
 #
-# Only LeetLog's own files are written: /etc/leetlog-insights/ and
-# /etc/grafana/provisioning/{datasources,dashboards}/leetlog.yaml. agent-vm's
-# files are read (Grafana's address and admin login) but never changed.
+# Only LeetLog's own files are written: /etc/leetlog-insights/,
+# /etc/grafana/provisioning/{datasources,dashboards}/leetlog.yaml, /opt/leetlog-insights/
+# and /etc/systemd/system/leetlog-insights-collector.service. agent-vm's files are
+# read (Grafana's address and admin login) but never changed.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,6 +20,12 @@ PASSWORD_DIR="$ETC/grafana"
 DASHBOARD_DIR="$ETC/dashboards"
 DATASOURCES_YAML="$PROVISIONING/datasources/leetlog.yaml"
 DASHBOARDS_YAML="$PROVISIONING/dashboards/leetlog.yaml"
+COLLECTOR_ENV="$ETC/collector.env"
+COLLECTOR_DIR="${LEETLOG_INSIGHTS_OPT:-/opt/leetlog-insights}"
+UNIT=leetlog-insights-collector.service
+UNIT_FILE="/etc/systemd/system/$UNIT"
+# The operator's KEY=VALUE files (parsed, never sourced): those of the sudo user.
+OPERATOR_HOME="$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)"
 
 log() { printf '==> %s\n' "$*"; }
 
@@ -94,7 +102,41 @@ EOF
   install -m 644 -o root -g root "$HERE/grafana/provisioning/dashboards/leetlog.yaml" "$DASHBOARDS_YAML"
 
   reload_grafana datasources dashboards
+  install_collector
   log "Done: open the LeetLog folder in Grafana"
+}
+
+install_collector() {
+  log "Collector settings in $COLLECTOR_ENV (from $OPERATOR_HOME/leetlog-{secrets,derived}.env)"
+  python3 -I "$HERE/insights_ops.py" collector-secrets "$COLLECTOR_ENV" \
+    --from "$OPERATOR_HOME/leetlog-secrets.env" --from "$OPERATOR_HOME/leetlog-derived.env"
+  chown root:root "$COLLECTOR_ENV"
+  chmod 600 "$COLLECTOR_ENV"
+
+  log "Collector code into $COLLECTOR_DIR, unit $UNIT"
+  install -d -m 755 -o root -g root "$COLLECTOR_DIR"
+  install -m 644 -o root -g root "$HERE/collector.py" "$COLLECTOR_DIR/collector.py"
+  install -m 644 -o root -g root "$HERE/systemd/$UNIT" "$UNIT_FILE"
+  systemctl daemon-reload
+  systemctl enable --quiet "$UNIT"
+  systemctl restart "$UNIT"
+  sleep 2
+  if systemctl is-active --quiet "$UNIT"; then
+    log "$UNIT is running (journalctl -u $UNIT)"
+  else
+    echo "$UNIT failed to start: journalctl -u $UNIT" >&2
+    return 1
+  fi
+}
+
+uninstall_collector() {
+  log "Removing the collector (metrics already in VictoriaMetrics are kept)"
+  if [[ -e "$UNIT_FILE" ]]; then
+    systemctl disable --now --quiet "$UNIT" || true
+    rm -f "$UNIT_FILE"
+    systemctl daemon-reload
+  fi
+  rm -rf "$COLLECTOR_DIR"
 }
 
 do_uninstall() {
@@ -123,7 +165,8 @@ EOF
   reload_grafana datasources
   rm -f "$DATASOURCES_YAML"
   rm -rf "$PASSWORD_DIR"
-  log "Done. $SECRETS is kept (it holds the database logins); delete it if you dropped them."
+  uninstall_collector
+  log "Done. $SECRETS and $COLLECTOR_ENV are kept (logins and keys); delete them if you no longer need them."
 }
 
 case "${1:-}" in
