@@ -2,7 +2,7 @@ import { safeNext } from "@/lib/auth/safe-next";
 
 /**
  * What /login shows for its search params: heading, mode switch link, and notice.
- * `not_allowed` only occurs on deployments that set `ALLOWED_EMAILS` (e.g. staging).
+ * `not_allowed` only occurs on deployments that set `ALLOWED_EMAILS` (e.g. the Test environment).
  */
 export type LoginView = {
   heading: string;

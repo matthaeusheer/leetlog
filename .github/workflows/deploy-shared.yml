@@ -1,0 +1,135 @@
+name: deploy (shared steps)
+
+# Called by "deploy test" and "deploy production"; not meant to be run on its own.
+# Order matters: the build happens before the database is touched, so a build that fails leaves
+# the database as it was. Migrations then run BEFORE the new code is live, so every migration must
+# keep the running version working (docs/runbook-launch.md, "Migrations come first").
+# Names of secrets and variables: docs/runbook-launch.md and docs/adr/0012-cli-deploys-from-actions.md.
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub Environment (and Supabase project) to deploy to: test or production
+        type: string
+        required: true
+      ref:
+        description: Git ref to check out (the release tag for production)
+        type: string
+        required: true
+      production:
+        description: Deploy to the Vercel production environment (--prod)
+        type: boolean
+        required: true
+      url:
+        description: The public URL the deployment is served on
+        type: string
+        required: true
+      preflight:
+        description: Arguments for pnpm preflight (target, url, demo)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_CLI: "66.6.0"
+  SUPABASE_CLI: "2.111.0"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    env:
+      # Read by the Vercel CLI from the environment; never passed on a command line.
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      PROD_FLAG: ${{ inputs.production && '--prod' || '' }}
+      # Test variables are the Preview ones scoped to the branch main; Production's are Production.
+      PULL_ARGS: ${{ inputs.production && '--environment=production' || '--environment=preview --git-branch=main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          # The Library release lock is compared with origin/main (scripts/lib/library.test.ts).
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI }}
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check
+        run: pnpm check
+
+      - name: Pull the Vercel environment and build
+        run: |
+          set -euo pipefail
+          pnpm dlx vercel@${{ env.VERCEL_CLI }} pull --yes $PULL_ARGS
+          # The site URL is a Vercel variable (baked in at build time), never derived from VERCEL_URL.
+          if ! grep -q '^NEXT_PUBLIC_SITE_URL=' .vercel/.env.*.local; then
+            echo "::error::NEXT_PUBLIC_SITE_URL is not set in the Vercel environment (docs/runbook-launch.md)."
+            exit 1
+          fi
+          pnpm dlx vercel@${{ env.VERCEL_CLI }} build $PROD_FLAG
+
+      - name: Apply migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase db push --db-url "$SUPABASE_DB_URL"
+
+      - name: Seed the Demo user
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DEMO_USER_EMAIL: ${{ secrets.DEMO_USER_EMAIL }}
+          DEMO_USER_PASSWORD: ${{ secrets.DEMO_USER_PASSWORD }}
+        run: pnpm seed:demo
+
+      - name: Seed the personas
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          # Absent on test: those personas keep the repo's dev password.
+          PERSONA_PASSWORD: ${{ secrets.PERSONA_PASSWORD }}
+        run: pnpm seed:personas --target ${{ inputs.environment }}
+
+      - name: Deploy
+        id: deploy
+        run: |
+          set -euo pipefail
+          url=$(pnpm dlx vercel@${{ env.VERCEL_CLI }} deploy --prebuilt $PROD_FLAG \
+            --meta githubCommitSha="$GITHUB_SHA" \
+            --meta githubCommitRef="$GITHUB_REF_NAME" \
+            --meta githubOrg="${GITHUB_REPOSITORY%%/*}" \
+            --meta githubRepo="${GITHUB_REPOSITORY##*/}" \
+            --meta githubDeployment=1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Point the Test domain at the deployment
+        if: ${{ !inputs.production }}
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+          TEST_HOST: ${{ inputs.url }}
+        run: pnpm dlx vercel@${{ env.VERCEL_CLI }} alias set "$DEPLOYMENT_URL" "${TEST_HOST#https://}"
+
+      - name: Summary
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+          SITE_URL: ${{ inputs.url }}
+        run: |
+          {
+            echo "### Deployed ${GITHUB_REF_NAME} (${GITHUB_SHA::7})"
+            echo "- Site: ${SITE_URL}"
+            echo "- Deployment: ${DEPLOYMENT_URL}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Preflight against the deployed site
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: pnpm preflight ${{ inputs.preflight }}

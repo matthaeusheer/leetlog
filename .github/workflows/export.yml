@@ -1,13 +1,17 @@
 name: nightly-export
 
-# Exports every table as CSV into a short-retention workflow artifact. User rows
-# are never committed to git (pg_cron can't write files, so this runs as an Action).
-# Also keeps the free-tier Supabase project active.
+# Exports every Production table as CSV into a short-retention workflow artifact. User rows
+# are never committed anywhere (pg_cron can't write files, so this runs as an Action).
+# Also keeps the free-tier Test Supabase project active.
 #
-# Secrets (Settings → Secrets → Actions):
-#   SUPABASE_DB_URL        Supabase → Connect → Session pooler connection string.
-#   BACKUP_AGE_RECIPIENT   optional `age` public key (age1...). When set, the artifact
-#                          is encrypted. Required if the repository is ever public.
+# Ships dark with the deploy pipeline: does nothing until the repository variable
+# DEPLOY_ENABLED is "true".
+#
+# Secrets, per GitHub Environment (Settings -> Environments):
+#   test        SUPABASE_DB_URL        the Test project (keep-alive only).
+#   production  SUPABASE_DB_URL        Supabase -> Connect -> Session pooler connection string.
+#               BACKUP_AGE_RECIPIENT   optional `age` public key (age1...). When set, the artifact
+#                                      is encrypted. Required if the repository is ever public.
 # Restore and key setup: docs/runbook-ops.md
 
 on:
@@ -26,19 +30,27 @@ env:
   IS_PUBLIC_REPO: ${{ github.event.repository.private == false }}
 
 jobs:
-  export:
+  keep-alive:
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
+    environment: test
     steps:
-      - name: Install psql and age
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client age
-
-      - name: Keep the database active
+      - name: Keep the Test database active
         env:
           DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
           if [ -z "${DATABASE_URL}" ]; then echo "SUPABASE_DB_URL secret is not set"; exit 1; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "select 1;"
+
+  export:
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Install psql and age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client age
 
       - name: Refuse unencrypted export from a public repository
         env:
@@ -60,7 +72,8 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/export"
           mkdir -p "$out"
-          # The demo user's rows (profiles.is_demo) are never part of the backup.
+          # The Demo user's rows (profiles.is_demo) and the personas' rows (fixed ids
+          # d0000000-0000-4000-8000-..., see scripts/lib/seed/profiles.ts) are never part of the backup.
           export_query() {
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "\copy ($2) to '$out/$1.csv' with csv header"
           }
@@ -73,35 +86,35 @@ jobs:
             from public.attempts a
             join public.problems p on p.id = a.problem_id
             left join public.topics t on t.id = p.topic_id
-            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = a.user_id)
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = a.user_id) and a.user_id::text not like 'd0000000-0000-4000-8000-%'
             order by a.attempted_on, a.created_at"
           export_query problems "
             select p.id, p.name, p.leetcode_number, p.url, t.name as topic, p.difficulty,
                    p.solved_before, p.catalog_position, p.created_at, p.updated_at
             from public.problems p left join public.topics t on t.id = p.topic_id
-            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = p.user_id)
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = p.user_id) and p.user_id::text not like 'd0000000-0000-4000-8000-%'
             order by p.name"
           export_query topics "select id, name, hue, position, created_at from public.topics t
-            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = t.user_id)
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = t.user_id) and t.user_id::text not like 'd0000000-0000-4000-8000-%'
             order by position, name"
           export_query templates "
             select id, name, slug, topic_id, signals, data_structures, time_complexity,
                    space_complexity, variations, pitfalls, why_note, created_at, updated_at
             from public.templates t
-            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = t.user_id)
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = t.user_id) and t.user_id::text not like 'd0000000-0000-4000-8000-%'
             order by name"
           export_query code_examples "
             select id, template_id, position, title, language, code, created_at
             from public.code_examples c
-            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = c.user_id)
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = c.user_id) and c.user_id::text not like 'd0000000-0000-4000-8000-%'
             order by template_id, position"
           export_query patterns "
             select id, title, section, rule, why, example, trap, why_note, created_at, updated_at
             from public.patterns p
-            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = p.user_id)
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = p.user_id) and p.user_id::text not like 'd0000000-0000-4000-8000-%'
             order by created_at, title"
           export_query links "select id, a_kind, a_id, b_kind, b_id, created_at from public.links l
-            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = l.user_id)
+            where not exists (select 1 from public.profiles d where d.is_demo and d.user_id = l.user_id) and l.user_id::text not like 'd0000000-0000-4000-8000-%'
             order by created_at"
           ls -l "$out"
 
@@ -119,7 +132,7 @@ jobs:
           ls -l "$RUNNER_TEMP/export"
 
       - name: Upload backup artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: leetlog-export-${{ github.run_id }}
           path: ${{ runner.temp }}/export

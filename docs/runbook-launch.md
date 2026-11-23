@@ -12,56 +12,51 @@ Dashboards change their labels now and then: steps name the page and the setting
 
   ```sh
   pnpm preflight --env-file .env.production.local            # env only
-  pnpm preflight --env-file .env.production.local --url https://leetlog.io --demo off
-  pnpm preflight --target staging --url https://<your-staging-url>
+  pnpm preflight --env-file .env.production.local --url https://leetlog.dev --demo off
+  pnpm preflight --target test --url https://test.leetlog.dev   # deployed site only; reads VERCEL_AUTOMATION_BYPASS_SECRET from your shell
   ```
 
   `--env-file` can be a file made with `vercel env pull .env.production.local --environment=production`. Variables marked Sensitive in Vercel are not returned by `env pull`; add those lines (for example `SUPABASE_SECRET_KEY`) to the file by hand. Delete the file afterwards. Exit code 1 means something must be fixed.
 
-**The order in one glance:** 1 Accounts and decisions, 2 Production database, 3 Domain and Vercel, 4 Stripe, 5 Google sign-in, 6 Email, 7 Legal and processors, 8 Monitoring and backups, 9 Content blockers, 10 Staging and previews, 11 Demo mode, 12 Go-live, 13 Rollback.
+**The order in one glance:** 1 Decisions, 2 The two Supabase projects, 3 Domain and Vercel, 4 Stripe, 5 Google sign-in, 6 Email, 7 Legal and processors, 8 Monitoring and backups, 9 Content blockers, 10 GitHub and the deploy pipeline (the Test environment), 11 Demo mode, 12 Go-live, 13 Rollback and emergencies, 14 Cutting a Release.
+
+**Two environments** (see the glossary: _Test environment_, _Production_, _Release_). **Test** is `test.leetlog.dev`, updated by every merge to `main`, with its own Supabase project and Stripe test mode. **Production** is `leetlog.dev`, updated only by publishing a GitHub Release. Both deploy from GitHub Actions through the Vercel CLI ([ADR 0012](adr/0012-cli-deploys-from-actions.md)), so set up Test first and use it to rehearse everything below.
 
 ---
 
 ## 1. Decisions to make first (5 minutes)
 
-- [ ] **Domain choice**: apex `leetlog.io` or `www.leetlog.io`? Recommended: apex, with `www` redirecting to it. Everything below assumes apex; the value is `NEXT_PUBLIC_SITE_URL`. _Domain and DNS_
+- [ ] **Domain choice**: apex `leetlog.dev` or `www.leetlog.dev`? Recommended: apex, with `www` redirecting to it. Everything below assumes apex; the value is `NEXT_PUBLIC_SITE_URL`. _Domain and DNS_
 - [ ] **Sign-up gate**: recommended is no gate (`ALLOWED_EMAILS` empty = anyone can sign in; Free is capped at 20 Problems and Stripe charges are the friction). If you want a gate, keep `ALLOWED_EMAILS` set and say who may sign in. Rate limits and CAPTCHA (step 2.6) are the abuse defence. _Open sign-ups_
 - [ ] **Supabase tier**: the free tier pauses inactive projects and has no backups. Recommended: Pro (about $25/month) for production. _Production Supabase, Backups_
 - [ ] **Analytics and error tools**: pick them now (steps 8.2 and 8.3); the app works without them.
 
-## 2. Production Supabase
+## 2. The two Supabase projects
 
 **2.1 Create the project** _Production Supabase_
 
-- [ ] Create a new Supabase project dedicated to production (not the one you develop against). Pick the region closest to your users and a strong database password; store it in your password manager.
-- [ ] Choose the tier you decided on in step 1.
+- [ ] Create two new Supabase projects: **production** and **test** (neither is the one you develop against). Pick the region closest to your users and a strong database password for each; store them in your password manager.
+- [ ] Choose the tier you decided on in step 1 for production. Test can stay on the free tier; the nightly workflow pings it so it is not paused.
 
-**2.2 Apply the migrations**
+**2.2 Migrations**
 
-Install the Supabase CLI (`supabase --version` works inside `devbox shell`), then, from the repo root:
+The deploy pipeline applies them for you (`supabase db push` against the environment's database, before the new code goes live). Nothing to do by hand except the first time you want to look: `supabase link --project-ref <ref>` and `supabase db push --dry-run` show what would run.
 
-```sh
-supabase login
-supabase link --project-ref <production-project-ref>
-supabase db push --dry-run     # shows the migrations that would run
-supabase db push               # applies them
-```
+- [ ] After the first Test deploy (step 10), in the dashboard Table Editor `profiles`, `problems`, `stripe_events` etc. exist and every table shows RLS enabled. Same check after the first Release.
 
-- [ ] `supabase db push` finished without errors.
-- [ ] In the dashboard Table Editor, `profiles`, `problems`, `stripe_events` etc. exist and every table shows RLS enabled.
+> **Migrations must be backward-compatible.** They run *before* the new code is live, so for a while the previous version runs on the new schema. Add columns as nullable or with a default, add before you remove (ship the code that stops using a column in one Release, drop it in the next), never rename in place. Migrations are forward-only; take a backup (step 8.1) before any `db push` that drops or rewrites data.
 
-> Migrations are forward-only. Take a backup (step 8.1) before any later `db push` that drops or rewrites data.
-
-**2.3 Collect the keys** (Project Settings, API keys)
+**2.3 Collect the keys** (Project Settings, API keys), for each project
 
 - [ ] `NEXT_PUBLIC_SUPABASE_URL` (`https://<ref>.supabase.co`)
 - [ ] `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`)
 - [ ] `SUPABASE_SECRET_KEY` (`sb_secret_...`): server-only; never set it with a `NEXT_PUBLIC_` prefix.
+- [ ] The database connection string (Connect, Session pooler, with the database password): the `SUPABASE_DB_URL` secret of step 10.
 
 **2.4 Auth URL configuration** (Authentication, URL Configuration) _Site URL; Preview auth redirects_
 
-- [ ] **Site URL**: `https://leetlog.io`
-- [ ] **Redirect URLs**: add `https://leetlog.io/auth/callback`. (The app builds the callback from the request origin, so every origin you want to sign in from must be listed.) If a redirect URL is missing, Supabase ignores `redirectTo` and sends the OAuth `code` to the Site URL; the proxy forwards a stray `code` on `/`, `/home` or `/login` to `/auth/callback`, but fix the allowlist anyway (the callback URL carries `?next=…`, so use a glob such as `https://leetlog.io/auth/callback**`, and test one Google sign-in).
+- [ ] **Site URL**: `https://leetlog.dev` (test project: `https://test.leetlog.dev`)
+- [ ] **Redirect URLs**: add `https://leetlog.dev/auth/callback` (test project: `https://test.leetlog.dev/auth/callback`, and `https://*-<your-vercel-team-slug>.vercel.app/auth/callback` for branch previews). (The app builds the callback from the request origin, so every origin you want to sign in from must be listed.) If a redirect URL is missing, Supabase ignores `redirectTo` and sends the OAuth `code` to the Site URL; the proxy forwards a stray `code` on `/`, `/home` or `/login` to `/auth/callback`, but fix the allowlist anyway (the callback URL carries `?next=…`, so use a glob such as `https://leetlog.dev/auth/callback**`, and test one Google sign-in).
 
 **2.5 Sign-ups** _Open sign-ups_
 
@@ -90,34 +85,38 @@ where user_id = (select id from auth.users where email = 'YOU@EXAMPLE.COM');
 
 **3.1 Domain and HTTPS** _Domain and DNS_
 
-- [ ] Add `leetlog.io` and `www.leetlog.io` in Vercel (Project, Settings, Domains). Mark `leetlog.io` as primary; Vercel then redirects `www` to it (308).
+- [ ] Add `leetlog.dev` and `www.leetlog.dev` in Vercel (Project, Settings, Domains). Mark `leetlog.dev` as primary; Vercel then redirects `www` to it (308).
+- [ ] Add `test.leetlog.dev` as well, assigned to no Git branch (the pipeline points it at each Test deployment with `vercel alias`). Add its DNS record the same way.
 - [ ] Add the DNS records Vercel shows at your registrar (typically `A 76.76.21.21` for the apex and `CNAME cname.vercel-dns.com` for `www`; use the values Vercel displays, they win). See `docs/ops/dns-and-email.md`.
 - [ ] Wait for the certificate (Vercel shows "Valid Configuration"). Vercel redirects http to https by itself.
-- [ ] `curl -sI http://leetlog.io/home` answers a 308 to `https://leetlog.io/home`; `curl -sI https://www.leetlog.io/home` answers a redirect to the apex.
+- [ ] `curl -sI http://leetlog.dev/home` answers a 308 to `https://leetlog.dev/home`; `curl -sI https://www.leetlog.dev/home` answers a redirect to the apex.
 
 **3.2 Environment variables** _Production env vars_
 
-Set these in Vercel, Project, Settings, Environment Variables, **Production** scope only:
+Set these in Vercel, Project, Settings, Environment Variables. The pipeline pulls them with the Vercel CLI, so the scope decides which environment gets them:
+
+- **Production** scope: the table below, with the production Supabase project and live Stripe objects.
+- **Preview** scope, restricted to the Git branch **`main`**: the same names for the Test environment: the test Supabase project, Stripe **test** keys, a test price pair, `NEXT_PUBLIC_SITE_URL=https://test.leetlog.dev`, and `NEXT_PUBLIC_DEV_LOGIN=true` (the dev sign-in form for the Personas; allowed on Test, forbidden on Production). Set `DEMO_ENABLED=true`, `DEMO_USER_EMAIL` and `DEMO_USER_PASSWORD` there too if you want the Demo on Test. Other branches' previews keep whatever Preview variables you scope to them; give them the test project too, never production.
 
 | Variable | Value | Notes |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | from 2.3 | public |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from 2.3 | public |
 | `SUPABASE_SECRET_KEY` | from 2.3 | secret |
-| `NEXT_PUBLIC_SITE_URL` | `https://leetlog.io` | bare origin, no trailing slash |
+| `NEXT_PUBLIC_SITE_URL` | `https://leetlog.dev` | bare origin, no trailing slash. **Required**: the pipeline stops if it is missing, and the app never derives it from `VERCEL_URL` at build time. |
 | `STRIPE_SECRET_KEY` | `sk_live_...` (step 4) | secret |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` (step 4.3) | secret |
 | `STRIPE_PRICE_PRO` | `price_...` (step 4.2) | |
 | `STRIPE_PRICE_LIFETIME` | `price_...` (step 4.2) | |
 | `ALLOWED_EMAILS` | leave **unset** for open sign-ups | |
-| `NEXT_PUBLIC_DEV_LOGIN` | **never set** | it shows the dev sign-in form |
+| `NEXT_PUBLIC_DEV_LOGIN` | **never set on Production** | it shows the dev sign-in form |
 
-- [ ] Redeploy after changing variables (`NEXT_PUBLIC_*` values are baked in at build time).
+- [ ] Changing a variable takes effect with the next deploy (`NEXT_PUBLIC_*` values are baked in at build time): merge to `main` for Test, or redeploy the current Release's workflow run for Production.
 - [ ] Run `pnpm preflight --env-file .env.production.local` and fix every FAIL. (It will fail on Stripe until step 4 is done, and on the testimonials until step 9.)
 
 ## 4. Stripe
 
-Payments are built and tested in test mode (see `docs/payments.md`). Do the whole of this section first in test mode with `sk_test_` keys, buy once with card `4242 4242 4242 4242` on a preview or staging deploy, then repeat with live objects.
+Payments are built and tested in test mode (see `docs/payments.md`). Do the whole of this section first in test mode with `sk_test_` keys, buy once with card `4242 4242 4242 4242` on the Test environment, then repeat with live objects.
 
 **4.1 Account** _Stripe account_
 
@@ -134,10 +133,10 @@ Payments are built and tested in test mode (see `docs/payments.md`). Do the whol
 
 **4.3 Webhook endpoint** _Webhooks_
 
-- [ ] Developers, Webhooks, Add endpoint: URL `https://leetlog.io/api/stripe/webhook`
+- [ ] Developers, Webhooks, Add endpoint: URL `https://leetlog.dev/api/stripe/webhook`
 - [ ] Select exactly these four events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`
 - [ ] Copy the signing secret (`whsec_...`) into `STRIPE_WEBHOOK_SECRET` and redeploy.
-- [ ] Verify: `curl -s -o /dev/null -w "%{http_code}\n" -X POST https://leetlog.io/api/stripe/webhook` prints `400` (unsigned requests are rejected, proving the route is deployed).
+- [ ] Verify: `curl -s -o /dev/null -w "%{http_code}\n" -X POST https://leetlog.dev/api/stripe/webhook` prints `400` (unsigned requests are rejected, proving the route is deployed).
 
 **4.4 Live-mode check**
 
@@ -149,8 +148,8 @@ Payments are built and tested in test mode (see `docs/payments.md`). Do the whol
 Sign-in goes through Supabase's Google provider (`provider: "google"`).
 
 - [ ] Google Cloud Console, APIs and Services, OAuth consent screen: User type **External**.
-- [ ] App name `LeetLog`, support email `support@leetlog.io`, app logo (120x120 PNG of the "L" mark; use `src/app/icon.svg` exported, or the generated icon once the icons PR is merged), app home page `https://leetlog.io`, privacy policy `https://leetlog.io/privacy`, terms `https://leetlog.io/terms`.
-- [ ] Authorized domains: `leetlog.io` (verify it in Google Search Console first).
+- [ ] App name `LeetLog`, support email `support@leetlog.dev`, app logo (120x120 PNG of the "L" mark; use `src/app/icon.svg` exported, or the generated icon once the icons PR is merged), app home page `https://leetlog.dev`, privacy policy `https://leetlog.dev/privacy`, terms `https://leetlog.dev/terms`.
+- [ ] Authorized domains: `leetlog.dev` (verify it in Google Search Console first).
 - [ ] Scopes: only `openid`, `email`, `profile` (non-sensitive, so verification is quick).
 - [ ] Credentials: OAuth client (Web application). Authorized redirect URI: `https://<production-project-ref>.supabase.co/auth/v1/callback`. Put client id and secret into Supabase, Authentication, Providers, Google.
 - [ ] Click **Publish app** (move from Testing to In production) and submit for verification if Google asks. Until then, only test users can sign in.
@@ -160,10 +159,10 @@ Sign-in goes through Supabase's Google provider (`provider: "google"`).
 
 Supabase's built-in mailer is rate-limited and meant for testing; configure your own SMTP before launch. The templates and records are in `docs/ops/dns-and-email.md`.
 
-- [ ] Choose a provider (Resend, Postmark or Amazon SES) and add `leetlog.io` as a sending domain.
+- [ ] Choose a provider (Resend, Postmark or Amazon SES) and add `leetlog.dev` as a sending domain.
 - [ ] Add the SPF, DKIM and DMARC records at your DNS host (see the template in `docs/ops/dns-and-email.md`); wait until the provider shows "verified".
-- [ ] Supabase, Authentication, SMTP Settings: sender `noreply@leetlog.io`, name `LeetLog`, plus the provider's SMTP host, port, user and password.
-- [ ] **Support inbox** _Support inbox_: create `support@leetlog.io` (mailbox or forward to your own address); send it a test mail. The login and legal pages already show this address.
+- [ ] Supabase, Authentication, SMTP Settings: sender `noreply@leetlog.dev`, name `LeetLog`, plus the provider's SMTP host, port, user and password.
+- [ ] **Support inbox** _Support inbox_: create `support@leetlog.dev` (mailbox or forward to your own address); send it a test mail. The login and legal pages already show this address.
 
 ## 7. Legal and processors
 
@@ -177,17 +176,8 @@ Supabase's built-in mailer is rate-limited and meant for testing; configure your
 **8.1 Backups** _Backups_
 
 - [ ] Supabase, Database, Backups: on the Pro tier daily backups are on by default; consider the PITR add-on if you want point-in-time recovery.
-- [ ] Take a manual backup before each `supabase db push` after launch (Dashboard backup, or `supabase db dump -f backup.sql` against the linked project).
-- [ ] The nightly GitHub export (`.github/workflows/export.yml`) currently commits every user's rows as CSVs into `exports/` in the git repo. **Before opening sign-ups, disable that workflow** (GitHub, Actions, nightly-export, Disable workflow) unless the repo stays private and you accept the privacy impact. A replacement that stores backups outside git is its own package.
-- [ ] If `exports/*.csv` already holds real user data, decide whether to purge it from git history (this rewrites history and breaks clones, so back up first):
-
-  ```sh
-  git clone --mirror git@github.com:matthaeusheer/leetlog.git leetlog-purge.git && cd leetlog-purge.git
-  git filter-repo --invert-paths --path-glob 'exports/*.csv'
-  git push --force --mirror
-  ```
-
-  Then ask collaborators to re-clone. Only your own data from the single-user phase is in there; if so, purging is optional.
+- [ ] Take a manual backup before each Release that carries a migration which drops or rewrites data (Dashboard backup, or `supabase db dump -f backup.sql` against the linked project).
+- [ ] The nightly export (`.github/workflows/export.yml`) writes Production's tables, without the Demo user and the Personas, to a 14-day workflow artifact (never to git). It runs only while `DEPLOY_ENABLED` is `true`. Add the `BACKUP_AGE_RECIPIENT` secret to the `production` Environment to encrypt it; see [`runbook-ops.md`](runbook-ops.md).
 
 **8.2 Analytics** _Analytics_
 
@@ -201,19 +191,46 @@ Supabase's built-in mailer is rate-limited and meant for testing; configure your
 
 - [ ] **BLOCKER: real testimonials** _Replace the invented testimonials_: collect real quotes **with permission** and replace the entries in `src/features/landing/testimonials-data.ts` (the single place content lives, and remove its `PLACEHOLDERS` comment). The preflight fails while the marker is present. If you have none, hide the section instead (the guard package does this by default).
 - [ ] **Demo video** _Demo video_: record a short looping, muted video (under 3 MB, 16:9) and send it; it swaps in for the demo screenshot.
-- [ ] **SEO, OG image, icons** **(needs PR)** _SEO; Open Graph image; Favicon_: once merged, verify `https://leetlog.io/robots.txt` and `/sitemap.xml` load (the preflight smoke test checks both), and paste `https://leetlog.io` into a social preview checker.
+- [ ] **SEO, OG image, icons** **(needs PR)** _SEO; Open Graph image; Favicon_: once merged, verify `https://leetlog.dev/robots.txt` and `/sitemap.xml` load (the preflight smoke test checks both), and paste `https://leetlog.dev` into a social preview checker.
 
-## 10. Staging and preview deployments _Staging / preview environments; Preview auth redirects_
+## 10. GitHub and the deploy pipeline (the Test environment) _Staging / preview environments; Preview auth redirects_
 
-Preview deploys must never touch production data.
+Merging to `main` deploys Test; publishing a Release deploys Production. Both run `.github/workflows/deploy-*.yml`, which stay dark until `DEPLOY_ENABLED` is `true`, so everything below can be done at your own pace. Use exactly these names.
 
-- [ ] Create a second Supabase project (free tier is fine), apply the same migrations: `supabase link --project-ref <staging-ref> && supabase db push`.
-- [ ] Vercel, Environment Variables: add the staging project's URL and keys, **Preview** scope only (not Production). Use Stripe **test** keys, a test price pair and a separate test webhook endpoint for the staging URL.
-- [ ] Set `NEXT_PUBLIC_SITE_URL` for Preview to your staging URL if you have a stable one. Otherwise leave it unset: the app falls back to `VERCEL_URL`.
-- [ ] Staging Supabase, Authentication, URL Configuration: Site URL = your staging URL; Redirect URLs add `https://*-<your-vercel-team-slug>.vercel.app/auth/callback` (wildcards are allowed in redirect URLs) and the stable staging URL.
-- [ ] Staging Google sign-in: enable the Google provider with the same OAuth client and add the staging project's `https://<staging-ref>.supabase.co/auth/v1/callback` to the client's redirect URIs.
-- [ ] Optionally set `ALLOWED_EMAILS` for Preview so strangers cannot sign in to staging.
-- [ ] Run `pnpm preflight --target staging --url <staging-url>`.
+**10.1 Vercel project**
+
+- [ ] Create a Vercel API token (Account Settings, Tokens) and note the team id and the project id (Project, Settings; `.vercel/project.json` after `vercel link`).
+- [ ] Project, Settings, Git: nothing to change. `vercel.json` already switches Git deployments off for `main` only, so other branches keep their automatic previews.
+- [ ] Project, Settings, Deployment Protection: keep **Vercel Authentication** on (it protects Test). Create a **Protection Bypass for Automation** and copy its secret.
+
+**10.2 GitHub repository** (Settings, Secrets and variables, Actions)
+
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `VERCEL_TOKEN` | the token from 10.1 |
+| Secret | `VERCEL_ORG_ID` | the Vercel team id |
+| Secret | `VERCEL_PROJECT_ID` | the Vercel project id |
+| Variable | `DEPLOY_ENABLED` | set to `true` **last** (step 10.4) |
+
+**10.3 GitHub Environments** (Settings, Environments)
+
+| Environment | Deployment branches and tags | Secrets |
+|---|---|---|
+| `test` | selected branches: `main` | `SUPABASE_DB_URL` (test project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `VERCEL_AUTOMATION_BYPASS_SECRET` |
+| `production` | selected tags: `v*` | `SUPABASE_DB_URL` (production project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `PERSONA_PASSWORD` |
+
+- Test Personas keep the repo's dev password (`leetlog-dev-password`); Production Personas get `PERSONA_PASSWORD` (a long random value). Never set a Persona password anywhere else.
+- Each environment has its own database, so give the Demo user an email and password per environment (`demo@leetlog.dev` is fine on both).
+- Optionally add yourself as a required reviewer on `production`.
+
+**10.4 First deploy**
+
+- [ ] Set `DEPLOY_ENABLED` to `true`, then merge anything to `main` (or run *deploy test* from the Actions tab's *Re-run*). The run applies the migrations to the test project, seeds the Demo user and Personas, deploys, points `test.leetlog.dev` at it and runs `pnpm preflight --target test --url https://test.leetlog.dev`.
+- [ ] Open `https://test.leetlog.dev`, sign in with a Persona from the dev sign-in form, and check the deployment in Vercel shows its commit and branch.
+- [ ] Supabase (test project): Google provider on with the same OAuth client, and add `https://<test-ref>.supabase.co/auth/v1/callback` to the client's redirect URIs.
+- [ ] Optionally set `ALLOWED_EMAILS` for the Preview scope so strangers cannot sign in to Test.
+
+**Preflight on the Test environment** (from your own machine): `VERCEL_AUTOMATION_BYPASS_SECRET=... pnpm preflight --target test --url https://test.leetlog.dev`. With `--url` and no `--env-file` it checks only the deployed site; add `--env-file` to check a variables file as well.
 
 ## 11. Demo mode and extra firewalling **(needs PR #32, demo mode)**
 
@@ -223,20 +240,33 @@ Preview deploys must never touch production data.
 
 ## 12. Go-live checklist
 
-- [ ] `pnpm preflight --env-file .env.production.local --url https://leetlog.io --demo <on|off>`: zero FAIL. Read the WARNs.
+- [ ] `pnpm preflight --env-file .env.production.local --url https://leetlog.dev --demo <on|off>`: zero FAIL. Read the WARNs.
 - [ ] Sign up with a fresh Google account on production: you land on the dashboard on Free, see the Problem limit and the upgrade prompts.
 - [ ] Start a Pro checkout from `/home` pricing while signed out: you go through sign-in and land in Stripe Checkout (live mode, real price).
-- [ ] Confirm `support@leetlog.io` receives mail and the privacy/terms pages show real text.
+- [ ] Confirm `support@leetlog.dev` receives mail and the privacy/terms pages show real text.
 - [ ] Delete the local `.env.production.local`.
+- [ ] Publish the first Release (step 14); the pipeline runs the same preflight against `https://leetlog.dev --demo on` and shows the deployment URL in the run summary.
 - [ ] Announce.
 
 ## 13. Rollback and emergencies
 
 | Problem | Action |
 |---|---|
-| Bad deploy | Vercel, Deployments, pick the last good one, **Promote to Production** (instant, no rebuild). |
+| Bad Production deploy | Vercel, Deployments, pick the last good one, **Instant Rollback** (no rebuild; domains point back at once). The database is not rolled back, which is why migrations must be backward-compatible. Then ship the fix as the next Release. |
+| Bad Test deploy | Merge a fix or revert to `main`; Test is rebuilt by the next push. |
 | Bad migration | Migrations are forward-only: restore from the pre-push backup or write a new corrective migration; do not edit applied migration files. |
+| Pipeline failed halfway | Read the run. A failed build or check changed nothing. After *Apply migrations* the database is ahead of the live code, which is fine for a backward-compatible migration; fix forward and re-run the workflow (migrations and seeds are idempotent). |
 | Abuse or runaway sign-ups | Supabase, Authentication, turn **Allow new users to sign up** off (existing users keep working); or set `ALLOWED_EMAILS` in Vercel to your own address and redeploy. |
 | Webhook failing | Stripe retries for up to 3 days and replays are harmless (`stripe_events`). Fix, then resend failed events from Developers, Webhooks. Disable the endpoint only if it causes harm. |
 | Wrong plan on a user | Fix it with `update public.profiles set plan = ... where user_id = ...` in the SQL editor (same statement as in step 2.7); the webhook is the only other writer. |
 | Secret leaked | Rotate it at the source (Supabase API keys, Stripe API keys or webhook secret), update Vercel, redeploy. |
+
+## 14. Cutting a Release _Release_
+
+Production changes only when you publish a GitHub Release. Use a tag that starts with `v` (the `production` Environment only accepts those), for example `v1.0.0`.
+
+1. Check Test: `https://test.leetlog.dev` is on the commit you want and its last *deploy test* run is green.
+2. Check the pending migrations (`supabase/migrations`) are backward-compatible (step 2.2) and take a backup (step 8.1) if one drops or rewrites data.
+3. GitHub, Releases, Draft a new release: create the tag `vX.Y.Z` on `main`, generate the notes, **Publish release** (or `gh release create vX.Y.Z --target main --generate-notes`).
+4. Watch *deploy production* in the Actions tab: it checks out the tag, runs `pnpm check`, builds, applies the migrations to the production project, re-seeds the Demo user and Personas, deploys with `--prod` and runs the preflight against `https://leetlog.dev`. The deployment URL is in the run summary.
+5. If it goes wrong, step 13. Never move or delete a published tag; publish a new one.

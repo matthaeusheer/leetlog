@@ -1,6 +1,6 @@
 # Launch checklist
 
-Everything to cover before LeetLog goes live at leetlog.io. One line per item. Terms follow [`GLOSSARY.md`](../GLOSSARY.md).
+Everything to cover before LeetLog goes live at leetlog.dev. One line per item. Terms follow [`GLOSSARY.md`](../GLOSSARY.md).
 
 > Open PRs, merge order and leftovers: [`launch-status.md`](launch-status.md). Production setup steps: `runbook-launch.md` (`docs/runbook-launch.md`).
 >
@@ -8,10 +8,10 @@ Everything to cover before LeetLog goes live at leetlog.io. One line per item. T
 
 ## Environments
 
-- [ ] **Staging / preview environments**: Vercel preview deploys need their own Supabase project, not production data.
-- [ ] **Preview auth redirects**: add the preview and staging URLs to the Supabase redirect allowlist.
-- [ ] **Domain and DNS**: point leetlog.io at Vercel, force HTTPS, pick `www` or apex and redirect the other.
-- [ ] **Site URL**: set the Supabase Site URL and `/auth/callback` redirect to `https://leetlog.io`.
+- [ ] **Test environment**: `test.leetlog.dev` with its own Supabase project, deployed by every merge to `main` (`docs/runbook-launch.md`, section 10).
+- [ ] **Preview auth redirects**: add the preview and Test URLs to the Supabase redirect allowlist.
+- [ ] **Domain and DNS**: point leetlog.dev at Vercel, force HTTPS, pick `www` or apex and redirect the other.
+- [ ] **Site URL**: set the Supabase Site URL and `/auth/callback` redirect to `https://leetlog.dev`.
 - [ ] **Production env vars**: set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `ALLOWED_EMAILS` in Vercel; never set `NEXT_PUBLIC_DEV_LOGIN`. _(done in #34, `pnpm preflight` and `docs/runbook-launch.md`; setting them is yours (merged))_
 
 ## Auth & accounts
@@ -68,8 +68,8 @@ Stripe, USD prices, payouts to a Revolut account. No Stripe Tax: the seller is S
 
 ## Operations
 
-- [ ] **Transactional email**: a sender domain for leetlog.io with SPF, DKIM and DMARC; custom SMTP in Supabase.
-- [ ] **Support inbox**: `support@leetlog.io` receives mail and someone reads it.
+- [ ] **Transactional email**: a sender domain for leetlog.dev with SPF, DKIM and DMARC; custom SMTP in Supabase.
+- [ ] **Support inbox**: `support@leetlog.dev` receives mail and someone reads it.
 - [ ] **Analytics**: pick a privacy-friendly tool and track sign-ups and upgrades. _(done in #40, seam only; pick a tool (merged))_
 - [ ] **Error monitoring**: capture server and client errors with alerts. _(done in #40, seam and error pages only; pick a tool (merged))_
 - [ ] **Backups**: enable Supabase backups; stop the nightly CSV export committing other users' data to `exports/` in the repo. _(done in #41, stops committing to git; enable Supabase backups yourself (merged))_

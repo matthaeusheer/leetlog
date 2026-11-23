@@ -7,9 +7,9 @@ Design: [`specs/demo-mode.md`](specs/demo-mode.md). Terms: **Demo**, **Demo user
 | Variable | Where | Notes |
 | --- | --- | --- |
 | `DEMO_ENABLED` | Vercel (server) | Off unless `true`. Off: `/demo` is 404 and the landing buttons are hidden. |
-| `DEMO_USER_EMAIL` | Vercel (server) | e.g. `demo@leetlog.io`. Not a real mailbox. |
+| `DEMO_USER_EMAIL` | Vercel (server) | e.g. `demo@leetlog.dev`. Not a real mailbox. |
 | `DEMO_USER_PASSWORD` | Vercel (server) | Long random value. Never `NEXT_PUBLIC_`, never committed or printed. |
-| `SUPABASE_DB_URL` | GitHub secret, and your shell for the first seed | Already used by the nightly export. |
+| `SUPABASE_DB_URL` | GitHub Environment secret (`test` and `production`) | Used by the deploy pipeline, which seeds the Demo user on every deploy (`pnpm seed:demo` needs only this and `DEMO_USER_*`), by the nightly export and by `demo-reset` (production). |
 | `DEMO_RESET_ENABLED` | GitHub repository variable | `true` turns the nightly `demo-reset` workflow on. |
 
 ## Rollout (demo ships dark)

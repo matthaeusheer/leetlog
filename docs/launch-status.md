@@ -12,7 +12,7 @@ All code work is on `main`. What is left is production setup (section 2) and you
 
 ### Database migrations
 
-Only two of the merged PRs added migrations. Apply in timestamp order with `supabase db push` (production) or `supabase migration up` (local); try on staging first:
+Only two of the merged PRs added migrations. Apply in timestamp order with `supabase db push` (production) or `supabase migration up` (local); try on the Test environment first:
 
 1. `20261125000000_demo_user.sql`, `20261125000001_demo_readonly.sql`, `20261125000002_demo_fail_closed.sql` (#32, demo mode).
 2. `20261126000000_least_privilege.sql`, `20261126000001_text_limits.sql` (#43). Take a backup first: it revokes grants and adds length constraints, and existing rows longer than the limits would make the constraints fail, so check first.
@@ -35,16 +35,16 @@ Detailed steps are in `docs/runbook-launch.md` (from #34) unless another doc is 
 **Accounts and secrets**
 
 - [ ] Production Supabase project (tier decision, paid recommended), `supabase db push`, keys into Vercel. Runbook section 2 and 3.
-- [ ] Staging/preview Supabase project, Preview-scope env vars, auth redirect allowlist (wildcard URLs). Runbook section 10.
-- [ ] Domain and DNS: point leetlog.io at Vercel, apex vs `www`, HTTPS, Supabase Site URL and `/auth/callback`. Runbook section 3 and `docs/ops/dns-and-email.md`.
+- [ ] Test Supabase project, Preview-scope env vars, auth redirect allowlist (wildcard URLs). Runbook section 10.
+- [ ] Domain and DNS: point leetlog.dev at Vercel, apex vs `www`, HTTPS, Supabase Site URL and `/auth/callback`. Runbook section 3 and `docs/ops/dns-and-email.md`.
 - [ ] Stripe: account, Revolut payout, Pro $5/month and Lifetime $100 prices, customer portal, webhook with the four events, secrets in Vercel. Runbook section 4 and `docs/payments.md`.
 - [ ] Google OAuth: publish the consent screen and get verified. Runbook section 5.
-- [ ] Transactional email: provider, SPF/DKIM/DMARC, Supabase SMTP, `support@leetlog.io`. Runbook section 6.
+- [ ] Transactional email: provider, SPF/DKIM/DMARC, Supabase SMTP, `support@leetlog.dev`. Runbook section 6.
 - [ ] Open sign-ups: Supabase "Allow new users to sign up" on; unset `ALLOWED_EMAILS` in Vercel; run `docs/ops/beta-users.sql` (#33) to make yourself Lifetime.
 - [ ] Demo rollout: set `DEMO_*` env vars, `DEMO_RESET_ENABLED` repo variable, Vercel firewall rule on `/demo`. `docs/runbook-demo.md` (from #32).
 - [ ] Backups: enable Supabase backups/PITR; set `BACKUP_AGE_RECIPIENT` (#41); decide whether to purge old `exports/*.csv` from git history. `docs/runbook-ops.md` (from #41).
 - [ ] Auth rate limits in Supabase; CAPTCHA only after the login form supports it. Runbook 2.6.
-- [ ] Run `pnpm preflight --env-file .env.production.local --url https://leetlog.io --demo <on|off>` until no FAIL. Runbook section 12.
+- [ ] Run `pnpm preflight --env-file .env.production.local --url https://leetlog.dev --demo <on|off>` until no FAIL. Runbook section 12.
 
 **Legal and privacy text**
 

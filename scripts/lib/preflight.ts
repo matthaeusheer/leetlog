@@ -5,7 +5,7 @@
 
 export type Level = "pass" | "warn" | "fail";
 export type Result = { id: string; level: Level; message: string };
-export type Target = "production" | "staging";
+export type Target = "production" | "test";
 type Env = Record<string, string | undefined>;
 
 const result = (id: string, level: Level, message: string): Result => ({ id, level, message });
@@ -21,7 +21,8 @@ const REQUIRED = [
   "NEXT_PUBLIC_SITE_URL",
 ] as const;
 
-const FORBIDDEN = ["NEXT_PUBLIC_DEV_LOGIN"];
+/** Forbidden on Production only: the Test environment keeps the dev sign-in form. */
+const FORBIDDEN_ON_PRODUCTION = ["NEXT_PUBLIC_DEV_LOGIN"];
 const SECRET_LOOKING = /SECRET|SERVICE_ROLE|PRIVATE/;
 const LOCAL_HOST = /^(localhost|127(\.\d+){3}|0\.0\.0\.0|\[::1\])$/;
 
@@ -48,7 +49,7 @@ function checkSiteUrl(raw: string | undefined, target: Target): Result {
     return result(
       "site-url",
       "fail",
-      "NEXT_PUBLIC_SITE_URL must be the bare origin, e.g. https://leetlog.io",
+      "NEXT_PUBLIC_SITE_URL must be the bare origin, e.g. https://leetlog.dev",
     );
   }
   if (LOCAL_HOST.test(url.hostname)) {
@@ -80,8 +81,8 @@ export function checkEnv(env: Env, target: Target): Result[] {
         : result(`env:${name}`, "fail", `${name} is missing`),
     );
   }
-  for (const name of FORBIDDEN) {
-    if (env[name] !== undefined) {
+  for (const name of FORBIDDEN_ON_PRODUCTION) {
+    if (target === "production" && env[name] !== undefined) {
       out.push(
         result(
           `forbidden:${name}`,
@@ -168,7 +169,7 @@ export function checkEnv(env: Env, target: Target): Result[] {
       ? result(
           "allowlist",
           "warn",
-          "ALLOWED_EMAILS is set: sign-ups are restricted to that list (fine for staging, not for an open launch)",
+          "ALLOWED_EMAILS is set: sign-ups are restricted to that list (fine for the Test environment, not for an open launch)",
         )
       : result("allowlist", "pass", "ALLOWED_EMAILS is empty: anyone can sign in"),
   );
@@ -200,22 +201,38 @@ export function checkTestimonials(source: string | null): Result[] {
 type Res = { status: number; headers: { get(name: string): string | null } };
 export type Fetch = (
   url: string,
-  init?: { method?: string; redirect?: "manual"; signal?: AbortSignal },
+  init?: {
+    method?: string;
+    redirect?: "manual";
+    signal?: AbortSignal;
+    headers?: Record<string, string>;
+  },
 ) => Promise<Res>;
 
 /** HTTP-only smoke test of a deployed site: no login, no cookies, no state-changing request. */
 export async function checkRemote(
   siteUrl: string,
-  opts: { fetch: Fetch; demo?: "on" | "off" },
+  opts: {
+    fetch: Fetch;
+    demo?: "on" | "off";
+    /** Vercel Authentication protection bypass; sent only to the site's own host. */
+    bypassSecret?: string;
+    /** Check that the other of www/apex redirects here (default true). */
+    wwwRedirect?: boolean;
+  },
 ): Promise<Result[]> {
   const site = new URL(siteUrl);
   const origin = site.origin;
   const call = async (url: string, method = "GET"): Promise<Res | Error> => {
+    const own = new URL(url).hostname === site.hostname;
     try {
       return await opts.fetch(url, {
         method,
         redirect: "manual",
         signal: AbortSignal.timeout(10_000),
+        ...(opts.bypassSecret && own
+          ? { headers: { "x-vercel-protection-bypass": opts.bypassSecret } }
+          : {}),
       });
     } catch (e) {
       return e instanceof Error ? e : new Error(String(e));
@@ -287,16 +304,20 @@ export async function checkRemote(
     http,
   );
 
-  const other = site.hostname.startsWith("www.") ? site.hostname.slice(4) : `www.${site.hostname}`;
-  const alt = await call(`https://${other}/home`);
-  add(
-    "host-redirect",
-    redirectsTo(alt, `${origin}/`),
-    `${other} redirects to ${site.hostname}`,
-    `${other} should redirect to ${site.hostname}`,
-    alt,
-    "warn",
-  );
+  if (opts.wwwRedirect !== false) {
+    const other = site.hostname.startsWith("www.")
+      ? site.hostname.slice(4)
+      : `www.${site.hostname}`;
+    const alt = await call(`https://${other}/home`);
+    add(
+      "host-redirect",
+      redirectsTo(alt, `${origin}/`),
+      `${other} redirects to ${site.hostname}`,
+      `${other} should redirect to ${site.hostname}`,
+      alt,
+      "warn",
+    );
+  }
 
   if (opts.demo) {
     const demo = await call(`${origin}/demo`);

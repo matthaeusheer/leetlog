@@ -9,7 +9,7 @@ const good: Record<string, string> = {
   STRIPE_WEBHOOK_SECRET: "whsec_x",
   STRIPE_PRICE_PRO: "price_pro",
   STRIPE_PRICE_LIFETIME: "price_life",
-  NEXT_PUBLIC_SITE_URL: "https://leetlog.io",
+  NEXT_PUBLIC_SITE_URL: "https://leetlog.dev",
 };
 
 const failed = (rs: Result[]) => rs.filter((r) => r.level === "fail").map((r) => r.id);
@@ -32,27 +32,38 @@ describe("checkEnv", () => {
     );
   });
 
+  it("allows the dev login on test, never on production", () => {
+    const dev = { ...good, STRIPE_SECRET_KEY: "sk_test_x", NEXT_PUBLIC_DEV_LOGIN: "true" };
+    expect(failed(checkEnv(dev, "test"))).toEqual([]);
+    expect(failed(checkEnv({ ...good, NEXT_PUBLIC_DEV_LOGIN: "true" }, "production"))).toContain(
+      "forbidden:NEXT_PUBLIC_DEV_LOGIN",
+    );
+  });
+
   it("fails on public variables that look like secrets", () => {
     expect(failed(checkEnv({ ...good, NEXT_PUBLIC_STRIPE_SECRET: "x" }, "production"))).toContain(
       "public-secret:NEXT_PUBLIC_STRIPE_SECRET",
     );
   });
 
-  it("requires a live Stripe key in production but allows test in staging", () => {
+  it("requires a live Stripe key in production but allows test on the Test environment", () => {
     const test = { ...good, STRIPE_SECRET_KEY: "sk_test_x" };
     expect(failed(checkEnv(test, "production"))).toContain("format:STRIPE_SECRET_KEY");
-    expect(failed(checkEnv(test, "staging"))).toEqual([]);
+    expect(failed(checkEnv(test, "test"))).toEqual([]);
   });
 
   it("validates the site URL", () => {
-    const bad = (url: string, target: "production" | "staging" = "production") =>
+    const bad = (url: string, target: "production" | "test" = "production") =>
       failed(checkEnv({ ...good, NEXT_PUBLIC_SITE_URL: url }, target));
-    expect(bad("http://leetlog.io")).toContain("site-url");
-    expect(bad("https://leetlog.io/app")).toContain("site-url");
+    expect(bad("http://leetlog.dev")).toContain("site-url");
+    expect(bad("https://leetlog.dev/app")).toContain("site-url");
     expect(bad("https://localhost:3000")).toContain("site-url");
     expect(bad("https://leetlog.vercel.app")).toContain("site-url");
-    expect(bad("https://leetlog.vercel.app", "staging")).toEqual([]);
-    const www = checkEnv({ ...good, NEXT_PUBLIC_SITE_URL: "https://www.leetlog.io" }, "production");
+    expect(bad("https://leetlog.vercel.app", "test")).toEqual([]);
+    const www = checkEnv(
+      { ...good, NEXT_PUBLIC_SITE_URL: "https://www.leetlog.dev" },
+      "production",
+    );
     expect(level(www, "site-url")).toBe("warn");
   });
 
@@ -110,7 +121,7 @@ function fakeFetch(routes: Record<string, Route>) {
 }
 
 describe("checkRemote", () => {
-  const site = "https://leetlog.io";
+  const site = "https://leetlog.dev";
   const ok: Record<string, Route> = {
     [`GET ${site}/home`]: { status: 200 },
     [`GET ${site}/login`]: { status: 200 },
@@ -120,8 +131,8 @@ describe("checkRemote", () => {
     [`GET ${site}/checkout?plan=pro`]: { status: 307, location: "/login?next=/checkout" },
     [`POST ${site}/api/stripe/webhook`]: { status: 400 },
     [`GET ${site}/demo`]: { status: 404 },
-    "GET http://leetlog.io/home": { status: 308, location: `${site}/home` },
-    "GET https://www.leetlog.io/home": { status: 308, location: `${site}/home` },
+    "GET http://leetlog.dev/home": { status: 308, location: `${site}/home` },
+    "GET https://www.leetlog.dev/home": { status: 308, location: `${site}/home` },
   };
 
   it("passes a healthy site", async () => {
@@ -134,7 +145,7 @@ describe("checkRemote", () => {
       ...ok,
       [`GET ${site}/sitemap.xml`]: { status: 404 },
       [`POST ${site}/api/stripe/webhook`]: { status: 200 },
-      "GET http://leetlog.io/home": { status: 200 },
+      "GET http://leetlog.dev/home": { status: 200 },
     };
     const rs = await checkRemote(site, { fetch: fakeFetch(broken), demo: "off" });
     expect(failed(rs)).toEqual(
@@ -147,6 +158,31 @@ describe("checkRemote", () => {
     expect(failed(on)).toContain("remote:demo");
     const skipped = await checkRemote(site, { fetch: fakeFetch(ok) });
     expect(skipped.find((r) => r.id === "remote:demo")).toBeUndefined();
+  });
+
+  it("sends the Vercel bypass secret to the site itself, never to another host", async () => {
+    const seen: { url: string; bypass?: string }[] = [];
+    const spy = async (url: string, init?: { headers?: Record<string, string> }) => {
+      seen.push({ url, bypass: init?.headers?.["x-vercel-protection-bypass"] });
+      return { status: 200, headers: { get: () => null } };
+    };
+    await checkRemote(site, { fetch: spy, bypassSecret: "s3cret" });
+    const own = seen.filter((c) => new URL(c.url).hostname === "leetlog.dev");
+    const other = seen.filter((c) => new URL(c.url).hostname !== "leetlog.dev");
+    expect(own.length).toBeGreaterThan(0);
+    expect(own.every((c) => c.bypass === "s3cret")).toBe(true);
+    expect(other.length).toBeGreaterThan(0);
+    expect(other.every((c) => !c.bypass)).toBe(true);
+  });
+
+  it("skips the www redirect check when asked (the Test host has no www)", async () => {
+    const rs = await checkRemote(site, { fetch: fakeFetch(ok), wwwRedirect: false });
+    expect(rs.find((r) => r.id === "remote:host-redirect")).toBeUndefined();
+  });
+
+  it("never prints the bypass secret", async () => {
+    const rs = await checkRemote(site, { fetch: fakeFetch(ok), bypassSecret: "s3cret" });
+    expect(JSON.stringify(rs)).not.toContain("s3cret");
   });
 
   it("reports network errors as failures instead of throwing", async () => {
