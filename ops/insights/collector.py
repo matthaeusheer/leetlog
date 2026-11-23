@@ -85,7 +85,8 @@ class Config:
 
 def _positive_int(value: str) -> int | None:
     value = value.strip()
-    return int(value) if value.isascii() and value.isdigit() and int(value) > 0 else None
+    number = int(value) if value.isascii() and value.isdigit() else 0
+    return number if number > 0 else None
 
 
 def load_config(env: dict[str, str]) -> Config:
@@ -257,9 +258,9 @@ def run_once(config: Config, failing: dict[str, str]) -> None:
         )
     try:
         push(import_url(config.victoriametrics), "".join(lines), config.timeout)
-        report("push probes", None)
+        report("push probes and limits", None)
     except Exception as error:  # noqa: BLE001 - log and carry on
-        report("push probes", describe(error))
+        report("push probes and limits", describe(error))
 
     for job in config.supabase:
         name = f"supabase {job.env}"

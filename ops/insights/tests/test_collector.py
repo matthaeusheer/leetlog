@@ -332,6 +332,11 @@ class CollectorDefaultsTest(unittest.TestCase):
         twice = self.write_collector_env(once)
         self.assertEqual(twice.count("INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES="), 1)
 
+    def test_an_empty_line_switches_the_test_limit_off_and_stays(self):
+        text = self.write_collector_env("INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES=\n")
+        self.assertEqual(ops.parse_env(text).get("INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES"), "")
+        self.assertEqual(collector.load_config(ops.parse_env(text)).size_limits, {})
+
     def test_existing_value_is_kept(self):
         text = self.write_collector_env(
             "INSIGHTS_TEST_DATABASE_SIZE_LIMIT_BYTES=1073741824\nINSIGHTS_PROD_DATABASE_SIZE_LIMIT_BYTES=524288000\n"
