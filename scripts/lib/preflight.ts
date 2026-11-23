@@ -72,6 +72,32 @@ function checkSiteUrl(raw: string | undefined, target: Target): Result {
   return result("site-url", "pass", "NEXT_PUBLIC_SITE_URL is an https origin");
 }
 
+/** The persona switcher's two server-only variables (docs/concepts/environments-and-secrets.md). */
+function checkPersonaSwitcher(env: Env): Result[] {
+  const out: Result[] = [];
+  for (const name of ["PERSONA_PASSWORD", "ADMIN_EMAILS"]) {
+    if (env[`NEXT_PUBLIC_${name}`] !== undefined) {
+      out.push(
+        result(
+          `public-persona:NEXT_PUBLIC_${name}`,
+          "fail",
+          `NEXT_PUBLIC_${name} must not exist: ${name} is server-only`,
+        ),
+      );
+    }
+  }
+  if (env.ADMIN_EMAILS?.trim() && !env.PERSONA_PASSWORD) {
+    out.push(
+      result(
+        "persona-switcher",
+        "fail",
+        "ADMIN_EMAILS is set but PERSONA_PASSWORD is missing: the persona switcher cannot sign in",
+      ),
+    );
+  }
+  return out;
+}
+
 export function checkEnv(env: Env, target: Target): Result[] {
   const out: Result[] = [];
   for (const name of REQUIRED) {
@@ -173,6 +199,7 @@ export function checkEnv(env: Env, target: Target): Result[] {
         )
       : result("allowlist", "pass", "ALLOWED_EMAILS is empty: anyone can sign in"),
   );
+  out.push(...checkPersonaSwitcher(env));
   return out.filter((r) => !r.message.endsWith("(reported above)"));
 }
 

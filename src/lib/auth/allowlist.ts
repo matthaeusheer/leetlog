@@ -1,3 +1,5 @@
+import { DEV_PERSONAS } from "@/lib/dev-personas";
+
 /** Parses `ALLOWED_EMAILS` (comma- or whitespace-separated, case-insensitive). */
 export function parseAllowlist(raw: string | undefined): string[] {
   return (raw ?? "")
@@ -8,10 +10,12 @@ export function parseAllowlist(raw: string | undefined): string[] {
 
 /**
  * An empty allowlist allows everyone (RLS still isolates each user's rows);
- * otherwise the email must be listed.
+ * otherwise the email must be listed or be a persona's.
  */
 export function isEmailAllowed(email: string | null | undefined, allowlist: string[]): boolean {
   if (allowlist.length === 0) return true;
   if (!email) return false;
-  return allowlist.includes(email.trim().toLowerCase());
+  const normalized = email.trim().toLowerCase();
+  // Personas (the seeded test users) are exempt so an admin can view as them; no other address is.
+  return allowlist.includes(normalized) || DEV_PERSONAS.some((p) => p.email === normalized);
 }

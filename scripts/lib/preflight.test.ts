@@ -88,6 +88,25 @@ describe("checkEnv", () => {
     expect(level(checkEnv(good, "production"), "allowlist")).toBe("pass");
   });
 
+  it("fails when ADMIN_EMAILS is set without PERSONA_PASSWORD", () => {
+    expect(failed(checkEnv({ ...good, ADMIN_EMAILS: "a@b.c" }, "production"))).toContain(
+      "persona-switcher",
+    );
+    expect(
+      failed(checkEnv({ ...good, ADMIN_EMAILS: "a@b.c", PERSONA_PASSWORD: "x" }, "production")),
+    ).toEqual([]);
+    expect(failed(checkEnv({ ...good, PERSONA_PASSWORD: "x" }, "production"))).toEqual([]);
+  });
+
+  it("fails when PERSONA_PASSWORD or ADMIN_EMAILS is NEXT_PUBLIC_", () => {
+    expect(
+      failed(checkEnv({ ...good, NEXT_PUBLIC_PERSONA_PASSWORD: "x" }, "production")),
+    ).toContain("public-persona:NEXT_PUBLIC_PERSONA_PASSWORD");
+    expect(
+      failed(checkEnv({ ...good, NEXT_PUBLIC_ADMIN_EMAILS: "a@b.c" }, "production")),
+    ).toContain("public-persona:NEXT_PUBLIC_ADMIN_EMAILS");
+  });
+
   it("never prints a value", () => {
     const out = JSON.stringify(
       checkEnv({ ...good, STRIPE_SECRET_KEY: "sk_test_SUPERSECRETVALUE" }, "production"),

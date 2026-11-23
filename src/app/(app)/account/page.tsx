@@ -3,8 +3,11 @@ import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
 import { DeleteAccountDialog } from "@/features/account/delete-account-dialog";
+import { PersonaSwitcher } from "@/features/account/persona-switcher";
 import { BillingButtons } from "@/features/billing/billing-buttons";
+import { decideSwitch } from "@/lib/auth/persona-env";
 import { billingView } from "@/lib/billing/policy";
+import { DEV_PERSONAS } from "@/lib/dev-personas";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Account" };
@@ -28,6 +31,7 @@ export default async function AccountPage({
     .eq("user_id", user.id)
     .maybeSingle();
   const view = billingView(profile ?? { plan: "free", stripe_customer_id: null });
+  const isAdmin = decideSwitch(user.email, DEV_PERSONAS[0].email).ok;
   const notice = checkout ? CHECKOUT_MESSAGES[checkout] : undefined;
   const periodEnd =
     profile?.plan === "pro" && profile.current_period_end
@@ -78,6 +82,15 @@ export default async function AccountPage({
           </Button>
         </CardFooter>
       </Card>
+      {isAdmin ? (
+        <Card className="mt-4">
+          <CardBody title="View as persona">
+            <PersonaSwitcher
+              personas={DEV_PERSONAS.map(({ name, email, plan }) => ({ name, email, plan }))}
+            />
+          </CardBody>
+        </Card>
+      ) : null}
       <Card className="mt-4">
         <CardBody
           title="Danger zone"
