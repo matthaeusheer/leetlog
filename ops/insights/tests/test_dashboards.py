@@ -312,11 +312,13 @@ class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
         (
             "Database",
             [
-                ("Disk Used", 0, 5, 4),
-                ("Disk Available", 5, 5, 4),
-                ("Disk Used (%)", 10, 4, 4),
-                ("Database Size", 14, 5, 4),
-                ("Database Size Limit Used (%)", 19, 5, 4),
+                # two symmetric groups of three: the Disk, then the Database against its limit
+                ("Disk Used", 0, 4, 4),
+                ("Disk Available", 4, 4, 4),
+                ("Disk Used (%)", 8, 4, 4),
+                ("Database Size", 12, 4, 4),
+                ("Database Space Remaining", 16, 4, 4),
+                ("Database Size Used (%)", 20, 4, 4),
                 ("Disk Usage", 0, 12, 8),
                 ("Database Size", 12, 12, 8),
                 ("Connections", 0, 12, 8),
@@ -403,7 +405,7 @@ class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
                 self.assertIn('service_type="db"', expr, title)
 
     def test_disk_and_limit_gauges_warn_before_read_only(self):
-        for title in ("Disk Used (%)", "Database Size Limit Used (%)"):
+        for title in ("Disk Used (%)", "Database Size Used (%)"):
             panel = self.panel(title)
             self.assertEqual(panel["type"], "gauge", title)
             steps = panel["fieldConfig"]["defaults"]["thresholds"]["steps"]
@@ -416,12 +418,22 @@ class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
             self.assertNotIn("datname", expr)
 
     def test_limit_comes_from_the_collector_setting(self):
-        gauge = self.panel("Database Size Limit Used (%)")
+        no_limit = r"\) or \(sum\(pg_database_size_bytes\{env=\"\$env\"\}\) \* 0 - 1\)$"
+        gauge = self.panel("Database Size Used (%)")
         expr = " ".join(self.exprs(gauge))
         self.assertIn("/ max(leetlog_database_size_limit_bytes", expr)
         # without a limit the expression falls back to -1, which the mapping names
-        self.assertRegex(expr, r"\) or \(sum\(pg_database_size_bytes\{env=\"\$env\"\}\) \* 0 - 1\)$")
+        self.assertRegex(expr, no_limit)
         self.assertEqual(self.value_texts(gauge)["-1"], "No Limit on This Plan")
+        remaining = self.panel("Database Space Remaining")
+        self.assertEqual((remaining["type"], remaining["fieldConfig"]["defaults"]["unit"]), ("stat", "bytes"))
+        expr = " ".join(self.exprs(remaining))
+        self.assertIn(
+            '(max(leetlog_database_size_limit_bytes{env="$env"}) - sum(pg_database_size_bytes{env="$env"}))',
+            expr,
+        )
+        self.assertRegex(expr, no_limit)
+        self.assertEqual(self.value_texts(remaining)["-1"], "No Limit on This Plan")
         line = self.panel("Database Size", "timeseries")
         self.assertIn("leetlog_database_size_limit_bytes", " ".join(self.exprs(line)))
         self.assertIn('"dash"', json.dumps(line["fieldConfig"]["overrides"]))
