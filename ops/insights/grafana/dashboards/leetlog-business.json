@@ -477,7 +477,7 @@
       "id": 13,
       "type": "timeseries",
       "title": "Sign-Ups (Cumulative)",
-      "description": "Sign-ups up to the end of each day (UTC), including all before the selected range: accounts that have signed in at least once. Deleted accounts drop out, so it can be lower than the sum of past Sign-ups per day. Seeded accounts (Personas, Demo user) are left out.",
+      "description": "Sign-ups up to each moment, including all before the selected range: accounts that have signed in at least once. Deleted accounts drop out, so it can be lower than the sum of past Sign-ups per day. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -538,7 +538,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "select d.day at time zone 'UTC' as time,\n  (select count(*) from insights.users u\n   where not u.seeded and u.last_sign_in_at is not null\n     and u.created_at < (d.day + interval '1 day') at time zone 'UTC') as \"Sign-ups\"\nfrom generate_series(\n  date_trunc('day', $__timeFrom()::timestamptz at time zone 'UTC'),\n  $__timeTo()::timestamptz at time zone 'UTC',\n  interval '1 day') as d (day)\norder by 1",
+          "rawSql": "-- One point at the range start, one at each matching account's creation inside the range and\n-- one at the range end, each counting every matching account created up to that moment.\nwith matching as (\n  select u.created_at from insights.users u\n  where not u.seeded and u.last_sign_in_at is not null\n),\npoints (t) as (\n  select $__timeFrom()::timestamptz\n  union select created_at from matching\n    where created_at > $__timeFrom()::timestamptz and created_at < $__timeTo()::timestamptz\n  union select $__timeTo()::timestamptz\n)\nselect p.t as time,\n  (select count(*) from matching m where m.created_at <= p.t) as \"Sign-ups\"\nfrom points p\norder by 1",
           "refId": "A"
         }
       ]
@@ -611,7 +611,7 @@
       "id": 14,
       "type": "timeseries",
       "title": "Free Users (Cumulative)",
-      "description": "Users whose current Plan is Free, counted by the day (UTC) their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation day, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
+      "description": "Users whose current Plan is Free, counted from the moment their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -672,7 +672,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "select d.day at time zone 'UTC' as time,\n  (select count(*) from insights.users u\n   where not u.seeded and u.plan = 'free'\n     and u.created_at < (d.day + interval '1 day') at time zone 'UTC') as \"Free Users\"\nfrom generate_series(\n  date_trunc('day', $__timeFrom()::timestamptz at time zone 'UTC'),\n  $__timeTo()::timestamptz at time zone 'UTC',\n  interval '1 day') as d (day)\norder by 1",
+          "rawSql": "-- One point at the range start, one at each matching account's creation inside the range and\n-- one at the range end, each counting every matching account created up to that moment.\nwith matching as (\n  select u.created_at from insights.users u\n  where not u.seeded and u.plan = 'free'\n),\npoints (t) as (\n  select $__timeFrom()::timestamptz\n  union select created_at from matching\n    where created_at > $__timeFrom()::timestamptz and created_at < $__timeTo()::timestamptz\n  union select $__timeTo()::timestamptz\n)\nselect p.t as time,\n  (select count(*) from matching m where m.created_at <= p.t) as \"Free Users\"\nfrom points p\norder by 1",
           "refId": "A"
         }
       ]
@@ -681,7 +681,7 @@
       "id": 15,
       "type": "timeseries",
       "title": "Pro Users (Cumulative)",
-      "description": "Users whose current Plan is Pro, counted by the day (UTC) their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation day, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
+      "description": "Users whose current Plan is Pro, counted from the moment their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -742,7 +742,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "select d.day at time zone 'UTC' as time,\n  (select count(*) from insights.users u\n   where not u.seeded and u.plan = 'pro'\n     and u.created_at < (d.day + interval '1 day') at time zone 'UTC') as \"Pro Users\"\nfrom generate_series(\n  date_trunc('day', $__timeFrom()::timestamptz at time zone 'UTC'),\n  $__timeTo()::timestamptz at time zone 'UTC',\n  interval '1 day') as d (day)\norder by 1",
+          "rawSql": "-- One point at the range start, one at each matching account's creation inside the range and\n-- one at the range end, each counting every matching account created up to that moment.\nwith matching as (\n  select u.created_at from insights.users u\n  where not u.seeded and u.plan = 'pro'\n),\npoints (t) as (\n  select $__timeFrom()::timestamptz\n  union select created_at from matching\n    where created_at > $__timeFrom()::timestamptz and created_at < $__timeTo()::timestamptz\n  union select $__timeTo()::timestamptz\n)\nselect p.t as time,\n  (select count(*) from matching m where m.created_at <= p.t) as \"Pro Users\"\nfrom points p\norder by 1",
           "refId": "A"
         }
       ]
@@ -751,7 +751,7 @@
       "id": 16,
       "type": "timeseries",
       "title": "Lifetime Users (Cumulative)",
-      "description": "Users whose current Plan is Lifetime, counted by the day (UTC) their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation day, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
+      "description": "Users whose current Plan is Lifetime, counted from the moment their account was created, including Users who never signed in. Not a plan history: a later upgrade counts from the account's creation, and a Lapsed user or a downgrade drops out of the paid curves. The right edge equals the Plan's bar in Users by Plan. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -812,7 +812,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "select d.day at time zone 'UTC' as time,\n  (select count(*) from insights.users u\n   where not u.seeded and u.plan = 'lifetime'\n     and u.created_at < (d.day + interval '1 day') at time zone 'UTC') as \"Lifetime Users\"\nfrom generate_series(\n  date_trunc('day', $__timeFrom()::timestamptz at time zone 'UTC'),\n  $__timeTo()::timestamptz at time zone 'UTC',\n  interval '1 day') as d (day)\norder by 1",
+          "rawSql": "-- One point at the range start, one at each matching account's creation inside the range and\n-- one at the range end, each counting every matching account created up to that moment.\nwith matching as (\n  select u.created_at from insights.users u\n  where not u.seeded and u.plan = 'lifetime'\n),\npoints (t) as (\n  select $__timeFrom()::timestamptz\n  union select created_at from matching\n    where created_at > $__timeFrom()::timestamptz and created_at < $__timeTo()::timestamptz\n  union select $__timeTo()::timestamptz\n)\nselect p.t as time,\n  (select count(*) from matching m where m.created_at <= p.t) as \"Lifetime Users\"\nfrom points p\norder by 1",
           "refId": "A"
         }
       ]
