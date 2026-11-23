@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import type { CheckoutPlan } from "@/lib/billing/policy";
 import { openBillingPortal, startCheckout } from "./actions";
+import { TestPaymentsNote } from "./test-payments-note";
 
 type Failure = { ok: false; error: string };
 
@@ -25,11 +26,13 @@ export function BillingButtons({
   canBuyLifetime,
   showPortal,
   lifetimeNotice,
+  testPayments = false,
 }: {
   canBuyPro: boolean;
   canBuyLifetime: boolean;
   showPortal: boolean;
   lifetimeNotice: boolean;
+  testPayments?: boolean;
 }) {
   const { error, pending, run } = useBillingAction();
   const buy = (plan: CheckoutPlan) => () => run(() => startCheckout(plan));
@@ -62,6 +65,7 @@ export function BillingButtons({
           already paid for is not refunded.
         </p>
       ) : null}
+      {testPayments && (canBuyPro || canBuyLifetime) ? <TestPaymentsNote /> : null}
       {error ? (
         <p role="alert" className="text-13 text-danger">
           {error}
