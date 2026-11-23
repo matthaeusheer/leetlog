@@ -469,6 +469,42 @@ export type Database = {
         }
         Relationships: []
       }
+      telemetry_events: {
+        Row: {
+          created_at: string
+          digest: string | null
+          id: number
+          kind: string
+          message: string | null
+          name: string
+          props: Json | null
+          route: string | null
+          source: string | null
+        }
+        Insert: {
+          created_at?: string
+          digest?: string | null
+          id?: never
+          kind: string
+          message?: string | null
+          name: string
+          props?: Json | null
+          route?: string | null
+          source?: string | null
+        }
+        Update: {
+          created_at?: string
+          digest?: string | null
+          id?: never
+          kind?: string
+          message?: string | null
+          name?: string
+          props?: Json | null
+          route?: string | null
+          source?: string | null
+        }
+        Relationships: []
+      }
       templates: {
         Row: {
           created_at: string

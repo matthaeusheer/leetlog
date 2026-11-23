@@ -5,7 +5,7 @@ import { createCheckoutUrl, createPortalUrl, type ProfileStore } from "@/lib/bil
 import { createStripe } from "@/lib/stripe/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireWritableUser } from "@/lib/supabase/server";
-import { captureError, track } from "@/lib/telemetry";
+import { captureError, track } from "@/lib/telemetry/server";
 
 /** Profile access through the admin client: the Plan columns are not writable by users. */
 function profileStore(): ProfileStore {

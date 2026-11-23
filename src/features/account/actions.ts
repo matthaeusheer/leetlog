@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { decideSwitch, personaPassword } from "@/lib/auth/persona-env";
 import { createClient, requireWritableUser } from "@/lib/supabase/server";
+import { track } from "@/lib/telemetry/server";
 import { deleteAccountForUser } from "./server";
 
 /**
@@ -28,6 +29,7 @@ export async function switchToPersona(
     console.error("persona switch failed", error.message);
     return { ok: false, error: "That persona is unavailable right now." };
   }
+  await track("login", { method: "persona" });
   redirect("/");
 }
 

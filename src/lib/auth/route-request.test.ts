@@ -162,6 +162,7 @@ describe("routeRequest", () => {
     "/terms",
     "/auth/signout",
     "/api/stripe/webhook",
+    "/api/telemetry",
   ])("lets signed-out visitors through to the public path %s", (path) => {
     expect(routeRequest({ path, search: "", ...signedOut })).toEqual({ kind: "continue" });
   });

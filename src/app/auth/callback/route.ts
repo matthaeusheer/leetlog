@@ -3,8 +3,8 @@ import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
 import { safeNext } from "@/lib/auth/safe-next";
 import { DEMO_COOKIE } from "@/lib/demo/config";
 import { createClient } from "@/lib/supabase/server";
-import { captureError, track } from "@/lib/telemetry";
 import { isNewAccount } from "@/lib/telemetry/funnel";
+import { captureError, track } from "@/lib/telemetry/server";
 
 /** OAuth (PKCE) redirect target: exchanges the code for a session cookie. */
 export async function GET(request: Request) {
@@ -29,6 +29,7 @@ export async function GET(request: Request) {
   }
 
   if (isNewAccount(data.user?.created_at)) await track("sign_up");
+  await track("login", { method: "google" });
   // Signing in ends the demo.
   const response = NextResponse.redirect(`${origin}${next}`);
   response.cookies.delete(DEMO_COOKIE);

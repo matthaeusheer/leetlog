@@ -105,6 +105,80 @@ describe("insights.users", () => {
   });
 });
 
+describe("insights.events and insights.app_errors", () => {
+  const columnsOf = async (view: string) =>
+    (
+      await asPostgres<{ column_name: string }>(`
+        select column_name from information_schema.columns
+        where table_schema = 'insights' and table_name = '${view}' order by ordinal_position`)
+    ).map((r) => r.column_name);
+
+  it("expose only time, name and props for events, and no ids for App errors", async () => {
+    expect(await columnsOf("events")).toEqual(["created_at", "name", "props"]);
+    expect(await columnsOf("app_errors")).toEqual([
+      "created_at",
+      "source",
+      "route",
+      "name",
+      "message",
+      "digest",
+    ]);
+  });
+
+  it("show what the service role wrote, split by kind", async () => {
+    const tag = randomBytes(4).toString("hex");
+    const { error } = await admin.from("telemetry_events").insert([
+      { kind: "event", name: "login", props: { method: "password", tag } },
+      { kind: "error", name: "TypeError", source: "app", message: `boom ${tag}`, digest: tag },
+    ]);
+    expect(error).toBeNull();
+    try {
+      const events = await reader.query(
+        "select name, props->>'method' as method from insights.events where props->>'tag' = $1",
+        [tag],
+      );
+      expect(events.rows).toEqual([{ name: "login", method: "password" }]);
+      const errors = await reader.query(
+        "select source, name, message from insights.app_errors where digest = $1",
+        [tag],
+      );
+      expect(errors.rows).toEqual([{ source: "app", name: "TypeError", message: `boom ${tag}` }]);
+    } finally {
+      await asPostgres(
+        `delete from public.telemetry_events where digest = '${tag}' or props->>'tag' = '${tag}'`,
+      );
+    }
+  });
+
+  it("the table rejects long messages, big props and messages on events", async () => {
+    const tooLong = await admin
+      .from("telemetry_events")
+      .insert({ kind: "error", name: "Error", message: "x".repeat(301) });
+    expect(tooLong.error).not.toBeNull();
+    const tooBig = await admin
+      .from("telemetry_events")
+      .insert({ kind: "event", name: "login", props: { pad: "x".repeat(2000) } });
+    expect(tooBig.error).not.toBeNull();
+    const mixed = await admin
+      .from("telemetry_events")
+      .insert({ kind: "event", name: "login", message: "free text" });
+    expect(mixed.error).not.toBeNull();
+  });
+
+  it("the table is closed to signed-in users and to the reader", async () => {
+    const user = await createUser();
+    const read = await user.client.from("telemetry_events").select("*");
+    expect(read.error).not.toBeNull();
+    const write = await user.client
+      .from("telemetry_events")
+      .insert({ kind: "event", name: "login" });
+    expect(write.error).not.toBeNull();
+    expect(await readerError("select 1 from public.telemetry_events limit 1")).toMatch(
+      /permission denied/,
+    );
+  });
+});
+
 describe("insights_reader", () => {
   it("cannot read public tables or auth.users", async () => {
     for (const table of ["public.profiles", "public.problems", "auth.users"]) {
