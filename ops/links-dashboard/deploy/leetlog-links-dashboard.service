@@ -1,0 +1,26 @@
+# LeetLog Links dashboard. Installed by ops/links-dashboard/deploy/install.sh.
+[Unit]
+Description=LeetLog Links dashboard (Docker Compose)
+Documentation=https://github.com/matthaeusheer/leetlog/tree/main/ops/links-dashboard
+After=docker.service tailscaled.service network-online.target
+Requires=docker.service
+Wants=tailscaled.service network-online.target
+
+[Service]
+Type=exec
+WorkingDirectory=/opt/leetlog-links-dashboard
+Environment=BIND_HOST=100.92.170.15 PORT=3910
+EnvironmentFile=-/opt/leetlog-links-dashboard/.env
+# No root: a throwaway user that may only talk to the Docker socket.
+DynamicUser=yes
+SupplementaryGroups=docker
+RuntimeDirectory=leetlog-links-dashboard
+Environment=DOCKER_CONFIG=/run/leetlog-links-dashboard
+ExecStartPre=/opt/leetlog-links-dashboard/deploy/wait-for-bind-host.sh
+ExecStart=/usr/bin/docker compose up --no-build --abort-on-container-exit
+ExecStop=/usr/bin/docker compose down
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
