@@ -1,0 +1,41 @@
+# Template: ops/insights/install.sh renders it to
+# /etc/grafana/provisioning/datasources/leetlog.yaml from /etc/leetlog-insights/secrets.env.
+# ${...} are filled in by the install script; $$__file{...} becomes Grafana's
+# $__file{...}, so the password stays in a root:grafana 640 file and never in this YAML.
+# An environment that is not wired up points at a placeholder host and fails visibly.
+apiVersion: 1
+datasources:
+  - name: LeetLog Test
+    uid: leetlog-test
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: "${TEST_HOST}:${TEST_PORT}"
+    user: "${TEST_USER}"
+    editable: false
+    jsonData:
+      database: "${TEST_NAME}"
+      sslmode: "${TEST_SSLMODE}"
+      postgresVersion: 1500
+      timescaledb: false
+      maxOpenConns: 2
+      maxIdleConns: 1
+      connMaxLifetime: 14400
+    secureJsonData:
+      password: $$__file{${PASSWORD_DIR}/leetlog-test.password}
+  - name: LeetLog Production
+    uid: leetlog-prod
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: "${PROD_HOST}:${PROD_PORT}"
+    user: "${PROD_USER}"
+    editable: false
+    jsonData:
+      database: "${PROD_NAME}"
+      sslmode: "${PROD_SSLMODE}"
+      postgresVersion: 1500
+      timescaledb: false
+      maxOpenConns: 2
+      maxIdleConns: 1
+      connMaxLifetime: 14400
+    secureJsonData:
+      password: $$__file{${PASSWORD_DIR}/leetlog-prod.password}

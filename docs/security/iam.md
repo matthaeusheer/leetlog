@@ -11,6 +11,7 @@ Who and what can reach LeetLog's accounts, services and data, and what stops eve
 | Deploy workflows (GitHub Actions) | Deploy to Vercel, migrate and seed the database of their Environment | Environment `test`: branch `main`. Environment `production`: tags `v*` and branch `main` (for Nightly Export and Demo Reset) | the Environment's branch rules, or the repository variable `DEPLOY_ENABLED` |
 | The app on Vercel | Read and write every row with the Supabase secret key (server code only: Stripe webhook, account deletion, billing, settings); call Stripe | Vercel environment variables | rotating the key ([secrets.md](secrets.md)) |
 | Stripe | Call `/api/stripe/webhook`, signed with the endpoint's signing secret; on Test also with the Vercel bypass secret in the URL | Stripe, Developers, Webhooks | disabling the endpoint |
+| Grafana on the agent VM (`insights_grafana_test`, `insights_grafana_prod`) | Select the views in the `insights` schema (no emails, no ids), nothing else; read-only, 15 s statement timeout | `ops/insights/insights_ops.py create-login`, membership in the no-login role `insights_reader` (migration `20261227000000_insights_users.sql`) | `drop role insights_grafana_<env>;` |
 | Supabase Auth | Redeem Google's sign-in codes with the Google client secret | Supabase, Authentication, Sign In / Providers, Google | rotating the Google secret |
 
 ## Users and roles in the app

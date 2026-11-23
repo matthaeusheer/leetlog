@@ -120,3 +120,31 @@ describe("RLS audit: functions in public", () => {
     expect(rows.map((r) => `${r.definer ? "definer " : ""}${r.name}`)).toEqual([]);
   });
 });
+
+describe("RLS audit: the insights schema", () => {
+  // Views for Grafana (ADR 0013): only insights_reader may read them.
+  it("is not usable by anon, authenticated or public", async () => {
+    const rows = await sql<{ role: string }>(`
+      select r as role from unnest(array['anon', 'authenticated']) r
+      where has_schema_privilege(r, 'insights', 'usage')
+      union all
+      select 'public' from pg_namespace n, aclexplode(n.nspacl) a
+      where n.nspname = 'insights' and a.grantee = 0`);
+    expect(rows).toEqual([]);
+  });
+
+  it("grants anon, authenticated and public nothing on any relation", async () => {
+    const rows = await sql<{ name: string }>(`
+      select c.relname as name
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'insights' and (
+        has_table_privilege('anon', c.oid, 'select,insert,update,delete,truncate,references,trigger')
+        or has_table_privilege('authenticated', c.oid, 'select,insert,update,delete,truncate,references,trigger')
+        or exists (select 1 from aclexplode(c.relacl) a where a.grantee = 0))
+      order by 1`);
+    expect(rows).toEqual([]);
+    const all = await sql(`select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'insights'`);
+    expect(all.length, "the audit is not vacuous").toBeGreaterThan(0);
+  });
+});
