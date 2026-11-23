@@ -503,6 +503,7 @@
             "lineWidth": 2,
             "barAlignment": 0,
             "showPoints": "never",
+            "axisSoftMin": 0,
             "axisLabel": "",
             "axisPlacement": "auto",
             "axisDecimals": 0,
@@ -511,7 +512,8 @@
               "mode": "none",
               "group": "A"
             },
-            "lineInterpolation": "stepAfter"
+            "lineInterpolation": "stepAfter",
+            "axisSoftMax": 1
           }
         },
         "overrides": []
@@ -635,6 +637,7 @@
             "lineWidth": 2,
             "barAlignment": 0,
             "showPoints": "never",
+            "axisSoftMin": 0,
             "axisLabel": "",
             "axisPlacement": "auto",
             "axisDecimals": 0,
@@ -643,7 +646,8 @@
               "mode": "none",
               "group": "A"
             },
-            "lineInterpolation": "stepAfter"
+            "lineInterpolation": "stepAfter",
+            "axisSoftMax": 1
           }
         },
         "overrides": []
@@ -703,6 +707,7 @@
             "lineWidth": 2,
             "barAlignment": 0,
             "showPoints": "never",
+            "axisSoftMin": 0,
             "axisLabel": "",
             "axisPlacement": "auto",
             "axisDecimals": 0,
@@ -711,7 +716,8 @@
               "mode": "none",
               "group": "A"
             },
-            "lineInterpolation": "stepAfter"
+            "lineInterpolation": "stepAfter",
+            "axisSoftMax": 1
           }
         },
         "overrides": []
@@ -771,6 +777,7 @@
             "lineWidth": 2,
             "barAlignment": 0,
             "showPoints": "never",
+            "axisSoftMin": 0,
             "axisLabel": "",
             "axisPlacement": "auto",
             "axisDecimals": 0,
@@ -779,7 +786,8 @@
               "mode": "none",
               "group": "A"
             },
-            "lineInterpolation": "stepAfter"
+            "lineInterpolation": "stepAfter",
+            "axisSoftMax": 1
           }
         },
         "overrides": []
