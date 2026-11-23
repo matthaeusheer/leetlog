@@ -327,9 +327,10 @@ def cmd_collector_secrets(out_env: str, files: list[str]) -> int:
             "# leetlog-insights-collector.service. Written by ops/insights/install.sh.\n"
             "# Optional, by hand: INSIGHTS_PROD_SUPABASE_URL, INSIGHTS_PROD_SUPABASE_SECRET_KEY.\n"
         )
+    updated = set_env(existing, settings)
     os.makedirs(os.path.dirname(out_env) or ".", exist_ok=True)
-    _write(out_env, set_env(existing, settings), 0o600)
-    present = parse_env(set_env(existing, settings))
+    _write(out_env, updated, 0o600)
+    present = parse_env(updated)
     for key in COLLECTOR_KEYS:
         print(f"  {key}: {'set' if present.get(key) else 'MISSING'}")
     return 0

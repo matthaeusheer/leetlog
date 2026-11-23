@@ -6,7 +6,8 @@ Every INSIGHTS_INTERVAL_SECONDS (default 60) it
   * pulls each configured Supabase project's Prometheus metrics endpoint
     (Test always; Production only when its URL and secret key are configured) and
     pushes them with an env label;
-  * pushes leetlog_collector_last_success_timestamp{job,env} for every job that worked.
+  * pushes leetlog_collector_last_success_timestamp{job,env} for every job that worked
+    (a probe that got a 2xx/3xx answer, a Supabase pull that was stored).
 
 Runs as the systemd unit leetlog-insights-collector.service; its settings come from
 /etc/leetlog-insights/collector.env (see ops/insights/README.md). Secret values and
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import base64
 import gzip
+import http.client
 import os
 import signal
 import sys
@@ -28,11 +30,12 @@ from dataclasses import dataclass, field
 from urllib.parse import quote
 
 USER_AGENT = "leetlog-insights-probe"
-DEFAULT_APPS = {
+# Environment -> the app's base URL; /login is probed on each.
+APPS = {
     "test": "https://leetlog-test.vercel.app",
     "prod": "https://leetlog-prod.vercel.app",
 }
-PROBE_TARGETS = {"login": "/login"}
+PROBE_PATH = "/login"
 # Families that only describe the exporters themselves; everything else is kept.
 DROP_PREFIXES = ("go_", "process_", "promhttp_", "otel_scope_")
 BYPASS_HEADER = "x-vercel-protection-bypass"
@@ -77,15 +80,13 @@ class Config:
 def load_config(env: dict[str, str]) -> Config:
     """Read the collector's settings from environment variables (pure; no I/O)."""
     bypass = env.get("INSIGHTS_VERCEL_BYPASS_SECRET", "")
-    probes = []
-    for name, default in DEFAULT_APPS.items():
-        base = env.get(f"INSIGHTS_{name.upper()}_APP_URL", default).rstrip("/")
-        # Only Test sits behind Deployment Protection; Production's pages are public.
-        headers = {BYPASS_HEADER: bypass} if name == "test" and bypass else {}
-        for target, path in PROBE_TARGETS.items():
-            probes.append(Probe(name, target, base + path, headers))
+    # Only Test sits behind Deployment Protection; Production's pages are public.
+    probes = [
+        Probe(name, "login", base + PROBE_PATH, {BYPASS_HEADER: bypass} if name == "test" and bypass else {})
+        for name, base in APPS.items()
+    ]
     supabase = []
-    for name in DEFAULT_APPS:
+    for name in APPS:
         url = env.get(f"INSIGHTS_{name.upper()}_SUPABASE_URL", "").rstrip("/")
         key = env.get(f"INSIGHTS_{name.upper()}_SUPABASE_SECRET_KEY", "")
         if url and key:
@@ -121,14 +122,14 @@ def success_line(job: str, env: str, timestamp: float) -> str:
     return f"leetlog_collector_last_success_timestamp{_labels(job=job, env=env)} {timestamp:.3f}\n"
 
 
-def filter_metrics(text: str) -> tuple[str, int]:
-    """Drop comments, blank lines and exporter self-metrics; return (text, sample count)."""
+def filter_metrics(text: str) -> str:
+    """Drop comments, blank lines and exporter self-metrics."""
     kept = [
         line
         for line in text.splitlines()
         if line and not line.startswith("#") and not line.startswith(DROP_PREFIXES)
     ]
-    return ("\n".join(kept) + "\n" if kept else ""), len(kept)
+    return "\n".join(kept) + "\n" if kept else ""
 
 
 def import_url(victoriametrics: str, env: str | None = None) -> str:
@@ -155,8 +156,8 @@ def run_probe(probe: Probe, timeout: float) -> ProbeResult:
     except urllib.error.HTTPError as error:
         status = error.code
         error.close()
-    except (OSError, ValueError):
-        status = 0
+    except (OSError, ValueError, http.client.HTTPException):
+        status = 0  # timeout, DNS, TLS, refused, or a broken HTTP answer
     return ProbeResult(probe.env, probe.target, status, time.monotonic() - started)
 
 
@@ -200,39 +201,38 @@ def log(message: str) -> None:
     print(message, flush=True)
 
 
-def run_once(config: Config, failing: set[str]) -> None:
-    """One collection cycle. `failing` tracks failed jobs so recoveries are logged once."""
+def run_once(config: Config, failing: dict[str, str]) -> None:
+    """One collection cycle. `failing` maps failing jobs to their problem, so each
+    failure, change of problem and recovery is logged once, not every minute."""
 
-    def report(job: str, error: BaseException | None) -> None:
-        if error is None:
-            if job in failing:
-                failing.discard(job)
+    def report(job: str, problem: str | None) -> None:
+        if problem is None:
+            if failing.pop(job, None) is not None:
                 log(f"{job}: ok again")
-        else:
-            failing.add(job)
-            log(f"{job}: {describe(error)}")
+        elif failing.get(job) != problem:
+            failing[job] = problem
+            log(f"{job}: {problem}")
 
     lines = []
     for probe in config.probes:
         result = run_probe(probe, config.timeout)
         lines.append(probe_lines(result))
-        lines.append(success_line("probe", probe.env, time.time()))
-        job = f"probe {probe.env}/{probe.target}"
-        if result.up:
-            report(job, None)
-        elif job not in failing:
-            failing.add(job)
-            log(f"{job}: down (status {result.status_code})")
+        if result.up:  # so the data age also rises while a probe keeps failing
+            lines.append(success_line("probe", probe.env, time.time()))
+        report(
+            f"probe {probe.env}/{probe.target}",
+            None if result.up else f"down (status {result.status_code})",
+        )
     try:
         push(import_url(config.victoriametrics), "".join(lines), config.timeout)
         report("push probes", None)
     except Exception as error:  # noqa: BLE001 - log and carry on
-        report("push probes", error)
+        report("push probes", describe(error))
 
     for job in config.supabase:
         name = f"supabase {job.env}"
         try:
-            text, _ = filter_metrics(fetch_supabase(job, config.timeout))
+            text = filter_metrics(fetch_supabase(job, config.timeout))
             push(import_url(config.victoriametrics, job.env), text, config.timeout)
             push(
                 import_url(config.victoriametrics),
@@ -241,7 +241,7 @@ def run_once(config: Config, failing: set[str]) -> None:
             )
             report(name, None)
         except Exception as error:  # noqa: BLE001 - log and carry on
-            report(name, error)
+            report(name, describe(error))
 
 
 def main() -> int:
@@ -256,10 +256,13 @@ def main() -> int:
     )
     if not any(p.headers for p in config.probes):
         log("no Vercel bypass secret: the Test probe will see Deployment Protection (401)")
-    failing: set[str] = set()
+    failing: dict[str, str] = {}
     while not stop.is_set():
         started = time.monotonic()
-        run_once(config, failing)
+        try:
+            run_once(config, failing)
+        except Exception as error:  # noqa: BLE001 - one bad cycle must not stop the loop
+            log(f"cycle failed: {describe(error)}")
         stop.wait(max(1.0, config.interval - (time.monotonic() - started)))
     log("collector stopped")
     return 0

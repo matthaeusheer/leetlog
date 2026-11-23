@@ -4,7 +4,7 @@ LeetLog's dashboards in the agent VM's Grafana (`http://100.92.170.15:3900`, fol
 
 **LeetLog Business** shows Users, Customers (Pro or Lifetime now), Sign-ups in range, Sign-ups per day and Users by Plan. Seeded accounts (the Personas and the Demo user) are left out of every number. The **Environment** selector switches between Test and Production.
 
-**LeetLog Technical** shows Availability (24 h) and p95 latency of `/login`, latency and probe status over time, and the Supabase project's connections, database size, CPU, Auth responses by status class and Auth logins (`/token`, `/callback`). Its data comes from the collector (below) through VictoriaMetrics, not from the app database. Production's Supabase panels show "No data" until a Production key is configured for the collector.
+**LeetLog Technical** shows Availability (24 h) and p95 latency of `/login`, latency over time, and the Supabase project's connections, database size, CPU, Auth responses by status class and Auth logins (`/token`, `/callback`). Its data comes from the collector (below) through VictoriaMetrics, not from the app database. Production's Supabase panels show "No data" until a Production key is configured for the collector.
 
 ## Data flow
 
@@ -44,7 +44,6 @@ leetlog-insights-collector.service (every 60 s, collector.py, stdlib Python)
 | `grafana/provisioning/datasources/leetlog.yaml` (template) | `/etc/grafana/provisioning/datasources/leetlog.yaml`, rendered; it references the passwords with `$__file{...}` |
 | | `/etc/leetlog-insights/secrets.env` (root, 600): the logins |
 | | `/etc/leetlog-insights/grafana/leetlog-<env>.password` (root:grafana, 640) |
-
 | `collector.py` | `/opt/leetlog-insights/collector.py` (644) |
 | `systemd/leetlog-insights-collector.service` | `/etc/systemd/system/leetlog-insights-collector.service` |
 | | `/etc/leetlog-insights/collector.env` (root, 600): the collector's keys |
@@ -74,13 +73,27 @@ Once per environment, after its database has the migration (Test: every merge to
 
 3. Open **LeetLog Business** and pick the environment.
 
+## The collector (Technical dashboard)
+
+`install.sh` also installs `leetlog-insights-collector.service` and (re)writes its settings in `/etc/leetlog-insights/collector.env` (root, 600; systemd reads it before it drops to its unprivileged dynamic user). The values are parsed, never sourced, from the sudo user's operator files and are never printed:
+
+| `collector.env` | From |
+|---|---|
+| `INSIGHTS_VERCEL_BYPASS_SECRET` | `VERCEL_AUTOMATION_BYPASS_SECRET` in `~/leetlog-secrets.env` |
+| `INSIGHTS_TEST_SUPABASE_URL` | `SUPABASE_URL_TEST` in `~/leetlog-derived.env` |
+| `INSIGHTS_TEST_SUPABASE_SECRET_KEY` | `SUPABASE_SECRET_KEY_TEST` in `~/leetlog-derived.env` |
+
+The Production probe needs nothing (it loads the public `/login`). **Production's Supabase metrics are optional**: to show them, the owner adds `INSIGHTS_PROD_SUPABASE_URL=https://<ref>.supabase.co` and `INSIGHTS_PROD_SUPABASE_SECRET_KEY=<a Production secret key>` to `collector.env` by hand (`sudo editor /etc/leetlog-insights/collector.env`) and runs `sudo systemctl restart leetlog-insights-collector`; `install.sh` keeps those lines. Without them the Production Supabase panels show "No data".
+
+After rotating a key in an operator file, re-run `sudo ops/insights/install.sh`. Check the collector with `systemctl status leetlog-insights-collector` and `journalctl -u leetlog-insights-collector` (one line per failure and recovery, no URLs or keys); its memory is capped at 30 MB.
+
 ## Uninstall
 
 ```sh
 sudo ops/insights/install.sh --uninstall
 ```
 
-Removes LeetLog's dashboards, folder, data sources and password files from Grafana and the VM. `secrets.env` is kept. To remove a login from a database: `drop role insights_grafana_<env>;`.
+Removes LeetLog's dashboards, folder, data sources and password files from Grafana and the VM, and stops and removes the collector (metrics already in VictoriaMetrics stay until their retention ends). `secrets.env` and `collector.env` are kept. To remove a login from a database: `drop role insights_grafana_<env>;`.
 
 ## Tests
 
