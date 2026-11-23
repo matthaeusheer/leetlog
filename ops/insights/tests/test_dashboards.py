@@ -312,13 +312,14 @@ class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
         (
             "Database",
             [
-                # two symmetric groups of three: the Disk, then the Database against its limit
-                ("Disk Used", 0, 4, 4),
-                ("Disk Available", 4, 4, 4),
-                ("Disk Used (%)", 8, 4, 4),
-                ("Database Size", 12, 4, 4),
-                ("Database Space Remaining", 16, 4, 4),
-                ("Database Size Used (%)", 20, 4, 4),
+                # two symmetric groups of three, one line each (8 wide, so the titles fit at 1440 px):
+                # the Disk, then the Database against its limit
+                ("Disk Used", 0, 8, 4),
+                ("Disk Available", 8, 8, 4),
+                ("Disk Used (%)", 16, 8, 4),
+                ("Database Size", 0, 8, 4),
+                ("Database Space Remaining", 8, 8, 4),
+                ("Database Size Used (%)", 16, 8, 4),
                 ("Disk Usage", 0, 12, 8),
                 ("Database Size", 12, 12, 8),
                 ("Connections", 0, 12, 8),
