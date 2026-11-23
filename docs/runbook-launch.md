@@ -217,7 +217,7 @@ Merging to `main` deploys Test; publishing a Release deploys Production. Both ru
 | Environment | Deployment branches and tags | Secrets |
 |---|---|---|
 | `test` | selected branches: `main` | `SUPABASE_DB_URL` (test project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `VERCEL_AUTOMATION_BYPASS_SECRET` |
-| `production` | selected tags: `v*` | `SUPABASE_DB_URL` (production project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `PERSONA_PASSWORD` |
+| `production` | selected tags: `v*`, and the branch `main` (the nightly export and demo reset run on `main`; only a published Release ever deploys) | `SUPABASE_DB_URL` (production project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `PERSONA_PASSWORD` |
 
 - Test Personas keep the repo's dev password (`leetlog-dev-password`); Production Personas get `PERSONA_PASSWORD` (a long random value). Never set a Persona password anywhere else.
 - Each environment has its own database, so give the Demo user an email and password per environment (`demo@leetlog.dev` is fine on both).
@@ -263,7 +263,7 @@ Merging to `main` deploys Test; publishing a Release deploys Production. Both ru
 
 ## 14. Cutting a Release _Release_
 
-Production changes only when you publish a GitHub Release. Use a tag that starts with `v` (the `production` Environment only accepts those), for example `v1.0.0`.
+Production changes only when you publish a GitHub Release (pre-releases do not deploy). Use a tag that starts with `v` (the `production` Environment only accepts those), for example `v1.0.0`.
 
 1. Check Test: `https://test.leetlog.dev` is on the commit you want and its last *deploy test* run is green.
 2. Check the pending migrations (`supabase/migrations`) are backward-compatible (step 2.2) and take a backup (step 8.1) if one drops or rewrites data.

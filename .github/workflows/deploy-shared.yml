@@ -78,6 +78,11 @@ jobs:
             echo "::error::NEXT_PUBLIC_SITE_URL is not set in the Vercel environment (docs/runbook-launch.md)."
             exit 1
           fi
+          # The dev sign-in form must never be built into Production.
+          if [ "${{ inputs.production }}" = "true" ] && grep -q '^NEXT_PUBLIC_DEV_LOGIN=' .vercel/.env.*.local; then
+            echo "::error::NEXT_PUBLIC_DEV_LOGIN is set in the Vercel Production environment; remove it."
+            exit 1
+          fi
           pnpm dlx vercel@${{ env.VERCEL_CLI }} build $PROD_FLAG
 
       - name: Apply migrations

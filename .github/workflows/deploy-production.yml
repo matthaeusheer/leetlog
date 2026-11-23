@@ -24,11 +24,12 @@ jobs:
       - run: echo "::notice::Deploy skipped, the repository variable DEPLOY_ENABLED is not true."
 
   deploy:
-    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    # Pre-releases do not deploy.
+    if: ${{ vars.DEPLOY_ENABLED == 'true' && !github.event.release.prerelease }}
     uses: ./.github/workflows/deploy-shared.yml
     secrets: inherit
     with:
-      # environment: production (a GitHub Environment that only v* tags may deploy to)
+      # environment: production (a GitHub Environment that v* tags may deploy to)
       environment: production
       ref: ${{ github.event.release.tag_name }}
       production: true

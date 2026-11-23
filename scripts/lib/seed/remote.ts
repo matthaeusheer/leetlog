@@ -71,6 +71,9 @@ begin
     where id = v_uid;
   end if;
   update public.profiles set is_demo = true, plan = 'lifetime' where user_id = v_uid;
+  if not found then
+    raise exception 'The Demo user has no profile row: is the sign-up trigger installed?';
+  end if;
 end
 $demo$;`;
 }
