@@ -1,0 +1,19 @@
+# LeetLog Links on the agent VM. systemd runs this in the foreground
+# (deploy/leetlog-links-dashboard.service) and owns restarts.
+# BIND_HOST and PORT come from .env (see .env.example).
+name: leetlog-links-dashboard
+
+services:
+  dashboard:
+    image: leetlog-links-dashboard:local
+    build: .
+    restart: "no"
+    ports:
+      # Tailscale IP only, never all interfaces: the page has no auth.
+      - "${BIND_HOST:-100.92.170.15}:${PORT:-3910}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

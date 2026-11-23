@@ -46,6 +46,26 @@ docker run --rm -u "$(id -u):$(id -g)" -e UV_CACHE_DIR=/tmp/uv -v "$PWD:/w" -w /
 
 Then raise the minimum versions in `pyproject.toml` if you want them recorded there, and run the tests. The Python and uv base images are pinned by digest in the `Dockerfile`; update the tag and digest together (`docker buildx imagetools inspect <image>:<tag>` prints the digest).
 
-## Deploy
+## Deploy on the agent VM (systemd)
 
-See the systemd section (added in #186).
+The service runs at **http://100.92.170.15:3910**, bound to the VM's Tailscale IP only.
+
+Install or update from a checkout of up-to-date `main` (as a user in the `docker` group with sudo):
+
+```sh
+git pull && ops/links-dashboard/deploy/install.sh
+```
+
+The script syncs this folder to `/opt/leetlog-links-dashboard`, builds the image `leetlog-links-dashboard:local`, installs and (re)starts the systemd unit `leetlog-links-dashboard`, and waits for `/health`. Rerun it after every change.
+
+The unit runs [`compose.yaml`](compose.yaml) in the foreground and starts on boot after Docker and Tailscale. It waits up to 60 s for the Tailscale IP before it binds. If the container exits, systemd restarts it after 5 s; an unhealthy but running container is not restarted. The unit runs as a throwaway systemd user in the `docker` group rather than root (Docker socket access is still root-equivalent). The container has a read-only root filesystem and no capabilities.
+
+```sh
+systemctl status leetlog-links-dashboard           # status
+sudo journalctl -u leetlog-links-dashboard -f      # logs
+sudo systemctl stop leetlog-links-dashboard        # stop (until the next start or boot)
+sudo systemctl start leetlog-links-dashboard       # start
+ops/links-dashboard/deploy/install.sh --uninstall  # remove unit, /opt folder (with .env) and image
+```
+
+To change the address or port, edit `/opt/leetlog-links-dashboard/.env` (created from [`.env.example`](.env.example) on the first install, kept on updates), then `sudo systemctl restart leetlog-links-dashboard`. Keep `BIND_HOST` a Tailscale or loopback address: the page has no auth.
