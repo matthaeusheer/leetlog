@@ -10,6 +10,8 @@ import type Stripe from "stripe";
  *  - Pro      = a Checkout Session with `mode: "subscription"` (price STRIPE_PRICE_PRO).
  *  - Lifetime = a Checkout Session with `mode: "payment"`      (price STRIPE_PRICE_LIFETIME).
  *  - The session must have a Stripe customer (pass `customer`; create it on first purchase).
+ *  - `metadata.site` = the origin of the site that started it. Environments may share one Stripe
+ *    account (and the Personas share ids across them), so a webhook ignores other sites' checkouts.
  * The Plan is decided by the session mode, which only Stripe sets; price ids are only
  * used when creating sessions, never here.
  */
@@ -45,12 +47,18 @@ export function periodEndOf(subscription: Stripe.Subscription): string | null {
   return ends.length ? new Date(Math.max(...ends) * 1000).toISOString() : null;
 }
 
-/** Which profile an event is about, or null when it never needs one. */
-export function profileLookup(event: Stripe.Event): Lookup | null {
+/**
+ * Which profile an event is about, or null when it never needs one. `ownSite` is this
+ * deployment's origin: a checkout tagged with another site belongs to another environment.
+ * Subscription events need no such check: their subscription id is unique to one environment.
+ */
+export function profileLookup(event: Stripe.Event, ownSite?: string): Lookup | null {
   switch (event.type) {
     case "checkout.session.completed": {
-      const userId = event.data.object.client_reference_id;
-      return userId ? { userId } : null;
+      const session = event.data.object;
+      const site = session.metadata?.site;
+      if (ownSite && site && site !== ownSite) return null;
+      return session.client_reference_id ? { userId: session.client_reference_id } : null;
     }
     case "customer.subscription.updated":
     case "customer.subscription.deleted":

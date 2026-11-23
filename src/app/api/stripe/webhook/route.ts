@@ -23,6 +23,12 @@ const PROFILE_COLUMNS =
  * is recorded last, so an event that failed midway is processed again. Every
  * step is idempotent (cancelling an already-cancelled subscription is fine).
  */
+/** This deployment's origin, as checkouts record it in `metadata.site` (sessions.ts). */
+function ownSite(): string | undefined {
+  const url = process.env.NEXT_PUBLIC_SITE_URL;
+  return url ? new URL(url).origin : undefined;
+}
+
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret) return new Response("webhook secret not configured", { status: 500 });
@@ -51,7 +57,7 @@ export async function POST(request: Request) {
     if (seenError) throw seenError;
     if (seen) return Response.json({ received: true, duplicate: true });
 
-    const lookup = profileLookup(event);
+    const lookup = profileLookup(event, ownSite());
     if (!lookup) {
       await record();
       return Response.json({ received: true, ignored: true });

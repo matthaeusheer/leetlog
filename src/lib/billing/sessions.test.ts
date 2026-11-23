@@ -46,6 +46,7 @@ describe("createCheckoutUrl", () => {
         mode: "subscription",
         customer: "cus_new",
         client_reference_id: "user-1",
+        metadata: { site: "https://app.test" },
         line_items: [{ price: "price_pro", quantity: 1 }],
         success_url: "https://app.test/account?checkout=success",
         cancel_url: "https://app.test/account?checkout=cancelled",
