@@ -41,7 +41,14 @@ def test_env_example_binds_to_the_tailscale_ip_on_3910(env_example):
 
 
 @pytest.mark.parametrize(
-    "path", ["compose.yaml", ".env.example", "deploy/leetlog-links-dashboard.service"]
+    "path",
+    [
+        "compose.yaml",
+        ".env.example",
+        "deploy/leetlog-links-dashboard.service",
+        "deploy/install.sh",
+        "deploy/wait-for-bind-host.sh",
+    ],
 )
 def test_nothing_binds_to_all_interfaces(path):
     assert "0.0.0.0" not in (ROOT / path).read_text()

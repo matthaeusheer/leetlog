@@ -54,25 +54,23 @@ do_install() {
   # restart also starts a stopped service and picks up a new image or .env.
   sudo systemctl restart "$NAME"
 
-  # Same values the service sees: unit defaults, overridden by .env.
-  local bind_host=100.92.170.15 port=3910 key value
-  while IFS='=' read -r key value; do
-    case $key in
-      BIND_HOST) bind_host=$value ;;
-      PORT) port=$value ;;
-    esac
-  done <"$TARGET/.env"
-
-  local url="http://$bind_host:$port"
+  # The address the service binds: .env with the compose defaults as fallback.
+  local url
+  # shellcheck disable=SC1091
+  url=$(
+    . "$TARGET/.env"
+    echo "http://${BIND_HOST:-100.92.170.15}:${PORT:-3910}"
+  )
+  # 90 s covers the unit's 60 s wait for the Tailscale IP plus startup.
   log "Waiting for $url/health"
-  for _ in {1..60}; do
+  for _ in {1..90}; do
     if curl -fsS --max-time 2 "$url/health" >/dev/null 2>&1; then
       log "Healthy: $url"
       return 0
     fi
     sleep 1
   done
-  echo "$NAME did not become healthy. Check: journalctl -u $NAME -n 50" >&2
+  echo "$NAME did not become healthy. Check: sudo journalctl -u $NAME -n 50" >&2
   return 1
 }
 

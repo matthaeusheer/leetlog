@@ -11,7 +11,8 @@ Type=exec
 WorkingDirectory=/opt/leetlog-links-dashboard
 Environment=BIND_HOST=100.92.170.15 PORT=3910
 EnvironmentFile=-/opt/leetlog-links-dashboard/.env
-# No root: a throwaway user that may only talk to the Docker socket.
+# A throwaway user in the docker group instead of root. Docker socket access is
+# still root-equivalent; this only keeps the compose CLI itself off root.
 DynamicUser=yes
 SupplementaryGroups=docker
 RuntimeDirectory=leetlog-links-dashboard

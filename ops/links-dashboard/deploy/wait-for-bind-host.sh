@@ -4,7 +4,7 @@
 set -euo pipefail
 
 host="${BIND_HOST:?BIND_HOST is not set}"
-timeout="${WAIT_SECONDS:-60}"
+timeout=60
 
 for ((i = 0; i < timeout; i++)); do
   if ip -o addr show | grep -qF " ${host}/"; then
