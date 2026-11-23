@@ -61,8 +61,11 @@ export function LoginForm({
       setPending(null);
       return;
     }
-    // A beacon: it survives the navigation below and never delays it.
-    void track("login", { method: "password" });
+    // A beacon: it survives the navigation below and never delays it. Personas (@leetlog.test)
+    // are Seeded accounts, which business numbers leave out, so their sign-ins are not Logins.
+    if (!email.trim().toLowerCase().endsWith("@leetlog.test")) {
+      void track("login", { method: "password" });
+    }
     router.replace(safeNext);
     router.refresh();
   }

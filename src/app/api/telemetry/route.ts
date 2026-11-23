@@ -1,7 +1,12 @@
 import { after } from "next/server";
 import { DEMO_COOKIE } from "@/lib/demo/config";
 import { insertRow } from "@/lib/telemetry/database";
-import { allowedOrigin, MAX_BODY_BYTES, parseTelemetryBody } from "@/lib/telemetry/ingest";
+import {
+  allowedOrigin,
+  MAX_BODY_BYTES,
+  parseTelemetryBody,
+  readLimited,
+} from "@/lib/telemetry/ingest";
 
 /**
  * The browser side of the `database` telemetry provider posts here (a beacon or
@@ -22,10 +27,11 @@ export async function POST(request: Request) {
   // Demo sessions are not reported (P-09). The cookie is only checked, never stored.
   if (isDemo(request)) return empty(204);
 
-  // A beacon declares its length; refuse a big body before reading it.
+  // A beacon declares its length; refuse a big body before reading it, and never read past the cap.
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return empty(204);
-  const parsed = parseTelemetryBody(await request.text());
-  if (parsed.ok) {
+  const raw = await readLimited(request.body, MAX_BODY_BYTES);
+  const parsed = raw === null ? null : parseTelemetryBody(raw);
+  if (parsed?.ok) {
     after(async () => {
       try {
         await insertRow(parsed.row);

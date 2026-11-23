@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedOrigin, parseTelemetryBody } from "./ingest";
+import { allowedOrigin, parseTelemetryBody, readLimited } from "./ingest";
 
 const body = (value: unknown) => JSON.stringify(value);
 
@@ -82,13 +82,12 @@ describe("parseTelemetryBody: App errors", () => {
         message: "x".repeat(400),
         source: "app-shell",
         digest: "d".repeat(150),
-        route: "/r".repeat(150),
       }),
     );
     expect(row).toMatchObject({ kind: "error", name: "TypeError", source: "app-shell" });
     expect(row.message).toHaveLength(300);
     expect(row.digest).toHaveLength(100);
-    expect(row.route).toHaveLength(200);
+    expect(row.route).toBeNull();
   });
 
   it("removes email addresses from the message", () => {
@@ -103,11 +102,23 @@ describe("parseTelemetryBody: App errors", () => {
     expect(row.message).toBe("no user [email] here");
   });
 
-  it("drops the query string from a route", () => {
+  it("stores no route from the browser (page paths may carry ids)", () => {
     const row = errorRowOf(
-      body({ kind: "error", name: "Error", message: "m", source: "app", route: "/a?token=1#x" }),
+      body({ kind: "error", name: "Error", message: "m", source: "app", route: "/problems/42" }),
     );
-    expect(row.route).toBe("/a");
+    expect(row.route).toBeNull();
+  });
+
+  it("replaces uuids in the message", () => {
+    const row = errorRowOf(
+      body({
+        kind: "error",
+        name: "Error",
+        message: "row 0b5c6a1e-2f3d-4c5b-8a9e-1234567890ab missing",
+        source: "app",
+      }),
+    );
+    expect(row.message).toBe("row [id] missing");
   });
 
   it("rejects an error without a source or with a non-string message", () => {
@@ -126,6 +137,25 @@ describe("parseTelemetryBody: the body", () => {
 
   it("rejects text that is not JSON", () => {
     expect(parseTelemetryBody("{not json").ok).toBe(false);
+  });
+});
+
+describe("readLimited", () => {
+  const stream = (...parts: string[]) =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const part of parts) controller.enqueue(new TextEncoder().encode(part));
+        controller.close();
+      },
+    });
+
+  it("reads a body within the limit", async () => {
+    expect(await readLimited(stream("ab", "cd"), 4)).toBe("abcd");
+    expect(await readLimited(null, 4)).toBe("");
+  });
+
+  it("stops at the limit without reading the rest", async () => {
+    expect(await readLimited(stream("ab", "cde", "f".repeat(10_000)), 4)).toBeNull();
   });
 });
 

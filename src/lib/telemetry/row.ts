@@ -19,6 +19,7 @@ export type TelemetryRow =
 export const LIMITS = { message: 300, name: 100, source: 100, digest: 100, route: 200 } as const;
 
 const EMAIL = /[^\s@"'<>()]+@[^\s@"'<>()]+\.[^\s@"'<>()]+/g;
+const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
 const cap = (value: string, max: number) => value.slice(0, max);
 
@@ -27,7 +28,7 @@ function routeOnly(route: string): string {
   return route.split(/[?#]/, 1)[0];
 }
 
-/** An App error row: every field capped, email addresses removed from the message. */
+/** An App error row: every field capped, email addresses and uuids removed from the message. */
 export function errorRow(
   error: { name?: string; message?: string },
   context: ErrorContext,
@@ -35,7 +36,10 @@ export function errorRow(
   return {
     kind: "error",
     name: cap(error.name || "Error", LIMITS.name),
-    message: cap((error.message ?? "").replace(EMAIL, "[email]"), LIMITS.message),
+    message: cap(
+      (error.message ?? "").replace(EMAIL, "[email]").replace(UUID, "[id]"),
+      LIMITS.message,
+    ),
     source: cap(context.source, LIMITS.source),
     route: context.route ? cap(routeOnly(context.route), LIMITS.route) : null,
     digest: context.digest ? cap(context.digest, LIMITS.digest) : null,

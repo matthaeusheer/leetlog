@@ -50,13 +50,42 @@ function parseEvent(name: unknown, props: unknown): ParseResult {
 }
 
 function parseError(body: Json): ParseResult {
-  const { name, message, source, route, digest } = body;
+  // No route from the browser: a page path may carry ids (/problems/<id>), and the boundaries
+  // have no route pattern. Server errors record theirs through the server entry point.
+  const { name, message, source, digest } = body;
   if (typeof message !== "string") return reject("message");
   if (typeof source !== "string" || source === "") return reject("source");
   if (name !== undefined && typeof name !== "string") return reject("name");
-  if (route !== undefined && typeof route !== "string") return reject("route");
   if (digest !== undefined && typeof digest !== "string") return reject("digest");
-  return { ok: true, row: errorRow({ name, message }, { source, route, digest }) };
+  return { ok: true, row: errorRow({ name, message }, { source, digest }) };
+}
+
+/**
+ * Reads at most `max` bytes of a request body; null when it is longer (also without a
+ * Content-Length header, e.g. chunked), so an oversized body is never read in full.
+ */
+export async function readLimited(body: ReadableStream<Uint8Array> | null, max: number) {
+  if (!body) return "";
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(all);
 }
 
 /** Turns an untrusted request body into a row, or a rejection. */

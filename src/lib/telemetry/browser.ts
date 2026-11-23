@@ -20,7 +20,8 @@ export function sendRow(row: TelemetryRow): void | Promise<void> {
     method: "POST",
     body,
     keepalive: true,
-    credentials: "omit",
+    // Same-origin cookies go along only so the route can drop demo sessions; none is stored.
+    credentials: "same-origin",
     headers: { "content-type": "application/json" },
   }).then(() => undefined);
 }
