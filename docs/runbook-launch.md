@@ -243,6 +243,16 @@ A project-scoped Vercel token (`vcp_…`) is enough: the Test alias goes through
 
 ## 12. Go-live checklist
 
+**12.1 Leave the beta setup** (see #172). During the invite-only beta, Production runs on `*.vercel.app` hosts and on Stripe **test** keys from the same sandbox as Test ("LeetLog Test", two webhook endpoints: `leetlog-test`, `leetlog-prod`). Undo that before announcing:
+
+- [ ] **Stripe live mode:** activate the account (business details, `LEETLOG` descriptor, support email, Revolut). In live mode, create the products, the customer portal and a webhook to `https://leetlog.dev/api/stripe/webhook` with the same four events, API version and Snapshot payload (sections 4.2 and 4.3).
+- [ ] **Vercel Production:** `STRIPE_SECRET_KEY` (`sk_live_`), `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_LIFETIME` to the live values. The "Test payments" note disappears by itself with a live key.
+- [ ] **Production database:** beta testers' Plans and Stripe ids come from the sandbox; a test customer id breaks "Manage billing" and checkout against live keys ("No such customer"). Before the first live deploy, clear them and keep or grant Plans on purpose:
+  `update public.profiles set stripe_customer_id = null, stripe_subscription_id = null, current_period_end = null, plan = case when plan = 'lifetime' then 'lifetime' else 'free' end where stripe_customer_id is not null;`
+  (Personas are re-seeded on every release anyway.)
+- [ ] **Stripe sandbox:** delete the `leetlog-prod` webhook endpoint and cancel leftover test subscriptions in "LeetLog Test". It stays the sandbox for Test.
+- [ ] **Domain:** buy `leetlog.dev` and add `leetlog.dev`, `www.leetlog.dev` (redirect) and `test.leetlog.dev` to the Vercel project (section 3). Then delete the repository variables `TEST_URL` and `PROD_URL` (the workflows fall back to the domain), and update `NEXT_PUBLIC_SITE_URL` (Production and Preview), the Supabase Site URL and redirect URLs of both projects, and the `leetlog-test` webhook URL in Stripe. The Google OAuth client needs no change (it redirects to Supabase).
+
 - [ ] `pnpm preflight --env-file .env.production.local --url https://leetlog.dev --demo <on|off>`: zero FAIL. Read the WARNs.
 - [ ] Sign up with a fresh Google account on production: you land on the dashboard on Free, see the Problem limit and the upgrade prompts.
 - [ ] Start a Pro checkout from `/home` pricing while signed out: you go through sign-in and land in Stripe Checkout (live mode, real price).

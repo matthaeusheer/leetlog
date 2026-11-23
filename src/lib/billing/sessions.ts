@@ -78,6 +78,9 @@ export async function createCheckoutUrl(
     mode: input.plan === "pro" ? "subscription" : "payment",
     customer,
     client_reference_id: input.userId,
+    // Test and Production share one Stripe sandbox during the beta: the webhook only acts on
+    // checkouts from its own site (plan-from-event.ts, profileLookup).
+    metadata: { site: input.origin },
     line_items: [{ price: input.prices[input.plan], quantity: 1 }],
     success_url: `${input.origin}/account?checkout=success`,
     cancel_url: `${input.origin}/account?checkout=cancelled`,

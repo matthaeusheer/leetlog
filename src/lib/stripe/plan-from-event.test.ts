@@ -188,6 +188,21 @@ describe("profileLookup", () => {
     expect(profileLookup(proCheckout)).toEqual({ userId: USER });
   });
 
+  it("ignores a checkout started on another site sharing the Stripe account", () => {
+    // Test and Production share one Stripe sandbox, and the Personas have the same ids in both.
+    const from = (site: string) =>
+      event("checkout.session.completed", {
+        ...proCheckout.data.object,
+        metadata: { site },
+      } as Stripe.Checkout.Session);
+    const own = "https://leetlog-prod.vercel.app";
+    expect(profileLookup(from(own), own)).toEqual({ userId: USER });
+    expect(profileLookup(from("https://leetlog-test.vercel.app"), own)).toBeNull();
+    // Sessions from before the tag, and callers that do not know their site, still match.
+    expect(profileLookup(proCheckout, own)).toEqual({ userId: USER });
+    expect(profileLookup(from("https://leetlog-test.vercel.app"))).toEqual({ userId: USER });
+  });
+
   it("finds the profile of subscription events by subscription id", () => {
     expect(profileLookup(event("customer.subscription.updated", subscription()))).toEqual({
       subscriptionId: "sub_1",
