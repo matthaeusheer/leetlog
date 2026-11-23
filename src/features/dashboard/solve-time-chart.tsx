@@ -149,6 +149,9 @@ export function SolveTimeChart({ trend }: { trend: SolveTimeTrend }) {
       className="flex h-full min-h-chart flex-col text-12 text-gray-10 tabular-nums"
       onMouseLeave={close}
     >
+      <p className="mb-2 shrink-0 text-12 text-gray-11" aria-hidden="true">
+        Median time to solve
+      </p>
       <div className="relative flex-1">
         {[0, ...ticks].map((tick) => (
           <div

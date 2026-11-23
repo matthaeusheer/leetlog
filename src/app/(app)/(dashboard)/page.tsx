@@ -47,7 +47,7 @@ function Panels({ data, today, demo }: { data: DashboardData; today: string; dem
   const year = today.slice(0, 4);
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-20">
-      <Card className="p-6 xl:col-span-11">
+      <Card className="p-4 sm:p-6 xl:col-span-11">
         <ProgressCard
           solved={data.solved}
           goal={data.goal}
