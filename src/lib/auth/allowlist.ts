@@ -1,4 +1,4 @@
-import { DEV_PERSONAS } from "@/lib/dev-personas";
+import { isPersonaEmail } from "./persona-switch";
 
 /** Parses `ALLOWED_EMAILS` (comma- or whitespace-separated, case-insensitive). */
 export function parseAllowlist(raw: string | undefined): string[] {
@@ -17,5 +17,5 @@ export function isEmailAllowed(email: string | null | undefined, allowlist: stri
   if (!email) return false;
   const normalized = email.trim().toLowerCase();
   // Personas (the seeded test users) are exempt so an admin can view as them; no other address is.
-  return allowlist.includes(normalized) || DEV_PERSONAS.some((p) => p.email === normalized);
+  return allowlist.includes(normalized) || isPersonaEmail(normalized);
 }
