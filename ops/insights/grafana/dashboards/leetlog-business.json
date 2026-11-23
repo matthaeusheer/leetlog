@@ -175,7 +175,7 @@
       "id": 3,
       "type": "stat",
       "title": "Sign-ups in range",
-      "description": "New accounts created in the selected time range. Seeded accounts (Personas, Demo user) are left out.",
+      "description": "New accounts in the selected time range that have signed in at least once. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -230,7 +230,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "select count(*) as \"Sign-ups\"\nfrom insights.users\nwhere not seeded and $__timeFilter(created_at)",
+          "rawSql": "select count(*) as \"Sign-ups\"\nfrom insights.users\nwhere not seeded and last_sign_in_at is not null and $__timeFilter(created_at)",
           "refId": "A"
         }
       ]
@@ -239,7 +239,7 @@
       "id": 4,
       "type": "timeseries",
       "title": "Sign-ups per day (excl. seeded accounts)",
-      "description": "New accounts per day in the selected time range. Seeded accounts (Personas, Demo user) are left out.",
+      "description": "New accounts per day that have signed in at least once. Seeded accounts (Personas, Demo user) are left out.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -300,7 +300,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "select\n  $__timeGroupAlias(created_at, '1d', 0),\n  count(*) as \"Sign-ups\"\nfrom insights.users\nwhere not seeded and $__timeFilter(created_at)\ngroup by 1\norder by 1",
+          "rawSql": "select\n  $__timeGroupAlias(created_at, '1d', 0),\n  count(*) as \"Sign-ups\"\nfrom insights.users\nwhere not seeded and last_sign_in_at is not null and $__timeFilter(created_at)\ngroup by 1\norder by 1",
           "refId": "A"
         }
       ]

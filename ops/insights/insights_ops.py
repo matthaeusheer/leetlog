@@ -14,6 +14,7 @@ Subcommands:
 
 from __future__ import annotations
 
+import argparse
 import base64
 import hashlib
 import hmac
@@ -29,7 +30,7 @@ ENVIRONMENTS = {
     "test": {"uid": "leetlog-test", "name": "LeetLog Test"},
     "prod": {"uid": "leetlog-prod", "name": "LeetLog Production"},
 }
-NOT_WIRED_HOST = "production-not-wired-up.invalid"
+NOT_WIRED_HOST = "not-wired-up.invalid"
 DEFAULT_SECRETS = "/etc/leetlog-insights/secrets.env"
 _KEY = re.compile(r"^([A-Z][A-Z0-9_]*)=(.*)$")
 
@@ -105,7 +106,7 @@ def pg_env(url: str) -> dict[str, str]:
     }
     query = dict(p.split("=", 1) for p in parts.query.split("&") if "=" in p)
     if "sslmode" in query:
-        env["PGSSLMODE"] = query["sslmode"]
+        env["PGSSLMODE"] = unquote(query["sslmode"])
     return env
 
 
@@ -193,10 +194,20 @@ def render_datasources(
 
 
 def _write(path: str, content: str, mode: int) -> None:
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
-    with os.fdopen(fd, "w") as handle:
-        handle.write(content)
-    os.chmod(path, mode)
+    """Write atomically (temp file, then rename), created with `mode` from the start."""
+    temp = f"{path}.tmp-{os.getpid()}"
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+    try:
+        with os.fdopen(fd, "w") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temp, mode)
+        os.replace(temp, path)
+    except BaseException:
+        if os.path.exists(temp):
+            os.remove(temp)
+        raise
 
 
 def cmd_render(secrets_path: str, out_yaml: str, password_dir: str) -> int:
@@ -256,16 +267,22 @@ def cmd_create_login(env: str, dry_run: bool, secrets_path: str) -> int:
 
 
 def main(argv: list[str]) -> int:
-    if argv[:1] == ["render-datasources"] and len(argv) == 4:
-        return cmd_render(argv[1], argv[2], argv[3])
-    if argv[:1] == ["create-login"] and len(argv) >= 2:
-        rest = argv[2:]
-        secrets_path = DEFAULT_SECRETS
-        if "--secrets" in rest:
-            secrets_path = rest[rest.index("--secrets") + 1]
-        return cmd_create_login(argv[1], "--dry-run" in rest, secrets_path)
-    print(__doc__, file=sys.stderr)
-    return 2
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    render = commands.add_parser("render-datasources")
+    render.add_argument("secrets")
+    render.add_argument("out_yaml")
+    render.add_argument("password_dir")
+    login = commands.add_parser("create-login")
+    login.add_argument("env", choices=sorted(ENVIRONMENTS))
+    login.add_argument("--dry-run", action="store_true")
+    login.add_argument("--secrets", default=DEFAULT_SECRETS)
+    args = parser.parse_args(argv)
+    if args.command == "render-datasources":
+        return cmd_render(args.secrets, args.out_yaml, args.password_dir)
+    return cmd_create_login(args.env, args.dry_run, args.secrets)
 
 
 if __name__ == "__main__":

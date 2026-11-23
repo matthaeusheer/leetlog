@@ -26,7 +26,9 @@ revoke all on schema insights from public, anon, authenticated;
 grant usage on schema insights to insights_reader;
 
 -- Views added by later migrations start closed to the API roles; each one is
--- granted to insights_reader explicitly.
+-- granted to insights_reader explicitly. A per-schema revoke cannot undo a
+-- global default grant, so each view also revokes explicitly, and the RLS
+-- audit (supabase/tests/rls-audit.test.ts) fails on any grant to the API roles.
 alter default privileges in schema insights revoke all on tables from public, anon, authenticated;
 alter default privileges in schema insights revoke all on functions from public, anon, authenticated;
 

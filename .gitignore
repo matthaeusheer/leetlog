@@ -47,3 +47,6 @@ next-env.d.ts
 # nightly export: only exports/README.md is tracked; backups are workflow artifacts
 exports/*
 !exports/README.md
+
+# python
+__pycache__/

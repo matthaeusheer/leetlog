@@ -69,7 +69,7 @@ describe("insights.users", () => {
     const demoEmail = `insights-demo-${randomBytes(4).toString("hex")}@example.test`;
     const { data: demo } = await admin.auth.admin.createUser({
       email: demoEmail,
-      password: loginPassword,
+      password: randomBytes(16).toString("hex"),
       email_confirm: true,
     });
     const demoId = demo.user?.id as string;

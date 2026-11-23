@@ -28,7 +28,7 @@ Grafana only pulls; nothing on the VM is reachable from the internet. The passwo
 | | `/etc/leetlog-insights/secrets.env` (root, 600): the logins |
 | | `/etc/leetlog-insights/grafana/leetlog-<env>.password` (root:grafana, 640) |
 
-`secrets.env` holds, per environment (`TEST`, `PROD`): `INSIGHTS_<ENV>_DB_HOST`, `_PORT`, `_NAME`, `_USER`, `_PASSWORD`, and optionally `_SSLMODE` (default `require`). An environment without a host and password is **not wired up**: its data source points at the placeholder host `production-not-wired-up.invalid`, so it stays in the Environment selector and its panels show "No data" with an error mark. agent-vm's own Grafana files are never changed; the script only reads Grafana's address and admin login from `/etc/agent-vm-monitoring/grafana.env` to reload provisioning.
+`secrets.env` holds, per environment (`TEST`, `PROD`): `INSIGHTS_<ENV>_DB_HOST`, `_PORT`, `_NAME`, `_USER`, `_PASSWORD`, and optionally `_SSLMODE` (default `require`). An environment without a host and password is **not wired up**: its data source points at the placeholder host `not-wired-up.invalid`, so it stays in the Environment selector and its panels show "No data" with an error mark. agent-vm's own Grafana files are never changed; the script only reads Grafana's address and admin login from `/etc/agent-vm-monitoring/grafana.env` to reload provisioning.
 
 ## Wire up an environment
 

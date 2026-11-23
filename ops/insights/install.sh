@@ -43,7 +43,11 @@ grafana_post() {
   user="$(env_value "$GRAFANA_ENV" GF_SECURITY_ADMIN_USER)"
   password="$(env_value "$GRAFANA_ENV" GF_SECURITY_ADMIN_PASSWORD)"
   [[ -n "$password" ]] || return 1
-  printf 'user = "%s:%s"\n' "${user:-admin}" "$password" |
+  # curl's config syntax: escape backslashes and double quotes inside the quoted value.
+  local credentials="${user:-admin}:$password"
+  credentials="${credentials//\\/\\\\}"
+  credentials="${credentials//\"/\\\"}"
+  printf 'user = "%s"\n' "$credentials" |
     curl --silent --show-error --fail --max-time 20 --config - -X "${2:-POST}" \
       "http://${addr:-127.0.0.1}:${port:-3000}$1" >/dev/null
 }
@@ -70,7 +74,7 @@ do_install() {
     install -m 600 -o root -g root /dev/null "$SECRETS"
     cat >"$SECRETS" <<'EOF'
 # LeetLog Insights: Grafana's read-only database logins (root only, mode 600).
-# Filled in by: sudo --preserve-env=DB_URL python3 ops/insights/insights_ops.py create-login <test|prod>
+# Filled in by: sudo --preserve-env=DB_URL python3 -I ops/insights/insights_ops.py create-login <test|prod>
 # Per environment (TEST or PROD): INSIGHTS_<ENV>_DB_HOST, _PORT, _NAME, _USER, _PASSWORD
 # and optionally _SSLMODE (default require).
 EOF
