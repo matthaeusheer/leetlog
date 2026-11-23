@@ -40,16 +40,15 @@ export function TemplateCard({
   ].filter(Boolean);
   return (
     <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-4 rounded-card border border-gray-6 p-4">
-      <header className="flex items-start justify-between gap-3">
+      {/* Badges on their own row, as on pattern cards: beside the title they ran over it. */}
+      <header className="flex flex-col gap-2">
         <EntryTitle kind="template" id={template.id} title={template.name} onOpen={onOpen} />
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-          {isUntouched(template) ? <UntouchedMark /> : null}
-          {topic ? (
-            <Chip tint={topic.hue} className="shrink-0">
-              {topic.name}
-            </Chip>
-          ) : null}
-        </div>
+        {topic || isUntouched(template) ? (
+          <div className="flex flex-wrap gap-1">
+            {topic ? <Chip tint={topic.hue}>{topic.name}</Chip> : null}
+            {isUntouched(template) ? <UntouchedMark /> : null}
+          </div>
+        ) : null}
       </header>
 
       <div id={bodyId} className="flex flex-col gap-4 empty:hidden">
