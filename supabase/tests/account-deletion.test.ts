@@ -3,6 +3,8 @@ import { admin, createUser } from "./helpers";
 
 // Every public table that holds a user's data. When a migration adds one,
 // add it here: the test then proves deleting the account removes its rows.
+// Not here: `payments`, which keeps the rows as Revenue and only unlinks them
+// (user_id set null; see payments.test.ts).
 const USER_TABLES = [
   "topics",
   "problems",
