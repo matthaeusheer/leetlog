@@ -63,7 +63,10 @@ the event time), even when the Plan does not change (Stripe took the money). Eac
 Not Payments: amounts of 0, unpaid checkouts, a subscription's first invoice (`subscription_create`,
 already counted by its checkout), other billing reasons, and invoices of subscriptions no profile
 has. Amounts are in the smallest currency unit. Refunds are not recorded yet, and Payments from
-before this shipped are not backfilled.
+before this shipped are not backfilled. Delayed payment methods (a checkout that completes unpaid and
+is paid later, `checkout.session.async_payment_succeeded`) are not handled: such a first payment is
+not recorded (and a Lifetime bought that way is not granted either). Renewals are matched by the
+profile's current subscription; the billing rules keep a user from holding a second one.
 
 `public.payments` is service role only (select and insert), unique on the Stripe object id (the
 Checkout Session or invoice id): the webhook inserts with `on conflict do nothing`, so a replay or a

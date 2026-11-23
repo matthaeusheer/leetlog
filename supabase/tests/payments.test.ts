@@ -67,13 +67,11 @@ describe("payments", () => {
   });
 
   it("flags a Persona's Payment as a Seeded account's", async () => {
+    // Fiona Free, from supabase/seed.sql (personas.test.ts checks the seed itself).
     const persona = "d0000000-0000-4000-8000-000000000001";
-    const exists = await asPostgres("select 1 from auth.users where id = $1", [persona]);
-    const { error } = await admin
-      .from("payments")
-      .insert(payment("persona", exists.length ? { user_id: persona } : {}));
+    const { error } = await admin.from("payments").insert(payment("persona", { user_id: persona }));
     expect(error).toBeNull();
-    if (exists.length) expect(await rowsOf("persona")).toMatchObject([{ seeded: true }]);
+    expect(await rowsOf("persona")).toMatchObject([{ seeded: true }]);
   });
 
   it("flags Payments of @leetlog.test emails, and not others", async () => {

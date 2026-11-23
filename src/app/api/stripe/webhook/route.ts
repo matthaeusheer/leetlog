@@ -100,7 +100,7 @@ export async function POST(request: Request) {
     if ("ignore" in decision) {
       await recordPayment();
       await record();
-      return Response.json({ received: true, ignored: !payment });
+      return Response.json({ received: true, ignored: true, payment: Boolean(payment) });
     }
 
     if (decision.followUp) {

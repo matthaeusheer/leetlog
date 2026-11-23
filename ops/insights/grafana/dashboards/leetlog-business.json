@@ -674,7 +674,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "select upper(currency) as \"Currency\",\n  sum(amount)::numeric / case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 1 else 100 end as \"Revenue\",\n  case when upper(currency) in ('USD', 'EUR', 'GBP', 'CHF') then 'currency' || upper(currency)\n    else 'suffix: ' || upper(currency) end as \"Unit\",\n  case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 0 else 2 end as \"Decimals\"\nfrom insights.payments\nwhere $__timeFilter(paid_at) and (not seeded or ${seeded:raw})\ngroup by currency\norder by 1",
+          "rawSql": "select upper(currency) as \"Currency\",\n  sum(amount)::numeric / case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 1 when currency in ('bhd', 'jod', 'kwd', 'omr', 'tnd') then 1000 else 100 end as \"Revenue\",\n  case when upper(currency) in ('USD', 'EUR', 'GBP', 'CHF') then 'currency' || upper(currency)\n    else 'suffix: ' || upper(currency) end as \"Unit\",\n  case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 0 when currency in ('bhd', 'jod', 'kwd', 'omr', 'tnd') then 3 else 2 end as \"Decimals\"\nfrom insights.payments\nwhere $__timeFilter(paid_at) and (not seeded or ${seeded:raw})\ngroup by currency\norder by 1",
           "refId": "A"
         }
       ]
@@ -699,7 +699,6 @@
         "defaults": {
           "noValue": "No data",
           "unit": "none",
-          "decimals": 2,
           "min": 0,
           "color": {
             "mode": "palette-classic"
@@ -730,6 +729,13 @@
               {
                 "id": "unit",
                 "value": "currencyUSD"
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "normal",
+                  "group": "USD"
+                }
               }
             ]
           },
@@ -742,6 +748,13 @@
               {
                 "id": "unit",
                 "value": "currencyEUR"
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "normal",
+                  "group": "EUR"
+                }
               }
             ]
           },
@@ -754,6 +767,13 @@
               {
                 "id": "unit",
                 "value": "currencyGBP"
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "normal",
+                  "group": "GBP"
+                }
               }
             ]
           },
@@ -766,6 +786,13 @@
               {
                 "id": "unit",
                 "value": "currencyCHF"
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "normal",
+                  "group": "CHF"
+                }
               }
             ]
           },
@@ -821,7 +848,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "select\n  $__timeGroupAlias(paid_at, '1d', 0),\n  case plan when 'pro' then 'Pro' else 'Lifetime' end || ' (' || upper(currency) || ')' as metric,\n  sum(amount)::numeric / case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 1 else 100 end as value\nfrom insights.payments\nwhere $__timeFilter(paid_at) and (not seeded or ${seeded:raw})\ngroup by 1, 2, currency\norder by 1",
+          "rawSql": "select\n  $__timeGroupAlias(paid_at, '1d', 0),\n  case plan when 'pro' then 'Pro' else 'Lifetime' end || ' (' || upper(currency) || ')' as metric,\n  sum(amount)::numeric / case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 1 when currency in ('bhd', 'jod', 'kwd', 'omr', 'tnd') then 1000 else 100 end as value\nfrom insights.payments\nwhere $__timeFilter(paid_at) and (not seeded or ${seeded:raw})\ngroup by 1, 2, currency\norder by 1",
           "refId": "A"
         }
       ]
@@ -907,7 +934,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "select paid_at as \"Time\",\n  case plan when 'pro' then 'Pro' else 'Lifetime' end as \"Plan\",\n  case kind when 'first' then 'First payment' else 'Renewal' end as \"Kind\",\n  to_char(amount::numeric / case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 1 else 100 end, case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 'FM999,999,990' else 'FM999,999,990.00' end)\n    || ' ' || upper(currency) as \"Amount\",\n  case when seeded then 'yes' else 'no' end as \"Seeded account\"\nfrom insights.payments\nwhere $__timeFilter(paid_at) and (not seeded or ${seeded:raw})\norder by paid_at desc\nlimit 20",
+          "rawSql": "select paid_at as \"Time\",\n  case plan when 'pro' then 'Pro' else 'Lifetime' end as \"Plan\",\n  case kind when 'first' then 'First payment' else 'Renewal' end as \"Kind\",\n  to_char(amount::numeric / case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 1 when currency in ('bhd', 'jod', 'kwd', 'omr', 'tnd') then 1000 else 100 end, case case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 0 when currency in ('bhd', 'jod', 'kwd', 'omr', 'tnd') then 3 else 2 end when 0 then 'FM999,999,990' when 3 then 'FM999,999,990.000' else 'FM999,999,990.00' end)\n    || ' ' || upper(currency) as \"Amount\",\n  case when seeded then 'yes' else 'no' end as \"Seeded account\"\nfrom insights.payments\nwhere $__timeFilter(paid_at) and (not seeded or ${seeded:raw})\norder by paid_at desc\nlimit 20",
           "refId": "A"
         }
       ]
