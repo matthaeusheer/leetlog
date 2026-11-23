@@ -10,7 +10,7 @@ on:
   workflow_call:
     inputs:
       environment:
-        description: GitHub Environment (and Supabase project) to deploy to: test or production
+        description: "GitHub Environment (and Supabase project) to deploy to: test or production"
         type: string
         required: true
       ref:
@@ -121,7 +121,18 @@ jobs:
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
           TEST_HOST: ${{ inputs.url }}
-        run: pnpm dlx vercel@${{ env.VERCEL_CLI }} alias set "$DEPLOYMENT_URL" "${TEST_HOST#https://}"
+        # The REST API, not `vercel alias set`: the CLI command looks up the user, which a
+        # project-scoped token may not do.
+        run: |
+          set -euo pipefail
+          deployment="${DEPLOYMENT_URL#https://}"
+          # The token goes in on stdin, never on the command line.
+          printf 'Authorization: Bearer %s\n' "$VERCEL_TOKEN" |
+            curl -fsS -X POST "https://api.vercel.com/v2/deployments/${deployment}/aliases?teamId=${VERCEL_ORG_ID}" \
+            -H @- \
+            -H "Content-Type: application/json" \
+            -d "{\"alias\":\"${TEST_HOST#https://}\"}" > /dev/null
+          echo "Aliased ${deployment} to ${TEST_HOST}"
 
       - name: Summary
         env:
