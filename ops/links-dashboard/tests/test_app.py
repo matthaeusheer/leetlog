@@ -11,14 +11,11 @@ from links import TILES
 ICONS = Path(__file__).resolve().parent.parent / "static" / "icons"
 
 REPO = "https://github.com/matthaeusheer/leetlog"
-GRAFANA = (
-    "http://100.92.170.15:3900/d/default-home-dashboard/home"
-    "?from=now-6h&to=now&timezone=browser&refresh=30s"
-)
+VM = "http://100.92.170.15:3900"
 
-# The spec's tiles and links (issues #183, #184), written out independently of links.py.
+# The spec's tiles and links (issues #183, #184, #202), written out independently of links.py.
 EXPECTED = {
-    "Live": [
+    "App": [
         ("Test", "https://leetlog-test.vercel.app"),
         ("Prod", "https://leetlog-prod.vercel.app"),
     ],
@@ -30,8 +27,17 @@ EXPECTED = {
         ("Google Auth Platform", "https://console.cloud.google.com/auth/overview"),
     ],
     "Ops": [
-        ("ArgoCD", "http://100.92.170.15:3900/"),
-        ("Grafana", GRAFANA),
+        ("Hetzner", "https://console.hetzner.com/projects/16881219/servers/177099967/graphs"),
+        (
+            "Business Dashboard",
+            f"{VM}/d/leetlog-business/leetlog-business?var-env=leetlog-prod",
+        ),
+        ("App Insights (Test)", f"{VM}/d/leetlog-technical/leetlog-technical?var-env=test"),
+        ("App Insights (Prod)", f"{VM}/d/leetlog-technical/leetlog-technical?var-env=prod"),
+        (
+            "Agent VM",
+            f"{VM}/d/agent-vm/agent-vm?from=now-6h&to=now&timezone=browser&refresh=30s",
+        ),
     ],
     "GitHub": [
         ("Repository", REPO),
@@ -109,6 +115,29 @@ def test_page_loads_nothing_from_a_cdn(client, page):
     for asset in re.findall(r'<(?:script|link)[^>]+(?:src|href)="([^"]+)"', page):
         assert asset.startswith("/static/"), asset
         assert client.get(asset).status_code == 200, asset
+
+
+def test_tiles_and_links_match_the_spec_in_order():
+    assert [tile["title"] for tile in TILES] == list(EXPECTED)
+    for tile in TILES:
+        assert [(link["name"], link["url"]) for link in tile["links"]] == EXPECTED[tile["title"]]
+
+
+def test_ops_links_show_their_brand_icons():
+    ops = next(tile for tile in TILES if tile["title"] == "Ops")
+    assert {link["name"]: link["icon"] for link in ops["links"]} == {
+        "Hetzner": "hetzner.svg",
+        "Business Dashboard": "grafana.svg",
+        "App Insights (Test)": "grafana.svg",
+        "App Insights (Prod)": "grafana.svg",
+        "Agent VM": "grafana.svg",
+    }
+
+
+def test_argocd_is_gone(page):
+    assert not (ICONS / "argo.svg").exists()
+    assert "argocd" not in page.lower()
+    assert "argo.svg" not in page
 
 
 def test_index_shows_every_tile_and_link(page):

@@ -10,6 +10,9 @@ account. To deep-link into one project, replace the URL, for example:
     Supabase  https://supabase.com/dashboard/project/<project ref>
     Vercel    https://vercel.com/<team>/<project>
     Google    https://console.cloud.google.com/auth/overview?project=<project id>
+
+The Ops links are deep links on purpose: Hetzner opens the agent VM's own server,
+and the Grafana links open dashboards on the agent VM (VM).
 """
 
 REPO = "https://github.com/matthaeusheer/leetlog"
@@ -17,7 +20,7 @@ VM = "http://100.92.170.15:3900"
 
 TILES = [
     {
-        "title": "Live",
+        "title": "App",
         "links": [
             {"name": "Test", "url": "https://leetlog-test.vercel.app", "icon": "leetlog.svg"},
             {"name": "Prod", "url": "https://leetlog-prod.vercel.app", "icon": "leetlog.svg"},
@@ -52,12 +55,33 @@ TILES = [
     {
         "title": "Ops",
         "links": [
-            # Port 3900 serves Grafana today; update once ArgoCD runs elsewhere.
-            {"name": "ArgoCD", "url": f"{VM}/", "icon": "argo.svg"},
             {
-                "name": "Grafana",
-                "url": f"{VM}/d/default-home-dashboard/home"
-                "?from=now-6h&to=now&timezone=browser&refresh=30s",
+                "name": "Hetzner",
+                "url": "https://console.hetzner.com/projects/16881219/servers/177099967/graphs",
+                "icon": "hetzner.svg",
+            },
+            # The Grafana links keep the dashboards' default time range; only the
+            # Environment variable (`env`) is set. Its values differ per dashboard:
+            # Business's `env` is a data source variable (uids leetlog-test /
+            # leetlog-prod), Technical's a custom variable (test / prod).
+            {
+                "name": "Business Dashboard",
+                "url": f"{VM}/d/leetlog-business/leetlog-business?var-env=leetlog-prod",
+                "icon": "grafana.svg",
+            },
+            {
+                "name": "App Insights (Test)",
+                "url": f"{VM}/d/leetlog-technical/leetlog-technical?var-env=test",
+                "icon": "grafana.svg",
+            },
+            {
+                "name": "App Insights (Prod)",
+                "url": f"{VM}/d/leetlog-technical/leetlog-technical?var-env=prod",
+                "icon": "grafana.svg",
+            },
+            {
+                "name": "Agent VM",
+                "url": f"{VM}/d/agent-vm/agent-vm?from=now-6h&to=now&timezone=browser&refresh=30s",
                 "icon": "grafana.svg",
             },
         ],
