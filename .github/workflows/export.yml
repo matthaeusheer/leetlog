@@ -1,4 +1,4 @@
-name: nightly-export
+name: Nightly Export
 
 # Exports every Production table as CSV into a short-retention workflow artifact. User rows
 # are never committed anywhere (pg_cron can't write files, so this runs as an Action).
@@ -30,9 +30,18 @@ env:
   IS_PUBLIC_REPO: ${{ github.event.repository.private == false }}
 
 jobs:
+  guard:
+    name: Export Guard
+    if: ${{ vars.DEPLOY_ENABLED != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::notice::Export skipped, the repository variable DEPLOY_ENABLED is not true."
+
   keep-alive:
+    name: Keep the Test database active
     if: ${{ vars.DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: test
     steps:
       - name: Keep the Test database active
@@ -45,8 +54,10 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "select 1;"
 
   export:
+    name: Export the Production data
     if: ${{ vars.DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: production
     steps:
       - name: Install psql and age
