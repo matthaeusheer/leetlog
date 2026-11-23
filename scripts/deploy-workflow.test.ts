@@ -29,9 +29,11 @@ describe("deploy test workflow", () => {
     expect(test).toContain("group: deploy-test");
   });
 
-  it("aliases to test.leetlog.dev and checks it with the Test target", () => {
-    expect(test).toContain("test.leetlog.dev");
-    expect(test).toContain("--target test --url https://test.leetlog.dev");
+  it("aliases to TEST_URL, defaulting to test.leetlog.dev, and checks it with the Test target", () => {
+    expect(test).toContain("url: ${{ vars.TEST_URL || 'https://test.leetlog.dev' }}");
+    expect(test).toContain(
+      "format('--target test --url {0}', vars.TEST_URL || 'https://test.leetlog.dev')",
+    );
   });
 });
 
@@ -44,9 +46,12 @@ describe("deploy production workflow", () => {
     expect(production).not.toContain("cancel-in-progress: true");
   });
 
-  it("deploys with --prod and checks https://leetlog.dev with the demo on", () => {
+  it("deploys with --prod and checks PROD_URL, defaulting to https://leetlog.dev, with the demo on", () => {
     expect(production).toContain("production: true");
-    expect(production).toContain("--target production --url https://leetlog.dev --demo on");
+    expect(production).toContain("url: ${{ vars.PROD_URL || 'https://leetlog.dev' }}");
+    expect(production).toContain(
+      "format('--target production --url {0} --demo on', vars.PROD_URL || 'https://leetlog.dev')",
+    );
   });
 });
 
@@ -89,6 +94,12 @@ describe("shared deploy steps", () => {
   it("hands the Vercel token over by environment, never on a command line", () => {
     expect(shared).toMatch(/VERCEL_TOKEN: .{3} secrets\.VERCEL_TOKEN \}\}/);
     expect(shared).not.toMatch(/--token/);
+    expect(shared).not.toMatch(/Bearer \$\{?VERCEL_TOKEN/);
+  });
+
+  it("aliases the Test host through the REST API, not the CLI (project-scoped tokens)", () => {
+    expect(shared).toContain("api.vercel.com/v2/deployments/");
+    expect(shared).not.toContain("alias set");
   });
 
   it("attaches git metadata and shows the deployment URL in the run summary", () => {

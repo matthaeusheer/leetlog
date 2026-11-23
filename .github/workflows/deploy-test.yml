@@ -31,5 +31,6 @@ jobs:
       environment: test
       ref: ${{ github.sha }}
       production: false
-      url: https://test.leetlog.dev
-      preflight: --target test --url https://test.leetlog.dev
+      # TEST_URL (repository variable) overrides the host until leetlog.dev is live.
+      url: ${{ vars.TEST_URL || 'https://test.leetlog.dev' }}
+      preflight: ${{ format('--target test --url {0}', vars.TEST_URL || 'https://test.leetlog.dev') }}

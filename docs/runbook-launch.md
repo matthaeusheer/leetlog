@@ -211,6 +211,9 @@ Merging to `main` deploys Test; publishing a Release deploys Production. Both ru
 | Secret | `VERCEL_ORG_ID` | the Vercel team id |
 | Secret | `VERCEL_PROJECT_ID` | the Vercel project id |
 | Variable | `DEPLOY_ENABLED` | set to `true` **last** (step 10.4) |
+| Variable | `TEST_URL`, `PROD_URL` | optional: the hosts to deploy to before the domain is live, e.g. `https://leetlog-test.vercel.app` and `https://<project>.vercel.app`. Default `https://test.leetlog.dev` and `https://leetlog.dev`; delete both once the domain works. |
+
+A project-scoped Vercel token (`vcp_…`) is enough: the Test alias goes through the REST API, because `vercel alias set` needs a user lookup such a token may not do.
 
 **10.3 GitHub Environments** (Settings, Environments)
 

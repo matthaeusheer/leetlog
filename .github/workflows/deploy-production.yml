@@ -33,5 +33,6 @@ jobs:
       environment: production
       ref: ${{ github.event.release.tag_name }}
       production: true
-      url: https://leetlog.dev
-      preflight: --target production --url https://leetlog.dev --demo on
+      # PROD_URL (repository variable) overrides the host until leetlog.dev is live.
+      url: ${{ vars.PROD_URL || 'https://leetlog.dev' }}
+      preflight: ${{ format('--target production --url {0} --demo on', vars.PROD_URL || 'https://leetlog.dev') }}
