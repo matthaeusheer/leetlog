@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architecture review for LeetLog (2026-11)</title>
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+
+      mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "strict" });
+    </script>
+    <style>
+      .lbl {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .box {
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        border-radius: 0.375rem;
+        padding: 0.4rem 0.6rem;
+      }
+      .deep {
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+        color: #f8fafc;
+        border: 3px solid #0f172a;
+        border-radius: 0.5rem;
+        padding: 0.75rem;
+      }
+      .leakbox {
+        border: 1px solid #dc2626;
+        background: #fef2f2;
+        border-radius: 0.375rem;
+        padding: 0.4rem 0.6rem;
+      }
+      .ghost {
+        border: 1px dashed #64748b;
+        color: #cbd5e1;
+        border-radius: 0.375rem;
+        padding: 0.25rem 0.5rem;
+      }
+      .seam {
+        border-top: 2px dashed #64748b;
+      }
+      .diagram {
+        min-height: 300px;
+      }
+      .mermaid {
+        background: transparent;
+      }
+      code,
+      .font-mono {
+        overflow-wrap: anywhere;
+      }
+      .grid > * {
+        min-width: 0;
+      }
+      .mermaid svg {
+        max-width: 100%;
+        height: auto;
+      }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans">
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-14">
+      <header class="space-y-4">
+        <p class="lbl text-slate-500">matthaeusheer/leetlog · 2026-11-23 · HEAD 50f64bf · ticket #213</p>
+        <h1 class="font-serif text-4xl">Architecture and security review</h1>
+        <p class="text-slate-600 max-w-3xl">
+          Steps 1 and 2 of <code>improve-codebase-architecture</code> (explore, report), plus a
+          security pass. Weighted toward the hot spots of the last ~370 commits: Tracker, Knowledge
+          pages, Payments and the Stripe webhook, Insights telemetry and <code>/api/telemetry</code>,
+          Demo and Personas, deploy workflows and <code>ops/</code>. No interfaces are proposed and no
+          code was changed.
+        </p>
+        <div class="flex flex-wrap gap-4 text-sm text-slate-600 items-center">
+          <span class="flex items-center gap-2"><span class="box inline-block w-6 h-4 p-0"></span> module</span>
+          <span class="flex items-center gap-2"><span class="inline-block w-8 seam"></span> seam</span>
+          <span class="flex items-center gap-2"><span class="inline-block w-8 border-t-2 border-red-600"></span> leakage</span>
+          <span class="flex items-center gap-2"><span class="deep inline-block w-6 h-4 p-0"></span> deep module</span>
+          <span class="flex items-center gap-2"><span class="ghost inline-block w-6 h-4 p-0"></span> absorbed internals</span>
+        </div>
+        <nav class="text-sm flex flex-wrap gap-x-4 gap-y-1">
+          <a class="text-indigo-700 underline" href="#map">Map</a>
+          <a class="text-indigo-700 underline" href="#candidates">Deepening candidates</a>
+          <a class="text-indigo-700 underline" href="#security">Security findings</a>
+          <a class="text-indigo-700 underline" href="#top-recommendation">Top recommendation</a>
+          <a class="text-indigo-700 underline" href="#fix-first">Fix first</a>
+          <a class="text-indigo-700 underline" href="#tomorrow">How to use this tomorrow</a>
+        </nav>
+      </header>
+
+      <!-- ================================================================== MAP -->
+      <section id="map" class="space-y-4">
+        <h2 class="font-serif text-2xl">Map</h2>
+        <div class="rounded-lg border border-slate-200 bg-white p-4 overflow-x-auto">
+          <pre class="mermaid">
+flowchart LR
+  subgraph App["src/app (pages, routes)"]
+    pages["(app) pages"]
+    login["login form"]
+    cb["auth/callback"]
+    wh["api/stripe/webhook"]
+    tel["api/telemetry"]
+  end
+  proxy["proxy.ts + route-request"] --> pages
+  pages --> viewer["Viewer: lib/supabase/server"]
+  viewer --> demo["lib/demo"]
+  pages --> loaders["feature loaders (tracker, graph, links, dashboard)"]
+  pages --> views["client views + stores"]
+  views --> actions["8 use-server files"]
+  actions --> db[("Postgres + RLS")]
+  loaders -. "unpaged: 1000 rows" .-> db
+  wh --> stripeHelpers["lib/stripe pure helpers"]
+  wh --> db
+  login -. "browser login event" .-> tel
+  tel --> db
+  db --> insights["insights views"]
+  insights --> grafana["VM Grafana (ops/insights)"]
+  collector["collector.py"] --> vm[("VictoriaMetrics")]
+  vm --> grafana
+  gha["GitHub Actions deploy-shared"] --> db
+  gha --> vercel["Vercel"]
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class tel,loaders leak
+          </pre>
+        </div>
+      </section>
+
+      <!-- ================================================================== CANDIDATES -->
+      <section id="candidates" class="space-y-10">
+        <h2 class="font-serif text-2xl">Deepening candidates</h2>
+
+        <!-- C1 -->
+        <article id="c1" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C1</span>
+            <h3 class="font-serif text-xl">Deepen the Stripe webhook into one "apply a Stripe event" module</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 font-semibold">Strong</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">mock (Stripe)</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">local-substitutable (Supabase)</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>src/app/api/stripe/webhook/route.ts (135, no test)</li>
+            <li>src/lib/stripe/plan-from-event.ts (177) · payment-from-event.ts (70) · verify.ts</li>
+            <li>src/lib/billing/sessions.ts (93) · src/features/billing/server.ts (99)</li>
+            <li>src/features/account/delete-account.ts (91)</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">Before</p>
+              <pre class="mermaid">
+flowchart LR
+  R["route.ts: ordering lives here, untested"]
+  R --> V[verify]
+  R --> L[profileLookup]
+  R --> S[subscriptionToSync]
+  R --> D[decidePlanUpdate]
+  R --> P[paymentFromEvent]
+  R --> U[upgradedPlan]
+  R --> T1[(profiles)]
+  R --> T2[(payments)]
+  R --> T3[(stripe_events)]
+  R --> ST[Stripe API]
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class R leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart TB
+  R["route.ts: verify, hand over"] --> M["Stripe event module (tested)"]
+  M -.-> SP["Stripe port"]
+  M -.-> DB["store port"]
+  SP --> ST[Stripe or fake]
+  DB --> T[(profiles, payments, stripe_events)]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class M deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> The ordering that makes retries safe (follow-up, then profile write, then Payment, then event id last; <code>route.ts:54-129</code>) is glue in an untested route. Five pure helpers can't trust each other (<code>paymentFromEvent</code> re-checks the user, <code>decidePlanUpdate</code> needs <code>subscriptionToSync</code> first). The site tag on a checkout (<code>appOrigin</code>, falls back to <code>VERCEL_URL</code>/Host) and the webhook's <code>ownSite()</code> (<code>NEXT_PUBLIC_SITE_URL</code> only) are two halves of one contract derived separately.</p>
+          <p><strong>Solution.</strong> One module takes a verified event and applies it end to end: lookup, subscription load, decision, follow-up, writes in order, Payment, upgrade event. The route only verifies. The checkout's site tag and the webhook's own site come from one place; account deletion reuses the same Stripe adapter.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>Locality: retry ordering lives in one module</li>
+            <li>Tests: fail each step, assert retry converges</li>
+            <li>Leverage: one Stripe adapter, three callers</li>
+            <li>Pure helpers become internal seams</li>
+          </ul>
+          <p class="text-sm text-slate-600">No ADR conflict. <code>docs/payments.md</code> calls the route "a thin shell"; it isn't yet. Related security items: <a class="underline" href="#s9">S9</a>, <a class="underline" href="#s10">S10</a>.</p>
+        </article>
+
+        <!-- C2 -->
+        <article id="c2" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C2</span>
+            <h3 class="font-serif text-xl">Deepen "read the whole log" so no loader is cut off at 1000 rows</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 font-semibold">Strong</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">in-process + local-substitutable</span>
+            <span class="rounded-full bg-red-100 text-red-800 px-2 py-0.5">correctness bug</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>src/lib/supabase/pages.ts (18, readAllPages: used once)</li>
+            <li>src/features/tracker/queries.ts (32) · src/features/graph/queries.ts (35)</li>
+            <li>src/features/links/queries.ts (121, own loop) · src/features/account/export.ts (115, own loop)</li>
+            <li>src/features/dashboard/queries.ts (135) · supabase/config.toml:18 (max_rows = 1000)</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2">
+              <p class="lbl text-slate-500">Before</p>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="leakbox">Tracker loader · no paging</div>
+                <div class="leakbox">Graph loader · no paging</div>
+                <div class="box">Links loader · own loop</div>
+                <div class="box">Export · own loop</div>
+                <div class="box col-span-2">Dashboard · readAllPages</div>
+              </div>
+              <div class="seam"></div>
+              <div class="box text-center lbl">PostgREST · max_rows 1000</div>
+              <p class="text-xs text-red-700">Attempts are ordered oldest first, so the newest Attempts are the ones dropped past 1000.</p>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2">
+              <p class="lbl text-slate-500">After</p>
+              <div class="grid grid-cols-5 gap-1 text-[10px] text-center">
+                <div class="box">Tracker</div>
+                <div class="box">Graph</div>
+                <div class="box">Links</div>
+                <div class="box">Export</div>
+                <div class="box">Dashboard</div>
+              </div>
+              <div class="deep text-center">
+                <p class="lbl">Whole-log read</p>
+                <div class="flex gap-1 justify-center mt-2 text-[10px]">
+                  <span class="ghost">paging</span><span class="ghost">stable order</span><span class="ghost">owner scope</span>
+                </div>
+              </div>
+              <div class="seam"></div>
+              <div class="box text-center lbl">PostgREST</div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> <code>loadTrackerData</code> reads all Attempts with <code>.order("attempted_on")</code> and no range (<code>tracker/queries.ts:23</code>). Past 1000 Attempts the Tracker silently loses the newest ones, and Page search and filters (ADR 0004: browser-side) run on partial data. <code>loadGraph</code> reads six tables unpaged. Three paging loops exist; only one is tested. Acknowledged in <code>docs/launch-status.md:75</code>. Hosted <code>max_rows</code> is assumed to match config.toml (Supabase default is also 1000).</p>
+          <p><strong>Solution.</strong> One module answers "every row of this owner's log for table X, in a stable order"; every loader reads through it and has no other way to list rows.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>Locality: the cap handled once</li>
+            <li>Leverage: five loaders fixed together</li>
+            <li>Delete two ad-hoc loops</li>
+            <li>Test: 1001 Attempts, newest one visible</li>
+          </ul>
+          <p class="text-sm text-slate-600">Relies on ADR 0004 (full data in the browser); doesn't change it. <code>pnpm seed:perf</code> already builds 6000 Attempts for the test.</p>
+        </article>
+
+        <!-- C3 -->
+        <article id="c3" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C3</span>
+            <h3 class="font-serif text-xl">One Knowledge-entry write module for Templates, Patterns and their Card links</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 font-semibold">Strong</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">local-substitutable</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>src/features/templates/actions.ts (147) · src/features/patterns/actions.ts (104)</li>
+            <li>src/features/knowledge/stale.ts (23) · src/features/links/insert.ts (47)</li>
+            <li>src/features/links/actions.ts (129) · src/features/links/queries.ts (121)</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">Before: mass of interface vs implementation</p>
+              <div class="flex items-end gap-6 h-56">
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-16 bg-amber-200 border border-amber-400 h-24"></div>
+                  <div class="w-16 bg-slate-300 border border-slate-400 h-28"></div>
+                  <span class="lbl text-slate-500">templates</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-16 bg-amber-200 border border-amber-400 h-20"></div>
+                  <div class="w-16 bg-slate-300 border border-slate-400 h-24"></div>
+                  <span class="lbl text-slate-500">patterns</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-16 bg-amber-200 border border-amber-400 h-12"></div>
+                  <div class="w-16 bg-slate-300 border border-slate-400 h-14"></div>
+                  <span class="lbl text-slate-500">links</span>
+                </div>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">amber = what each caller must know (guard, stale rule, rollback, error codes), grey = implementation. Same algorithm three times.</p>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">After</p>
+              <div class="flex items-end gap-6 h-56">
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-24 bg-amber-200 border border-amber-400 h-6"></div>
+                  <div class="w-24 deep h-44 flex items-center justify-center text-center text-xs">Knowledge-entry writes + Link writes</div>
+                  <span class="lbl text-slate-500">one module</span>
+                </div>
+                <div class="text-xs text-slate-600 space-y-1">
+                  <div class="ghost text-slate-500">blankToNull, toRow</div>
+                  <div class="ghost text-slate-500">updated_at guard</div>
+                  <div class="ghost text-slate-500">create + links, rollback</div>
+                  <div class="ghost text-slate-500">friendly errors</div>
+                  <div class="ghost text-slate-500">entity table map</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> <code>templates/actions.ts</code> and <code>patterns/actions.ts</code> are near-copies: <code>blankToNull</code>, <code>toRow</code>, the 23505/PGRST116 mapping (tpl:44-49, pat:29-34), the version-guarded update + <code>whyNotUpdated</code> (tpl:84-100, pat:48-62), create-then-<code>insertLinks</code>-then-compensating-delete (tpl:121-133, pat:80-91). Link knowledge (which table a kind lives in, the upsert conflict key) is in four files; <code>addLink</code>/<code>removeLink</code> return raw <code>error.message</code> while <code>insertLinks</code> uses <code>friendlyDbError</code>. None of the server side is tested; the client side is already one generic Editor.</p>
+          <p><strong>Solution.</strong> One module owns Knowledge-entry writes for both kinds (required fields, the stale-version rule, all-or-nothing create with links and code examples, wording) and the Link writes it depends on. The action files keep auth and revalidation.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>Locality: Editor save rules in one place</li>
+            <li>Leverage: a new kind gets them free</li>
+            <li>Tests: one test:db suite, both kinds</li>
+            <li>Consistent friendly errors on links</li>
+          </ul>
+          <p class="text-sm text-slate-600">Within ADR 0007 (Editor over the Overview); no decision changes.</p>
+        </article>
+
+        <!-- C4 -->
+        <article id="c4" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C4</span>
+            <h3 class="font-serif text-xl">Define Seeded account, Login and Sign-up once</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 font-semibold">Strong</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">local-substitutable</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>supabase/migrations/20261227000000_insights_users.sql:44-46 · 20261229000000_payments.sql:51-63</li>
+            <li>src/app/login/login-form.tsx:64-67 · src/app/auth/callback/route.ts:31-32</li>
+            <li>src/features/account/actions.ts (switchToPersona) · src/lib/telemetry/funnel.ts · ingest.ts:19,40-46</li>
+            <li>ops/insights/grafana/dashboards/leetlog-business.json (persona filter) · src/lib/dev-personas.ts</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">Before</p>
+              <pre class="mermaid">
+flowchart LR
+  A["insights.users: seeded rule"] --> G[Grafana]
+  B["payments trigger: copy of rule"] --> G
+  C["login-form: endsWith leetlog.test"] -.-> I["/api/telemetry"]
+  D["dashboard SQL: method not persona"] --> G
+  CB["callback: track login + sign_up"] --> E[(telemetry_events)]
+  AC["persona switch: track login"] --> E
+  I --> E
+  E --> G
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class C,I,D leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  S["is_seeded (one SQL rule)"]
+  S --> U[insights.users]
+  S --> P[insights.payments]
+  S --> EV[insights.events]
+  R1[callback] --> LR["Login recorder (server)"]
+  R2["dev form via server action"] --> LR
+  R3[persona switch] --> LR
+  LR --> E[(telemetry_events + seeded flag)]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class S,LR deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> "Business numbers leave Seeded accounts out" is coded about five times in three languages, by two different mechanisms (email/id pattern vs Login method). <code>checkout_started</code>/<code>plan_upgraded</code> carry no seeded flag, so Persona checkouts still count in the funnel. A Login is recorded from three modules, one of them the browser, which is why the public <code>/api/telemetry</code> must accept a forgeable <code>login</code> event (<a class="underline" href="#s4">S4</a>). Deletion test on <code>sign_up</code>: no dashboard query reads it; Sign-ups come from <code>insights.users</code> instead.</p>
+          <p><strong>Solution.</strong> One SQL rule decides "seeded", used by every view and the trigger; server-side events carry a seeded flag (not a user id). All Login routes record on the server through one recorder. Keep one Sign-up definition and delete the other.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>Locality: Glossary rule, one SQL edit</li>
+            <li>Browser can no longer forge Logins</li>
+            <li>Delete the unused sign_up path</li>
+            <li>One DB test for seeded-ness</li>
+          </ul>
+          <div class="rounded-md bg-amber-50 border border-amber-300 px-3 py-2 text-sm">ADR 0013 lists <code>sign_up</code> as a recorded event: dropping it is an amendment, not a reversal.</div>
+        </article>
+
+        <!-- C5 -->
+        <article id="c5" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C5</span>
+            <h3 class="font-serif text-xl">Let the insights views own the Insights logic, and execute the dashboard SQL in a test</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 font-semibold">Strong</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">local-substitutable</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>ops/insights/grafana/dashboards/leetlog-business.json (1326) · leetlog-technical.json (2060)</li>
+            <li>ops/insights/tests/test_dashboards.py (449) · supabase/tests/insights.test.ts</li>
+            <li>the three insights migrations · .github/workflows/ci.yml</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2">
+              <p class="lbl text-slate-500">Before: three islands</p>
+              <div class="grid grid-cols-3 gap-2 text-xs text-center items-start">
+                <div class="space-y-1"><div class="box">migrations: thin views</div><div class="box">insights.test.ts</div></div>
+                <div class="space-y-1"><div class="leakbox">dashboard JSON: currency CASE ×3, vital names, persona filter</div></div>
+                <div class="space-y-1"><div class="box">test_dashboards.py: regex on SQL strings</div></div>
+              </div>
+              <p class="text-xs text-red-700">A renamed view column leaves every suite green. CI runs <code>pnpm test</code> only: neither <code>test:db</code> nor the insights pytest.</p>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2">
+              <p class="lbl text-slate-500">After</p>
+              <div class="deep text-center text-sm">insights views: Revenue in major units, Logins without Seeded accounts, vital names</div>
+              <div class="text-center text-xs text-slate-500">↓ selected by</div>
+              <div class="box text-center text-xs">dashboard JSON: layout + column picks</div>
+              <div class="text-center text-xs text-slate-500">↑ executed by</div>
+              <div class="box text-center text-xs">view-contract test: macros replaced, every rawSql run on the local stack (in CI)</div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Panel SQL is checked by substring (<code>test_dashboards.py:230-262</code>); nothing runs a panel against the views. Domain logic hides in JSON strings: the zero/three-decimal currency CASE is copied three times, Web Vital names duplicate <code>ingest.ts:17</code>. These dashboards were the last ten PRs, so the drift risk is current.</p>
+          <p><strong>Solution.</strong> Views expose ready-made Glossary columns; the JSON only lays them out. A local-stack test substitutes Grafana macros and runs each panel's SQL. CI runs it.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>Locality: view change fails beside migration</li>
+            <li>Leverage: one harness, ~40 panels</li>
+            <li>Regex checks become executed SQL</li>
+          </ul>
+          <p class="text-sm text-slate-600">Enforces ADR 0013's "dashboards are versioned with the views they query".</p>
+        </article>
+
+        <!-- C6 -->
+        <article id="c6" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C6</span>
+            <h3 class="font-serif text-xl">One home for what a user may write to a Problem or an Attempt</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 font-semibold">Worth exploring</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">in-process + local-substitutable</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>src/features/tracker/actions.ts:40-70 (updateProblem, updateAttempt), :87</li>
+            <li>src/features/tracker/save-rows.ts:11-34 (attemptRow, problemRow)</li>
+            <li>src/features/tracker/tracker-store.ts (426) · problem-sheet.tsx:79-92 · tracker-table.tsx:289,404</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2 text-xs">
+              <p class="lbl text-slate-500">Before</p>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="box">table cell: trim name</div>
+                <div class="box">sheet: trim, parse int</div>
+                <div class="box">table: parse int</div>
+              </div>
+              <div class="box text-center">tracker store (ProblemPatch: compile-time only)</div>
+              <div class="grid grid-cols-2 gap-2 text-center">
+                <div class="box">insert: save-rows whitelist ✓</div>
+                <div class="leakbox">update: .update(patch) as sent</div>
+              </div>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2 text-xs">
+              <p class="lbl text-slate-500">After</p>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="box">cell</div><div class="box">sheet</div><div class="box">table</div>
+              </div>
+              <div class="box text-center">tracker store</div>
+              <div class="deep text-center">Problem/Attempt row rules: columns, trimming, parsing, empty name</div>
+              <div class="grid grid-cols-2 gap-2 text-center">
+                <div class="box">insert</div><div class="box">update</div>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> The insert path whitelists columns; the update path passes the browser's patch straight to <code>.update(patch)</code> (verified, <code>actions.ts:47-52</code>). A crafted Server Action call can set <code>catalog_position</code>, <code>created_at</code> or an empty name on the caller's own rows (RLS still limits it to their rows). Name trimming and number parsing are repeated in three UI places.</p>
+          <p><strong>Solution.</strong> One module holds the row rules; the optimistic patch and both server paths go through it, so the browser shows what the server accepts.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>Optimistic UI can't disagree with server</li>
+            <li>Tests: rules unit-tested once</li>
+            <li>Closes the foreign-column update</li>
+          </ul>
+          <p class="text-sm text-slate-600">Within ADR 0008 (it already keeps the insert whitelist).</p>
+        </article>
+
+        <!-- C7 -->
+        <article id="c7" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C7</span>
+            <h3 class="font-serif text-xl">The Tracker store answers "what counts" (a Draft attempt counts nowhere)</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 font-semibold">Worth exploring</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">in-process</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>src/features/tracker/tracker-view.tsx (353; top hot spot, 18 changes)</li>
+            <li>tracker-store.ts (426, test 602) · tracker-state.ts (148) · use-tracker-store.ts (73) · add-row.tsx (116)</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2 text-xs">
+              <p class="lbl text-slate-500">Before: call-graph inside TrackerView</p>
+              <div class="box space-y-1">
+                <p class="lbl">TrackerView (untested)</p>
+                <div class="grid grid-cols-2 gap-1">
+                  <div class="leakbox">unsavedIds</div>
+                  <div class="leakbox">newProblems for limit</div>
+                  <div class="leakbox">withValues</div>
+                  <div class="leakbox">attemptCounts</div>
+                  <div class="leakbox">group count filter</div>
+                  <div class="leakbox">sheet attempt filter</div>
+                  <div class="leakbox col-span-2">"untouched" check</div>
+                </div>
+              </div>
+              <div class="box text-center">store: raw rows (well tested)</div>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2 text-xs">
+              <p class="lbl text-slate-500">After: collapsed into the store</p>
+              <div class="box text-center">TrackerView: renders</div>
+              <div class="deep space-y-1">
+                <p class="lbl">Tracker store</p>
+                <div class="flex flex-wrap gap-1">
+                  <span class="ghost">saved Problem count</span><span class="ghost">Attempts per Problem</span><span class="ghost">Problem limit blocked?</span><span class="ghost">untouched</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> The Glossary rule (a Draft attempt and an unsaved Attempt count nowhere) is re-derived in seven places in the view (<code>tracker-view.tsx:56-60, 85-92, 145, 199, 339</code>). The 602-line store test never sees it; the Problem limit counting is tested only by hand.</p>
+          <p><strong>Solution.</strong> The store also answers the saved-log questions; the view only renders.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>Locality: counts beside draft lifecycle</li>
+            <li>Tests move into store tests, no React</li>
+            <li>View loses ~40 lines</li>
+          </ul>
+          <p class="text-sm text-slate-600">Within ADR 0008.</p>
+        </article>
+
+        <!-- C8 -->
+        <article id="c8" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C8</span>
+            <h3 class="font-serif text-xl">One "which environment am I" module in the app, one environment list for ops</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 font-semibold">Worth exploring</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">in-process + plain data</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>src/features/billing/server.ts:52 (NODE_ENV) · src/app/api/telemetry/route.ts:23 (VERCEL_ENV)</li>
+            <li>src/lib/seo/site.ts · src/lib/stripe/mode.ts · webhook ownSite() · billing appOrigin()</li>
+            <li>scripts/lib/preflight.ts · .github/workflows/deploy-*.yml</li>
+            <li>ops/insights/collector.py:36 · insights_ops.py:34 · ops/links-dashboard/links.py</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">Before</p>
+              <pre class="mermaid">
+flowchart LR
+  B["billing: NODE_ENV"] -.-> E1["Test = production?"]
+  T["telemetry: VERCEL_ENV"] -.-> E2["Test = preview"]
+  S["seo: leetlog.io default"]
+  W["webhook: SITE_URL only"]
+  PY["Python: test / prod, vercel.app hosts"]
+  WF["workflows: test / production, test.leetlog.dev"]
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class E1,E2 leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  M["environments manifest"] --> APP["app environment module"]
+  M --> PY[collector, insights_ops, links]
+  M --> WF[workflow test]
+  APP --> B[billing]
+  APP --> T[telemetry]
+  APP --> W[webhook]
+  APP --> S[seo]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class APP,M deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> The Test environment builds with <code>NODE_ENV=production</code> but <code>VERCEL_ENV=preview</code>, so billing treats Test as Production while telemetry ingest does not. The origin is derived four ways (<code>siteUrl</code>, <code>appOrigin</code>, <code>ownSite</code>, <code>allowedOrigin</code>). Names and hosts disagree across TS (<code>test/production</code>), Python and Grafana (<code>test/prod</code>), and <code>seo/site.ts</code> still defaults to <code>leetlog.io</code>. <code>deploy-shared.yml:78-86</code> re-implements two preflight checks in grep.</p>
+          <p><strong>Solution.</strong> One in-process module answers name, origin, is-Production and Stripe mode; one checked-in manifest lists the environments for Python and workflow tests.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>NODE_ENV/VERCEL_ENV mismatch gone</li>
+            <li>Leverage: four origin functions → one</li>
+            <li>Go-live domain change: one edit</li>
+          </ul>
+          <div class="rounded-md bg-amber-50 border border-amber-300 px-3 py-2 text-sm">Consistent with ADR 0012. Docs disagree on Stripe on Production: GLOSSARY says live mode, ADR 0013 and the code say one shared sandbox during the beta. Decide and record it.</div>
+        </article>
+
+        <!-- C9 -->
+        <article id="c9" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C9</span>
+            <h3 class="font-serif text-xl">A Plan module that says what a Plan is and allows</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 font-semibold">Worth exploring</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">in-process</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>src/lib/stripe/plan-from-event.ts:21 · payment-from-event.ts:23 · src/lib/telemetry/funnel.ts:1-2 · provider.ts:19</li>
+            <li>src/lib/billing/policy.ts:3,30 · limit.ts (PROBLEM_LIMIT = 20) · tracker-view.tsx:43</li>
+            <li>supabase/migrations/20261123000000_problem_limit.sql:24 (free_limit := 20)</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">Before: seven shallow copies</p>
+              <div class="flex items-end gap-2 h-48">
+                <div class="w-8 h-16 bg-amber-200 border border-amber-400"></div>
+                <div class="w-8 h-12 bg-amber-200 border border-amber-400"></div>
+                <div class="w-8 h-20 bg-amber-200 border border-amber-400"></div>
+                <div class="w-8 h-10 bg-amber-200 border border-amber-400"></div>
+                <div class="w-8 h-14 bg-amber-200 border border-amber-400"></div>
+                <div class="w-8 h-12 bg-amber-200 border border-amber-400"></div>
+                <div class="w-8 h-16 bg-red-100 border border-red-400"></div>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">Each file declares its own Plan union (half typed as <code>string</code>), rank, label or limit; the red one is SQL kept equal by hand.</p>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">After</p>
+              <div class="flex items-end gap-4 h-48">
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-24 h-5 bg-amber-200 border border-amber-400"></div>
+                  <div class="w-24 h-36 deep text-xs flex items-center justify-center text-center">Plan: values, order, labels, limit, Lapse, Customer</div>
+                </div>
+                <div class="text-xs text-slate-600">billing, webhook, limit notice, funnel import it; a DB test pins the trigger's 20</div>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Plan values and rules are re-declared in about seven modules; <code>profiles.plan</code> is read in six with their own <code>?? "free"</code>. <code>features/account/server.ts</code> writes <code>plan: "free"</code> though <code>docs/payments.md</code> says only the webhook writes the Plan.</p>
+          <p><strong>Solution.</strong> One module owns the Plan vocabulary and transitions; the trigger stays the enforcer, pinned by a test.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>Leverage: one definition, four callers</li>
+            <li>Upgrade/Lapse tested once</li>
+          </ul>
+        </article>
+
+        <!-- C10 -->
+        <article id="c10" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C10</span>
+            <h3 class="font-serif text-xl">Deepen the Server Action guard into a writable-action module</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-slate-200 text-slate-700 px-2 py-0.5 font-semibold">Speculative</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">in-process</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>src/lib/supabase/server.ts:157-169 · 8 "use server" files (26 guard sites)</li>
+            <li>src/lib/demo/server-actions-guard.test.ts (102, regex over source) · src/lib/limits.ts</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3 space-y-1 text-xs">
+              <p class="lbl text-slate-500 mb-1">Before: cross-section of one action</p>
+              <div class="h-10 border-l-4 border-slate-400 bg-slate-50 px-2 flex items-center">requireWritableUser + early return (×26)</div>
+              <div class="h-10 border-l-4 border-slate-400 bg-slate-50 px-2 flex items-center">redirectIfSignedOut: chosen per call</div>
+              <div class="h-10 border-l-4 border-red-400 bg-red-50 px-2 flex items-center">error mapping: friendlyDbError, hand 23505, or raw message</div>
+              <div class="h-10 border-l-4 border-slate-400 bg-slate-50 px-2 flex items-center">body</div>
+              <div class="h-10 border-l-4 border-amber-400 bg-amber-50 px-2 flex items-center">regex test scans the text for the guard</div>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3 space-y-1 text-xs">
+              <p class="lbl text-slate-500 mb-1">After</p>
+              <div class="h-28 deep flex items-center">writable action: Demo/sign-in refusal, redirect policy, friendly errors</div>
+              <div class="h-10 border-l-4 border-slate-400 bg-slate-50 px-2 flex items-center">body (client + inputs)</div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> The two-line guard repeats at 26 sites and is enforced by a source-text regex that checks presence, not order. Error wording after it is inconsistent (<code>links/actions.ts:48,65</code> return Postgres wording).</p>
+          <p><strong>Solution.</strong> One module defines what a writable action is; bodies get the client and inputs only.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>Guard test becomes a type check</li>
+            <li>Error wording tested once</li>
+          </ul>
+          <p class="text-sm text-slate-600">Within ADR 0001: the database stays the real gate. Speculative because the current guard works and is enforced.</p>
+        </article>
+
+        <!-- C11 -->
+        <article id="c11" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-slate-500">C11</span>
+            <h3 class="font-serif text-xl">The Viewer carries the profile basics; Topics get their own home</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-slate-200 text-slate-700 px-2 py-0.5 font-semibold">Speculative</span>
+            <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5">local-substitutable</span>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-0.5">
+            <li>src/app/(app)/layout.tsx:19-28 · settings/page.tsx:16-24 · tracker/page.tsx:13 · account/page.tsx:30</li>
+            <li>src/features/tracker/queries.ts#loadTopics (used by templates, patterns, library pages)</li>
+            <li>toTint repeated: graph/queries.ts:27 · dashboard/queries.ts:93 · links/queries.ts:119</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 diagram">
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">Before</p>
+              <pre class="mermaid">
+flowchart LR
+  L[layout] --> P[(profiles)]
+  S[settings] --> P
+  T[tracker page] --> P
+  A[account] --> P
+  PR[pricing] --> P
+  TP[templates page] --> TQ[tracker/queries loadTopics]
+  PP[patterns page] --> TQ
+  LP[library page] --> TQ
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-3">
+              <p class="lbl text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  pages[pages and layout] --> V["Viewer: user, Plan, Display Name, Avatar key"]
+  pages --> TO["Topics"]
+  V --> P[(profiles)]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class V,TO deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> At least five separate <code>profiles</code> reads build Display Name, Avatar URL and Plan, each with its own default; the layout skips it for the Demo, settings doesn't. Topics, "the single vocabulary of the app", load through the Tracker's module.</p>
+          <p><strong>Solution.</strong> The Viewer answers the viewer's profile facts once per request; Topics move out of the Tracker.</p>
+          <ul class="list-disc pl-5 text-sm space-y-0.5">
+            <li>Defaults and avatar cache key, one place</li>
+            <li>Consistent Demo behaviour</li>
+          </ul>
+          <p class="text-sm text-slate-600">Touches ADR 0001 (Viewer), 0002 (avatars), 0010 (Display Name); none contradicted.</p>
+        </article>
+
+        <div class="rounded-xl border border-slate-200 bg-stone-100 p-5 text-sm space-y-2">
+          <p class="lbl text-slate-500">Considered and left alone</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Telemetry seam</strong> (<code>src/lib/telemetry</code>, ~270 lines over 7 files): the explorers disagreed. Deletion test on <code>seam.ts</code>: the timeout, Demo skip and never-reject would reappear at about 8 callers, so it earns its keep. noop plus database are two real adapters; only the commented vendor case is hypothetical. The small entry files split server-only code from the client bundle. Not a candidate; C4 shrinks its public surface anyway.</li>
+            <li><strong>Demo checks</strong>: concentrated already (<code>requireWritableUser</code>, restrictive RLS, <code>demo-readonly.test.ts</code>). The ~60 <code>readOnly={demo}</code> UI props are cosmetic under ADR 0001.</li>
+            <li><strong>Dashboard read model</strong> (<code>dashboard/queries.ts</code> casts the <code>dashboard_stats</code> JSON; Streaks are computed in the page): real but small. Fold into C2 or C9 if touched.</li>
+            <li><strong>Landing</strong>: most-churned directory, but it's animation; ui-rules say don't touch the hero.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================================================================== SECURITY -->
+      <section id="security" class="space-y-6">
+        <h2 class="font-serif text-2xl">Security findings</h2>
+        <p class="text-sm text-slate-600 max-w-3xl">
+          Read-only review of code, migrations, workflows and <code>ops/</code>, plus read-only
+          <code>gh api</code> calls for GitHub settings. Hosted Supabase, Vercel and Stripe dashboard
+          settings were not visible and are marked <em>unverified</em>. Severity is calibrated for a
+          small invite-only beta. No secret values were read or included. <code>pnpm audit</code>: 0
+          known vulnerabilities (274 production dependencies).
+        </p>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <span class="rounded-full bg-red-700 text-white px-2 py-0.5">Critical: 0</span>
+          <span class="rounded-full bg-red-500 text-white px-2 py-0.5">High: 1</span>
+          <span class="rounded-full bg-amber-500 text-white px-2 py-0.5">Medium: 4</span>
+          <span class="rounded-full bg-sky-600 text-white px-2 py-0.5">Low: 10</span>
+          <span class="rounded-full bg-slate-500 text-white px-2 py-0.5">Info: 5</span>
+        </div>
+
+        <div class="grid gap-5">
+          <!-- S1 -->
+          <article id="s1" class="rounded-xl border-l-4 border-red-500 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S1</span>
+              <h3 class="font-semibold">No server-side gate on Production: <code>main</code> unprotected, <code>v*</code> tags unrestricted, no reviewers</h3>
+              <span class="rounded-full bg-red-500 text-white text-xs px-2 py-0.5">High</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">.github/workflows/deploy-production.yml:7-9,36 · demo-reset.yml · export.yml · docs/security/iam.md:10-11</p>
+            <p><strong>What's wrong.</strong> <code>gh api …/branches/main</code> returns <code>protected: false</code>; rulesets need GitHub Pro on a private repo (403). The <code>production</code> Environment has only a branch policy (<code>main</code>, <code>v*</code>), no required reviewers. The only guard against the bot pushing <code>main</code> is the VM's client-side pre-push hook.</p>
+            <p><strong>Scenario.</strong> A prompt-injected agent session as <code>matthaeusheer-bot</code> tags a branch commit <code>v9.9.9</code> with an edited workflow and publishes a release. The run uses the tagged commit's workflow with <code>environment: production</code>: it gets <code>SUPABASE_DB_URL</code> (full read/write of every user's data) and can <code>vercel deploy --prod</code> unreviewed code.</p>
+            <p><strong>Fix direction.</strong> Make the gate server-side: GitHub Pro/Team for branch protection, a <code>v*</code> tag ruleset limited to the owner and required reviewers on <code>production</code>; or keep the Production DB URL out of GitHub. Correct <code>iam.md</code>, which implies branch rules exist.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> high for the settings (verified via API today). Bot pushing past the hook via API inferred from <code>push: true</code>, not tested.</p>
+          </article>
+
+          <!-- S2 -->
+          <article id="s2" class="rounded-xl border-l-4 border-amber-500 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S2</span>
+              <h3 class="font-semibold">Repository-level <code>VERCEL_TOKEN</code> is readable from any same-repo branch</h3>
+              <span class="rounded-full bg-amber-500 text-white text-xs px-2 py-0.5">Medium</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">GitHub repo secrets (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID) · .github/workflows/ci.yml:3-6 · deploy-shared.yml:46-50 · docs/security/secrets.md:38</p>
+            <p><strong>What's wrong.</strong> The three Vercel secrets are repository secrets (verified), so Environment branch rules don't gate them, and <code>pull_request</code> runs from branches in this repo receive them.</p>
+            <p><strong>Scenario.</strong> A branch edits <code>ci.yml</code> to run <code>vercel env pull --environment=production</code> or <code>vercel deploy --prod</code>. That yields Production <code>SUPABASE_SECRET_KEY</code> (unless marked Sensitive in Vercel) or ships code to leetlog.dev with no PR review.</p>
+            <p><strong>Fix direction.</strong> Move the Vercel secrets into the <code>test</code>/<code>production</code> Environments (ideally separate scoped tokens); mark Production variables Sensitive in Vercel.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> scoping verified via API; Vercel "Sensitive" flags unverified. The VM already holds operator copies, which caps the marginal impact.</p>
+          </article>
+
+          <!-- S3 -->
+          <article id="s3" class="rounded-xl border-l-4 border-amber-500 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S3</span>
+              <h3 class="font-semibold">The invite allowlist is enforced by the app only; Supabase Auth itself is open</h3>
+              <span class="rounded-full bg-amber-500 text-white text-xs px-2 py-0.5">Medium</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">src/lib/auth/allowlist.ts:15-21 · src/proxy.ts:63 · src/app/auth/callback/route.ts:26-29 · supabase/migrations/20261227000000_insights_users.sql:39-52 · docs/runbook-launch.md:61-63</p>
+            <p><strong>What's wrong.</strong> <code>ALLOWED_EMAILS</code> is checked on the email claim in the proxy and OAuth callback, after Supabase has issued a session. The email provider must be on in Production (Personas, Demo user), and the runbook says sign-ups are allowed. <code>isEmailAllowed</code> ignores whether the email is verified.</p>
+            <p><strong>Scenario.</strong> Anyone with the publishable key (in the Production bundle) calls <code>auth.signUp</code>, gets a JWT and uses PostgREST directly within RLS: unlimited Problems' worth of storage (Free limit aside, Templates allow 100,000-char code), seeded rows from <code>handle_new_user</code>, and inflated Sign-ups in <code>insights.users</code>. If email confirmation is off, they can pre-register an allowlisted address that has no account yet and be accepted as that invitee; for an <code>ADMIN_EMAILS</code> address without an account, that opens "View as persona".</p>
+            <p><strong>Fix direction.</strong> A Supabase <code>before_user_created</code> auth hook (or trigger on <code>auth.users</code>) enforcing the allowlist plus seeded emails; require email confirmation; accept allowlisted emails only from a verified identity; filter <code>email_confirmed_at is not null</code> in <code>insights.users</code>.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> code path verified; impact depends on hosted Auth settings (sign-up, confirmation, rate limits), which are unverified.</p>
+          </article>
+
+          <!-- S4 -->
+          <article id="s4" class="rounded-xl border-l-4 border-amber-500 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S4</span>
+              <h3 class="font-semibold"><code>POST /api/telemetry</code>: unauthenticated writes, no rate limit, no retention</h3>
+              <span class="rounded-full bg-amber-500 text-white text-xs px-2 py-0.5">Medium</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">src/app/api/telemetry/route.ts:18-44 · src/lib/telemetry/ingest.ts:13,19,40-61,110-117 · supabase/migrations/20261228000000_telemetry_events.sql · docs/adr/0013 (follow-ups)</p>
+            <p><strong>What's wrong.</strong> The only gate is the <code>Origin</code> header, which any non-browser client sets freely. No rate limit. Rows land via the service role. Nothing ever deletes from <code>telemetry_events</code> (no cron, job or migration). The browser may post <code>login{method:"password"}</code>, Web Vitals and App errors with an arbitrary 300-char message. The body cap (2 KB, streamed) and SQL length checks are sound.</p>
+            <p><strong>Scenario.</strong> (1) A script posts forged password Logins: on Production every such row is fake by definition (Personas skip the beacon), so "Logins" is trivially inflated. (2) At ~0.8 KB per max-size error row, ~650k requests (about 4 h at 50 req/s) fill a 500 MB free-plan database, and Supabase puts the project in read-only mode, so Production stops accepting writes. (3) Fake App errors with crafted text appear in the operator's Grafana.</p>
+            <p><strong>Fix direction.</strong> Vercel firewall rate rule on <code>/api/telemetry</code>; record password Logins on the server and drop browser Logins (<a class="underline" href="#c4">C4</a>); a pg_cron retention job (e.g. 90 days) and a daily cap or sampling for errors and vitals.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> verified in code; growth numbers are estimates; Production plan and Vercel firewall rules unverified.</p>
+          </article>
+
+          <!-- S5 -->
+          <article id="s5" class="rounded-xl border-l-4 border-amber-500 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S5</span>
+              <h3 class="font-semibold">Nightly export uploads beta users' notes as plain CSV artifacts</h3>
+              <span class="rounded-full bg-amber-500 text-white text-xs px-2 py-0.5">Medium</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">.github/workflows/export.yml:14,66-77,132-151</p>
+            <p><strong>What's wrong.</strong> Encryption with age happens only when <code>BACKUP_AGE_RECIPIENT</code> is set; in a private repo a missing recipient only warns. The <code>production</code> Environment's secret list has no <code>BACKUP_AGE_RECIPIENT</code>. Artifacts stay 14 days.</p>
+            <p><strong>Scenario.</strong> Anyone with repo read access, including the bot token on the VM or a leaked token, downloads two weeks of every beta tester's Attempts, reflections and notes (no emails; Seeded accounts excluded).</p>
+            <p><strong>Fix direction.</strong> Set the recipient (private key off the VM) and make it required: fail, don't warn.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> workflow verified; absence of the secret seen in the Environment list (could still exist as a repo secret: none listed there either).</p>
+          </article>
+
+          <!-- S6 -->
+          <article id="s6" class="rounded-xl border-l-4 border-sky-600 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S6</span>
+              <h3 class="font-semibold">Branch preview deploys probably get Test secrets and the shared Stripe sandbox key</h3>
+              <span class="rounded-full bg-sky-600 text-white text-xs px-2 py-0.5">Low</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">vercel.json:3 (only main disabled) · docs/security/secrets.md:16,30,34 · docs/adr/0012:12</p>
+            <p><strong>What's wrong.</strong> Every non-<code>main</code> branch still gets a Git-integration preview built with Preview variables. If those aren't scoped to branch <code>main</code>, unreviewed branch code runs with Test's <code>SUPABASE_SECRET_KEY</code> (bypasses RLS on Test) and the Stripe key Production also uses during the beta. Production variables are not reachable this way.</p>
+            <p><strong>Scenario.</strong> A bot branch exfiltrates the Stripe sandbox key and edits Production customers' sandbox subscriptions, changing Plans via webhooks.</p>
+            <p><strong>Fix direction.</strong> Scope Test secrets in Vercel to branch <code>main</code>, or disable branch previews; give Production its own Stripe key.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> Vercel scoping unverified; the docs contradict each other.</p>
+          </article>
+
+          <!-- S7 -->
+          <article id="s7" class="rounded-xl border-l-4 border-sky-600 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S7</span>
+              <h3 class="font-semibold">Deploy job exposes <code>VERCEL_TOKEN</code> to every step; Vercel CLI unlocked; variables interpolated into <code>run:</code></h3>
+              <span class="rounded-full bg-sky-600 text-white text-xs px-2 py-0.5">Low</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">.github/workflows/deploy-shared.yml:46-50,76,87,112,152</p>
+            <p><strong>What's wrong.</strong> The token is job-level env during <code>pnpm install</code>, <code>pnpm check</code> and seeds. <code>pnpm dlx vercel@66.6.0</code> resolves transitive deps fresh each run. <code>run: pnpm preflight $&#123;&#123; inputs.preflight &#125;&#125;</code> interpolates values built from repo variables (<code>TEST_URL</code>/<code>PROD_URL</code>), which the bot can set.</p>
+            <p><strong>Scenario.</strong> A compromised transitive dependency reads <code>process.env.VERCEL_TOKEN</code>; or a variable like <code>x; curl …</code> runs inside the deploy job.</p>
+            <p><strong>Fix direction.</strong> Step-scoped token; <code>vercel</code> as a locked devDependency; pass inputs through <code>env:</code> and quote; extend <code>deploy-workflow.test.ts</code> to forbid <code>$&#123;&#123; &#125;&#125;</code> in <code>run:</code>.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> verified; supply-chain only, overlaps S1/S2.</p>
+          </article>
+
+          <!-- S8 -->
+          <article id="s8" class="rounded-xl border-l-4 border-sky-600 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S8</span>
+              <h3 class="font-semibold">Library Unlock bypass through a writable <code>library_item_id</code></h3>
+              <span class="rounded-full bg-sky-600 text-white text-xs px-2 py-0.5">Low</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">supabase/migrations/20261226000000_library.sql:69-74,151-170 · 20261126000000_least_privilege.sql:19-22</p>
+            <p><strong>What's wrong.</strong> <code>library_item_body</code> treats an item as already Adopted when any own Template or Pattern has its <code>library_item_id</code>. <code>authenticated</code> has full UPDATE on templates and patterns, including that column.</p>
+            <p><strong>Scenario.</strong> A user PATCHes one of their Templates with <code>library_item_id=&lt;id&gt;</code> (ids are readable) and calls <code>rpc('library_item_body')</code>, reading the locked body without an Attempt or Recall answer, and without counting against the Pace limit. Pedagogical gate only, not paid.</p>
+            <p><strong>Fix direction.</strong> Column grants excluding <code>library_item_id</code>/<code>library_version</code>, or a trigger rejecting changes by <code>authenticated</code>.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> grants and function body verified; not exercised against a running stack.</p>
+          </article>
+
+          <!-- S9 -->
+          <article id="s9" class="rounded-xl border-l-4 border-sky-600 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S9</span>
+              <h3 class="font-semibold">Webhook dedupe is check-then-act; cross-environment check fails open</h3>
+              <span class="rounded-full bg-sky-600 text-white text-xs px-2 py-0.5">Low</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">src/app/api/stripe/webhook/route.ts:30-33,54-61,125-128 · src/lib/stripe/plan-from-event.ts:66-71 · src/features/billing/server.ts:46-53</p>
+            <p><strong>What's wrong.</strong> The event id is selected first and recorded last, so two concurrent deliveries both process. Profile writes are absolute and Payments are unique per Stripe object, but <code>plan_upgraded</code> can be tracked twice and the Lifetime follow-up cancel can run twice. <code>profileLookup</code> skips the site check when the session has no <code>metadata.site</code> or <code>NEXT_PUBLIC_SITE_URL</code> is unset (the deploy refuses the latter). Signature verification over the raw body is correct.</p>
+            <p><strong>Scenario.</strong> A Stripe retry overlapping a slow first delivery double-counts an upgrade on the Business dashboard. A checkout created by older code without <code>metadata.site</code> on the shared sandbox upgrades the same-id Persona in both environments.</p>
+            <p><strong>Fix direction.</strong> Claim the event up front (<code>insert … on conflict do nothing returning</code> plus a status) or take an advisory lock per event id; treat a missing site as foreign once old sessions have expired. Natural home: <a class="underline" href="#c1">C1</a>.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> verified in code.</p>
+          </article>
+
+          <!-- S10 -->
+          <article id="s10" class="rounded-xl border-l-4 border-sky-600 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S10</span>
+              <h3 class="font-semibold">Plan state edge cases: orphaned duplicate subscription, unpaid/async states</h3>
+              <span class="rounded-full bg-sky-600 text-white text-xs px-2 py-0.5">Low</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">src/lib/stripe/plan-from-event.ts:102-107,140-156 · src/lib/billing/policy.ts:16-28 · src/features/account/server.ts:9-17</p>
+            <p><strong>What's wrong.</strong> A second paid Pro checkout overwrites <code>stripe_subscription_id</code> without looking at the existing one. <code>customer.subscription.updated</code> only refreshes the period end, so <code>past_due</code>/<code>unpaid</code> keeps Pro (depends on Stripe dunning). Async Lifetime payments (<code>async_payment_succeeded</code>) are not handled. Out-of-order events can write an older period end.</p>
+            <p><strong>Scenario.</strong> A user pays Pro twice from two tabs: subscription A keeps billing forever, its renewals are ignored (no profile matches) and account deletion doesn't cancel it. Real money, unlikely.</p>
+            <p><strong>Fix direction.</strong> Cancel or refund a second subscription on arrival (or expire open sessions, or Stripe's one-subscription limit); re-retrieve the subscription on updates and map status to Plan.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> verified in code; Stripe account settings unverified.</p>
+          </article>
+
+          <!-- S11 -->
+          <article id="s11" class="rounded-xl border-l-4 border-sky-600 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S11</span>
+              <h3 class="font-semibold">RLS audit blind spots: <code>authenticated</code> EXECUTE by default, column grants unseen</h3>
+              <span class="rounded-full bg-sky-600 text-white text-xs px-2 py-0.5">Low</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">supabase/migrations/20261126000000_least_privilege.sql:27-28 · supabase/tests/rls-audit.test.ts:117-129</p>
+            <p><strong>What's wrong.</strong> Default privileges revoke function EXECUTE from <code>public, anon</code> only, and the audit checks only <code>anon</code>. Every current SECURITY DEFINER helper revokes <code>authenticated</code> by hand (checked), but a future one that forgets becomes an RLS-bypassing <code>/rpc</code> endpoint. <code>has_table_privilege</code> also misses column-level grants (e.g. a future UPDATE on <code>profiles.plan</code>).</p>
+            <p><strong>Scenario.</strong> A new definer helper ships without a revoke; any signed-in user calls it via PostgREST; CI stays green.</p>
+            <p><strong>Fix direction.</strong> Audit definer, non-trigger functions executable by <code>authenticated</code> against an allowlist; check <code>information_schema.column_privileges</code>; add <code>authenticated</code> to the default revoke.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> verified. Note CI doesn't run <code>test:db</code> at all (ci.yml runs <code>pnpm test</code>); confirm where the audit runs.</p>
+          </article>
+
+          <!-- S12 -->
+          <article id="s12" class="rounded-xl border-l-4 border-sky-600 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S12</span>
+              <h3 class="font-semibold">CSP is report-only, with no report endpoint, and allows inline scripts</h3>
+              <span class="rounded-full bg-sky-600 text-white text-xs px-2 py-0.5">Low</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">next.config.ts:35-38 · src/lib/security-headers.ts:34-55 · docs/launch-status.md:65</p>
+            <p><strong>What's wrong.</strong> Enforcement needs <code>CSP_MODE=enforce</code>; the launch item to flip it is still open; violations go nowhere. The <code>dangerouslySetInnerHTML</code> uses (Shiki, escaped JSON-LD, two static scripts) are safe today.</p>
+            <p><strong>Scenario.</strong> A future XSS (e.g. via Library Markdown rendering or a new dependency) runs unhindered on Production.</p>
+            <p><strong>Fix direction.</strong> Enforce (already tested under enforce per <code>docs/security-review.md</code>); add <code>report-to</code> later; nonces after the performance pass.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> code verified; Vercel <code>CSP_MODE</code> unverified.</p>
+          </article>
+
+          <!-- S13 -->
+          <article id="s13" class="rounded-xl border-l-4 border-sky-600 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S13</span>
+              <h3 class="font-semibold">Preflight sends the Vercel protection-bypass header over plain HTTP</h3>
+              <span class="rounded-full bg-sky-600 text-white text-xs px-2 py-0.5">Low</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">scripts/lib/preflight.ts:253-262,320-325</p>
+            <p><strong>What's wrong.</strong> The header is attached whenever the hostname matches, regardless of scheme, and the http→https redirect probe calls <code>http://${host}/home</code>. Nothing prints it (only status lines; GitHub masks secrets).</p>
+            <p><strong>Scenario.</strong> Anyone on the path between the runner and Vercel's edge reads the bypass secret and skips Vercel Authentication on Test.</p>
+            <p><strong>Fix direction.</strong> Send it only when <code>protocol === "https:"</code>; add a case to the preflight tests.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> verified.</p>
+          </article>
+
+          <!-- S14 -->
+          <article id="s14" class="rounded-xl border-l-4 border-sky-600 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S14</span>
+              <h3 class="font-semibold">Test Personas share the in-repo dev password; Test's Supabase is outside Vercel Authentication</h3>
+              <span class="rounded-full bg-sky-600 text-white text-xs px-2 py-0.5">Low</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">src/lib/dev-personas.ts:7 · scripts/lib/seed/remote.ts:31-33 · src/app/login/login-form.tsx:8</p>
+            <p><strong>What's wrong.</strong> Vercel Authentication protects the Test app, not Test's Supabase Auth/REST. The Persona password is the committed dev password, and the client bundle ships persona emails and it. Production is safe: the seed refuses the dev password there and the deploy refuses <code>NEXT_PUBLIC_DEV_LOGIN</code>.</p>
+            <p><strong>Scenario.</strong> Anyone with repo access and Test's publishable key signs in as a Test Persona and reads or changes that Persona's (fake) data.</p>
+            <p><strong>Fix direction.</strong> A random Test persona password too, or accept explicitly; import dev personas only behind the dev-login flag.</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> verified; repo is private, which narrows exposure.</p>
+          </article>
+
+          <!-- S15 -->
+          <article id="s15" class="rounded-xl border-l-4 border-sky-600 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S15</span>
+              <h3 class="font-semibold">Small database and request races and side effects</h3>
+              <span class="rounded-full bg-sky-600 text-white text-xs px-2 py-0.5">Low</span>
+            </div>
+            <p class="font-mono text-xs text-slate-600">supabase/migrations/20261123000000_problem_limit.sql:21-40 · src/app/checkout/route.ts:11-20 · src/lib/demo/server-actions-guard.test.ts:52-58 · scripts/check-secrets.mjs</p>
+            <ul class="list-disc pl-5 text-sm space-y-1">
+              <li>Problem limit trigger counts without a lock: two concurrent inserts at 19 can end at 21. Fix: per-user advisory lock, as <code>adopt_library_item</code> does.</li>
+              <li><code>GET /checkout</code> creates a Stripe customer/session and tracks <code>checkout_started</code>; a cross-site top-level link can trigger it (inflates the funnel, charges nobody). Fix: POST.</li>
+              <li>The Server Actions guard test checks presence, not call order, and ignores inline <code>"use server"</code>; <code>check-secrets</code> misses destructured and bracket <code>process.env</code> reads. None exist today.</li>
+            </ul>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> verified in code.</p>
+          </article>
+
+          <!-- S16 -->
+          <article id="s16" class="rounded-xl border-l-4 border-slate-500 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S16</span>
+              <h3 class="font-semibold">Rotate the Test Vercel protection-bypass secret</h3>
+              <span class="rounded-full bg-slate-500 text-white text-xs px-2 py-0.5">Info</span>
+            </div>
+            <p><strong>What's wrong.</strong> The Test bypass secret was printed in an operator session log today (value not reproduced here). None of the reviewed code paths print it (S13 is about transport, not logging), so the leak came from an operator command.</p>
+            <p><strong>Scenario.</strong> Whoever can read that log bypasses Vercel Authentication on <code>test.leetlog.dev</code>.</p>
+            <p><strong>Fix direction.</strong> Regenerate it in Vercel, then update the GitHub <code>test</code> Environment, the Stripe Test webhook URL and <code>collector.env</code> (<code>docs/security/secrets.md:39</code>).</p>
+            <p class="text-xs text-slate-500"><strong>Confidence:</strong> reported by the operator; not re-checked (the log was not read).</p>
+          </article>
+
+          <!-- S17 -->
+          <article id="s17" class="rounded-xl border-l-4 border-slate-500 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S17</span>
+              <h3 class="font-semibold">No Dependabot or Renovate</h3>
+              <span class="rounded-full bg-slate-500 text-white text-xs px-2 py-0.5">Info</span>
+            </div>
+            <p><strong>What's wrong.</strong> <code>.github/</code> has only <code>workflows/</code>. SHA-pinned actions, Docker digests, <code>uv.lock</code> and the pnpm lockfile go stale silently. Today: <code>pnpm audit</code> 0 vulnerabilities; next 16.4.6, react 19.3.0, stripe 23.2.0, supabase-js 2.119.2; pnpm 10 blocks install scripts.</p>
+            <p><strong>Fix direction.</strong> <code>.github/dependabot.yml</code> for npm, github-actions, docker and uv.</p>
+          </article>
+
+          <!-- S18 -->
+          <article id="s18" class="rounded-xl border-l-4 border-slate-500 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S18</span>
+              <h3 class="font-semibold">Stripe on Production: test keys during the beta, and the docs disagree</h3>
+              <span class="rounded-full bg-slate-500 text-white text-xs px-2 py-0.5">Info</span>
+            </div>
+            <p><strong>What's wrong.</strong> <code>GLOSSARY.md</code> says Production uses Stripe live mode; <code>sessions.ts:81-84</code>, <code>plan-from-event.ts:13-14</code> and the runbook say Test and Production share one sandbox. Any beta user can get Pro or Lifetime with card 4242, and the <code>metadata.site</code> check (S9) is load-bearing only in this setup.</p>
+            <p><strong>Fix direction.</strong> Make the docs agree; make "own live Stripe key" a hard gate in the launch checklist.</p>
+          </article>
+
+          <!-- S19 -->
+          <article id="s19" class="rounded-xl border-l-4 border-slate-500 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S19</span>
+              <h3 class="font-semibold">Insights Grafana connects with <code>sslmode=require</code></h3>
+              <span class="rounded-full bg-slate-500 text-white text-xs px-2 py-0.5">Info</span>
+            </div>
+            <p><strong>What's wrong.</strong> <code>ops/insights/insights_ops.py:168</code>: encrypted but not certificate-verified. Impersonating the Supabase pooler would capture a read-only, view-limited login (connection limit 5, 15 s timeout).</p>
+            <p><strong>Fix direction.</strong> <code>verify-full</code> with Supabase's CA.</p>
+          </article>
+
+          <!-- S20 -->
+          <article id="s20" class="rounded-xl border-l-4 border-slate-500 border border-slate-200 bg-white p-5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm text-slate-500">S20</span>
+              <h3 class="font-semibold">The agent VM is one trust zone</h3>
+              <span class="rounded-full bg-slate-500 text-white text-xs px-2 py-0.5">Info</span>
+            </div>
+            <p><strong>What's wrong.</strong> The operator secret files are mode 600 but readable by every agent session as <code>claude-agent</code>, which also has passwordless sudo and the docker group (root-equivalent). VictoriaMetrics listens on <code>127.0.0.1:8428</code> without auth, so any local process can push fake metrics. Inherent to the design.</p>
+            <p><strong>Fix direction.</strong> Keep long-lived Production credentials (Production DB URL) out of the VM where possible; pairs with S1.</p>
+          </article>
+        </div>
+
+        <details class="rounded-xl border border-slate-200 bg-white p-5 text-sm">
+          <summary class="cursor-pointer font-semibold">Checked and fine (evidence)</summary>
+          <ul class="list-disc pl-5 mt-3 space-y-1">
+            <li><strong>RLS:</strong> RLS on for every public table; <code>anon</code> has nothing; no TRUNCATE; audit covers <code>payments</code>, <code>telemetry_events</code> and the <code>insights</code> schema (<code>rls-audit.test.ts:33-75,131-160</code>).</li>
+            <li><strong>Profiles:</strong> select-only for <code>authenticated</code>, no write policy (<code>20261122000000_profiles.sql:19-25</code>); users cannot change <code>plan</code>, <code>is_demo</code> or Stripe ids. Writes go through the admin client filtered by the verified user id.</li>
+            <li><strong>SECURITY DEFINER:</strong> all set <code>search_path = ''</code>; internal ones revoke <code>authenticated</code>; <code>adopt_library_item</code> locks per user; <code>is_demo()</code> fails closed; restrictive Demo policies on all seven writable tables.</li>
+            <li><strong>Insights:</strong> <code>insights_reader</code> NOLOGIN in migrations, login role made by <code>insights_ops.py</code> with a SCRAM verifier, connection limit and timeout; views expose no ids or emails; schema not in PostgREST <code>api.schemas</code> (local; hosted tested by <code>insights.test.ts</code>).</li>
+            <li><strong>Secrets:</strong> <code>admin.ts</code>, Stripe and Demo clients are <code>server-only</code>; admin client used in five server modules only; <code>NEXT_PUBLIC_*</code> = URL, publishable key, site URL, dev-login flag, telemetry provider.</li>
+            <li><strong>Redirects:</strong> <code>safeNext</code> handles control characters, backslashes, encoded slashes and origin; Demo redirects are now relative (old X-Forwarded-Host note fixed); signout is POST-only and clears <code>ll_demo</code>; demo token cache drops on 401.</li>
+            <li><strong>Stripe:</strong> signature over raw body, default tolerance; price ids and <code>client_reference_id</code> server-side; Plan from session mode, never price; Payments unique per object.</li>
+            <li><strong>Personas/Demo:</strong> dev form gated by <code>NEXT_PUBLIC_DEV_LOGIN</code>, refused on Production by deploy and preflight; "View as persona" needs a verified <code>ADMIN_EMAILS</code> match and <code>PERSONA_PASSWORD</code>; <code>/demo</code> 404s without <code>DEMO_ENABLED</code>.</li>
+            <li><strong>Uploads, export, deletion:</strong> avatar 100 KB cap, magic bytes, no SVG, nosniff; export via the RLS client with a CSV formula guard; deletion needs the typed email, cancels Stripe first.</li>
+            <li><strong>Actions:</strong> no <code>pull_request_target</code>/<code>workflow_run</code>; <code>permissions: contents: read</code> everywhere; every third-party action SHA-pinned and enforced by <code>deploy-workflow.test.ts</code>; tokens via stdin/env, never argv.</li>
+            <li><strong>ops/:</strong> secret files root 600 / 640, created atomically with <code>O_EXCL</code>; Grafana datasource uses <code>$__file{}</code>; collector unit uses DynamicUser, ProtectSystem=strict, NoNewPrivileges; links dashboard binds to the Tailscale IP only, non-root container, read-only rootfs, digest-pinned images, no user input.</li>
+            <li><strong>Repo:</strong> private; <code>.gitignore</code> covers <code>.env*</code>, <code>*.pem</code>, <code>.vercel</code>, <code>exports/*</code>; <code>git log --all -- exports</code> shows only the README.</li>
+          </ul>
+        </details>
+      </section>
+
+      <!-- ================================================================== TOP RECOMMENDATION -->
+      <section id="top-recommendation" class="space-y-3">
+        <h2 class="font-serif text-2xl">Top recommendation</h2>
+        <a href="#c1" class="block rounded-xl deep p-6 hover:opacity-95">
+          <p class="lbl text-slate-300">Architecture · C1</p>
+          <p class="font-serif text-2xl mt-1">Deepen the Stripe webhook into one "apply a Stripe event" module</p>
+          <p class="text-slate-300 mt-2">It's where money and Plans change, its retry ordering lives only in untested glue, and it absorbs two security items (S9, S10) on the way. Close second: <span class="underline">C2</span>, a live correctness bug past 1000 Attempts that is small to fix.</p>
+        </a>
+      </section>
+
+      <!-- ================================================================== FIX FIRST -->
+      <section id="fix-first" class="space-y-3">
+        <h2 class="font-serif text-2xl">Fix first</h2>
+        <div class="rounded-xl border-2 border-red-500 bg-white p-6 space-y-2">
+          <ol class="list-decimal pl-5 space-y-2">
+            <li><a class="underline" href="#s1">S1</a> + <a class="underline" href="#s2">S2</a>: put a server-side gate in front of Production (tag ruleset and reviewers, or keep the Production DB URL off GitHub) and move the Vercel secrets into Environments. These are settings, not code.</li>
+            <li><a class="underline" href="#s16">S16</a>: rotate the Test bypass secret today; fix <a class="underline" href="#s13">S13</a> in the same PR.</li>
+            <li><a class="underline" href="#s5">S5</a>: set <code>BACKUP_AGE_RECIPIENT</code> and make it required.</li>
+            <li><a class="underline" href="#s4">S4</a>: rate rule on <code>/api/telemetry</code> and a retention job before the beta grows.</li>
+            <li><a class="underline" href="#s3">S3</a>: check the hosted Auth settings (sign-up, confirmation) and add an allowlist auth hook.</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================================================================== TOMORROW -->
+      <section id="tomorrow">
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-6 space-y-2">
+          <h2 class="font-serif text-xl">How to use this tomorrow</h2>
+          <ul class="list-disc pl-5 text-sm space-y-1">
+            <li>Grill first: <strong>C1</strong> (webhook) or <strong>C2</strong> (whole-log reads, quick win).</li>
+            <li>Then the Insights pair: <strong>C4</strong> + <strong>C5</strong>; they share the seeded rule and fix S4's forged Logins.</li>
+            <li><strong>C3</strong> stands alone; <strong>C6</strong> + <strong>C7</strong> belong together (Tracker).</li>
+            <li>Settle as decisions rather than refactors: <strong>C8</strong> (environment names and the Stripe-mode contradiction), <strong>C9</strong>.</li>
+            <li>Security: S1, S2, S5 and S16 are settings tasks for you; S4, S8, S9, S13 could become <code>ready-for-agent</code> tickets.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer class="text-xs text-slate-500 pb-8">Generated by an autonomous run of improve-codebase-architecture (steps 1-2) plus a security pass, for ticket #213. Verified claims cite file:line; anything marked unverified depends on hosted settings.</footer>
+    </main>
+  </body>
+</html>
