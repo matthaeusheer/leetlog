@@ -2,15 +2,19 @@
 
 LeetLog's dashboards in the agent VM's Grafana (`http://100.92.170.15:3900`, folder **LeetLog**, Tailscale only). Decisions: [ADR 0013](../../docs/adr/0013-insights-pulled-from-our-database-into-the-vm-grafana.md), [`docs/specs/insights-grill.md`](../../docs/specs/insights-grill.md). This is VM tooling: it is not part of the app and is left out of releases (`.gitattributes`, `.vercelignore`).
 
-**LeetLog Business** shows Users, Customers (Pro or Lifetime now), Sign-ups in range, Sign-ups per day and Users by Plan. Seeded accounts (the Personas and the Demo user) are left out of every number. The **Environment** selector switches between Test and Production.
+**LeetLog Business** shows Users, Customers (Pro or Lifetime now), Sign-ups in range, Sign-ups per day, Users by Plan, Logins in range, Logins per day by method (google, password, persona) and the checkout funnel in range (checkouts started against Plans upgraded, by Plan). Seeded accounts (the Personas and the Demo user) are left out of the user numbers and of "Logins in range" (persona Logins); telemetry events carry no user, so the funnel cannot tell them apart. The **Environment** selector switches between Test and Production.
 
-**LeetLog Technical** shows Availability (24 h) and p95 latency of `/login`, latency over time, and the Supabase project's connections, database size, CPU, Auth responses by status class and Auth logins (`/token`, `/callback`). Its data comes from the collector (below) through VictoriaMetrics, not from the app database. Production's Supabase panels show "No data" until a Production key is configured for the collector.
+**LeetLog Technical** shows Availability (24 h) and p95 latency of `/login`, latency and probe status over time; App errors in range, App errors per hour by source, the latest 50 App errors (time, source, route, error, message, digest), LCP and CLS p75 and Web Vitals p75 over time; and the Supabase project's connections, database size, CPU, Auth responses by status class and Auth logins (`/token`, `/callback`). The probe and Supabase panels come from the collector (below) through VictoriaMetrics; the App panels from the Environment's `insights` views (data source `leetlog-${env}`, so the one **Environment** switch drives both kinds). Production's Supabase panels show "No data" until a Production key is configured for the collector.
+
+Logins, App errors, Web Vitals and the funnel events are recorded only where the app runs with `NEXT_PUBLIC_TELEMETRY_PROVIDER=database` (Test: Vercel Preview variable; see `docs/specs/p09-error-boundaries-telemetry.md`). Until then, and before the migration has run, those panels show "No data" or an error mark.
 
 ## Data flow
 
 ```
 app database (per environment)
   insights.users view (no emails, no ids)      <- migration 20261227000000_insights_users.sql
+  insights.events, insights.app_errors         <- migration 20261228000000_telemetry_events.sql
+    (rows written by the app's `database` telemetry provider, NEXT_PUBLIC_TELEMETRY_PROVIDER=database)
     readable by role insights_reader (no login)
       login role insights_grafana_<env>  in insights_reader, read-only, 15 s statement timeout
         Supabase session pooler (TLS)
@@ -54,10 +58,10 @@ leetlog-insights-collector.service (every 60 s, collector.py, stdlib Python)
 
 Once per environment, after its database has the migration (Test: every merge to `main`; Production: the next GitHub Release).
 
-1. Create the Grafana login (a member of `insights_reader`). It generates a password, sends only its SCRAM verifier to the database, and writes host, user and password into `secrets.env`; nothing is printed. `DB_URL` is the environment's session pooler URL as `postgres` (`SUPABASE_DB_URL_TEST` / `SUPABASE_DB_URL_PROD` in the operator's secrets file):
+1. Create the Grafana login (a member of `insights_reader`). It generates a password, sends only its SCRAM verifier to the database, and writes host, user and password into `secrets.env`; nothing is printed. `DB_URL` is the environment's session pooler URL as `postgres` (`SUPABASE_DB_URL_TEST` / `SUPABASE_DB_URL_PROD` in `~/leetlog-derived.env`, not `~/leetlog-secrets.env`):
 
    ```sh
-   set -a; . ~/leetlog-secrets.env; set +a
+   set -a; . ~/leetlog-derived.env; set +a
    DB_URL="$SUPABASE_DB_URL_TEST" sudo --preserve-env=DB_URL python3 -I ops/insights/insights_ops.py create-login test
    ```
 
@@ -72,6 +76,8 @@ Once per environment, after its database has the migration (Test: every merge to
    It reloads Grafana's provisioning through the admin API, or restarts `grafana-server` if that fails.
 
 3. Open **LeetLog Business** and pick the environment.
+
+4. For Logins, App errors and Web Vitals, set `NEXT_PUBLIC_TELEMETRY_PROVIDER=database` on the environment's Vercel deployment (Test: Preview scope; Production: Production scope, by the owner) and redeploy. The variable is inlined at build time.
 
 ## The collector (Technical dashboard)
 

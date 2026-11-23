@@ -1,7 +1,7 @@
 {
   "title": "LeetLog Business",
   "uid": "leetlog-business",
-  "description": "Sign-ups, Users and Customers of LeetLog, read from the insights views of the selected Environment. Seeded accounts are excluded. Source: leetlog ops/insights.",
+  "description": "Sign-ups, Logins, Users, Customers and the checkout funnel of LeetLog, read from the insights views of the selected Environment. Seeded accounts are excluded where the data allows. Source: leetlog ops/insights.",
   "tags": ["leetlog", "insights"],
   "editable": false,
   "graphTooltip": 0,
@@ -365,6 +365,201 @@
           "format": "table",
           "rawQuery": true,
           "rawSql": "select p.label as \"Plan\", count(u.plan) as \"Users\"\nfrom (values ('free', 'Free', 1), ('pro', 'Pro', 2), ('lifetime', 'Lifetime', 3)) as p (plan, label, ord)\nleft join insights.users u on u.plan = p.plan and not u.seeded\ngroup by p.label, p.ord\norder by p.ord",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Logins in range",
+      "description": "Real sign-ins in the selected time range: Google and the dev sign-in form. Persona Logins (\"View as persona\", Seeded accounts) are left out; see the chart. Entering the Demo is not a Login.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select count(*) as \"Logins\"\nfrom insights.events\nwhere name = 'login' and props->>'method' <> 'persona' and $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Logins per day by method",
+      "description": "Logins per day: google (auth callback), password (dev sign-in form), persona (\"View as persona\", a Seeded account). Recorded since the database telemetry provider was switched on.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "interval": "1d",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "select\n  $__timeGroupAlias(created_at, '1d', 0),\n  props->>'method' as metric,\n  count(*) as value\nfrom insights.events\nwhere name = 'login' and $__timeFilter(created_at)\ngroup by 1, 2\norder by 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "Checkout funnel in range",
+      "description": "Checkouts started (a Stripe Checkout URL was created) against Plans upgraded (the webhook moved a profile to Pro or Lifetime), per Plan, in the selected time range. Events carry no user, so Seeded accounts are not told apart here.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "axisSoftMin": 0,
+            "axisDecimals": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Plan",
+        "showValue": "always",
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select p.label as \"Plan\",\n  count(e.name) filter (where e.name = 'checkout_started') as \"Checkouts started\",\n  count(e.name) filter (where e.name = 'plan_upgraded') as \"Plans upgraded\"\nfrom (values ('pro', 'Pro', 1), ('lifetime', 'Lifetime', 2)) as p (plan, label, ord)\nleft join insights.events e on e.props->>'plan' = p.plan\n  and e.name in ('checkout_started', 'plan_upgraded') and $__timeFilter(e.created_at)\ngroup by p.label, p.ord\norder by p.ord",
           "refId": "A"
         }
       ]

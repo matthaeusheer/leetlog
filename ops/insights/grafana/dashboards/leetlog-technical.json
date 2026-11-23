@@ -1,7 +1,7 @@
 {
   "title": "LeetLog Technical",
   "uid": "leetlog-technical",
-  "description": "Availability and latency of LeetLog's /login (probed from the agent VM every minute) and the health of the Supabase project of the selected Environment. Data: VictoriaMetrics, fed by leetlog-insights-collector. Source: leetlog ops/insights.",
+  "description": "Availability and latency of LeetLog's /login (probed from the agent VM every minute), App errors and Web Vitals recorded by the app, and the health of the Supabase project of the selected Environment. Data: VictoriaMetrics (fed by leetlog-insights-collector) and the Environment's insights views (data source LeetLog Test / LeetLog Production). Source: leetlog ops/insights.",
   "tags": ["leetlog", "insights"],
   "editable": false,
   "graphTooltip": 1,
@@ -47,7 +47,7 @@
         "includeAll": false,
         "multi": false,
         "hide": 0,
-        "description": "Test or Production. Supabase panels show No data for Production until a Production key is configured."
+        "description": "Test or Production. Switches both the VictoriaMetrics panels and the app database panels (data source leetlog-<env>). Supabase panels show No data for Production until a Production key is configured; app panels until Production is wired up."
       }
     ]
   },
@@ -200,7 +200,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "Probe latency",
-      "description": "Response time of each /login probe (one a minute, timeout 10 s), measured from the agent VM. A failed probe counts with the time until it failed (Availability shows the failures). Gaps mean the collector was not running.",
+      "description": "Response time of each /login probe (one a minute, timeout 10 s), measured from the agent VM. Gaps mean the collector was not running.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -208,7 +208,7 @@
       "interval": "1m",
       "gridPos": {
         "h": 8,
-        "w": 24,
+        "w": 16,
         "x": 0,
         "y": 4
       },
@@ -272,6 +272,523 @@
       ]
     },
     {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Probe status",
+      "description": "1 when /login answered with a 2xx or 3xx, 0 when it failed (timeout, error, 4xx or 5xx). The status code is in leetlog_probe_status_code.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "interval": "1m",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "max": 1,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "leetlog_probe_up{env=\"$env\"}",
+          "legendFormat": "{{target}} up",
+          "refId": "A",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "App (app database)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "App errors in range",
+      "description": "App errors recorded by the app (error boundaries and server errors) in the selected time range. Data: insights.app_errors of the Environment's database.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 13
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select count(*) as \"App errors\"\nfrom insights.app_errors\nwhere $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "LCP p75 in range",
+      "description": "75th percentile of Largest Contentful Paint reported by real browsers in the selected time range. Good is 2.5 s or less.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 13
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "ms",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select percentile_cont(0.75) within group (order by (props->>'value')::float8) as \"LCP p75\"\nfrom insights.events\nwhere name = 'web_vital' and props->>'name' = 'LCP' and $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "CLS p75 in range",
+      "description": "75th percentile of Cumulative Layout Shift reported by real browsers in the selected time range. Good is 0.1 or less.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 13
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 3,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select percentile_cont(0.75) within group (order by (props->>'value')::float8) as \"CLS p75\"\nfrom insights.events\nwhere name = 'web_vital' and props->>'name' = 'CLS' and $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "App errors per hour by source",
+      "description": "App errors per hour by where they were caught: app, app-shell, global (error boundaries in the browser), server:render, server:route, server:action (onRequestError), and named server call sites (checkout, stripe-webhook, auth-callback ...).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "interval": "1h",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "select\n  $__timeGroupAlias(created_at, '1h', 0),\n  source as metric,\n  count(*) as value\nfrom insights.app_errors\nwhere $__timeFilter(created_at)\ngroup by 1, 2\norder by 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Web Vitals p75 (LCP, INP, FCP, TTFB)",
+      "description": "75th percentile per interval (at least an hour) of the timing Web Vitals reported by real browsers. CLS has no unit and is the stat above.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 17
+      },
+      "interval": "1h",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "ms",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "barAlignment": 0,
+            "showPoints": "auto",
+            "axisSoftMin": 0,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "select\n  $__timeGroupAlias(created_at, $__interval, NULL),\n  props->>'name' as metric,\n  percentile_cont(0.75) within group (order by (props->>'value')::float8) as value\nfrom insights.events\nwhere name = 'web_vital' and props->>'name' in ('LCP', 'INP', 'FCP', 'TTFB')\n  and $__timeFilter(created_at)\ngroup by 1, 2\norder by 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Latest App errors",
+      "description": "The 50 most recent App errors in the selected time range. Digest matches the Reference a user sees on the error page. Messages are capped at 300 characters, email addresses replaced.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "leetlog-${env}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Route"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Digest"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "leetlog-${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select created_at as \"Time\", source as \"Source\", route as \"Route\",\n  name as \"Error\", message as \"Message\", digest as \"Digest\"\nfrom insights.app_errors\nwhere $__timeFilter(created_at)\norder by created_at desc\nlimit 50",
+          "refId": "A"
+        }
+      ]
+    },
+    {
       "id": 5,
       "type": "row",
       "title": "Supabase",
@@ -281,7 +798,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 12
+        "y": 36
       }
     },
     {
@@ -298,7 +815,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 13
+        "y": 37
       },
       "fieldConfig": {
         "defaults": {
@@ -385,7 +902,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 13
+        "y": 37
       },
       "fieldConfig": {
         "defaults": {
@@ -449,7 +966,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 21
+        "y": 45
       },
       "fieldConfig": {
         "defaults": {
@@ -513,7 +1030,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 21
+        "y": 45
       },
       "fieldConfig": {
         "defaults": {
@@ -577,7 +1094,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 29
+        "y": 53
       },
       "fieldConfig": {
         "defaults": {
@@ -641,7 +1158,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 29
+        "y": 53
       },
       "fieldConfig": {
         "defaults": {
