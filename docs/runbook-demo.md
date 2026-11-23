@@ -9,8 +9,8 @@ Design: [`specs/demo-mode.md`](specs/demo-mode.md). Terms: **Demo**, **Demo user
 | `DEMO_ENABLED` | Vercel (server) | Off unless `true`. Off: `/demo` is 404 and the landing buttons are hidden. |
 | `DEMO_USER_EMAIL` | Vercel (server) | e.g. `demo@leetlog.dev`. Not a real mailbox. |
 | `DEMO_USER_PASSWORD` | Vercel (server) | Long random value. Never `NEXT_PUBLIC_`, never committed or printed. |
-| `SUPABASE_DB_URL` | GitHub Environment secret (`test` and `production`) | Used by the deploy pipeline, which seeds the Demo user on every deploy (`pnpm seed:demo` needs only this and `DEMO_USER_*`), by the nightly export and by `demo-reset` (production). |
-| `DEMO_RESET_ENABLED` | GitHub repository variable | `true` turns the nightly `demo-reset` workflow on. |
+| `SUPABASE_DB_URL` | GitHub Environment secret (`test` and `production`) | Used by the deploy pipeline, which seeds the Demo user on every deploy (`pnpm seed:demo` needs only this and `DEMO_USER_*`), by the nightly export and by *Demo Reset* (production). |
+| `DEMO_RESET_ENABLED` | GitHub repository variable | `true` turns the nightly *Demo Reset* workflow on. |
 
 ## Rollout (demo ships dark)
 
@@ -32,6 +32,6 @@ To switch the demo off, unset `DEMO_ENABLED` (or set it to `false`) and redeploy
 ## When something looks wrong
 
 - **"Demo unavailable" page**: the server could not sign in as the Demo user. Check `DEMO_USER_*` in Vercel against the Supabase user, and that the user exists (re-run `./scripts/seed-demo.sh`).
-- **Empty demo dashboard**: the user exists but `reset_demo()` has not run. Re-run the seed, or trigger the `demo-reset` workflow.
-- **Stale-looking dates**: the nightly reset failed; check the `demo-reset` workflow runs.
+- **Empty demo dashboard**: the user exists but `reset_demo()` has not run. Re-run the seed, or trigger the *Demo Reset* workflow.
+- **Stale-looking dates**: the nightly reset failed; check the *Demo Reset* workflow runs.
 - **Demo rows in the backup**: should not happen; the nightly export excludes users with `profiles.is_demo` (see [`runbook-ops.md`](runbook-ops.md)).

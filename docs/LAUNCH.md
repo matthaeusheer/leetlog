@@ -47,7 +47,7 @@ Stripe, USD prices, payouts to a Revolut account. No Stripe Tax: the seller is S
   - [ ] Vercel firewall rule rate-limiting `/demo` (each visit may cause a demo sign-in).
   - [ ] Analytics: skip or tag sessions carrying the `ll_demo` cookie so demo traffic does not pollute product metrics.
   - [ ] When `robots.txt` exists (see SEO below): `Disallow: /demo`.
-  - [ ] Set the `DEMO_RESET_ENABLED` repository variable so the nightly `demo-reset` workflow runs.
+  - [ ] Set the `DEMO_RESET_ENABLED` repository variable so the nightly *Demo Reset* workflow runs.
 - [x] **First-run experience**: a new account sees useful empty states, not a blank dashboard. _(#42)_
 
 ## Content & marketing

@@ -1,4 +1,4 @@
-name: deploy production
+name: Deploy to Production
 
 # Publishing a GitHub release deploys Production (leetlog.dev) from the release's tag. Ships dark: does
 # nothing until the repository variable DEPLOY_ENABLED is "true". Steps: deploy-shared.yml.
@@ -18,12 +18,14 @@ concurrency:
 
 jobs:
   skipped:
+    name: Deploy Guard
     if: ${{ vars.DEPLOY_ENABLED != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - run: echo "::notice::Deploy skipped, the repository variable DEPLOY_ENABLED is not true."
 
   deploy:
+    name: Production
     # Pre-releases do not deploy.
     if: ${{ vars.DEPLOY_ENABLED == 'true' && !github.event.release.prerelease }}
     uses: ./.github/workflows/deploy-shared.yml

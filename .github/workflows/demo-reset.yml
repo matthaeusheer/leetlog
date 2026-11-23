@@ -1,4 +1,4 @@
-name: demo-reset
+name: Demo Reset
 
 # Re-applies the demo seed (supabase/demo-seed.sql): defines public.reset_demo() and runs it, so
 # the demo log gets fresh relative dates every night and after the seed changes. See
@@ -24,10 +24,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  guard:
+    name: Demo Reset Guard
+    if: ${{ vars.DEMO_RESET_ENABLED != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::notice::Demo reset skipped, the repository variable DEMO_RESET_ENABLED is not true."
+
   reset:
+    name: Reset the Production demo data
     if: ${{ vars.DEMO_RESET_ENABLED == 'true' }}
     environment: production
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

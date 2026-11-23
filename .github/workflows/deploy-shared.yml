@@ -1,6 +1,6 @@
-name: deploy (shared steps)
+name: Deploy (shared steps)
 
-# Called by "deploy test" and "deploy production"; not meant to be run on its own.
+# Called by "Deploy to Test" and "Deploy to Production"; not meant to be run on its own.
 # Order matters: the build happens before the database is touched, so a build that fails leaves
 # the database as it was. Migrations then run BEFORE the new code is live, so every migration must
 # keep the running version working (docs/runbook-launch.md, "Migrations come first").
@@ -39,6 +39,7 @@ env:
 
 jobs:
   deploy:
+    name: Check, build, migrate, deploy, verify
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: ${{ inputs.environment }}
@@ -140,7 +141,7 @@ jobs:
           SITE_URL: ${{ inputs.url }}
         run: |
           {
-            echo "### Deployed ${GITHUB_REF_NAME} (${GITHUB_SHA::7})"
+            echo "### ${{ inputs.production && 'Production' || 'Test' }}: deployed ${GITHUB_REF_NAME} (${GITHUB_SHA::7})"
             echo "- Site: ${SITE_URL}"
             echo "- Deployment: ${DEPLOYMENT_URL}"
           } >> "$GITHUB_STEP_SUMMARY"

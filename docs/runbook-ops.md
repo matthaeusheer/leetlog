@@ -4,7 +4,7 @@ Design: [`specs/export-backup.md`](specs/export-backup.md).
 
 ## Nightly export (backup copy)
 
-`.github/workflows/export.yml` runs at 03:17 UTC and on demand (*Actions → nightly-export → Run workflow*). It:
+`.github/workflows/export.yml` runs at 03:17 UTC and on demand (*Actions → Nightly Export → Run workflow*). It:
 
 1. pings the Test database with `select 1` in its own job, environment `test` (keeps the free-tier Supabase project active);
 2. in environment `production`, exports the 7 tables as CSV, excluding the Demo user (`profiles.is_demo`) and the Personas (fixed ids `d0000000-0000-4000-8000-...`);
@@ -30,7 +30,7 @@ Without the secret on a private repo the artifact is plain CSV, readable by anyo
 ### Read or restore a backup
 
 ```sh
-gh run list --workflow nightly-export --limit 5
+gh run list --workflow export.yml --limit 5
 gh run download <run id> -D backup
 age -d -i leetlog-backup.key backup/leetlog-export-*/export.tar.gz.age | tar -xz -C backup   # encrypted runs only
 ```

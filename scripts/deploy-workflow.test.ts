@@ -113,7 +113,31 @@ describe("shared deploy steps", () => {
   });
 });
 
+describe("run names in the Actions tab", () => {
+  it("say which environment is deployed and what the job does", () => {
+    expect(test).toContain("name: Deploy to Test");
+    expect(test).toMatch(/deploy:\n\s+name: Test\n/);
+    expect(production).toContain("name: Deploy to Production");
+    expect(production).toMatch(/deploy:\n\s+name: Production\n/);
+    expect(shared).toMatch(/deploy:\n\s+name: Check, build, migrate, deploy, verify\n/);
+    for (const text of [test, production]) {
+      expect(text).toContain("name: Deploy Guard");
+    }
+  });
+});
+
 describe("every workflow", () => {
+  it("has a Title Case name and a readable name on every job", () => {
+    for (const file of readdirSync(dir)) {
+      const text = code(file);
+      expect(text, file).toMatch(/^name: [A-Z]/m);
+      const jobs = text.slice(text.indexOf("\njobs:\n"));
+      for (const [, id, next] of jobs.matchAll(/^ {2}([a-z][\w-]*):\n(.*)$/gm)) {
+        expect(next, `${file}: job ${id} has no name`).toMatch(/^ {4}name: \S/);
+      }
+    }
+  });
+
   it("pins each action to a full commit SHA", () => {
     for (const file of readdirSync(dir)) {
       for (const [, ref] of code(file).matchAll(/^\s*(?:- )?uses: (\S+)/gm)) {
