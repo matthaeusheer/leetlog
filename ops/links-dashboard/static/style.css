@@ -1,0 +1,364 @@
+:root {
+  color-scheme: dark;
+  --bg: #262c36;
+  --header: #161b22;
+  --card: #212830;
+  --hover: #2d333b;
+  --border: #3d444d;
+  --text: #e6edf3;
+  --text-row: #d1d5db;
+  --muted: #8b949e;
+  --focus: #58a6ff;
+  --success: #4ade80;
+  --highlight: #d4a800;
+  --radius: 4px;
+  font-family:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Header */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  background: var(--header);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.toolbar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  position: relative;
+  width: 224px;
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  padding: 6px 12px 6px 34px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+.search input:focus {
+  border-color: var(--muted);
+}
+
+.icon-button {
+  position: relative;
+  display: flex;
+  padding: 4px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.icon-button:hover,
+.icon-button:focus-visible {
+  color: var(--text);
+}
+
+.icon-button svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.5;
+}
+
+.icon-button::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 8px;
+  padding: 4px 8px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--text-row);
+  background: var(--header);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.icon-button:hover::after,
+.icon-button:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Tiles */
+
+.tiles {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+}
+
+.tile {
+  width: 232px;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.tile h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tile ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+}
+
+.row:hover,
+.row:focus-within {
+  background: var(--hover);
+}
+
+.row a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  font-size: 12px;
+  color: var(--text-row);
+  border-radius: var(--radius);
+}
+
+.row a:hover,
+.row a:focus-visible {
+  color: var(--text);
+}
+
+.row img {
+  flex-shrink: 0;
+}
+
+.copy {
+  display: flex;
+  padding: 4px;
+  margin-right: 2px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.row:hover .copy,
+.row:focus-within .copy {
+  opacity: 1;
+}
+
+.copy:hover {
+  color: var(--text);
+  background: var(--bg);
+}
+
+.copy svg {
+  width: 12px;
+  height: 12px;
+}
+
+.copy .check-icon,
+.copy.copied .copy-icon {
+  display: none;
+}
+
+.copy.copied {
+  color: var(--success);
+  opacity: 1;
+}
+
+.copy.copied .check-icon {
+  display: block;
+}
+
+mark {
+  padding: 0 1px;
+  color: #000;
+  background: var(--highlight);
+  border-radius: 2px;
+}
+
+.empty {
+  width: 100%;
+  margin: 24px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Footer */
+
+.footer {
+  padding: 12px 16px;
+  font-size: 12px;
+}
+
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  border-radius: var(--radius);
+}
+
+.footer a:hover,
+.footer a:focus-visible {
+  color: var(--text);
+}
+
+.footer img {
+  opacity: 0.6;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .header {
+    flex-wrap: wrap;
+  }
+
+  .toolbar {
+    position: static;
+    transform: none;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .search {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* Keep the tooltip inside the viewport next to the right edge. */
+  .icon-button::after {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+
+  .tile {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-button::after {
+    transition: none;
+  }
+}
