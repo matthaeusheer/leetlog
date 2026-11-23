@@ -1,8 +1,13 @@
 // LeetLog Links: Ctrl+K search, copy link, bookmark export. No dependencies.
 
-// Progressive fuzzy match: the query's characters appear in order in the text,
-// taking the longest run at each step. Returns [{start, length}] or null.
+// Progressive fuzzy match: the query's characters appear in order in the text.
+// Prefers the longest runs (nicer highlights); if that greedy pass gets stuck,
+// falls back to matching one character at a time. Returns [{start, length}] or null.
 function findMatches(query, text) {
+  return findRuns(query, text) ?? findChars(query, text);
+}
+
+function findRuns(query, text) {
   const matches = [];
   let q = 0;
   let t = 0;
@@ -22,6 +27,23 @@ function findMatches(query, text) {
     t = found + length;
   }
   return matches;
+}
+
+function findChars(query, text) {
+  const matches = [];
+  let t = 0;
+  for (const char of query) {
+    const found = text.indexOf(char, t);
+    if (found === -1) return null;
+    matches.push({ start: found, length: 1 });
+    t = found + 1;
+  }
+  return matches;
+}
+
+// The element's text before any highlighting.
+function originalText(element) {
+  return (element.dataset.original ?? element.textContent).trim();
 }
 
 // Replaces an element's content with its original text, wrapping matches in <mark>.
@@ -132,11 +154,10 @@ function bookmarksHtml() {
     "<DL><p>",
   ];
   for (const tile of document.querySelectorAll("[data-tile]")) {
-    const title = tile.querySelector("h2").dataset.original ?? tile.querySelector("h2").textContent;
-    lines.push(`    <DT><H3>${escapeHtml(title.trim())}</H3>`, "    <DL><p>");
+    const title = originalText(tile.querySelector("h2"));
+    lines.push(`    <DT><H3>${escapeHtml(title)}</H3>`, "    <DL><p>");
     for (const row of tile.querySelectorAll("[data-row]")) {
-      const name = row.querySelector("[data-search-text]");
-      const label = (name.dataset.original ?? name.textContent).trim();
+      const label = originalText(row.querySelector("[data-search-text]"));
       const url = row.querySelector("a").getAttribute("href");
       lines.push(`        <DT><A HREF="${escapeHtml(url)}">${escapeHtml(label)}</A>`);
     }

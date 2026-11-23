@@ -83,10 +83,13 @@ def test_every_configured_icon_exists():
         assert (ICONS / link["icon"]).is_file(), link["icon"]
 
 
-def test_rendered_icons_are_served(client, page):
+def test_every_rendered_icon_is_served(client, page):
     for link in configured_links():
-        assert f'src="/static/icons/{link["icon"]}"' in page
-    assert client.get("/static/icons/leetlog.svg").status_code == 200
+        src = f"/static/icons/{link['icon']}"
+        assert f'src="{src}"' in page
+        response = client.get(src)
+        assert response.status_code == 200, src
+        assert response.mimetype == "image/svg+xml", src
 
 
 def test_page_has_search_export_copy_and_source(page):

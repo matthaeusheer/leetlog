@@ -11,6 +11,7 @@
   --focus: #58a6ff;
   --success: #4ade80;
   --highlight: #d4a800;
+  --highlight-text: #000;
   --radius: 4px;
   font-family:
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
@@ -240,7 +241,7 @@ svg {
 
 .copy {
   display: flex;
-  padding: 4px;
+  padding: 6px;
   margin-right: 2px;
   color: var(--muted);
   background: none;
@@ -253,6 +254,13 @@ svg {
 .row:hover .copy,
 .row:focus-within .copy {
   opacity: 1;
+}
+
+/* No hover on touch screens: always show the copy button. */
+@media (hover: none) {
+  .copy {
+    opacity: 1;
+  }
 }
 
 .copy:hover {
@@ -281,7 +289,7 @@ svg {
 
 mark {
   padding: 0 1px;
-  color: #000;
+  color: var(--highlight-text);
   background: var(--highlight);
   border-radius: 2px;
 }
