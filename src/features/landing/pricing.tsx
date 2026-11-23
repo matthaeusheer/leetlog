@@ -2,7 +2,9 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { TestPaymentsNote } from "@/features/billing/test-payments-note";
 import { cn } from "@/lib/cn";
+import { isStripeTestMode } from "@/lib/stripe/mode";
 import { createClient, sessionUserId } from "@/lib/supabase/server";
 import { LandingContainer } from "./landing-container";
 import { PLANS, type Plan, type PlanAction, planAction, planCtaHref } from "./plans";
@@ -37,6 +39,7 @@ export async function Pricing() {
             </li>
           ))}
         </ul>
+        {isStripeTestMode() ? <TestPaymentsNote /> : null}
       </LandingContainer>
     </section>
   );

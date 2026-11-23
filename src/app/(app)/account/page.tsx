@@ -8,6 +8,7 @@ import { BillingButtons } from "@/features/billing/billing-buttons";
 import { isPersonaAdmin } from "@/lib/auth/persona-env";
 import { billingView } from "@/lib/billing/policy";
 import { DEV_PERSONAS } from "@/lib/dev-personas";
+import { isStripeTestMode } from "@/lib/stripe/mode";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Account" };
@@ -61,6 +62,7 @@ export default async function AccountPage({
             canBuyLifetime={view.canBuyLifetime}
             showPortal={view.showPortal}
             lifetimeNotice={view.lifetimeNotice}
+            testPayments={isStripeTestMode()}
           />
         </CardFooter>
       </Card>
