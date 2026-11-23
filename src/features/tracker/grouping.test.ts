@@ -5,6 +5,7 @@ import {
   EMPTY_FILTERS,
   filterGroups,
   groupAttempts,
+  groupSummary,
   sortGroups,
   trackerGroups,
 } from "./grouping";
@@ -257,5 +258,36 @@ describe("tracker groups while an attempt is being logged", () => {
     // ...and alone when the Problem itself is filtered out.
     const searched = { ...EMPTY_FILTERS, query: "c" };
     expect(rows(view([...base, failed], null, ["new"], searched))).toEqual(["new", "a3"]);
+  });
+});
+
+describe("groupSummary", () => {
+  it("gives the latest attempt (by date, then by when it was logged) and the attempt count", () => {
+    const groups = groupAttempts(
+      [problem("p1", "Two Sum")],
+      [
+        attempt("late", "p1", "2026-03-02", { created_at: "2026-03-02T08:00:00Z", solved: "No" }),
+        attempt("first", "p1", "2026-03-01", { solved: "Yes" }),
+        attempt("later", "p1", "2026-03-02", { created_at: "2026-03-02T09:00:00Z" }),
+      ],
+    );
+    const summary = groupSummary(groups[0]);
+    expect(summary.last.id).toBe("later");
+    expect(summary.count).toBe(3);
+  });
+
+  it("counts only the attempts a filter kept", () => {
+    const groups = filterGroups(
+      groupAttempts(
+        [problem("p1", "Two Sum")],
+        [
+          attempt("a1", "p1", "2026-03-01", { solved: "Yes" }),
+          attempt("a2", "p1", "2026-03-02", { solved: "No" }),
+        ],
+      ),
+      { ...EMPTY_FILTERS, solved: ["Yes"] },
+      new Map(),
+    );
+    expect(groupSummary(groups[0])).toMatchObject({ last: { id: "a1" }, count: 1 });
   });
 });

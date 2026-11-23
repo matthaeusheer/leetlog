@@ -10,6 +10,7 @@ import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
 import { limitState } from "@/lib/billing/limit";
+import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { type LeetcodeProblem, leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
@@ -19,13 +20,17 @@ import {
   activeFilterCount,
   EMPTY_FILTERS,
   groupAttempts,
+  groupSummary,
   type ProblemGroup,
   type TrackerFilters,
   trackerGroups,
 } from "./grouping";
+import { type PhoneView, phoneViewClasses } from "./phone-view";
+import { PhoneViewToggle, ProblemList } from "./problem-list";
 import { ProblemSheet } from "./problem-sheet";
 import { formatSort, parseSort } from "./sort";
 import { SortControl } from "./sort-control";
+import { ownerOfProblem } from "./tracker-state";
 import { TrackerTable } from "./tracker-table";
 import { UnsavedBar } from "./unsaved-bar";
 import { useDraftRow } from "./use-draft-row";
@@ -77,6 +82,9 @@ export function TrackerView({
   // A link to a Problem or to a new attempt decides where the focus goes.
   const [focusSearch] = useState(() => !openProblemId && !logParam && !searchParams.get("add"));
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Phones only: the list of Problems, or the grid (phone-view.ts).
+  const [phoneView, setPhoneView] = useState<PhoneView>("list");
+  const viewClasses = phoneViewClasses(phoneView);
 
   const topicMap = useMemo(() => new Map(topics.map((topic) => [topic.id, topic])), [topics]);
   const topicOptions = useMemo<ChipOption[]>(
@@ -124,6 +132,8 @@ export function TrackerView({
     (attemptId: string | null) => {
       if (!attemptId) return;
       focusBefore.current = document.activeElement;
+      // The new row is typed into in the grid.
+      setPhoneView("table");
       setOpenProblemId(null);
       goTo({ attemptId, log: true });
     },
@@ -134,6 +144,14 @@ export function TrackerView({
     (problemId: string) => goToNewRow(logAttempt(problemId)),
     [goToNewRow, logAttempt],
   );
+
+  // A new Problem that is not saved yet has no details to open: its row in the grid is shown.
+  const openFromList = (group: ProblemGroup) => {
+    if (ownerOfProblem(store, group.problem.id)) {
+      setPhoneView("table");
+      goTo({ attemptId: groupSummary(group).last.id, log: false });
+    } else setOpenProblemId(group.problem.id);
+  };
 
   const finish = (attemptId: string) => {
     if (draft?.attempt.id !== attemptId) return;
@@ -256,7 +274,10 @@ export function TrackerView({
             summary={filtering ? `${countSaved(groups)} of ${countSaved(allGroups)}` : null}
             focusSearchOnOpen={focusSearch}
             sortControl={
-              <SortControl sort={sort} onSort={(next) => setSortParam(formatSort(next))} />
+              <>
+                <SortControl sort={sort} onSort={(next) => setSortParam(formatSort(next))} />
+                <PhoneViewToggle view={phoneView} onChange={setPhoneView} />
+              </>
             }
           />
         }
@@ -278,11 +299,19 @@ export function TrackerView({
           ? `Logging an attempt of ${draft.problem.name}. Control Enter when done, Escape to leave.`
           : null}
       </output>
+      {groups.length ? (
+        <div className={cn("min-h-0 flex-1 overflow-auto", viewClasses.list)}>
+          <ProblemList groups={groups} topics={topicMap} onOpen={openFromList} />
+        </div>
+      ) : null}
       {/* The scroll padding keeps a focused cell clear of the sticky header and columns; `relative`
           keeps the cells' visually hidden labels from widening the page. */}
       <div
         ref={scrollRef}
-        className="relative min-h-0 flex-1 scroll-pt-8 scroll-pr-col-xs scroll-pl-col-md overflow-auto sm:scroll-pl-col-name"
+        className={cn(
+          "relative min-h-0 flex-1 scroll-pt-8 scroll-pr-col-xs scroll-pl-col-md overflow-auto sm:scroll-pl-col-name",
+          groups.length ? viewClasses.table : null,
+        )}
       >
         {groups.length ? (
           <TrackerTable
