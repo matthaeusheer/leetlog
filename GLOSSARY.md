@@ -78,12 +78,6 @@ _Avoid_: Sandbox, preview, trial (there is no trial; Free serves that purpose)
 The seeded account the server reads as during a Demo, marked `profiles.is_demo`, on the Lifetime Plan, reset nightly to a believable log with dates relative to today: a data-minded product manager's months of practice (an active phase about four months back, a quiet stretch, a recent streak, a few Problems still unsolved, only two redo dates, some of their own non-LeetCode Problems), produced by a seeded deterministic generator. Visitors never hold its session; only the server does.
 _Avoid_: Guest, anonymous user, demo account
 
-## Personas
-
-**Persona**:
-A seeded test user, one per Plan state (Fiona Free, Peter Pro, Lulu Lifetime, Larry Lapsed ...), kept in one list (`src/lib/dev-personas.ts`) that the seed tests keep in sync. Locally the dev login signs in as one. Where an admin (`ADMIN_EMAILS`) is signed in, the Account page's persona switcher ("View as persona") signs in as one with the environment's `PERSONA_PASSWORD`, replacing the admin's session; going back means logging out and in with Google. Personas are exempt from the allowlist, so the beta stays invite-only.
-_Avoid_: Test account, fake user, impersonation
-
 ## Settings
 
 **Settings**:
@@ -185,5 +179,5 @@ A published GitHub release tagged `v*`. Publishing one deploys its tag to Produc
 _Avoid_: Version, launch, deploy (a Release is what triggers a deploy)
 
 **Persona**:
-A seeded sign-in with a fixed id and email (`*@leetlog.test`), one per Plan state, with a believable log from a deterministic generator. Re-created by the deploy on Test (dev password) and Production (its own password); their Plan is set on the profile with no Stripe objects. Personas and the Demo user are left out of the nightly export.
-_Avoid_: Test user, fixture, dummy account
+A seeded sign-in with a fixed id and email (`*@leetlog.test`), one per Plan state, with a believable log from a deterministic generator. Re-created by the deploy on Test (dev password) and Production (its own password); their Plan is set on the profile with no Stripe objects. Personas and the Demo user are left out of the nightly export. They are kept in one list (`src/lib/dev-personas.ts`) that the seed tests keep in sync, and are exempt from the allowlist, so the beta stays invite-only. Locally the dev login signs in as one. Where an admin (`ADMIN_EMAILS`) is signed in, the Account page's persona switcher ("View as persona") signs in as one with the environment's `PERSONA_PASSWORD`, replacing the admin's session; going back means logging out and in with Google.
+_Avoid_: Test user, test account, fixture, dummy account, fake user, impersonation
