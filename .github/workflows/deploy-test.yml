@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   skipped:
-    name: Deploys switched off (DEPLOY_ENABLED)
+    name: Deploy Guard
     if: ${{ vars.DEPLOY_ENABLED != 'true' }}
     runs-on: ubuntu-latest
     steps:
