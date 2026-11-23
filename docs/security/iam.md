@@ -1,0 +1,71 @@
+# Identity and access
+
+Who and what can reach LeetLog's accounts, services and data, and what stops everyone else. Secret values are in [secrets.md](secrets.md).
+
+## Accounts and services
+
+| Who | Can | Granted in | Revoke by |
+|---|---|---|---|
+| Owner (personal GitHub account) | Admin of the repo, merges pull requests, owns the Vercel team, the Supabase organisation "LeetLog Org", the Stripe account and the Google Cloud project | each service | – |
+| Agent (`matthaeusheer-bot` on the agent VM) | Push branches, open pull requests, set repository and Environment secrets and variables. Not admin: cannot create Environments or change branch rules. Keeps operator copies of the secrets on the agent VM ([secrets.md](secrets.md)) | GitHub, repository collaborators (write) | removing the collaborator and revoking its tokens |
+| Deploy workflows (GitHub Actions) | Deploy to Vercel, migrate and seed the database of their Environment | Environment `test`: branch `main`. Environment `production`: tags `v*` and branch `main` (for Nightly Export and Demo Reset) | the Environment's branch rules, or the repository variable `DEPLOY_ENABLED` |
+| The app on Vercel | Read and write every row with the Supabase secret key (server code only: Stripe webhook, account deletion, billing, settings); call Stripe | Vercel environment variables | rotating the key ([secrets.md](secrets.md)) |
+| Stripe | Call `/api/stripe/webhook`, signed with the endpoint's signing secret; on Test also with the Vercel bypass secret in the URL | Stripe, Developers, Webhooks | disabling the endpoint |
+| Supabase Auth | Redeem Google's sign-in codes with the Google client secret | Supabase, Authentication, Sign In / Providers, Google | rotating the Google secret |
+
+## Users and roles in the app
+
+| Role | Who | Can | Enforced by |
+|---|---|---|---|
+| Visitor | anyone signed out | Landing page, `/login`, "Try the demo" | `src/proxy.ts` sends everything else to `/login` |
+| Member | a Google account that passes the gates below | Their own rows only | row-level security: every policy checks `user_id = auth.uid()` |
+| Admin | `ADMIN_EMAILS` | Member, plus "View as persona" on Production | `src/lib/auth/persona-env.ts` |
+| Demo user | `DEMO_USER_EMAIL`, signed in by the server | Read only | restrictive RLS policies (`public.is_demo()`) |
+| Personas | seeded users `*@leetlog.test` with fixed ids | Test data for every Plan; reset on every deploy | `pnpm seed:personas` |
+
+Database roles: `anon` has no table privileges, `authenticated` gets select/insert/update/delete through RLS, `service_role` (the secret key) bypasses RLS and is used on the server only. `supabase/tests/rls-audit.test.ts` fails if this drifts.
+
+## Gates per environment
+
+| Gate | Test (`leetlog-test.vercel.app`) | Production (`leetlog-prod.vercel.app`) |
+|---|---|---|
+| Vercel login (Deployment Protection) | yes: Vercel team members only | no |
+| Google consent screen in Testing mode | test users only | test users only |
+| `ALLOWED_EMAILS` | not set: everyone past the gates above | owner and beta testers; others see "not invited" |
+| Persona sign-in form (`NEXT_PUBLIC_DEV_LOGIN`) | yes | never |
+
+`ALLOWED_EMAILS` only guards the UI. A signed-in user calling the API directly is stopped by RLS, which is the real boundary.
+
+## Add or remove a beta tester
+
+1. Add or remove their Google address in `BETA_TESTER_EMAILS` (agent VM, `~/leetlog-secrets.env`); the agent rebuilds `ALLOWED_EMAILS` on Vercel Production from `ADMIN_EMAIL` and that list.
+2. Google Cloud, Google Auth Platform, Audience, Test users: add or remove the same address.
+3. Publish a release: Vercel reads `ALLOWED_EMAILS` at deploy time.
+
+## Sign-in
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant N as LeetLog
+    participant S as Supabase Auth
+    participant G as Google
+
+    B->>S: signInWithOAuth(google) with a PKCE code challenge
+    S-->>B: redirect to Google
+    B->>G: sign in, consent
+    G-->>B: redirect to <ref>.supabase.co/auth/v1/callback?code=…
+    B->>S: GET /auth/v1/callback?code=…
+    S->>G: redeem Google's code with the client secret
+    S-->>B: redirect to LeetLog /auth/callback?code=…
+    B->>N: GET /auth/callback
+    N->>S: exchangeCodeForSession(code, PKCE verifier)
+    S-->>N: access token (JWT, ~1 h) and refresh token
+    N-->>B: session cookie, then ALLOWED_EMAILS check
+```
+
+- The Google client secret stays in Supabase; it never reaches the browser or the app.
+- `src/proxy.ts` refreshes the session on every request with `getUser()` (never `getSession()`, which does not validate the token).
+- Google's redirect URIs must match exactly: `https://<ref>.supabase.co/auth/v1/callback` per project.
+- Supabase's "OAuth Server" setting is on only because the dashboard required it for Google. It makes Supabase a provider for other apps; none are registered.
