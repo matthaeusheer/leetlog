@@ -1,0 +1,3 @@
+# VM ops tooling is not part of the app. CI deploys upload only the prebuilt output, so this
+# guards Git-integration builds; keep it to /ops, a broader pattern could break those builds.
+/ops
