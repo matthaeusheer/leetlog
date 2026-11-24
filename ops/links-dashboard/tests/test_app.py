@@ -45,6 +45,7 @@ EXPECTED = {
         ("Issues", f"{REPO}/issues"),
         ("Actions", f"{REPO}/actions"),
         ("Releases", f"{REPO}/releases"),
+        ("Renovate", "https://developer.mend.io/github/matthaeusheer/leetlog"),
     ],
 }
 
