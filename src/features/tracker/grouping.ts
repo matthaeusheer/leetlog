@@ -62,6 +62,11 @@ export function groupAttempts(problems: Problem[], attempts: Attempt[]): Problem
   return groups;
 }
 
+/** What a Problem's row in the phone list says: its latest attempt and how many it has. */
+export function groupSummary(group: ProblemGroup): { last: Attempt; count: number } {
+  return { last: latest(group) as Attempt, count: group.attempts.length };
+}
+
 function attemptMatches(attempt: Attempt, filters: TrackerFilters) {
   if (filters.solved.length && !filters.solved.includes(attempt.solved ?? "none")) return false;
   if (filters.from && attempt.attempted_on < filters.from) return false;

@@ -214,10 +214,12 @@ export function TrackerTable({
     };
     measure();
     element.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    // Also when the grid is shown after starting hidden (the phone list, phone-view.ts).
+    const resize = new ResizeObserver(schedule);
+    resize.observe(element);
     return () => {
       element.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      resize.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
   }, [scrollRef]);
