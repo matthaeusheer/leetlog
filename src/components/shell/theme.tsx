@@ -79,28 +79,34 @@ export function ThemeToggle() {
   );
 }
 
-/** The phone drawer's theme control: three labelled segments, so no bare icon has to explain itself. */
+/**
+ * The phone drawer's theme control: three labelled segments, so no bare icon has to explain itself.
+ * Compact, the same height and type size as the Filter and Sort controls.
+ */
 export function ThemeSwitch() {
   const { pref, set } = useTheme();
   return (
-    <fieldset className="flex gap-1 rounded-control bg-gray-3 p-1">
+    // The row is a div inside the fieldset: a fieldset's own box doesn't stretch its children.
+    <fieldset className="self-start">
       <legend className="sr-only">Theme</legend>
-      {ORDER.map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={pref === option}
-          onClick={() => set(option)}
-          className={cn(
-            "flex h-10 flex-1 items-center justify-center rounded-control text-14 transition-colors duration-150 ease-out",
-            pref === option
-              ? "bg-gray-1 font-medium text-gray-12 shadow-popover"
-              : "text-gray-11 hover:text-gray-12",
-          )}
-        >
-          {LABEL[option]}
-        </button>
-      ))}
+      <div className="flex h-8 gap-px rounded-control border border-gray-6 p-px">
+        {ORDER.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={pref === option}
+            onClick={() => set(option)}
+            className={cn(
+              "flex items-center justify-center rounded-chip px-3 text-13 transition-colors duration-150 ease-out focus-visible:-outline-offset-2",
+              pref === option
+                ? "bg-gray-5 font-medium text-gray-12"
+                : "text-gray-11 hover:bg-gray-3 hover:text-gray-12",
+            )}
+          >
+            {LABEL[option]}
+          </button>
+        ))}
+      </div>
     </fieldset>
   );
 }
