@@ -142,20 +142,30 @@ export function Nav({
     return () => window.clearTimeout(timer);
   }, []);
 
+  const brand = (
+    <Link
+      href="/home"
+      prefetch={false}
+      className="flex h-10 items-center gap-2 px-2 font-semibold text-16 text-gray-12 tracking-tight"
+    >
+      <Wordmark className="size-6" />
+      <span className="max-lg:sr-only">LeetLog</span>
+    </Link>
+  );
+
   return (
     <>
       <nav
         aria-label="Main"
         className="sticky top-0 hidden h-viewport w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 sm:flex lg:w-nav"
       >
-        <Link
-          href="/home"
-          prefetch={false}
-          className="flex h-10 items-center gap-2 px-2 font-semibold text-16 text-gray-12 tracking-tight"
-        >
-          <Wordmark className="size-6" />
-          <span className="hidden lg:inline">LeetLog</span>
-        </Link>
+        {/* Icon-only between sm and lg, so the name moves into a tooltip as for the links below. */}
+        <div className="lg:hidden">
+          <Tooltip content="LeetLog" side="right">
+            {brand}
+          </Tooltip>
+        </div>
+        <div className="hidden lg:block">{brand}</div>
 
         {NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
