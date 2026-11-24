@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DemoAccountButton, DemoBanner, DemoProvider } from "@/components/shell/demo";
 import { Nav } from "@/components/shell/nav";
+import { NavDrawerProvider } from "@/components/shell/nav-drawer";
 import { TimezoneCookie } from "@/components/shell/timezone-cookie";
 import { UserMenu } from "@/components/shell/user-menu";
 import { ConfirmProvider } from "@/components/ui/confirm";
@@ -26,6 +27,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const uploadedAvatar = profile?.avatar_type
     ? `/settings/avatar?v=${encodeURIComponent(profile.avatar_updated_at ?? "")}`
     : undefined;
+  const account = (labelled: boolean) =>
+    demo ? (
+      <DemoAccountButton labelled={labelled} />
+    ) : (
+      <UserMenu
+        userId={user.id}
+        displayName={profile?.username ?? defaultDisplayName(user.email ?? "")}
+        email={user.email ?? "Signed in"}
+        avatarUrl={uploadedAvatar ?? avatarUrl(user.user_metadata)}
+        labelled={labelled}
+      />
+    );
   return (
     <DemoProvider demo={demo}>
       <ToastProvider>
@@ -43,26 +56,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             >
               Skip to content
             </a>
-            <div className="flex flex-1">
-              <TimezoneCookie />
-              <Nav
-                userMenu={
-                  demo ? (
-                    <DemoAccountButton />
-                  ) : (
-                    <UserMenu
-                      userId={user.id}
-                      displayName={profile?.username ?? defaultDisplayName(user.email ?? "")}
-                      email={user.email ?? "Signed in"}
-                      avatarUrl={uploadedAvatar ?? avatarUrl(user.user_metadata)}
-                    />
-                  )
-                }
-              />
-              <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-                {children}
-              </main>
-            </div>
+            <NavDrawerProvider>
+              <div className="flex flex-1">
+                <TimezoneCookie />
+                <Nav userMenu={account(false)} drawerUserMenu={account(true)} />
+                <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+                  {children}
+                </main>
+              </div>
+            </NavDrawerProvider>
           </div>
         </ConfirmProvider>
       </ToastProvider>

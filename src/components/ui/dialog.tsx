@@ -15,28 +15,33 @@ export function DialogContent({
   description,
   children,
   side,
+  heading,
   ...props
 }: React.ComponentProps<typeof D.Content> & {
   title: string;
   description?: string;
-  /** "right" renders as a full-height sheet. */
-  side?: "right";
+  /** "right" and "left" render as a full-height sheet on that edge. */
+  side?: "right" | "left";
+  /** Shown in place of `title` in the header bar; `title` still names the dialog. */
+  heading?: React.ReactNode;
 }) {
   return (
     <D.Portal>
       <D.Overlay className="fixed inset-0 z-50 animate-fade-in bg-gray-12/20 dark:bg-gray-1/60" />
       <D.Content
         className={cn(
-          "fixed z-50 flex animate-pop-in flex-col bg-gray-1 text-gray-12 shadow-popover outline-none",
+          "fixed z-50 flex flex-col bg-gray-1 text-gray-12 shadow-popover outline-none",
           side === "right"
-            ? "inset-y-0 right-0 w-full max-w-sheet border-gray-6 border-l"
-            : "top-16 left-1/2 max-h-4/5 w-full max-w-dialog -translate-x-1/2 rounded-card",
+            ? "inset-y-0 right-0 w-full max-w-sheet animate-pop-in border-gray-6 border-l"
+            : side === "left"
+              ? "inset-y-0 left-0 w-drawer max-w-full animate-slide-in-left border-gray-6 border-r"
+              : "top-16 left-1/2 max-h-4/5 w-full max-w-dialog -translate-x-1/2 animate-pop-in rounded-card",
           className,
         )}
         {...props}
       >
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-gray-6 border-b px-4">
-          <D.Title className="truncate font-medium text-14">{title}</D.Title>
+          <D.Title className="truncate font-medium text-14">{heading ?? title}</D.Title>
           <D.Close className="inline-flex size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12">
             <X className="size-4" strokeWidth={1.5} />
             <span className="sr-only">Close</span>

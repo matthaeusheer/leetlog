@@ -43,8 +43,20 @@ export function DemoBanner() {
   );
 }
 
-/** Replaces the user menu in the nav while in the demo. */
-export function DemoAccountButton() {
+/**
+ * Replaces the user menu in the nav while in the demo. `labelled`: the phone drawer's variant,
+ * full width with its label at every size.
+ */
+export function DemoAccountButton({ labelled = false }: { labelled?: boolean }) {
+  if (labelled)
+    return (
+      <Button asChild variant="primary" className="h-10 w-full">
+        <a href="/demo/exit?to=signup">
+          <UserPlus strokeWidth={1.5} />
+          Create account
+        </a>
+      </Button>
+    );
   return (
     <Button asChild variant="primary" size="sm" className="lg:flex-1">
       <a href="/demo/exit?to=signup" aria-label="Create account">

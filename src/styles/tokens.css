@@ -233,6 +233,8 @@
   --spacing-nav-collapsed: 3.5rem;
   --spacing-popover: 16rem;
   --spacing-sheet: 32rem;
+  --spacing-drawer: 18rem; /* phone nav drawer */
+  --spacing-tap: 2.75rem; /* 44px phone tap target */
   --spacing-mascot: 4rem;
   --spacing-chart: 9rem; /* least height of the solve time chart */
   --spacing-avatar-lg: 5rem;
@@ -400,6 +402,20 @@
 }
 @utility animate-fade-in {
   animation: fade-in 120ms var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@utility animate-slide-in-left {
+  animation: slide-in-left 200ms var(--ease-out);
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }

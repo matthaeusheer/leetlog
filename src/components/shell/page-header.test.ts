@@ -112,7 +112,7 @@ const pages: [string, () => ReactElement][] = [
  * differ by page and are left out.
  */
 function layout(html: string) {
-  const header = /<header[^>]*><div[^>]*><div[^>]*><h1[^>]*>/.exec(html)?.[0];
+  const header = /<header[^>]*><div[^>]*><div[^>]*><div[^>]*>.*?<h1[^>]*>/.exec(html)?.[0];
   const filter = /<div data-filter-bar[^>]*>.*?<input/.exec(html)?.[0];
   return { header, filter };
 }
@@ -124,6 +124,10 @@ describe("page header", () => {
     expect(expected.header).toContain("h-16");
     expect(expected.header).not.toContain("flex-wrap");
     expect(expected.filter).toContain("<label");
+  });
+
+  it("starts the title row with the phone menu button", () => {
+    expect(expected.header).toMatch(/<button[^>]*data-nav-menu-button[^>]*sm:hidden[^>]*>.*<h1/);
   });
 
   it.each(pages.slice(1))("has the Tracker's layout on %s", (_name, render) => {
