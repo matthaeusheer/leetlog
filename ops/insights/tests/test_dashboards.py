@@ -243,7 +243,7 @@ class BusinessDashboardTest(DashboardContract, unittest.TestCase):
         self.assertEqual(panel["fieldConfig"]["defaults"]["decimals"], 1)
         self.assertIn("nullif(count(*), 0)", self.sql("% Paying"))
 
-    def test_cumulative_graphs_count_up_to_each_day_from_before_the_range(self):
+    def test_cumulative_graphs_step_at_each_sign_up_from_before_the_range(self):
         for title, plan in (
             ("Sign-Ups (Cumulative)", None),
             ("Free Users (Cumulative)", "free"),
@@ -251,8 +251,13 @@ class BusinessDashboardTest(DashboardContract, unittest.TestCase):
             ("Lifetime Users (Cumulative)", "lifetime"),
         ):
             sql = self.sql(title)
-            self.assertIn("generate_series", sql, title)
+            # Points at the range start and end, not per day: a range shorter than a day still
+            # gets a line across it (a per-day series left Last 24 hours with one point).
+            self.assertIn("select $__timeFrom()::timestamptz", sql, title)
+            self.assertIn("select $__timeTo()::timestamptz", sql, title)
+            self.assertNotIn("generate_series", sql, title)
             self.assertNotIn("$__timeFilter", sql, title)  # all Sign-ups before the range count
+            self.assertIn("m.created_at <= p.t", sql, title)
             panel = self.panel(title)
             self.assertEqual(panel["fieldConfig"]["defaults"]["custom"]["lineInterpolation"], "stepAfter")
             if plan:
