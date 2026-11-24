@@ -347,6 +347,21 @@
   height: calc(100dvh - var(--demo-banner-h, 0px));
 }
 
+/* Edge sheets keep their header, close button and last field clear of the notch, the status
+   bar and the home indicator (zero where the device has no such inset). */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility pl-safe {
+  padding-left: env(safe-area-inset-left);
+}
+@utility pr-safe {
+  padding-right: env(safe-area-inset-right);
+}
+
 @utility tint-chip {
   background-color: oklch(var(--tint-bg-l) calc(var(--tint-bg-c) * var(--k, 1)) var(--h, 0));
   color: oklch(var(--tint-fg-l) calc(var(--tint-fg-c) * var(--k, 1)) var(--h, 0));

@@ -25,6 +25,7 @@ import { cn } from "@/lib/cn";
 import { fuzzyScoreFields } from "@/lib/fuzzy";
 import type { EntityKind } from "@/lib/types";
 import { type GraphData, type GraphNode, visibleAt } from "./build";
+import { useGraphPrefetch } from "./prefetch";
 import {
   fit as fitView,
   type Point,
@@ -138,6 +139,7 @@ function topicPositions(nodes: GraphNode[]) {
 
 export function GraphView({ graph }: { graph: GraphData }) {
   const router = useRouter();
+  const prefetch = useGraphPrefetch();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -517,7 +519,10 @@ export function GraphView({ graph }: { graph: GraphData }) {
             if (!pointers.current.has(event.pointerId)) {
               if (event.pointerType !== "mouse") return;
               const node = hit(wx, wy);
-              if (node?.key !== hovered?.key) setHovered(node);
+              if (node?.key !== hovered?.key) {
+                setHovered(node);
+                if (node) prefetch(node.href);
+              }
               return;
             }
             pointers.current.set(event.pointerId, { x: sx, y: sy });
