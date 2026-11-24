@@ -3,7 +3,10 @@ import { Wordmark } from "@/components/shell/wordmark";
 import { Button } from "@/components/ui/button";
 import { LandingContainer } from "./landing-container";
 
-/** Logo on the left; Log in / Sign up, or Log out / Dashboard when signed in, on the right. */
+/**
+ * Logo and "LeetLog" on the left; Log in / Sign up (and, from `sm`, Try the
+ * demo), or Log out / Dashboard when signed in, on the right.
+ */
 export function LandingNav({ signedIn, demo = false }: { signedIn: boolean; demo?: boolean }) {
   return (
     <header className="sticky top-0 z-10 border-gray-6 border-b bg-gray-1">
@@ -14,7 +17,7 @@ export function LandingNav({ signedIn, demo = false }: { signedIn: boolean; demo
             className="flex items-center gap-2 font-semibold text-16 text-gray-12 tracking-tight"
           >
             <Wordmark className="size-6" />
-            <span className="hidden sm:inline">LeetLog</span>
+            <span>LeetLog</span>
           </Link>
         </nav>
         <div className="flex items-center gap-2">
@@ -31,8 +34,9 @@ export function LandingNav({ signedIn, demo = false }: { signedIn: boolean; demo
             </>
           ) : (
             <>
+              {/* On phones "Try the demo" lives in the hero only, so the nav fits. */}
               {demo ? (
-                <Button asChild variant="ghost">
+                <Button asChild variant="ghost" className="hidden sm:inline-flex">
                   <a href="/demo">Try the demo</a>
                 </Button>
               ) : null}

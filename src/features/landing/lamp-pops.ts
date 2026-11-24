@@ -19,7 +19,7 @@ export const STRIDE = (STEP_PX * BAND_UNITS) / GRID_PX;
 export const PERIOD = LAMP_GRID.cols * STRIDE;
 const GRID_HEIGHT = LAMP_GRID.rows * STRIDE - (LAMP_GRID.gap * BAND_UNITS) / GRID_PX;
 
-/** Drift speed: about a week of the year per two seconds, leftwards. */
+/** Drift speed: about a week of the year per two seconds of the lamp's clock, leftwards. */
 export const DRIFT_SPEED = STRIDE / 2;
 /** How far the grid has drifted after `seconds` (negative: left), wrapped to one period. */
 export function driftOffset(seconds: number) {
@@ -196,12 +196,10 @@ export function spawnPop(seconds: number, random: () => number): Pop {
   };
 }
 
-/** Chance that a new day shoots an arrow, when no other label is on screen. */
-export const ARROW_CHANCE = 0.65;
-
 /**
- * Now and then a new day shoots an arrow to a label: one label on screen at a
- * time, counted only while it is visible. `random` returns values in [0, 1).
+ * A new day shoots an arrow to a label whenever no other label is on screen:
+ * one at a time, counted only while it is visible. `random` returns values in
+ * [0, 1).
  */
 export function pickArrow(
   pop: Pop,
@@ -211,7 +209,7 @@ export function pickArrow(
   random: () => number,
 ): Arrow | null {
   const busy = pops.some((other) => other.arrow && seconds - other.born < ARROW_LIFE);
-  if (busy || random() >= ARROW_CHANCE) return null;
+  if (busy) return null;
   const order: Direction[] = random() < 0.5 ? ["up", "down"] : ["down", "up"];
   return planArrow(popX(pop, seconds), pop.y, order, [], space);
 }

@@ -260,6 +260,8 @@
   --spacing-section: 6rem; /* wide vertical gap between landing sections */
   /* Hero min height: most of the viewport below the nav (h-16). */
   --spacing-hero: calc(85dvh - 4rem);
+  /* Below lg: the hero is one screen below the nav, with the mark in its middle. */
+  --spacing-hero-screen: calc(100dvh - 4rem);
   --spacing-hero-mark: 20rem;
   --spacing-hero-mark-sm: 12rem;
   --spacing-login-mark: 8rem;

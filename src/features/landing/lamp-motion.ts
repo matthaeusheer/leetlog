@@ -5,7 +5,7 @@
 export type LampInput = {
   /** Pointer over the hero, normalised 0..1; null when there is none (touch, idle, outside). */
   pointer: { x: number; y: number } | null;
-  /** Seconds since the lamp started. */
+  /** Seconds on the lamp's clock (`lampClock`) since it started. */
   time: number;
   /** 0 with the hero at the top of the viewport, 1 once it's scrolled past. */
   scroll: number;
@@ -13,6 +13,17 @@ export type LampInput = {
 };
 
 export type Lamp = { x: number; y: number; intensity: number };
+
+/**
+ * The lamp's pace: its clock (the breath, shimmer, drift and pops all run on
+ * it) goes this much faster than the wall clock.
+ */
+export const TEMPO = 1.5;
+
+/** Seconds on the lamp's clock after `elapsedMs` real milliseconds. */
+export function lampClock(elapsedMs: number) {
+  return (elapsedMs / 1000) * TEMPO;
+}
 
 /**
  * The light as a whole breathes between this share of its brightness and
