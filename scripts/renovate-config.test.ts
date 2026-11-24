@@ -142,7 +142,7 @@ describe("Renovate config", () => {
   });
 
   it("updates the Node major in CI, deploy, devbox and @types/node together", () => {
-    // setup-node's node-version is depName "node"; devbox's nodejs@22 is depName "nodejs".
+    // setup-node's node-version is depName "node"; devbox's nodejs@x.y.z is depName "nodejs".
     const names = ["node", "nodejs", "@types/node"];
     const groups = names.map((depName) => resolve({ depName, updateType: "major" }).groupName);
     expect(new Set(groups).size).toBe(1);
@@ -186,12 +186,16 @@ describe("Renovate config", () => {
     expect(config.extends).toContain("helpers:pinGitHubActionDigests");
   });
 
-  it("tracks devbox, with the Supabase CLI pinned to a concrete version", () => {
+  it("tracks devbox, with the Supabase CLI and Node pinned to concrete versions", () => {
+    // Renovate's devbox manager skips Supabase CLI's "latest" and Node's bare major ("22") as
+    // invalid versions, so both must be exact for Renovate to see them at all.
     const enabled = config.enabledManagers as string[] | undefined;
     if (enabled) expect(enabled).toContain("devbox");
     const devbox = JSON.parse(readFileSync("devbox.json", "utf8")) as { packages: string[] };
-    const supabase = devbox.packages.find((p) => p.startsWith("supabase-cli@"));
-    expect(supabase).toMatch(/^supabase-cli@\d+\.\d+\.\d+$/);
+    for (const name of ["supabase-cli", "nodejs"]) {
+      const pkg = devbox.packages.find((p) => p.startsWith(`${name}@`));
+      expect(pkg).toMatch(new RegExp(`^${name}@\\d+\\.\\d+\\.\\d+$`));
+    }
   });
 
   describe("custom manager for the CLI pins in the workflows", () => {
@@ -222,6 +226,13 @@ describe("Renovate config", () => {
         datasource: "github-releases",
         packageName: "supabase/cli",
       },
+      // The validator in renovate-config.yml.
+      {
+        variable: "RENOVATE_VERSION",
+        depName: "renovate",
+        datasource: "npm",
+        packageName: undefined,
+      },
     ];
 
     for (const c of cases) {
@@ -230,7 +241,7 @@ describe("Renovate config", () => {
         expect(m.datasourceTemplate).toBe(c.datasource);
         expect(m.packageNameTemplate).toBe(c.packageName);
         const pinned = workflows.filter((w) => w.text.includes(`${c.variable}:`));
-        expect(pinned.map((w) => w.path)).toContain(`${dir}/deploy-shared.yml`);
+        expect(pinned.length).toBeGreaterThan(0);
         for (const w of pinned) {
           expect(covers(m, w.path), `${w.path} is not scanned`).toBe(true);
           const expected = w.text.match(new RegExp(`${c.variable}: "([^"]+)"`))?.[1];
@@ -246,6 +257,22 @@ describe("Renovate config", () => {
       const m = manager("supabase-cli");
       const versions = new Set(workflows.flatMap((w) => extract(m, w.text)));
       expect(versions.size).toBe(1);
+    });
+  });
+
+  describe("validation in CI", () => {
+    const workflow = readFileSync(".github/workflows/renovate-config.yml", "utf8");
+
+    it("runs whenever renovate.json changes, on pull requests and on main", () => {
+      expect(workflow).toMatch(/pull_request:\s+paths: \[renovate\.json/);
+      expect(workflow).toMatch(/push:\s+branches: \[main\]\s+paths: \[renovate\.json/);
+    });
+
+    it("runs Renovate's official validator, strict and pinned to a version", () => {
+      expect(workflow).toMatch(/RENOVATE_VERSION: "\d+\.\d+\.\d+"/);
+      expect(workflow).toContain(
+        'npx --yes --package "renovate@$RENOVATE_VERSION" renovate-config-validator --strict',
+      );
     });
   });
 });

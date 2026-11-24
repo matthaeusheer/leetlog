@@ -135,6 +135,18 @@
     },
     {
       "customType": "regex",
+      "description": "The Renovate version the CI config validator runs (RENOVATE_VERSION), kept close to the hosted app's.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "RENOVATE_VERSION: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "renovate",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
       "description": "The Supabase CLI pinned in the workflows (SUPABASE_CLI); same depName as devbox's supabase-cli, so both land on one branch.",
       "managerFilePatterns": [
         "/^\\.github/workflows/[^/]+\\.ya?ml$/"
