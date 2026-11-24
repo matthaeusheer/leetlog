@@ -300,7 +300,8 @@ export function TrackerView({
           : null}
       </output>
       {groups.length ? (
-        <div className={cn("min-h-0 flex-1 overflow-auto", viewClasses.list)}>
+        // `relative`: the rows' visually hidden text would otherwise stretch the page (as on the grid).
+        <div className={cn("relative min-h-0 flex-1 overflow-auto", viewClasses.list)}>
           <ProblemList groups={groups} topics={topicMap} onOpen={openFromList} />
         </div>
       ) : null}
