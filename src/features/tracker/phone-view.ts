@@ -9,3 +9,8 @@ export function phoneViewClasses(view: PhoneView): { list: string; table: string
     ? { list: "sm:hidden", table: "max-sm:hidden" }
     : { list: "hidden", table: "" };
 }
+
+/** Below `sm` (tokens.css), where attempts are logged in the Log sheet instead of the grid. */
+export function isPhone(): boolean {
+  return typeof window !== "undefined" && !window.matchMedia("(min-width: 40rem)").matches;
+}
