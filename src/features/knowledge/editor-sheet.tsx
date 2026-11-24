@@ -10,6 +10,12 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth/messages";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import type { ActionResult } from "@/lib/types";
+import {
+  DETAIL_LAYOUT_CLASS,
+  DETAIL_SHEET_CLASS,
+  DetailFooter,
+  DetailSections,
+} from "./detail-sheet";
 import { type EditorKind, readEditor, sameDraft } from "./editor-url";
 import { showEntry } from "./entry-title";
 import type { EntryEditor } from "./use-entry-editor";
@@ -155,7 +161,7 @@ export function EditorSheet({
       <DialogContent
         ref={contentRef}
         side="right"
-        className="max-w-article"
+        className={DETAIL_SHEET_CLASS}
         title={id ? name : `New ${noun}`}
         description={demo ? `${noun}, read-only` : id ? `Edit ${noun}` : `New ${noun}`}
         onOpenAutoFocus={(event) => {
@@ -203,7 +209,7 @@ export function EditorSheet({
         }}
       >
         <form
-          className="flex min-h-full flex-col"
+          className={DETAIL_LAYOUT_CLASS}
           onKeyDown={(event) => {
             // Enter in a one-line field does not save (Cmd/Ctrl+Enter or Cmd/Ctrl+S does).
             const field = event.target as HTMLElement;
@@ -231,10 +237,46 @@ export function EditorSheet({
           ) : null}
           {banner}
           {/* Read-only while saving: what is sent is what stays on screen. */}
-          <fieldset disabled={busy} className="flex flex-1 flex-col gap-6 p-4">
-            {children}
-          </fieldset>
-          <footer className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-gray-6 border-t bg-gray-1 px-4 py-3">
+          <DetailSections disabled={busy}>{children}</DetailSections>
+          <DetailFooter
+            end={
+              <>
+                <Button variant="ghost" disabled={busy} onClick={requestClose}>
+                  {demo ? "Close" : "Cancel"}
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={busy || demo || gone}
+                  title={demo ? DEMO_DISABLED_HINT : undefined}
+                >
+                  {saving ? "Saving…" : "Save"}
+                </Button>
+              </>
+            }
+            note={
+              // Gone says it once, above the form.
+              problem && !gone ? (
+                <p role="alert" className="w-full text-13 text-danger">
+                  {problem.message}
+                  {problem.signIn ? (
+                    <>
+                      {" "}
+                      <a
+                        href={`/login?next=${encodeURIComponent(here)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        Log in again
+                      </a>{" "}
+                      in a new tab, then save. Your text stays here.
+                    </>
+                  ) : null}
+                </p>
+              ) : null
+            }
+          >
             {id && !demo && !gone ? (
               <Button
                 variant="danger"
@@ -248,40 +290,7 @@ export function EditorSheet({
               </Button>
             ) : null}
             {actions}
-            <div className="ml-auto flex items-center gap-2">
-              <Button variant="ghost" disabled={busy} onClick={requestClose}>
-                {demo ? "Close" : "Cancel"}
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={busy || demo || gone}
-                title={demo ? DEMO_DISABLED_HINT : undefined}
-              >
-                {saving ? "Saving…" : "Save"}
-              </Button>
-            </div>
-            {/* Gone says it once, above the form. */}
-            {problem && !gone ? (
-              <p role="alert" className="w-full text-13 text-danger">
-                {problem.message}
-                {problem.signIn ? (
-                  <>
-                    {" "}
-                    <a
-                      href={`/login?next=${encodeURIComponent(here)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="underline"
-                    >
-                      Log in again
-                    </a>{" "}
-                    in a new tab, then save. Your text stays here.
-                  </>
-                ) : null}
-              </p>
-            ) : null}
-          </footer>
+          </DetailFooter>
         </form>
       </DialogContent>
     </Dialog>

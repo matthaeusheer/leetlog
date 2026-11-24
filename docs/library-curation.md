@@ -84,7 +84,7 @@ An item row is replaced only by a **higher version**, so every release can list 
 
 `version` is a whole number starting at 1. Bump it when the content a user would want to know about changes: a corrected complexity or trap, a new variation, a fixed or replaced example. Do not bump it for a typo that changes no meaning (then the stored text stays as it is until the next real change, which is acceptable; if the typo matters, bump).
 
-A user's copy remembers the version it was made from (`library_version`). **The "newer version" notice:** when `library_items.version` is higher than the copy's, the Library card says "Added, newer version" and the item page says a newer version exists and that the copy is unchanged. Nothing is ever applied to the copy automatically (ADR 0005, D5), and the notice is the only effect. The user can open the item to read the new text and copy what they want. A read-only diff is a later phase.
+A user's copy remembers the version it was made from (`library_version`). **The "newer version" notice:** when `library_items.version` is higher than the copy's, the Library card says "Added, newer version" and the item's sheet says a newer version exists and that the copy is unchanged. Nothing is ever applied to the copy automatically (ADR 0005, D5), and the notice is the only effect. The user can open the item to read the new text and copy what they want. A read-only diff is a later phase.
 
 Because the notice reaches every user who adopted the item, a bump is a small announcement: bump for substance.
 
@@ -106,5 +106,5 @@ Set `published: false` in the front matter and bump `version`, generate a new re
 2. Write `content/library/<slug>.md`; write `checks/<slug>.py` for a Template.
 3. `pnpm exec vitest run scripts/lib/library.test.ts` until green.
 4. `pnpm library:generate` (or `--new <stamp>` if the last release is merged).
-5. Open the Library locally: read the card, the locked item page, the unlocked body, and the copy in the Editor.
+5. Open the Library locally: read the card, the locked item in its sheet, the unlocked body, and the copy in the Editor.
 6. PR: say what you ran and what you did not.

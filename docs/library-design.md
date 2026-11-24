@@ -1,6 +1,6 @@
 # Library: design
 
-Status: phases 1 and 2 are built (ADR 0011; content rules in `docs/library-curation.md`); phases 3 and 4 are not. Where ADR 0011 differs from this text, the ADR wins (the locked teaser is the summary only; the body is behind a database function; five launch ideas). Originally written as input for `/to-spec`. Decisions are marked **[D#]**; unresolved items are in "Open questions". Terms are in `GLOSSARY.md` (Library, Library item, Adoption, Unlock, Why note).
+Status: phases 1 and 2 are built (ADR 0011; the item page is now a sheet over the Library list, see `docs/design.md`; content rules in `docs/library-curation.md`); phases 3 and 4 are not. Where ADR 0011 differs from this text, the ADR wins (the locked teaser is the summary only; the body is behind a database function; five launch ideas). Originally written as input for `/to-spec`. Decisions are marked **[D#]**; unresolved items are in "Open questions". Terms are in `GLOSSARY.md` (Library, Library item, Adoption, Unlock, Why note).
 
 ## 1. Problem and goal
 
