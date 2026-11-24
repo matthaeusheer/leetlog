@@ -92,9 +92,9 @@
         }
       }
     },
-    "supabase-cli@latest": {
-      "last_modified": "2026-11-19T13:46:25Z",
-      "resolved": "github:NixOS/nixpkgs/19cfded70b91ca0981373973c5b1efffdd4d6647#supabase-cli",
+    "supabase-cli@2.111.0": {
+      "last_modified": "2026-11-22T18:15:35Z",
+      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#supabase-cli",
       "source": "devbox-search",
       "version": "2.111.0",
       "systems": {
