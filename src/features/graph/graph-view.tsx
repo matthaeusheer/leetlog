@@ -30,7 +30,9 @@ import {
   type Point,
   pinch,
   RING,
+  TOPIC_LABEL_PX,
   type TopicLabel,
+  type Transform,
   topicFontSize,
   topicLabelAnchor,
   zoomAt,
@@ -142,7 +144,8 @@ export function GraphView({ graph }: { graph: GraphData }) {
   const [kinds, setKinds] = useState<Set<EntityKind>>(new Set(KINDS.map((item) => item.kind)));
   const [hovered, setHovered] = useState<SimNode | null>(null);
   const [palette, setPalette] = useState<Palette | null>(null);
-  const transform = useRef({ x: 0, y: 0, k: 1 });
+  const transform = useRef<Transform>({ x: 0, y: 0, k: 1 });
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const [, redraw] = useState(0);
 
   const times = useMemo(() => {
@@ -255,9 +258,11 @@ export function GraphView({ graph }: { graph: GraphData }) {
 
   const fit = useCallback(() => {
     if (!size.width) return;
-    // Measure the topic labels at 13px, so the fit leaves room for all of them.
+    // Measure the topic labels at full size, so the fit leaves room for all of them.
     const ctx = document.createElement("canvas").getContext("2d");
-    if (ctx) ctx.font = `500 13px ${getComputedStyle(document.body).fontFamily}`;
+    if (ctx) {
+      ctx.font = `500 ${TOPIC_LABEL_PX}px ${getComputedStyle(document.body).fontFamily}`;
+    }
     const labels: TopicLabel[] = nodes
       .filter((node) => node.kind === "topic")
       .map((node) => ({
@@ -266,7 +271,10 @@ export function GraphView({ graph }: { graph: GraphData }) {
         r: radius(node),
         width: ctx?.measureText(node.title).width ?? 0,
       }));
-    transform.current = fitView(size, labels);
+    // Keep the top labels clear of the floating toolbar.
+    const toolbar = toolbarRef.current;
+    const inset = toolbar ? toolbar.offsetTop + toolbar.offsetHeight : 0;
+    transform.current = fitView(size, labels, inset);
     redraw((value) => value + 1);
   }, [size, nodes]);
   useEffect(() => {
@@ -411,7 +419,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
     const sy = event.clientY - (rect?.top ?? 0);
     return { sx, sy, wx: (sx - x) / k, wy: (sy - y) / k };
   };
-  const setView = (next: typeof transform.current) => {
+  const setView = (next: Transform) => {
     transform.current = next;
     redraw((value) => value + 1);
   };
@@ -434,7 +442,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
   // never moves opens the node under it.
   const pointers = useRef(new Map<number, Point>());
   const drag = useRef<{ from: Point; x: number; y: number; moved: boolean } | null>(null);
-  const pinchStart = useRef<{ view: typeof transform.current; from: [Point, Point] } | null>(null);
+  const pinchStart = useRef<{ view: Transform; from: [Point, Point] } | null>(null);
   const startGesture = () => {
     const points = [...pointers.current.values()];
     if (points.length >= 2) {
@@ -447,6 +455,12 @@ export function GraphView({ graph }: { graph: GraphData }) {
       pinchStart.current = null;
       drag.current = null;
     }
+  };
+  // A pointer lifted, cancelled or gone: whatever finger stays pans on, and never opens a node.
+  const releasePointer = (id: number) => {
+    pointers.current.delete(id);
+    startGesture();
+    if (drag.current) drag.current.moved = true;
   };
 
   const counts = Object.fromEntries(
@@ -492,8 +506,8 @@ export function GraphView({ graph }: { graph: GraphData }) {
           aria-label="Knowledge graph. Use the list below for keyboard access."
           onPointerDown={(event) => {
             if (event.pointerType === "mouse" && event.button !== 0) return;
-            if (event.pointerType !== "mouse")
-              event.currentTarget.setPointerCapture(event.pointerId);
+            // Keep the gesture when the pointer crosses the toolbar or leaves the canvas.
+            event.currentTarget.setPointerCapture(event.pointerId);
             const { sx, sy } = toWorld(event);
             pointers.current.set(event.pointerId, { x: sx, y: sy });
             startGesture();
@@ -514,34 +528,24 @@ export function GraphView({ graph }: { graph: GraphData }) {
             } else if (drag.current) {
               const dx = sx - drag.current.from.x;
               const dy = sy - drag.current.from.y;
-              if (Math.abs(dx) + Math.abs(dy) > 3) drag.current.moved = true;
+              const slop = event.pointerType === "mouse" ? 3 : 8; // a finger wobbles more
+              if (Math.abs(dx) + Math.abs(dy) > slop) drag.current.moved = true;
               setView({ ...transform.current, x: drag.current.x + dx, y: drag.current.y + dy });
             }
           }}
           onPointerUp={(event) => {
-            if (!pointers.current.delete(event.pointerId)) return;
+            if (!pointers.current.has(event.pointerId)) return;
             const tap = drag.current && !drag.current.moved && !pinchStart.current;
-            if (pointers.current.size) {
-              // A pinch lost a finger: pan on with the other one, and don't open anything.
-              startGesture();
-              if (drag.current) drag.current.moved = true;
-              return;
-            }
-            startGesture();
+            releasePointer(event.pointerId);
             if (!tap) return;
             const { wx, wy } = toWorld(event);
             const node = hit(wx, wy);
             if (node) router.push(node.href);
           }}
-          onPointerCancel={(event) => {
-            pointers.current.delete(event.pointerId);
-            startGesture();
-            if (drag.current) drag.current.moved = true;
-          }}
+          onPointerCancel={(event) => releasePointer(event.pointerId)}
           onPointerLeave={(event) => {
-            if (event.pointerType !== "mouse") return;
-            pointers.current.delete(event.pointerId);
-            startGesture();
+            if (event.pointerType !== "mouse" || event.buttons) return;
+            releasePointer(event.pointerId);
             setHovered(null);
           }}
           onWheel={(event) => {
@@ -550,7 +554,10 @@ export function GraphView({ graph }: { graph: GraphData }) {
           }}
         />
 
-        <div className="absolute top-3 right-3 flex items-center gap-1 rounded-card border border-gray-6 bg-gray-2 p-1">
+        <div
+          ref={toolbarRef}
+          className="absolute top-3 right-3 flex items-center gap-1 rounded-card border border-gray-6 bg-gray-2 p-1"
+        >
           {KINDS.map(({ kind, label }) => {
             const on = kinds.has(kind);
             return (

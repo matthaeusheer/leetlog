@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { fit, pinch, type Transform, topicLabelBox } from "./viewport";
+import {
+  fit,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  pinch,
+  type TopicLabel,
+  type Transform,
+  topicLabelBox,
+} from "./viewport";
 
 describe("pinch", () => {
   it("scales by the finger spread and keeps the point under the midpoint under it", () => {
@@ -43,8 +51,8 @@ describe("pinch", () => {
       { x: 0, y: 0 },
       { x: 100, y: 0 },
     ] as const;
-    expect(pinch(start, from, [from[0], { x: 1000, y: 0 }]).k).toBe(5);
-    expect(pinch(start, from, [from[0], { x: 1, y: 0 }]).k).toBe(0.3);
+    expect(pinch(start, from, [from[0], { x: 1000, y: 0 }]).k).toBe(MAX_ZOOM);
+    expect(pinch(start, from, [from[0], { x: 1, y: 0 }]).k).toBe(MIN_ZOOM);
   });
 });
 
@@ -55,8 +63,8 @@ describe("fit", () => {
     return { x: Math.cos(angle) * 320, y: Math.sin(angle) * 320, r: 8, width: 130 };
   });
 
-  const screenBoxes = (view: Transform) =>
-    ring.map((label) => {
+  const screenBoxes = (view: Transform, labels: TopicLabel[] = ring) =>
+    labels.map((label) => {
       const box = topicLabelBox(label, view.k);
       return {
         left: view.x + box.left * view.k,
@@ -84,5 +92,28 @@ describe("fit", () => {
     // ...but not more than needed: the widest side comes within a few pixels of the edge.
     const right = Math.max(...screenBoxes(view).map((box) => box.right));
     expect(right).toBeGreaterThan(size.width - 16);
+  });
+
+  it("shrinks below the desktop scale on a wide canvas only when long labels would clip", () => {
+    const size = { width: 1150, height: 690 };
+    const long = ring.map((label) => ({ ...label, width: 400 }));
+    const view = fit(size, long);
+    expect(view.k).toBeLessThan(690 / 860);
+    for (const box of screenBoxes(view, long)) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(size.width);
+    }
+  });
+
+  it("keeps the top labels clear of the toolbar inset", () => {
+    const size = { width: 1400, height: 500 };
+    const inset = 52;
+    const view = fit(size, ring, inset);
+    expect(view.k).toBeLessThan(fit(size, ring).k);
+    for (const box of screenBoxes(view)) expect(box.top).toBeGreaterThanOrEqual(inset);
+  });
+
+  it("never goes below the minimum zoom, even when nothing fits", () => {
+    expect(fit({ width: 40, height: 40 }, ring).k).toBe(MIN_ZOOM);
   });
 });

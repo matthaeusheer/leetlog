@@ -99,7 +99,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 ## Layout
 - **Left vertical nav** (220px): wordmark (links to the public page, `/home`), six views with `g d / g t / g e / g p / g g / g l`, then user menu (Google profile picture, else the email's initial) and theme toggle at the bottom. Content column (`PageColumn`, max 72rem) to its right.
 - Below 1024px the nav collapses to icons (56px) with tooltips.
-- The five list pages (Tracker, Templates, Patterns, Graph, Library) are full-bleed with a 16px gutter and share `ListPageHeader`: a fixed 64px title row with the page's actions, a hairline, then the Filter bar. The page scrolls below it. Nothing may sit between the title row and the search field or make the row wrap, so both stay on the same pixels when switching pages; `scripts/header-check.mjs` measures it. The other pages use `PageColumn` and `PageHeader`.
+- The five list pages (Tracker, Templates, Patterns, Graph, Library) are full-bleed with a 16px gutter and share `ListPageHeader`: a fixed 64px title row with the page's actions, a hairline, then the Filter bar. The page scrolls below it. Nothing may sit between the title row and the search field or make the row wrap, so both stay on the same pixels when switching pages; `scripts/header-check.mjs` measures it. Graph keeps its title row bare: its controls (kind toggles, Reset view) float on the canvas, top-right, next to what they filter. The other pages use `PageColumn` and `PageHeader`.
 - **Overview and Editor** (Templates, Patterns): cards are for reading, the name (with a pencil) opens the Editor, a right-hand sheet of `max-w-article`. Nothing else on a card edits. Prose fields do not capture Tab; code fields do.
 
 ## Library

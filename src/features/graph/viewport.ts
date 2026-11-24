@@ -45,11 +45,14 @@ export function pinch(
 /** Topic ring radius (world units). */
 export const RING = 320;
 
-/** A topic's label: its node's world position and radius, and the text width at 13px. */
+/** Screen font size (px) of a topic label at full size. */
+export const TOPIC_LABEL_PX = 13;
+
+/** A topic's label: its node's world position and radius, and the text width at TOPIC_LABEL_PX. */
 export type TopicLabel = { x: number; y: number; r: number; width: number };
 
-/** World font size of a topic label: 13px on screen, shrinking with the wheel below k = 0.7. */
-export const topicFontSize = (k: number) => 13 / Math.max(k, 0.7);
+/** World font size of a topic label: TOPIC_LABEL_PX on screen, shrinking with the wheel below k = 0.7. */
+export const topicFontSize = (k: number) => TOPIC_LABEL_PX / Math.max(k, 0.7);
 
 /**
  * Where a topic's label sits, outward from the ring: beside the node on the
@@ -78,7 +81,7 @@ export function topicLabelAnchor(
 export function topicLabelBox(label: TopicLabel, k: number) {
   const anchor = topicLabelAnchor(label, k);
   const size = topicFontSize(k);
-  const width = (label.width * size) / 13;
+  const width = (label.width * size) / TOPIC_LABEL_PX;
   const left =
     anchor.align === "left"
       ? anchor.x
@@ -92,9 +95,15 @@ const EDGE = 8; // screen px kept clear around the labels
 
 /**
  * The view that centres the wheel: the usual scale (ring plus a margin for
- * labels), shrunk on narrow canvases until no topic label is clipped.
+ * labels), shrunk on narrow canvases until no topic label is clipped or runs
+ * under the top `inset` (the floating toolbar). Never below MIN_ZOOM, so a
+ * canvas too small to fit everything still gets a usable view.
  */
-export function fit(size: { width: number; height: number }, labels: TopicLabel[]): Transform {
+export function fit(
+  size: { width: number; height: number },
+  labels: TopicLabel[],
+  inset = 0,
+): Transform {
   const center = { x: size.width / 2, y: size.height / 2 };
   const fits = (k: number) =>
     labels.every((label) => {
@@ -102,7 +111,7 @@ export function fit(size: { width: number; height: number }, labels: TopicLabel[
       return (
         center.x + box.left * k >= EDGE &&
         center.x + box.right * k <= size.width - EDGE &&
-        center.y + box.top * k >= EDGE &&
+        center.y + box.top * k >= inset + EDGE &&
         center.y + box.bottom * k <= size.height - EDGE
       );
     });
@@ -119,5 +128,5 @@ export function fit(size: { width: number; height: number }, labels: TopicLabel[
     }
     k = low;
   }
-  return { ...center, k };
+  return { ...center, k: Math.max(MIN_ZOOM, k) };
 }
