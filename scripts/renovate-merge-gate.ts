@@ -15,7 +15,7 @@ import { parseArgs } from "node:util";
 import { decideMerge, type PullRequest } from "./lib/merge-gate";
 
 const FIELDS =
-  "number,state,isDraft,baseRefName,headRefName,headRefOid,labels,mergeable,statusCheckRollup";
+  "number,state,isDraft,baseRefName,headRefName,headRefOid,author,labels,mergeable,statusCheckRollup";
 
 function infra(message: string): never {
   console.error(message);
