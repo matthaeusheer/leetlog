@@ -30,7 +30,8 @@
     "seed:generate": "tsx scripts/seed-generate.ts",
     "library:generate": "tsx scripts/library-generate.ts",
     "seed:local": "./scripts/seed-local.sh",
-    "preflight": "tsx scripts/launch-preflight.ts"
+    "preflight": "tsx scripts/launch-preflight.ts",
+    "renovate:merge-gate": "tsx scripts/renovate-merge-gate.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
