@@ -31,7 +31,6 @@ export async function recallItem(slug: string, text: string): Promise<ActionResu
     p_text: text,
   });
   if (error) return { ok: false, error: explain(error) };
-  revalidatePath(`/library/${slug}`);
   revalidatePath("/library");
   return { ok: true, data: null };
 }
@@ -55,7 +54,6 @@ export async function adoptItem(
   if (error) return { ok: false, error: explain(error) };
   const copy = data as { kind: "template" | "pattern"; id: string };
   revalidatePath("/library");
-  revalidatePath(`/library/${slug}`);
   revalidatePath(copy.kind === "template" ? "/templates" : "/patterns");
   return { ok: true, data: copy };
 }

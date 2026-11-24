@@ -46,11 +46,13 @@ export const ENTITY_HREF: Record<EntityKind, (id: string) => string> = {
 };
 
 /**
- * Templates and patterns once had a page each. Bookmarks to those open the Editor (a template's
- * old address used its slug, which still resolves). Temporary: browsers keep a permanent redirect
+ * Templates, patterns and Library items once had a page each. Bookmarks to those open the Editor
+ * or the Library sheet (a template's old address used its slug, which still resolves). Temporary: browsers keep a permanent redirect
  * for good. They run before the proxy, so a signed-out visitor keeps the target through login.
  */
 export const LEGACY_REDIRECTS = [
   { source: "/templates/:ref", destination: "/templates?template=:ref", permanent: false },
   { source: "/patterns/:ref", destination: "/patterns?pattern=:ref", permanent: false },
+  // A Library item's page became the sheet over the Library list.
+  { source: "/library/:slug", destination: "/library?item=:slug", permanent: false },
 ];

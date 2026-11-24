@@ -20,7 +20,7 @@ ADR 0005 decided what the Library is. Building it needed four more decisions: wh
 
 **Launch set.** Five new ideas, each a Template: Two Pointers, Sliding Window, Binary Search, Monotonic Stack, Grid BFS. Two of them also get the Pattern that says when to reach for them (a contiguous range with a rule means a sliding window; search on the answer when feasibility only flips once). Plus the Hash Map pair every new user already has: nine items in the catalog, seven listed for an account that has the pair. They are the most asked-for interview ideas, and each has Python that a test runs against small inputs and a brute force. The design's 20 plus 25 stay the target; content grows by PR, no code change.
 
-**Placement and shape.** A sixth sidebar item, "Library" (`g l`), and "Browse the library" in the empty states of Templates and Patterns. No header link on those pages: one obvious way in, and the sidebar is it. One list grouped by Topic (not two tabs: nine items), using the Filter bar and the Section headers of Templates and Patterns. An item page has two doors while locked (log an attempt on a related problem, or recall it) and the adopt panel once open. After adopting you land in the Editor on the copy with a "Make it yours" banner and the copy carries "From library, untouched" on its card until it is edited.
+**Placement and shape.** A sixth sidebar item, "Library" (`g l`), and "Browse the library" in the empty states of Templates and Patterns. No header link on those pages: one obvious way in, and the sidebar is it. One list grouped by Topic (not two tabs: nine items), using the Filter bar and the Section headers of Templates and Patterns. An item opens in the detail sheet over the list (`/library?item=<slug>`; `/library/<slug>` redirects there, as ADR 0007 does for Templates and Patterns), in the shell, order and labels of the Template and Pattern editors. It has two doors while locked (log an attempt on a related problem, or recall it) and the adopt fields with "Make it yours" once open. After adopting you land in the Editor on the copy with a "Make it yours" banner and the copy carries "From library, untouched" on its card until it is edited.
 
 **Untouched** is set by the database: a trigger marks `touched_at` when a copy's text, Topic or code examples change, without moving `updated_at` for a bare mark (the Editor's version check compares it).
 
@@ -28,7 +28,7 @@ ADR 0005 decided what the Library is. Building it needed four more decisions: wh
 
 - A new item or a fix is a Markdown PR plus a generated migration, reviewed like code, with the examples run by CI (`python3` must exist on the runner).
 - The Library page costs three small queries for the user's state; nothing is prefetched.
-- "A newer version exists" is shown on the card and the item page (the copy's `library_version` is below the item's). The read-only diff of the design is not built.
+- "A newer version exists" is shown on the card and in the item's sheet (the copy's `library_version` is below the item's). The read-only diff of the design is not built.
 - Retiring an item sets `published: false` with a version bump; copies are untouched, the item disappears from the Library.
 - The recall rule (20 characters, 3 words) lives in the database and in `src/lib/library/unlock.ts`; a database test holds them to the same numbers.
 

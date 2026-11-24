@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { SECTION_LABEL } from "@/features/knowledge/detail-sheet";
 import { type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
 import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
@@ -148,7 +149,7 @@ export function TemplateEditor({
         ) : null
       }
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-3 gap-y-6 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <Label htmlFor="template-name">Name</Label>
           <Input
@@ -177,7 +178,7 @@ export function TemplateEditor({
 
       <section aria-label="Code examples" className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <h3 className="font-medium text-12 text-gray-11">Code examples</h3>
+          <h3 className={SECTION_LABEL}>Code examples</h3>
           {demo ? null : (
             <Button
               size="sm"
@@ -262,8 +263,8 @@ export function TemplateEditor({
         ))}
       </section>
 
-      {field("time_complexity", "Time complexity", 2)}
-      {field("space_complexity", "Space complexity", 2)}
+      {field("time_complexity", "Time", 2)}
+      {field("space_complexity", "Space", 2)}
       {field("variations", "Variations")}
       {field("pitfalls", "Pitfalls")}
       {template ? (
