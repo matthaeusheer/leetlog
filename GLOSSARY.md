@@ -178,10 +178,6 @@ _Avoid_: Prod, live
 A published GitHub release tagged `v*`. Publishing one deploys its tag to Production; nothing else does. Rolling back means Vercel's instant rollback, and the fix ships as the next Release.
 _Avoid_: Version, launch, deploy (a Release is what triggers a deploy)
 
-**Merge gate**:
-`pnpm renovate:merge-gate <pr-number>`: the only way the fix agent merges. It merges a non-major Renovate PR, or the agent's own revert of one, into `main` only when every check on its head commit succeeded, and refuses everything else (ADR 0014).
-_Avoid_: Automerge (that is Renovate merging its own PRs)
-
 **Persona**:
 A seeded sign-in with a fixed id and email (`*@leetlog.test`), one per Plan state, with a believable log from a deterministic generator. Re-created by the deploy on Test (dev password) and Production (its own password); their Plan is set on the profile with no Stripe objects. Personas and the Demo user are left out of the nightly export. They are kept in one list (`src/lib/dev-personas.ts`) that the seed tests keep in sync, and are exempt from the allowlist, so the beta stays invite-only. Locally the dev login signs in as one. Where an admin (`ADMIN_EMAILS`) is signed in, the Account page's persona switcher ("View as persona") signs in as one with the environment's `PERSONA_PASSWORD`, replacing the admin's session; going back means logging out and in with Google.
 _Avoid_: Test user, test account, fixture, dummy account, fake user, impersonation

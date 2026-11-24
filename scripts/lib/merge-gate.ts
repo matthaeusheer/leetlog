@@ -46,20 +46,32 @@ function notGreen(check: CheckRun | StatusContext): string | null {
     : `check "${check.name}" concluded ${check.conclusion ?? "without a conclusion"}`;
 }
 
-/** Why the PR is not one the gate may merge (a non-major Renovate PR or the agent's revert). */
+const MAJOR = "the PR is labelled major: majors are never merged here";
+
+/**
+ * Why the PR is not one the gate may merge: a non-major Renovate PR (`renovate/*`), the fix
+ * agent's non-major fix-forward of a broken Test environment (`renovate-fix/*` + `agent-fix`), or
+ * its revert of a Renovate merge (`renovate-revert/*` + `agent-revert`).
+ */
 function notAllowedKind(pr: PullRequest): string | null {
   const labels = new Set(pr.labels.map((l) => l.name));
   const branch = pr.headRefName;
   if (branch.startsWith("renovate-revert/")) {
+    // A revert restores the previous version, so it needs no `major` check.
     return labels.has("agent-revert")
       ? null
       : `branch ${branch} looks like a revert but the PR is not labelled agent-revert`;
   }
-  if (branch.startsWith("renovate/")) {
-    // A revert restores the previous version, so it needs no `major` check.
-    return labels.has("major") ? "the PR is labelled major: majors are never merged here" : null;
+  if (branch.startsWith("renovate-fix/")) {
+    if (!labels.has("agent-fix")) {
+      return `branch ${branch} looks like a fix but the PR is not labelled agent-fix`;
+    }
+    return labels.has("major") ? MAJOR : null;
   }
-  return `branch ${branch} is neither renovate/* nor renovate-revert/*`;
+  if (branch.startsWith("renovate/")) {
+    return labels.has("major") ? MAJOR : null;
+  }
+  return `branch ${branch} is not renovate/*, renovate-fix/* or renovate-revert/*`;
 }
 
 export function decideMerge(pr: PullRequest): Decision {

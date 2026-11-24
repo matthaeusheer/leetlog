@@ -85,6 +85,25 @@ describe("decideMerge", () => {
       );
     });
 
+    const fix: Partial<PullRequest> = {
+      headRefName: "renovate-fix/test-after-all-minor-patch",
+      labels: [{ name: "agent-fix" }],
+    };
+
+    it("merges the fix agent's fix-forward branch", () => {
+      expect(decideMerge({ ...renovatePr, ...fix })).toEqual({ merge: true });
+    });
+
+    it("refuses a fix branch without the agent-fix label", () => {
+      expect(reason({ ...fix, labels: [{ name: "dependencies" }] })).toMatch(/agent-fix/);
+    });
+
+    it("refuses a fix branch labelled major", () => {
+      expect(reason({ ...fix, labels: [{ name: "agent-fix" }, { name: "major" }] })).toMatch(
+        /major/,
+      );
+    });
+
     it("refuses a PR that is not open", () => {
       expect(reason({ state: "CLOSED" })).toMatch(/CLOSED/);
       expect(reason({ state: "MERGED" })).toMatch(/MERGED/);

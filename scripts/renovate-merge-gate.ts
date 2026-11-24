@@ -65,6 +65,7 @@ if (values["dry-run"]) {
   console.log(`MERGE ${subject}: would merge with a merge commit (dry run, nothing merged)`);
   process.exit(0);
 }
-// Renovate deletes or recreates its own branches, so deleting the merged one is safe.
+// Renovate recreates its own branches when needed, and the fix agent's renovate-fix/* and
+// renovate-revert/* branches are single-use, so deleting the merged branch is safe.
 gh(["pr", "merge", number, "--merge", "--delete-branch", "--match-head-commit", pr.headRefOid]);
 console.log(`MERGED ${subject} with a merge commit`);
