@@ -1,0 +1,17 @@
+# Sections of GitHub's generated Release notes ("Generate release notes").
+# Read them before publishing: a Release is the only way to Production.
+# A pull request is listed once, in the first category whose labels it has,
+# so a Renovate PR the fix agent pushed to (dependencies + agent-fix) shows
+# under the agent's work. The "*" catch-all keeps every other PR visible.
+changelog:
+  categories:
+    - title: Fix agent (fixes and reverts)
+      labels:
+        - agent-fix
+        - agent-revert
+    - title: Dependency updates
+      labels:
+        - dependencies
+    - title: Other changes
+      labels:
+        - "*"
