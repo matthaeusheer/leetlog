@@ -96,7 +96,7 @@ export function PageSearch({
         aria-keyshortcuts="Control+K Meta+K"
         autoComplete="off"
         spellCheck={false}
-        className="h-full min-w-0 flex-1 bg-transparent text-13 text-gray-12 outline-none placeholder:text-gray-9"
+        className="h-full min-w-0 flex-1 bg-transparent text-16 text-gray-12 outline-none placeholder:text-gray-9 sm:text-13"
       />
       {value ? (
         <button

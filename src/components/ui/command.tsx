@@ -15,7 +15,7 @@ export function CommandInput({ className, ...props }: React.ComponentProps<typeo
       <Search className="size-4 shrink-0 text-gray-9" strokeWidth={1.5} />
       <C.Input
         className={cn(
-          "h-full w-full bg-transparent text-13 outline-none placeholder:text-gray-9",
+          "h-full w-full bg-transparent text-16 outline-none placeholder:text-gray-9 sm:text-13",
           className,
         )}
         {...props}

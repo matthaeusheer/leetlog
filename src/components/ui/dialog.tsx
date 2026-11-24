@@ -32,9 +32,9 @@ export function DialogContent({
         className={cn(
           "fixed z-50 flex flex-col bg-gray-1 text-gray-12 shadow-popover outline-none",
           side === "right"
-            ? "inset-y-0 right-0 w-full max-w-sheet animate-pop-in border-gray-6 border-l"
+            ? "inset-y-0 right-0 w-full max-w-sheet animate-pop-in border-gray-6 border-l pt-safe pr-safe pb-safe"
             : side === "left"
-              ? "inset-y-0 left-0 w-drawer max-w-full animate-slide-in-left border-gray-6 border-r"
+              ? "inset-y-0 left-0 w-drawer max-w-full animate-slide-in-left border-gray-6 border-r pt-safe pb-safe pl-safe"
               : "top-16 left-1/2 max-h-4/5 w-full max-w-dialog -translate-x-1/2 animate-pop-in rounded-card",
           className,
         )}
@@ -42,7 +42,8 @@ export function DialogContent({
       >
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-gray-6 border-b px-4">
           <D.Title className="truncate font-medium text-14">{heading ?? title}</D.Title>
-          <D.Close className="inline-flex size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12">
+          {/* A 44px target on phones, its icon where the desktop one sits. */}
+          <D.Close className="-mr-3 inline-flex size-tap shrink-0 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12 sm:mr-0 sm:size-6">
             <X className="size-4" strokeWidth={1.5} />
             <span className="sr-only">Close</span>
           </D.Close>
