@@ -45,3 +45,28 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:55321
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+
+  db-tests:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Same CLI as the deploy (deploy-shared.yml); scripts/deploy-workflow.test.ts keeps them equal.
+      SUPABASE_CLI: "2.111.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI }}
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Start the local Supabase stack (migrations and seed)
+        # The tests use only Postgres, Auth and the REST API; the rest is left out to start faster.
+        run: supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,postgres-meta
+      - name: Database tests
+        run: pnpm test:db
