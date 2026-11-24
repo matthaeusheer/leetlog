@@ -10,6 +10,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { LazyMarkdown } from "@/components/ui/lazy-markdown";
 import { EditableLinks } from "@/features/links/editable-links";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { solveTint } from "@/lib/enums";
@@ -24,14 +25,17 @@ export function ProblemSheet({
   topicOptions,
   store,
   onLog,
+  onEditAttempt,
   onClose,
 }: {
   problem: Problem | null;
   attempts: Attempt[];
   topicOptions: ChipOption[];
   store: TrackerStore;
-  /** Starts logging an attempt; closes the sheet. */
+  /** Starts logging an attempt (on phones in the Log sheet, over this one). */
   onLog: (problemId: string) => void;
+  /** Phones: an attempt of the history opens in the Log sheet's form. */
+  onEditAttempt: (attempt: Attempt) => void;
   onClose: () => void;
 }) {
   return (
@@ -50,6 +54,7 @@ export function ProblemSheet({
             topicOptions={topicOptions}
             store={store}
             onLog={onLog}
+            onEditAttempt={onEditAttempt}
             onClose={onClose}
           />
         </DialogContent>
@@ -64,6 +69,7 @@ function SheetBody({
   topicOptions,
   store,
   onLog,
+  onEditAttempt,
   onClose,
 }: {
   problem: Problem;
@@ -71,6 +77,7 @@ function SheetBody({
   topicOptions: ChipOption[];
   store: TrackerStore;
   onLog: (problemId: string) => void;
+  onEditAttempt: (attempt: Attempt) => void;
   onClose: () => void;
 }) {
   const demo = useDemo();
@@ -175,22 +182,24 @@ function SheetBody({
           <ol className="flex flex-col divide-y divide-gray-6 rounded-card border border-gray-6">
             {history.map((attempt) => (
               <li key={attempt.id} className="flex flex-col gap-2 p-3">
-                <div className="flex items-center gap-2 text-13 tabular-nums">
-                  <span className="font-medium">{formatDate(attempt.attempted_on)}</span>
-                  {attempt.solved ? (
-                    <Chip appearance="dot" tint={solveTint[attempt.solved]}>
-                      {attempt.solved}
-                    </Chip>
-                  ) : null}
-                  {attempt.time_taken_min !== null ? (
-                    <span className="text-gray-11">{attempt.time_taken_min} min</span>
-                  ) : null}
-                  {attempt.redo_on ? (
-                    <span className="ml-auto text-12 text-gray-10">
-                      Redo {formatDate(attempt.redo_on)}
-                    </span>
-                  ) : null}
+                <div className={cn(summaryClass, !demo && "max-sm:hidden")}>
+                  <AttemptSummary attempt={attempt} />
                 </div>
+                {demo ? null : (
+                  // Phones edit an attempt in the Log sheet; the grid does it from `sm` up. Only
+                  // this line is the button: links in the reflection stay links.
+                  <button
+                    type="button"
+                    onClick={() => onEditAttempt(attempt)}
+                    className={cn(
+                      summaryClass,
+                      "-mx-3 -mt-3 -mb-2 min-h-tap px-3 text-left hover:bg-gray-2 focus-visible:-outline-offset-2 active:bg-gray-3 sm:hidden",
+                    )}
+                  >
+                    <span className="sr-only">Edit attempt of </span>
+                    <AttemptSummary attempt={attempt} />
+                  </button>
+                )}
                 {attempt.reflection ? (
                   <LazyMarkdown className="text-13">{attempt.reflection}</LazyMarkdown>
                 ) : null}
@@ -234,5 +243,26 @@ function SheetBody({
         </section>
       )}
     </div>
+  );
+}
+
+const summaryClass = "flex items-center gap-2 text-13 tabular-nums";
+
+function AttemptSummary({ attempt }: { attempt: Attempt }) {
+  return (
+    <>
+      <span className="font-medium">{formatDate(attempt.attempted_on)}</span>
+      {attempt.solved ? (
+        <Chip appearance="dot" tint={solveTint[attempt.solved]}>
+          {attempt.solved}
+        </Chip>
+      ) : null}
+      {attempt.time_taken_min !== null ? (
+        <span className="text-gray-11">{attempt.time_taken_min} min</span>
+      ) : null}
+      {attempt.redo_on ? (
+        <span className="ml-auto text-12 text-gray-10">Redo {formatDate(attempt.redo_on)}</span>
+      ) : null}
+    </>
   );
 }

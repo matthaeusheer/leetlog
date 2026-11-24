@@ -30,7 +30,9 @@ export type TrackerApi = {
 };
 
 /** What a new Problem is known by when it is picked from the LeetCode list. */
-type ProblemFields = Partial<Pick<Problem, "leetcode_number" | "difficulty" | "url" | "topic_id">>;
+export type ProblemFields = Partial<
+  Pick<Problem, "leetcode_number" | "difficulty" | "url" | "topic_id">
+>;
 
 /** How a write went: `unknown` when no answer came, so the database may have it. */
 type Outcome = "ok" | "refused" | "unknown";

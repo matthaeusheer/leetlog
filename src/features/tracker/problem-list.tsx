@@ -14,11 +14,14 @@ import type { PhoneView } from "./phone-view";
 export function ProblemList({
   groups,
   topics,
+  marked = null,
   onOpen,
   className,
 }: {
   groups: ProblemGroup[];
   topics: Map<string, Topic>;
+  /** The Problem just logged: highlighted for a moment. */
+  marked?: string | null;
   onOpen: (group: ProblemGroup) => void;
   className?: string;
 }) {
@@ -29,12 +32,15 @@ export function ProblemList({
         const { last, count } = groupSummary(group);
         const topic = problem.topic_id ? topics.get(problem.topic_id) : undefined;
         return (
-          <li key={problem.id}>
+          <li key={problem.id} data-list-problem={problem.id}>
             {/* Two 20px lines, a 4px gap and 8px padding: 60px, over the 56px a tap needs. */}
             <button
               type="button"
               onClick={() => onOpen(group)}
-              className="flex w-full flex-col justify-center gap-1 px-4 py-2 text-left hover:bg-gray-2 focus-visible:-outline-offset-2 active:bg-gray-3"
+              className={cn(
+                "flex w-full flex-col justify-center gap-1 px-4 py-2 text-left transition-colors duration-150 ease-out hover:bg-gray-2 focus-visible:-outline-offset-2 active:bg-gray-3",
+                marked === problem.id && "bg-accent-subtle hover:bg-accent-subtle",
+              )}
             >
               <span className="flex w-full items-baseline gap-2 text-13">
                 <ProblemName

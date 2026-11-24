@@ -1,6 +1,6 @@
 "use client";
 
-import { Table2 } from "lucide-react";
+import { Plus, Table2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
@@ -15,6 +15,7 @@ import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { type LeetcodeProblem, leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import { AddRow } from "./add-row";
+import { type AttemptForm, attemptChanges } from "./attempt-form";
 import { FilterBar, type FilterField, SEARCH_LABEL } from "./filter-bar";
 import {
   activeFilterCount,
@@ -25,12 +26,14 @@ import {
   type TrackerFilters,
   trackerGroups,
 } from "./grouping";
-import { type PhoneView, phoneViewClasses } from "./phone-view";
+import { LogSheet, type LogSheetState, type LogTarget } from "./log-sheet";
+import { isPhone, type PhoneView, phoneViewClasses } from "./phone-view";
 import { PhoneViewToggle, ProblemList } from "./problem-list";
 import { ProblemSheet } from "./problem-sheet";
 import { formatSort, parseSort } from "./sort";
 import { SortControl } from "./sort-control";
-import { ownerOfProblem } from "./tracker-state";
+import { ownerOfProblem, unsavedRow } from "./tracker-state";
+import type { ProblemFields } from "./tracker-store";
 import { TrackerTable } from "./tracker-table";
 import { UnsavedBar } from "./unsaved-bar";
 import { useDraftRow } from "./use-draft-row";
@@ -82,9 +85,13 @@ export function TrackerView({
   // A link to a Problem or to a new attempt decides where the focus goes.
   const [focusSearch] = useState(() => !openProblemId && !logParam && !searchParams.get("add"));
   const scrollRef = useRef<HTMLDivElement>(null);
-  // Phones only: the list of Problems, or the grid (phone-view.ts).
+  // Phones only: the list of Problems, or the grid (phone-view.ts). Only the toggle changes it.
   const [phoneView, setPhoneView] = useState<PhoneView>("list");
   const viewClasses = phoneViewClasses(phoneView);
+  // Phones log in the Log sheet (log-sheet.tsx), not in the grid.
+  const [logSheet, setLogSheet] = useState<LogSheetState | null>(null);
+  // The Problem just logged on a phone, marked in the list for a moment.
+  const [marked, setMarked] = useState<string | null>(null);
 
   const topicMap = useMemo(() => new Map(topics.map((topic) => [topic.id, topic])), [topics]);
   const topicOptions = useMemo<ChipOption[]>(
@@ -132,8 +139,6 @@ export function TrackerView({
     (attemptId: string | null) => {
       if (!attemptId) return;
       focusBefore.current = document.activeElement;
-      // The new row is typed into in the grid.
-      setPhoneView("table");
       setOpenProblemId(null);
       goTo({ attemptId, log: true });
     },
@@ -145,12 +150,73 @@ export function TrackerView({
     [goToNewRow, logAttempt],
   );
 
-  // A new Problem that is not saved yet has no details to open: its row in the grid is shown.
+  /** Logs an attempt of a known Problem: in the Log sheet on phones, else in its new row. */
+  const startLog = useCallback(
+    (problemId: string) => {
+      const problem = store.problems.find((item) => item.id === problemId);
+      if (problem && isPhone())
+        setLogSheet({ step: "form", target: { kind: "existing", problem }, back: false });
+      else log(problemId);
+    },
+    [store.problems, log],
+  );
+  const editInSheet = (attempt: Attempt) => {
+    const problem = store.problems.find((item) => item.id === attempt.problem_id);
+    if (!problem) return;
+    const unsaved = unsavedRow(store, attempt.id) !== undefined;
+    setLogSheet({ step: "form", target: { kind: "edit", problem, attempt, unsaved }, back: false });
+  };
+
+  // A new Problem that is not saved yet has no details to open: its attempt opens in the form.
   const openFromList = (group: ProblemGroup) => {
-    if (ownerOfProblem(store, group.problem.id)) {
-      setPhoneView("table");
-      goTo({ attemptId: groupSummary(group).last.id, log: false });
-    } else setOpenProblemId(group.problem.id);
+    if (ownerOfProblem(store, group.problem.id)) editInSheet(groupSummary(group).last);
+    else setOpenProblemId(group.problem.id);
+  };
+
+  /** Shows a Problem logged on a phone where the eye is: scrolled to and marked in the list. */
+  const markTimer = useRef(0);
+  const markInList = (problemId: string) => {
+    setMarked(problemId);
+    window.clearTimeout(markTimer.current);
+    markTimer.current = window.setTimeout(() => setMarked(null), 2000);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(`[data-list-problem="${problemId}"]`)
+        ?.scrollIntoView({ block: "nearest" }),
+    );
+  };
+  useEffect(() => () => window.clearTimeout(markTimer.current), []);
+
+  /**
+   * Save in the Log sheet: the same calls as the grid (docs/adr/0008). A new attempt is a draft
+   * that is inserted with everything entered at once; a failed insert stays, marked, for Retry.
+   */
+  const saveForm = (target: LogTarget, form: AttemptForm): boolean => {
+    if (target.kind === "edit") {
+      const { id } = target.attempt;
+      const now = store.getState().attempts.find((attempt) => attempt.id === id);
+      if (!now) return true;
+      const changes = attemptChanges(form, now);
+      if (Object.keys(changes).length) store.patchAttempt(id, changes);
+      else if (unsavedRow(store.getState(), id)) store.retryRow(id);
+      markInList(target.problem.id);
+      return true;
+    }
+    if (target.kind === "new" && blocked) {
+      setLimitOpen(true);
+      return false;
+    }
+    const id =
+      target.kind === "existing"
+        ? logAttempt(target.problem.id)
+        : logNewProblem(target.name, target.entry ? catalogFields(target.entry) : {});
+    const row = id ? store.getState().attempts.find((attempt) => attempt.id === id) : undefined;
+    if (!id || !row) return false;
+    const changes = attemptChanges(form, row);
+    if (Object.keys(changes).length) store.patchAttempt(id, changes);
+    finishDraft(id);
+    markInList(row.problem_id);
+    return true;
   };
 
   const finish = (attemptId: string) => {
@@ -184,8 +250,8 @@ export function TrackerView({
     handledLog.current = logParam;
     if (!logParam || handled) return;
     setLogParam(null);
-    log(logParam);
-  }, [logParam, setLogParam, log]);
+    startLog(logParam);
+  }, [logParam, setLogParam, startLog]);
 
   // `/tracker?problem=<problemId>`: the row is there when the sheet closes.
   const [linkedRow] = useState(
@@ -225,42 +291,72 @@ export function TrackerView({
     [topics],
   );
 
+  const catalogFields = (entry: LeetcodeProblem): ProblemFields => ({
+    leetcode_number: entry.number,
+    difficulty: entry.difficulty,
+    url: leetcodeProblemUrl(entry.slug),
+    topic_id: entry.topic ? (topicByName.get(entry.topic) ?? null) : null,
+  });
   const pickCatalog = (entry: LeetcodeProblem) => {
     if (blocked) return setLimitOpen(true);
-    goToNewRow(
-      logNewProblem(entry.title, {
-        leetcode_number: entry.number,
-        difficulty: entry.difficulty,
-        url: leetcodeProblemUrl(entry.slug),
-        topic_id: entry.topic ? (topicByName.get(entry.topic) ?? null) : null,
-      }),
-    );
+    goToNewRow(logNewProblem(entry.title, catalogFields(entry)));
   };
+  // Your problems, last attempted first: what the Log sheet offers before anything is typed.
+  const recent = useMemo(
+    () =>
+      allGroups
+        .map((group) => ({ problem: group.problem, last: groupSummary(group).last.attempted_on }))
+        .sort((a, b) => b.last.localeCompare(a.last))
+        .slice(0, 20)
+        .map((entry) => entry.problem),
+    [allGroups],
+  );
 
   // `/tracker?add=<LeetCode number>` (from the Library) only fills in the "Log an attempt" field
   // and opens its list: nothing is written until the person picks the problem there (a link must
   // not change data, and the Problem limit applies to the pick as ever).
   const [addParam, setAddParam] = useUrlParam("add");
   const prefill = addParam && /^\d{1,6}$/.test(addParam) ? addParam : null;
+  // On phones the Log sheet opens with it (AddRow is hidden there and leaves it alone).
+  useEffect(() => {
+    if (!prefill || demo || !isPhone()) return;
+    setLogSheet({ step: "pick", query: prefill });
+    setAddParam(null);
+  }, [prefill, demo, setAddParam]);
+  const openLogSheet = () => setLogSheet({ step: "pick", query: "" });
 
   return (
     <div className="flex h-viewport flex-col">
       <ListPageHeader
         title="Tracker"
         actions={
-          <AddRow
-            disabled={demo}
-            prefill={prefill}
-            onPrefilled={() => setAddParam(null)}
-            problems={store.problems}
-            attemptCounts={attemptCounts}
-            onPickExisting={(problem) => log(problem.id)}
-            onPickCatalog={pickCatalog}
-            onCreateCustom={(name) => {
-              if (blocked) return setLimitOpen(true);
-              goToNewRow(logNewProblem(name));
-            }}
-          />
+          <>
+            <Button
+              variant="primary"
+              className="sm:hidden"
+              disabled={demo}
+              title={demo ? DEMO_DISABLED_HINT : undefined}
+              onClick={openLogSheet}
+            >
+              <Plus strokeWidth={1.5} />
+              Log
+            </Button>
+            <div className="flex w-full justify-end max-sm:hidden">
+              <AddRow
+                disabled={demo}
+                prefill={prefill}
+                onPrefilled={() => setAddParam(null)}
+                problems={store.problems}
+                attemptCounts={attemptCounts}
+                onPickExisting={(problem) => log(problem.id)}
+                onPickCatalog={pickCatalog}
+                onCreateCustom={(name) => {
+                  if (blocked) return setLimitOpen(true);
+                  goToNewRow(logNewProblem(name));
+                }}
+              />
+            </div>
+          </>
         }
         filterBar={
           <FilterBar
@@ -302,7 +398,7 @@ export function TrackerView({
       {groups.length ? (
         // `relative`: the rows' visually hidden text would otherwise stretch the page (as on the grid).
         <div className={cn("relative min-h-0 flex-1 overflow-auto", viewClasses.list)}>
-          <ProblemList groups={groups} topics={topicMap} onOpen={openFromList} />
+          <ProblemList groups={groups} topics={topicMap} marked={marked} onOpen={openFromList} />
         </div>
       ) : null}
       {/* The scroll padding keeps a focused cell clear of the sticky header and columns; `relative`
@@ -342,11 +438,12 @@ export function TrackerView({
                   variant="primary"
                   disabled={demo}
                   title={demo ? DEMO_DISABLED_HINT : undefined}
-                  onClick={() =>
+                  onClick={() => {
+                    if (isPhone()) return openLogSheet();
                     document
                       .querySelector<HTMLInputElement>('input[aria-label="Log an attempt"]')
-                      ?.focus()
-                  }
+                      ?.focus();
+                  }}
                 >
                   Log your first attempt
                 </Button>
@@ -370,13 +467,27 @@ export function TrackerView({
         )}
         topicOptions={topicOptions}
         store={store}
-        onLog={log}
+        onLog={startLog}
+        onEditAttempt={editInSheet}
         onClose={() => {
           setOpenProblemId(null);
           // Nothing else takes the focus back when the sheet was opened by a link.
           const row = groups.find((group) => group.problem.id === openProblemId)?.attempts.at(-1);
           if (row) goTo({ attemptId: row.id, log: false });
         }}
+      />
+      <LogSheet
+        state={logSheet}
+        onStateChange={setLogSheet}
+        problems={store.problems}
+        attempts={store.attempts}
+        recent={recent}
+        attemptCounts={attemptCounts}
+        canCreate={() => {
+          if (blocked) setLimitOpen(true);
+          return !blocked;
+        }}
+        onSave={saveForm}
       />
     </div>
   );

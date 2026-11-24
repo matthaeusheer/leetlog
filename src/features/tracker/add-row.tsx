@@ -12,13 +12,9 @@ import { ProblemName } from "@/components/ui/problem-name";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { difficultyTint } from "@/lib/enums";
-import { fuzzyFilter } from "@/lib/fuzzy";
 import { type LeetcodeProblem, loadLeetcodeCatalog } from "@/lib/knowledge/leetcode-catalog";
 import type { Problem } from "@/lib/types";
-
-type Hit =
-  | { kind: "mine"; key: string; title: string; number: number | null; problem: Problem }
-  | { kind: "catalog"; key: string; title: string; number: number; entry: LeetcodeProblem };
+import { type Hit, problemHits } from "./problem-hits";
 
 /**
  * "Log an attempt". Fuzzy-matches your problems and the LeetCode catalog
@@ -64,47 +60,20 @@ export function AddRow({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per link
   useEffect(() => {
-    if (!prefill || disabled) return;
+    // Hidden on phones, where the Log sheet takes the link instead.
+    if (!prefill || disabled || !inputRef.current?.offsetParent) return;
     setQuery(prefill);
     setOpen(true);
     inputRef.current?.focus();
     onPrefilled?.();
   }, [prefill]);
 
-  const hits = useMemo<Hit[]>(() => {
-    if (!query.trim()) return [];
-    const mineNumbers = new Set(problems.map((problem) => problem.leetcode_number).filter(Boolean));
-    const mineNames = new Set(problems.map((problem) => problem.name.toLowerCase()));
-    const pool: Hit[] = [
-      ...problems.map(
-        (problem): Hit => ({
-          kind: "mine",
-          key: `mine:${problem.id}`,
-          title: problem.name,
-          number: problem.leetcode_number,
-          problem,
-        }),
-      ),
-      ...catalog
-        .filter(
-          (entry) => !mineNumbers.has(entry.number) && !mineNames.has(entry.title.toLowerCase()),
-        )
-        .map(
-          (entry): Hit => ({
-            kind: "catalog",
-            key: `lc:${entry.number}`,
-            title: entry.title,
-            number: entry.number,
-            entry,
-          }),
-        ),
-    ];
-    return fuzzyFilter(query, pool, 10);
-  }, [query, problems, catalog]);
-
-  const mine = hits.filter((hit) => hit.kind === "mine");
-  const fromCatalog = hits.filter((hit) => hit.kind === "catalog");
-  const exact = hits.some((hit) => hit.title.toLowerCase() === query.trim().toLowerCase());
+  const {
+    mine,
+    catalog: fromCatalog,
+    custom,
+  } = useMemo(() => problemHits(query, problems, catalog), [query, problems, catalog]);
+  const hits = [...mine, ...fromCatalog];
 
   const reset = () => {
     setQuery("");
@@ -190,17 +159,17 @@ export function AddRow({
             {fromCatalog.length ? (
               <CommandGroup heading="LeetCode">{fromCatalog.map(row)}</CommandGroup>
             ) : null}
-            {!exact && query.trim() ? (
+            {custom ? (
               <CommandGroup heading={hits.length ? undefined : "No match"}>
                 <CommandItem
                   value="__custom"
                   onSelect={() => {
-                    onCreateCustom(query.trim());
+                    onCreateCustom(custom);
                     reset();
                   }}
                 >
                   <Plus strokeWidth={1.5} />
-                  <span className="truncate">Add “{query.trim()}” as a custom problem</span>
+                  <span className="truncate">Add “{custom}” as a custom problem</span>
                 </CommandItem>
               </CommandGroup>
             ) : null}
