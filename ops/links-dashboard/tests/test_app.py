@@ -132,6 +132,7 @@ def test_ops_links_show_their_brand_icons():
         "App Insights (Test)": "grafana.svg",
         "App Insights (Prod)": "grafana.svg",
         "Agent VM": "grafana.svg",
+        "Renovate": "renovate.svg",
     }
 
 
