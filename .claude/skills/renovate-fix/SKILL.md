@@ -40,7 +40,7 @@ Waiting on CI is bounded: `timeout 600 gh pr checks <pr> --watch --interval 30` 
 
 Gather, before touching anything:
 
-- Open Renovate PRs with their state: `gh pr list --state open --json number,title,headRefName,isDraft,labels,mergeable,statusCheckRollup,url`. Keep `renovate/*` (minus `renovate/configure`), and your own `renovate-fix/*` / `renovate-revert/*` left from earlier runs.
+- Open Renovate PRs with their state: `gh pr list --state open --json number,title,headRefName,isDraft,labels,mergeable,statusCheckRollup,url`. Keep `renovate/*` (minus `renovate/configure`), and your own `renovate-fix/*` / `renovate-revert/*` left from earlier runs. Expect grouped branches: `renovate/all-minor-patch` (every non-major npm update in one PR), `renovate/lock-file-maintenance`, `renovate/major-node.js` (Node majors); a grouped PR is fixed as one.
 - The latest Test deploy: `gh run list --workflow "Deploy to Test" --branch main --limit 3 --json databaseId,headSha,status,conclusion,url`, and CI on `main`: `gh run list --workflow CI --branch main --limit 3 --json databaseId,headSha,conclusion,url`.
 - Whether a failed run's head commit is a **Renovate merge**: `gh api repos/{owner}/{repo}/commits/<sha>/pulls --jq '.[] | "\(.number) \(.head.ref)"'` names a `renovate/*` branch.
 - The **Dependency Dashboard** issue: `gh issue list --state open --search 'in:title "Dependency Dashboard"' --json number,url`.
@@ -65,7 +65,7 @@ For each open `renovate/*` PR without `major` whose checks failed (oldest first)
 3. Check locally, commit, push, `gh pr edit <pr> --add-label agent-fix`, comment one paragraph on what broke and what you changed.
 4. Wait for checks; when green, merge through the gate. On a refusal, fix its reason if it is yours (e.g. `mergeable` not computed yet: wait a minute and retry once) or list it under Blocked.
 
-A PR whose checks are all green but still open (outside Renovate's window): merge it through the gate. Pending PRs: wait within the clock, else Blocked.
+A non-major PR whose checks are all green but still open (the hosted Renovate runs only every few hours, so it may not have come back to automerge): merge it through the gate as it is, without `agent-fix`, and list it in the report as "merged by the agent (green, Renovate had not merged it yet)". Pending PRs: wait within the clock, else Blocked.
 
 Done when every such PR is merged or has its reason in the report.
 
@@ -94,7 +94,7 @@ Dependency Dashboard: #<n> (or: not found)
 ## Merged automatically by Renovate
 - #<pr> <title>   (gh pr list --state merged --author app/renovate --search "merged:>=<date>")
 ## Fixed and merged by the agent
-- #<pr> <title>: <one line on the fix>
+- #<pr> <title>: <one line on the fix, or "green, Renovate had not merged it yet">
 ## Reverted
 - <package version>: revert #<pr>, issue #<n>
 ## Majors waiting
