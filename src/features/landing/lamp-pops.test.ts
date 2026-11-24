@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lampClock } from "./lamp-motion";
 import {
   ARROW_LIFE,
   arrowLook,
@@ -122,7 +123,10 @@ describe("planArrow, pitch text", () => {
 describe("pickArrow", () => {
   const roomy = { halfWidth: 30, halfHeight: 9, labelWidth: () => 5.5, labelHeight: 1.3 };
 
-  /** The hero's spawn loop at 60 fps with a seeded random: labels per minute and the most on screen at once. */
+  /**
+   * The hero's spawn loop at 60 fps on the lamp's clock, with a seeded random:
+   * labels per real minute and the most on screen at once.
+   */
   function run(minutes: number) {
     let seed = 12345;
     const random = () => {
@@ -133,7 +137,8 @@ describe("pickArrow", () => {
     let next = 0.6;
     let arrows = 0;
     let most = 0;
-    for (let t = 0; t < minutes * 60; t += 1 / 60) {
+    for (let frame = 0; frame < minutes * 60 * 60; frame++) {
+      const t = lampClock((frame * 1000) / 60);
       pops = pops.filter((pop) => t - pop.born < pop.life);
       most = Math.max(most, pops.filter((pop) => pop.arrow && t - pop.born < ARROW_LIFE).length);
       if (t < next || pops.length >= MAX_POPS) continue;
@@ -146,10 +151,10 @@ describe("pickArrow", () => {
     return { perMinute: arrows / minutes, most };
   }
 
-  it("shows a label about twice as often as before (about 8.5 a minute), one at a time", () => {
+  it("shows a label about twice as often as before (about 17 a minute), one at a time", () => {
     const { perMinute, most } = run(60);
-    expect(perMinute).toBeGreaterThan(15);
-    expect(perMinute).toBeLessThan(20);
+    expect(perMinute).toBeGreaterThan(30);
+    expect(perMinute).toBeLessThan(36);
     expect(most).toBe(1);
   });
 });

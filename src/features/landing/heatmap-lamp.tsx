@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { LAMP_GRID, lampGridCells } from "./lamp-grid";
 import { lightAt } from "./lamp-light";
-import { type Lamp, type LampInput, lampTarget } from "./lamp-motion";
+import { type Lamp, type LampInput, lampClock, lampTarget } from "./lamp-motion";
 import {
   type Arrow,
   arrowLook,
@@ -351,7 +351,7 @@ export function HeatmapLamp() {
     let onScreen = true;
     const start = performance.now();
 
-    // Seconds of animation so far; stays put while paused or under reduced motion.
+    // Seconds on the lamp's clock so far; stays put while paused or under reduced motion.
     let seconds = 0;
     // The days popping up on the drifting year (never under reduced motion).
     let pops: Pop[] = [];
@@ -373,14 +373,14 @@ export function HeatmapLamp() {
       const rect = hero.getBoundingClientRect();
       return {
         pointer,
-        time: (now - start) / 1000,
+        time: lampClock(now - start),
         scroll: rect.height ? Math.max(0, Math.min(1, -rect.top / rect.height)) : 0,
         reducedMotion: reduced.matches,
       };
     };
 
     const tick = (now: number) => {
-      seconds = (now - start) / 1000;
+      seconds = lampClock(now - start);
       const target = lampTarget(input(now));
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
