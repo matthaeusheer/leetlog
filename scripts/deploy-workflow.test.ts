@@ -12,6 +12,7 @@ const code = (file: string) =>
 const test = code("deploy-test.yml");
 const production = code("deploy-production.yml");
 const shared = code("deploy-shared.yml");
+const ci = code("ci.yml");
 const order = (text: string, ...needles: string[]) => {
   const at = needles.map((n) => text.indexOf(n));
   expect(
@@ -110,6 +111,30 @@ describe("shared deploy steps", () => {
 
   it("takes the site URL from the Vercel environment, not VERCEL_URL", () => {
     expect(shared).not.toContain("VERCEL_URL");
+  });
+});
+
+describe("CI database tests", () => {
+  const job = ci.slice(ci.indexOf("\n  db-tests:\n"));
+
+  it("has a db-tests job on pull requests and on pushes to main", () => {
+    expect(ci).toMatch(/push:\s+branches: \[main\]/);
+    expect(ci).toMatch(/^ {2}pull_request:/m);
+    expect(ci).toContain("\n  db-tests:\n");
+  });
+
+  it("starts the local Supabase stack, then runs the database test suite", () => {
+    order(job, "uses: supabase/setup-cli@", "supabase start", "run: pnpm test:db");
+  });
+
+  it("pins the same Supabase CLI as the deploy", () => {
+    const pin = (text: string) => ({
+      action: text.match(/uses: (supabase\/setup-cli@[0-9a-f]{40})/)?.[1],
+      version: text.match(/SUPABASE_CLI: "([^"]+)"/)?.[1],
+    });
+    expect(pin(job).action).toBeDefined();
+    expect(pin(job).version).toBeDefined();
+    expect(pin(job)).toEqual(pin(shared));
   });
 });
 
