@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // Teach tailwind-merge the custom tokens from src/styles/tokens.css so that
 // e.g. `w-full` + `w-col-md` resolves to the latter.
 const twMerge = extendTailwindMerge({
-  extends: {
+  extend: {
     theme: {
       spacing: [
         "nav",

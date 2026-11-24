@@ -1,0 +1,163 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "timezone": "Europe/Zurich",
+  "schedule": [
+    "* 0-3 * * 1"
+  ],
+  "automergeSchedule": [
+    "* 0-3 * * 1"
+  ],
+  "minimumReleaseAge": "3 days",
+  "prHourlyLimit": 0,
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "labels": [
+    "dependencies"
+  ],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "automergeType": "pr",
+  "platformAutomerge": false,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": [
+      "at any time"
+    ],
+    "minimumReleaseAge": null
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "* 0-3 * * 1"
+    ],
+    "automerge": true
+  },
+  "packageRules": [
+    {
+      "description": "chore(deps) for every update: config:recommended makes production dependencies fix(deps).",
+      "matchPackageNames": [
+        "*"
+      ],
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "All non-major updates in one PR, merged by Renovate once every check is green.",
+      "matchPackageNames": [
+        "*"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-minor-patch",
+      "automerge": true
+    },
+    {
+      "description": "Majors: one PR each, never automerged.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "major"
+      ]
+    },
+    {
+      "description": "0.x minors may break, so they count as majors: own PR, never automerged. Their patches stay in the non-major group.",
+      "matchCurrentVersion": "/^v?0\\./",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "groupName": null,
+      "automerge": false,
+      "addLabels": [
+        "major"
+      ]
+    },
+    {
+      "description": "0.x packages get their patches proposed separately from their minors.",
+      "matchCurrentVersion": "/^v?0\\./",
+      "separateMinorPatch": true
+    },
+    {
+      "description": "The Node major moves together: setup-node in CI and deploy (node), devbox (nodejs) and @types/node.",
+      "matchDepNames": [
+        "node",
+        "nodejs",
+        "@types/node"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "Node.js"
+    },
+    {
+      "description": "The local Postgres major must match the hosted Supabase projects, which are upgraded by hand.",
+      "matchFileNames": [
+        "supabase/config.toml"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The local Postgres major must match the hosted Supabase projects, which are upgraded by hand.",
+      "matchPackageNames": [
+        "/(^|/)postgres(ql)?$/"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Vercel CLI pinned in the workflows (VERCEL_CLI).",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "VERCEL_CLI: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "vercel",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "The Renovate version the CI config validator runs (RENOVATE_VERSION), kept close to the hosted app's.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "RENOVATE_VERSION: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "renovate",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "The Supabase CLI pinned in the workflows (SUPABASE_CLI); same depName as devbox's supabase-cli, so both land on one branch.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "SUPABASE_CLI: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "supabase-cli",
+      "packageNameTemplate": "supabase/cli",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    }
+  ]
+}
