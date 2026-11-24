@@ -1,16 +1,26 @@
+"use client";
+
 import Link from "next/link";
+import { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { tintStyle } from "@/lib/tints";
 import type { TopicCoverage as Topic } from "./queries";
 
+/** Below xl the card shows this many topics, then "Show all N". From xl it is height-matched with Recent. */
+const SHOWN = 6;
+
 /** One bar per topic (NeetCode order): solved alone | with help | remaining. No hover box. */
 export function TopicCoverage({ topics }: { topics: Topic[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
   if (!topics.length) {
     return <p className="text-13 text-gray-11">No topics yet.</p>;
   }
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2">
-        {topics.map((topic) => {
+      <div id={listId} className="flex flex-col gap-2">
+        {topics.map((topic, index) => {
           const remaining = topic.total - topic.clean - topic.assisted;
           const pct = (value: number) => `${topic.total ? (value / topic.total) * 100 : 0}%`;
           return (
@@ -20,7 +30,10 @@ export function TopicCoverage({ topics }: { topics: Topic[] }) {
               href={`/tracker?topic=${topic.id}`}
               style={tintStyle(topic.hue)}
               aria-label={`${topic.name} ${topic.clean + topic.assisted}/${topic.total}: ${topic.clean} alone, ${topic.assisted} with help, ${remaining} to go`}
-              className="grid grid-cols-1 items-center gap-1 rounded-control sm:grid-cols-3 sm:gap-4"
+              className={cn(
+                "grid grid-cols-1 items-center gap-1 rounded-control sm:grid-cols-3 sm:gap-4",
+                !expanded && index >= SHOWN && "max-xl:hidden",
+              )}
             >
               <span className="truncate text-13 text-gray-12">{topic.name}</span>{" "}
               <span className="flex items-center gap-3 sm:col-span-2">
@@ -50,6 +63,17 @@ export function TopicCoverage({ topics }: { topics: Topic[] }) {
           <span className="h-2 w-3 rounded-full bg-gray-5" /> Remaining
         </span>
       </div>
+      {topics.length > SHOWN ? (
+        <Button
+          variant="ghost"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={() => setExpanded((value) => !value)}
+          className="w-full xl:hidden"
+        >
+          {expanded ? "Show less" : `Show all ${topics.length}`}
+        </Button>
+      ) : null}
     </div>
   );
 }

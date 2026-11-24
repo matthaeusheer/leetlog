@@ -72,12 +72,13 @@ export function ProgressCard({
   const focus = rows.find((row) => row.difficulty === active);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-6">
-      <ul className="flex min-w-col-sm flex-col gap-2 text-14">
+    // Phones: the gauge on top, the list and the stats as two columns under it. From sm: one row.
+    <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:flex sm:gap-x-6 sm:flex-wrap sm:items-center sm:justify-between">
+      <ul className="flex min-w-0 flex-col gap-2 text-14 sm:min-w-col-sm">
         {rows.map((row) => (
           <li
             key={row.difficulty}
-            className="flex items-baseline justify-between gap-6"
+            className="flex items-baseline justify-between gap-3 sm:gap-6"
             onMouseEnter={() => setActive(row.difficulty)}
             onMouseLeave={() => setActive(null)}
           >
@@ -94,7 +95,7 @@ export function ProgressCard({
         ))}
       </ul>
 
-      <div className="relative shrink-0">
+      <div className="relative order-first col-span-2 shrink-0 justify-self-center sm:order-none">
         <svg
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           className="size-col-md"
@@ -176,11 +177,11 @@ export function ProgressCard({
         </p>
       </div>
 
-      <dl className="flex min-w-col-md flex-col gap-2 text-14 sm:border-gray-6 sm:border-l sm:pl-6">
+      <dl className="flex min-w-0 flex-col gap-2 text-14 sm:min-w-col-md sm:border-gray-6 sm:border-l sm:pl-6">
         {stats.map((stat) => (
-          <div key={stat.label} className="flex items-baseline justify-between gap-6">
+          <div key={stat.label} className="flex items-baseline justify-between gap-3 sm:gap-6">
             <dt className="text-gray-11">{stat.label}</dt>
-            <dd className="text-gray-12 tabular-nums">{stat.value}</dd>
+            <dd className="whitespace-nowrap text-gray-12 tabular-nums">{stat.value}</dd>
           </div>
         ))}
       </dl>

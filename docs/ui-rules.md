@@ -8,7 +8,7 @@
 - Same things line up on every page: titles, search bars, gutters. Measure it, don't eyeball it.
 - Each list page has its own search, focused with Cmd/Ctrl+K, that looks like a search field and not a filter. Filters work the same everywhere.
 - No hover boxes nobody asked for. Tooltips only on data, and short.
-- Lists stay compact: no counts, dots or badges on titles. Long link lists collapse (first 4, then +N).
+- Lists stay compact: no counts, dots or badges on titles. Long link lists collapse (first 4, then +N); a long stacked card on a narrow screen ends in a full-width "Show all N".
 - Prefer a minimal chart over raw numbers, with axes only and no legend or caption.
 - Never lose typed work. A failed save keeps the text and offers retry.
 - New things appear where the eye is: highlight the new row, focus the next field, say when done.
