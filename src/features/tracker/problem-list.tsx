@@ -60,10 +60,12 @@ export function ProblemList({
                       {last.solved}
                     </Chip>
                   ) : null}
-                  <span className="text-12 text-gray-10 tabular-nums">
-                    {count}×
-                    <span className="sr-only">{count === 1 ? " attempt" : " attempts"}</span>
-                  </span>
+                  {/* Only repeats: "1×" on every row would be noise. */}
+                  {count > 1 ? (
+                    <span className="text-12 text-gray-10 tabular-nums">
+                      {count}×<span className="sr-only"> attempts</span>
+                    </span>
+                  ) : null}
                 </span>
               </span>
             </button>
