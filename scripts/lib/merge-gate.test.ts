@@ -16,6 +16,7 @@ const renovatePr: PullRequest = {
   isDraft: false,
   baseRefName: "main",
   headRefName: "renovate/all-minor-patch",
+  author: { login: "app/renovate" },
   labels: [{ name: "dependencies" }],
   mergeable: "MERGEABLE",
   statusCheckRollup: [passedRun, vercel],
@@ -26,13 +27,14 @@ describe("decideMerge", () => {
     expect(decideMerge(renovatePr)).toEqual({ merge: true });
   });
 
-  it("refuses the real onboarding PR #243 for its failing CI check", () => {
+  it("refuses the real onboarding PR #243", () => {
     const pr243: PullRequest = {
       number: 243,
       state: "OPEN",
       isDraft: false,
       baseRefName: "main",
       headRefName: "renovate/configure",
+      author: { login: "app/renovate" },
       labels: [],
       mergeable: "MERGEABLE",
       statusCheckRollup: [
@@ -48,7 +50,7 @@ describe("decideMerge", () => {
     };
     expect(decideMerge(pr243)).toEqual({
       merge: false,
-      reason: 'check "Lint, typecheck, test, build" concluded FAILURE',
+      reason: "the PR is Renovate's onboarding PR",
     });
   });
 
@@ -59,8 +61,29 @@ describe("decideMerge", () => {
     };
     const revert: Partial<PullRequest> = {
       headRefName: "renovate-revert/all-minor-patch-2026-11-30",
+      author: { login: "matthaeusheer-bot" },
       labels: [{ name: "agent-revert" }],
     };
+
+    it("refuses a renovate/* branch that Renovate did not open", () => {
+      expect(reason({ author: { login: "someone" } })).toMatch(/opened by someone/);
+      expect(reason({ author: { login: "matthaeusheer-bot" } })).toMatch(/opened by/);
+    });
+
+    it("refuses Renovate's onboarding PR even when it is green", () => {
+      expect(reason({ headRefName: "renovate/configure" })).toMatch(/onboarding/);
+    });
+
+    it("refuses the agent's revert or fix-forward PR when someone else opened it", () => {
+      expect(reason({ ...revert, author: { login: "app/renovate" } })).toMatch(/opened by/);
+      expect(
+        reason({
+          headRefName: "renovate-fix/x",
+          labels: [{ name: "agent-fix" }],
+          author: { login: "someone" },
+        }),
+      ).toMatch(/opened by someone/);
+    });
 
     it("refuses a Renovate PR labelled major", () => {
       expect(reason({ labels: [{ name: "dependencies" }, { name: "major" }] })).toMatch(/major/);
@@ -87,6 +110,7 @@ describe("decideMerge", () => {
 
     const fix: Partial<PullRequest> = {
       headRefName: "renovate-fix/test-after-all-minor-patch",
+      author: { login: "matthaeusheer-bot" },
       labels: [{ name: "agent-fix" }],
     };
 

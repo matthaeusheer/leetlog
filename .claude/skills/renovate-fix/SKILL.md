@@ -92,7 +92,7 @@ Title: `Dependency report: week NN`, NN from `TZ=Europe/Zurich date +%V`. If an 
 Dependency Dashboard: #<n> (or: not found)
 
 ## Merged automatically by Renovate
-- #<pr> <title>   (gh pr list --state merged --author app/renovate --search "merged:>=<date>")
+- #<pr> <title>   (gh pr list --state merged --author app/renovate --search "merged:>=<date>" --json number,title,mergedBy; only those whose mergedBy is not you: the ones you merged go under the next section)
 ## Fixed and merged by the agent
 - #<pr> <title>: <one line on the fix, or "green, Renovate had not merged it yet">
 ## Reverted

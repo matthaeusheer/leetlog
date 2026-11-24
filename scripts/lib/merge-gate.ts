@@ -20,6 +20,7 @@ export type PullRequest = {
   isDraft: boolean;
   baseRefName: string;
   headRefName: string;
+  author: { login: string };
   labels: { name: string }[];
   mergeable: string;
   statusCheckRollup: (CheckRun | StatusContext)[];
@@ -48,30 +49,55 @@ function notGreen(check: CheckRun | StatusContext): string | null {
 
 const MAJOR = "the PR is labelled major: majors are never merged here";
 
+/** Who opens each kind of PR: Renovate its own, the fix agent (the bot user) its fixes and reverts. */
+const RENOVATE = "app/renovate";
+const FIX_AGENT = "matthaeusheer-bot";
+
 /**
- * Why the PR is not one the gate may merge: a non-major Renovate PR (`renovate/*`), the fix
- * agent's non-major fix-forward of a broken Test environment (`renovate-fix/*` + `agent-fix`), or
- * its revert of a Renovate merge (`renovate-revert/*` + `agent-revert`).
+ * The PRs the gate may merge (ADR 0014), by branch prefix: a non-major Renovate PR, the fix agent's
+ * non-major fix-forward of a broken Test environment, or its revert of a Renovate merge.
  */
+const KINDS = [
+  // A revert restores the previous version, so it needs no `major` check.
+  {
+    prefix: "renovate-revert/",
+    what: "a revert",
+    author: FIX_AGENT,
+    label: "agent-revert",
+    majorAllowed: true,
+  },
+  {
+    prefix: "renovate-fix/",
+    what: "a fix",
+    author: FIX_AGENT,
+    label: "agent-fix",
+    majorAllowed: false,
+  },
+  {
+    prefix: "renovate/",
+    what: "a Renovate update",
+    author: RENOVATE,
+    label: null,
+    majorAllowed: false,
+  },
+] as const;
+
+/** Why the PR is not one the gate may merge, or null when it is. */
 function notAllowedKind(pr: PullRequest): string | null {
   const labels = new Set(pr.labels.map((l) => l.name));
   const branch = pr.headRefName;
-  if (branch.startsWith("renovate-revert/")) {
-    // A revert restores the previous version, so it needs no `major` check.
-    return labels.has("agent-revert")
-      ? null
-      : `branch ${branch} looks like a revert but the PR is not labelled agent-revert`;
+  const kind = KINDS.find((k) => branch.startsWith(k.prefix));
+  if (!kind) {
+    return `branch ${branch} is not ${KINDS.map((k) => `${k.prefix}*`).join(", ")}`;
   }
-  if (branch.startsWith("renovate-fix/")) {
-    if (!labels.has("agent-fix")) {
-      return `branch ${branch} looks like a fix but the PR is not labelled agent-fix`;
-    }
-    return labels.has("major") ? MAJOR : null;
+  if (branch === "renovate/configure") return "the PR is Renovate's onboarding PR";
+  if (pr.author.login !== kind.author) {
+    return `branch ${branch} looks like ${kind.what} but the PR was opened by ${pr.author.login}, not ${kind.author}`;
   }
-  if (branch.startsWith("renovate/")) {
-    return labels.has("major") ? MAJOR : null;
+  if (kind.label && !labels.has(kind.label)) {
+    return `branch ${branch} looks like ${kind.what} but the PR is not labelled ${kind.label}`;
   }
-  return `branch ${branch} is not renovate/*, renovate-fix/* or renovate-revert/*`;
+  return !kind.majorAllowed && labels.has("major") ? MAJOR : null;
 }
 
 export function decideMerge(pr: PullRequest): Decision {
