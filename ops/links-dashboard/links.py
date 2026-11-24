@@ -84,6 +84,11 @@ TILES = [
                 "url": f"{VM}/d/agent-vm/agent-vm?from=now-6h&to=now&timezone=browser&refresh=30s",
                 "icon": "grafana.svg",
             },
+            {
+                "name": "Renovate",
+                "url": "https://developer.mend.io/github/matthaeusheer/leetlog",
+                "icon": "renovate.svg",
+            },
         ],
     },
     {
@@ -94,11 +99,6 @@ TILES = [
             {"name": "Issues", "url": f"{REPO}/issues", "icon": "github.svg"},
             {"name": "Actions", "url": f"{REPO}/actions", "icon": "github.svg"},
             {"name": "Releases", "url": f"{REPO}/releases", "icon": "github.svg"},
-            {
-                "name": "Renovate",
-                "url": "https://developer.mend.io/github/matthaeusheer/leetlog",
-                "icon": "renovate.svg",
-            },
         ],
     },
 ]

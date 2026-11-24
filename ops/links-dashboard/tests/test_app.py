@@ -38,6 +38,7 @@ EXPECTED = {
             "Agent VM",
             f"{VM}/d/agent-vm/agent-vm?from=now-6h&to=now&timezone=browser&refresh=30s",
         ),
+        ("Renovate", "https://developer.mend.io/github/matthaeusheer/leetlog"),
     ],
     "GitHub": [
         ("Repository", REPO),
@@ -45,7 +46,6 @@ EXPECTED = {
         ("Issues", f"{REPO}/issues"),
         ("Actions", f"{REPO}/actions"),
         ("Releases", f"{REPO}/releases"),
-        ("Renovate", "https://developer.mend.io/github/matthaeusheer/leetlog"),
     ],
 }
 
