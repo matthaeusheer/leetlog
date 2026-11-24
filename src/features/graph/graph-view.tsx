@@ -25,6 +25,18 @@ import { cn } from "@/lib/cn";
 import { fuzzyScoreFields } from "@/lib/fuzzy";
 import type { EntityKind } from "@/lib/types";
 import { type GraphData, type GraphNode, visibleAt } from "./build";
+import {
+  fit as fitView,
+  type Point,
+  pinch,
+  RING,
+  TOPIC_LABEL_PX,
+  type TopicLabel,
+  type Transform,
+  topicFontSize,
+  topicLabelAnchor,
+  zoomAt,
+} from "./viewport";
 
 /**
  * The knowledge graph as a color wheel: topics sit on a ring at their hue
@@ -34,8 +46,6 @@ import { type GraphData, type GraphNode, visibleAt } from "./build";
 
 type SimNode = GraphNode & SimulationNodeDatum & { homeX: number; homeY: number; degree: number };
 type SimEdge = SimulationLinkDatum<SimNode> & { source: SimNode; target: SimNode; time: number };
-
-const RING = 320; // topic ring radius (world units)
 
 const KINDS: { kind: EntityKind; label: string }[] = [
   { kind: "topic", label: "Topics" },
@@ -134,7 +144,8 @@ export function GraphView({ graph }: { graph: GraphData }) {
   const [kinds, setKinds] = useState<Set<EntityKind>>(new Set(KINDS.map((item) => item.kind)));
   const [hovered, setHovered] = useState<SimNode | null>(null);
   const [palette, setPalette] = useState<Palette | null>(null);
-  const transform = useRef({ x: 0, y: 0, k: 1 });
+  const transform = useRef<Transform>({ x: 0, y: 0, k: 1 });
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const [, redraw] = useState(0);
 
   const times = useMemo(() => {
@@ -247,12 +258,34 @@ export function GraphView({ graph }: { graph: GraphData }) {
 
   const fit = useCallback(() => {
     if (!size.width) return;
-    const extent = RING + 110; // ring + labels
-    const k = Math.min(size.width / (extent * 2), size.height / (extent * 2), 1.6);
-    transform.current = { k, x: size.width / 2, y: size.height / 2 };
+    // Measure the topic labels at full size, so the fit leaves room for all of them.
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (ctx) {
+      ctx.font = `500 ${TOPIC_LABEL_PX}px ${getComputedStyle(document.body).fontFamily}`;
+    }
+    const labels: TopicLabel[] = nodes
+      .filter((node) => node.kind === "topic")
+      .map((node) => ({
+        x: node.x ?? 0,
+        y: node.y ?? 0,
+        r: radius(node),
+        width: ctx?.measureText(node.title).width ?? 0,
+      }));
+    // Keep the top labels clear of the floating toolbar.
+    const toolbar = toolbarRef.current;
+    const inset = toolbar ? toolbar.offsetTop + toolbar.offsetHeight : 0;
+    transform.current = fitView(size, labels, inset);
     redraw((value) => value + 1);
-  }, [size]);
-  useEffect(() => fit(), [fit]);
+  }, [size, nodes]);
+  useEffect(() => {
+    fit();
+    // Refit once the web font is in, since it sets the label widths.
+    let live = true;
+    document.fonts?.ready.then(() => live && fit());
+    return () => {
+      live = false;
+    };
+  }, [fit]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -348,26 +381,16 @@ export function GraphView({ graph }: { graph: GraphData }) {
       if (!show) continue;
       const px = node.x ?? 0;
       const py = node.y ?? 0;
-      const fontSize = (isTopic ? 13 : 11) / Math.max(k, 0.7);
+      const fontSize = isTopic ? topicFontSize(k) : 11 / Math.max(k, 0.7);
       ctx.font = `${isTopic || node.kind === "template" ? 500 : 400} ${fontSize}px ${font}`;
       ctx.fillStyle = isTopic || node.key === hovered?.key ? palette.text : palette.muted;
-      const gap = radius(node) + 6 / k;
       if (isTopic) {
-        // Outward from the ring: beside the node on the sides, above/below it
-        // near the top and bottom, where neighbours sit side by side.
-        const angle = Math.atan2(py, px);
-        if (Math.abs(Math.sin(angle)) > 0.82) {
-          // Grow away from the vertical axis so neighbours' labels diverge.
-          ctx.textAlign = px < -10 ? "right" : px > 10 ? "left" : "center";
-          ctx.fillText(node.title, px, py + (py > 0 ? gap + 4 / k : -gap - 4 / k));
-        } else {
-          const right = px >= 0;
-          ctx.textAlign = right ? "left" : "right";
-          ctx.fillText(node.title, px + (right ? gap : -gap), py);
-        }
+        const anchor = topicLabelAnchor({ x: px, y: py, r: radius(node) }, k);
+        ctx.textAlign = anchor.align;
+        ctx.fillText(node.title, anchor.x, anchor.y);
       } else {
         ctx.textAlign = "left";
-        ctx.fillText(node.title, px + gap, py);
+        ctx.fillText(node.title, px + radius(node) + 6 / k, py);
       }
     }
   });
@@ -396,6 +419,10 @@ export function GraphView({ graph }: { graph: GraphData }) {
     const sy = event.clientY - (rect?.top ?? 0);
     return { sx, sy, wx: (sx - x) / k, wy: (sy - y) / k };
   };
+  const setView = (next: Transform) => {
+    transform.current = next;
+    redraw((value) => value + 1);
+  };
 
   const hit = (wx: number, wy: number) => {
     let best: SimNode | null = null;
@@ -411,9 +438,30 @@ export function GraphView({ graph }: { graph: GraphData }) {
     return best;
   };
 
-  const drag = useRef<{ sx: number; sy: number; x: number; y: number; moved: boolean } | null>(
-    null,
-  );
+  // Pointers down on the canvas (screen coords). One pans, two pinch-zoom; a press that
+  // never moves opens the node under it.
+  const pointers = useRef(new Map<number, Point>());
+  const drag = useRef<{ from: Point; x: number; y: number; moved: boolean } | null>(null);
+  const pinchStart = useRef<{ view: Transform; from: [Point, Point] } | null>(null);
+  const startGesture = () => {
+    const points = [...pointers.current.values()];
+    if (points.length >= 2) {
+      pinchStart.current = { view: transform.current, from: [points[0], points[1]] };
+      drag.current = null;
+    } else if (points.length === 1) {
+      pinchStart.current = null;
+      drag.current = { from: points[0], ...transform.current, moved: false };
+    } else {
+      pinchStart.current = null;
+      drag.current = null;
+    }
+  };
+  // A pointer lifted, cancelled or gone: whatever finger stays pans on, and never opens a node.
+  const releasePointer = (id: number) => {
+    pointers.current.delete(id);
+    startGesture();
+    if (drag.current) drag.current.moved = true;
+  };
 
   const counts = Object.fromEntries(
     KINDS.map(({ kind }) => [
@@ -436,59 +484,6 @@ export function GraphView({ graph }: { graph: GraphData }) {
     <div className="flex h-viewport flex-col">
       <ListPageHeader
         title="Graph"
-        actions={
-          <div className="flex items-center gap-1">
-            {KINDS.map(({ kind, label }) => {
-              const on = kinds.has(kind);
-              return (
-                <button
-                  key={kind}
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={`${label} ${counts[kind]}`}
-                  title={label}
-                  onClick={() =>
-                    setKinds((current) => {
-                      const next = new Set(current);
-                      if (next.has(kind)) next.delete(kind);
-                      else next.add(kind);
-                      return next;
-                    })
-                  }
-                  className={cn(
-                    "flex h-8 items-center gap-2 rounded-control px-2 text-13 transition-colors duration-150 ease-out sm:px-3",
-                    on
-                      ? "bg-gray-4 text-gray-12"
-                      : "text-gray-10 hover:bg-gray-3 hover:text-gray-12",
-                  )}
-                >
-                  <Glyph kind={kind} />
-                  <span className="hidden xl:inline">{label}</span>{" "}
-                  <span className="hidden text-12 text-gray-11 tabular-nums sm:inline">
-                    {counts[kind]}
-                  </span>
-                </button>
-              );
-            })}
-            <Button
-              variant="ghost"
-              className="px-2 sm:px-3"
-              aria-label="Reset view"
-              title="Reset view"
-              onClick={() => {
-                setPlaying(false);
-                setTime(times.max);
-                setKinds(new Set(KINDS.map((item) => item.kind)));
-                setFilters(EMPTY_KNOWLEDGE_FILTERS);
-                setHovered(null);
-                fit();
-              }}
-            >
-              <RotateCcw strokeWidth={1.5} />
-              <span className="hidden xl:inline">Reset view</span>
-            </Button>
-          </div>
-        }
         filterBar={
           <KnowledgeFilterBar
             filters={filters}
@@ -504,58 +499,113 @@ export function GraphView({ graph }: { graph: GraphData }) {
       <div ref={wrapRef} className="relative min-h-0 flex-1 bg-gray-1">
         <canvas
           ref={canvasRef}
-          className={cn("absolute inset-0 size-full", hovered ? "cursor-pointer" : "cursor-grab")}
+          className={cn(
+            "absolute inset-0 size-full touch-none",
+            hovered ? "cursor-pointer" : "cursor-grab",
+          )}
           aria-label="Knowledge graph. Use the list below for keyboard access."
-          onMouseDown={(event) => {
-            drag.current = {
-              sx: event.clientX,
-              sy: event.clientY,
-              x: transform.current.x,
-              y: transform.current.y,
-              moved: false,
-            };
+          onPointerDown={(event) => {
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+            // Keep the gesture when the pointer crosses the toolbar or leaves the canvas.
+            event.currentTarget.setPointerCapture(event.pointerId);
+            const { sx, sy } = toWorld(event);
+            pointers.current.set(event.pointerId, { x: sx, y: sy });
+            startGesture();
           }}
-          onMouseMove={(event) => {
-            if (drag.current && event.buttons === 1) {
-              const dx = event.clientX - drag.current.sx;
-              const dy = event.clientY - drag.current.sy;
-              if (Math.abs(dx) + Math.abs(dy) > 3) drag.current.moved = true;
-              transform.current = {
-                ...transform.current,
-                x: drag.current.x + dx,
-                y: drag.current.y + dy,
-              };
-              redraw((value) => value + 1);
+          onPointerMove={(event) => {
+            const { sx, sy, wx, wy } = toWorld(event);
+            if (!pointers.current.has(event.pointerId)) {
+              if (event.pointerType !== "mouse") return;
+              const node = hit(wx, wy);
+              if (node?.key !== hovered?.key) setHovered(node);
               return;
             }
-            const { wx, wy } = toWorld(event);
-            const node = hit(wx, wy);
-            if (node?.key !== hovered?.key) setHovered(node);
+            pointers.current.set(event.pointerId, { x: sx, y: sy });
+            const points = [...pointers.current.values()];
+            if (pinchStart.current && points.length >= 2) {
+              const { view, from } = pinchStart.current;
+              setView(pinch(view, from, [points[0], points[1]]));
+            } else if (drag.current) {
+              const dx = sx - drag.current.from.x;
+              const dy = sy - drag.current.from.y;
+              const slop = event.pointerType === "mouse" ? 3 : 8; // a finger wobbles more
+              if (Math.abs(dx) + Math.abs(dy) > slop) drag.current.moved = true;
+              setView({ ...transform.current, x: drag.current.x + dx, y: drag.current.y + dy });
+            }
           }}
-          onMouseUp={(event) => {
-            const wasDrag = drag.current?.moved;
-            drag.current = null;
-            if (wasDrag) return;
+          onPointerUp={(event) => {
+            if (!pointers.current.has(event.pointerId)) return;
+            const tap = drag.current && !drag.current.moved && !pinchStart.current;
+            releasePointer(event.pointerId);
+            if (!tap) return;
             const { wx, wy } = toWorld(event);
             const node = hit(wx, wy);
             if (node) router.push(node.href);
           }}
-          onMouseLeave={() => {
-            drag.current = null;
+          onPointerCancel={(event) => releasePointer(event.pointerId)}
+          onPointerLeave={(event) => {
+            if (event.pointerType !== "mouse" || event.buttons) return;
+            releasePointer(event.pointerId);
             setHovered(null);
           }}
           onWheel={(event) => {
             const { sx, sy } = toWorld(event);
-            const { x, y, k } = transform.current;
-            const nextK = Math.min(5, Math.max(0.3, k * Math.exp(-event.deltaY * 0.0015)));
-            transform.current = {
-              k: nextK,
-              x: sx - ((sx - x) / k) * nextK,
-              y: sy - ((sy - y) / k) * nextK,
-            };
-            redraw((value) => value + 1);
+            setView(zoomAt(transform.current, { x: sx, y: sy }, Math.exp(-event.deltaY * 0.0015)));
           }}
         />
+
+        <div
+          ref={toolbarRef}
+          className="absolute top-3 right-3 flex items-center gap-1 rounded-card border border-gray-6 bg-gray-2 p-1"
+        >
+          {KINDS.map(({ kind, label }) => {
+            const on = kinds.has(kind);
+            return (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={on}
+                aria-label={`${label} ${counts[kind]}`}
+                title={label}
+                onClick={() =>
+                  setKinds((current) => {
+                    const next = new Set(current);
+                    if (next.has(kind)) next.delete(kind);
+                    else next.add(kind);
+                    return next;
+                  })
+                }
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-control px-2 text-13 transition-colors duration-150 ease-out sm:px-3",
+                  on ? "bg-gray-4 text-gray-12" : "text-gray-10 hover:bg-gray-3 hover:text-gray-12",
+                )}
+              >
+                <Glyph kind={kind} />
+                <span className="hidden xl:inline">{label}</span>{" "}
+                <span className="hidden text-12 text-gray-11 tabular-nums sm:inline">
+                  {counts[kind]}
+                </span>
+              </button>
+            );
+          })}
+          <Button
+            variant="ghost"
+            className="px-2 sm:px-3"
+            aria-label="Reset view"
+            title="Reset view"
+            onClick={() => {
+              setPlaying(false);
+              setTime(times.max);
+              setKinds(new Set(KINDS.map((item) => item.kind)));
+              setFilters(EMPTY_KNOWLEDGE_FILTERS);
+              setHovered(null);
+              fit();
+            }}
+          >
+            <RotateCcw strokeWidth={1.5} />
+            <span className="hidden xl:inline">Reset view</span>
+          </Button>
+        </div>
 
         {hovered ? (
           <div className="pointer-events-none absolute top-3 left-3 flex max-w-popover animate-fade-in flex-col gap-1 rounded-card bg-gray-1 px-3 py-2 text-12 shadow-popover">
