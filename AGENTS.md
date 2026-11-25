@@ -25,3 +25,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 ### UI and working rules
 
 Read `docs/ui-rules.md` before any UI change.
+
+### Writing docs
+
+Docs are for scanning: tables and one-line bullets, fragments over sentences, bare minimum words. Any prose paragraph gets the same treatment when you touch the doc. Example: `docs/concepts/environments-and-secrets.md`.

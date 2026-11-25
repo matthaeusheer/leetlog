@@ -1,58 +1,78 @@
 # Environments and secrets
 
-LeetLog runs against two Supabase stacks. One is a **local** stack in Docker (`supabase start`, ports 55321+) for development and automated testing. The other is the **hosted** project for real use. The same code talks to either one; only environment variables differ. Next.js decides which file wins. Secrets are values that grant power, such as the Supabase secret key, the Google client secret and the DB password. They live only where they're needed and are never committed.
+- Same code everywhere; only env variables pick the Supabase project.
+- Secrets: never committed, stored only where used. Full list: [security/secrets.md](../security/secrets.md).
 
-## Which stack am I talking to?
+## Environments
+
+| Environment | URL | Supabase | Variables from | Updated by |
+|---|---|---|---|---|
+| Local | `localhost:3000` | Docker stack (`supabase start`, `127.0.0.1:55321`) | `.env.development.local` | `pnpm dev` |
+| PR preview | Vercel preview URL | Test project | Vercel **Preview** | push to a branch |
+| [Test](../../GLOSSARY.md#deployment) | `TEST_URL` (`leetlog-test.vercel.app`, later `test.leetlog.dev`) | Test project | Vercel **Preview**, branch `main` | merge to `main` |
+| [Production](../../GLOSSARY.md#deployment) | `PROD_URL` (`leetlog-prod.vercel.app`, later `leetlog.dev`) | Prod project | Vercel **Production** | published Release |
+
+- Test and Production deploy from GitHub Actions: [ADR 0012](../adr/0012-cli-deploys-from-actions.md).
+- Deploy order: check → build → migrate → seed → deploy → preflight.
+- Per-environment deploy secrets: GitHub Environments `test` / `production`.
 
 ```mermaid
-flowchart TB
-    subgraph Laptop
-      dev["pnpm dev<br/>(NODE_ENV=development)"] -->|.env.development.local| local[(Local Supabase<br/>127.0.0.1:55321)]
-      build["pnpm build / start<br/>(NODE_ENV=production)"] -->|.env.local| hosted[(Hosted Supabase<br/>&lt;ref&gt;.supabase.co)]
-      scripts["pnpm import:sheet / seed:*"] -->|"--env-file .env.local,<br/>then .env.development.local (wins)"| local
-    end
-    vercel[Vercel] -->|project env vars| hosted
-    gha["GitHub Action<br/>nightly export"] -->|SUPABASE_DB_URL secret| hosted
+flowchart LR
+    dev["pnpm dev"] --> local[(Local stack)]
+    scripts["pnpm seed:* / import:sheet"] --> local
+    pr["branch push"] --> preview[Vercel preview] --> test[(Test project)]
+    main["merge to main"] --> gha1["deploy-test.yml"] --> testsite[Test site] --> test
+    rel["publish Release"] --> gha2["deploy-production.yml"] --> prodsite[Production site] --> prod[(Prod project)]
+    nightly["export.yml / demo-reset.yml"] --> prod
 ```
 
-## `.env*` precedence in Next.js
+## `.env*` precedence (Next.js)
 
-For a given variable, Next.js uses the first source that defines it:
+First match wins:
 
-1. `process.env` (real environment, e.g. Vercel)
-2. `.env.$(NODE_ENV).local`, so `.env.development.local` during `next dev`
-3. `.env.local` (skipped when `NODE_ENV=test`)
-4. `.env.$(NODE_ENV)`
-5. `.env`
+| # | Source | Note |
+|---|---|---|
+| 1 | `process.env` | Vercel, Actions |
+| 2 | `.env.$(NODE_ENV).local` | `.env.development.local` in `next dev` |
+| 3 | `.env.local` | skipped when `NODE_ENV=test` |
+| 4 | `.env.$(NODE_ENV)` | |
+| 5 | `.env` | |
 
-That's why `next dev` hits the local stack (`.env.development.local` overrides `.env.local`), while `next build` / `next start` hit the hosted project. Variables prefixed `NEXT_PUBLIC_` are **inlined into the browser bundle at build time**. Everything else stays server-side.
+- `next dev` → local stack (file 2 beats file 3).
+- `next build` / `next start` → whatever `.env.local` points at.
+- `NEXT_PUBLIC_*` is inlined into the browser bundle **at build time**.
 
-The scripts in `scripts/` load `--env-file .env.local --env-file .env.development.local`, and the later file wins, so they target the local stack by default. To run one against the hosted project, point it at `.env.local` only, for example `node --env-file=.env.local --import tsx scripts/import-sheet.ts file.csv`.
+## Local files
 
-## Which secret goes where
+| File | Holds | Written by |
+|---|---|---|
+| `.env.development.local` | local stack keys, dev login, Demo user | `scripts/setup-local-env.sh` (from `supabase status`, prints nothing) |
+| `.env.local` | optional hosted values, `ALLOWED_EMAILS` | you, from `.env.example` |
+| `supabase/.env` | local Google client (`config.toml` reads it via `env()`) | you, from `supabase/.env.example` |
 
-The full list (purpose, storage, source, rotation) is in [docs/security/secrets.md](../security/secrets.md).
+- All git-ignored; only the `.env.example` files are committed.
+- Scripts load `.env.local` then `.env.development.local` (later wins) → local stack.
+- Script against a hosted project: `node --env-file=.env.local --import tsx scripts/<script>.ts`.
 
-`.gitignore` excludes `*.env`, `*.env.local`, `.env*` (except `.env.example`) and `supabase/.env`. `.env.example` and `supabase/.env.example` document every key without values.
+## Guards
 
-## How it works here
-
-- `supabase/config.toml` reads the Google credentials with `env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)`, so the secret stays in `supabase/.env`.
-- `scripts/setup-local-env.sh` writes `.env.development.local` from `supabase status -o env` without printing values.
-- `src/lib/supabase/env.ts` throws a clear error when a required public variable is missing.
-- `scripts/lib.ts` → `describeTarget()` prints "local stack" or "hosted project" before any script writes, so you always know where data is going.
+- `scripts/lib.ts` `describeTarget()`: scripts print "local stack" / "hosted project" before writing.
+- `src/lib/supabase/env.ts`: clear error on a missing public variable.
+- `scripts/check-secrets.mjs`: build fails on a secret-looking `NEXT_PUBLIC_` value.
+- Deploy workflow: fails without `NEXT_PUBLIC_SITE_URL`, or with `NEXT_PUBLIC_DEV_LOGIN` on Production.
 
 ## Pitfalls
 
-- **Putting the secret key in a `NEXT_PUBLIC_` variable** ships it to every visitor. Only the publishable key may be public.
-- **Changing `.env*` without restarting `next dev`**: env files are read at startup.
-- **Expecting `NEXT_PUBLIC_*` changes on Vercel to apply without a rebuild**: they're inlined at build time.
-- **Seeding the wrong database**: check the "(local stack)/(hosted project)" line that each script prints.
+- Secret key in `NEXT_PUBLIC_*` → shipped to every visitor. Only the publishable key is public.
+- Edited `.env*` → restart `next dev`.
+- Changed a Vercel variable → redeploy (Test: merge to `main`; Production: Release).
+- Vercel "Redeploy" button → skips migrations and seeds.
+- Seeding → check the printed target line first.
 
 ## References
 
-- [Next.js: Environment variables](https://nextjs.org/docs/app/guides/environment-variables) (load order, `NEXT_PUBLIC_` inlining)
-- [Supabase: API keys](https://supabase.com/docs/guides/api/api-keys) (publishable vs secret)
+- [Next.js: Environment variables](https://nextjs.org/docs/app/guides/environment-variables)
+- [Supabase: API keys](https://supabase.com/docs/guides/api/api-keys)
 - [Supabase CLI: config.toml and env()](https://supabase.com/docs/guides/local-development/cli/config)
 - [Vercel: Environment variables](https://vercel.com/docs/environment-variables)
-- [GitHub: Using secrets in GitHub Actions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions)
+- [GitHub: Secrets in Actions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions)
