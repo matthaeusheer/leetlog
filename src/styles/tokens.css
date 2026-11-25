@@ -40,6 +40,10 @@
   --danger-subtle: oklch(0.95 0.03 25);
   --warning: oklch(0.52 0.14 55);
 
+  /* The Test badge (Test and PR previews only): one red, white text, in both modes. */
+  --env-badge: oklch(0.55 0.19 25);
+  --env-badge-text: #ffffff;
+
   /* The attempt being logged in the Tracker, nothing else. */
   --highlight: oklch(0.97 0.045 98);
 
@@ -107,6 +111,9 @@
   --danger-subtle: oklch(0.3 0.07 25);
   --warning: oklch(0.78 0.14 60);
 
+  --env-badge: oklch(0.55 0.19 25);
+  --env-badge-text: #ffffff;
+
   --highlight: oklch(0.255 0.035 95);
 
   --heat-0: var(--gray-3);
@@ -161,6 +168,8 @@
   --color-danger: var(--danger);
   --color-danger-subtle: var(--danger-subtle);
   --color-warning: var(--warning);
+  --color-env-badge: var(--env-badge);
+  --color-env-badge-text: var(--env-badge-text);
 
   --color-highlight: var(--highlight);
 
@@ -259,9 +268,9 @@
   /* Marketing surface (landing + login only) */
   --spacing-section: 6rem; /* wide vertical gap between landing sections */
   /* Hero min height: most of the viewport below the nav (h-16). */
-  --spacing-hero: calc(85dvh - 4rem);
+  --spacing-hero: calc(85dvh - 4rem - var(--env-badge-h, 0px));
   /* Below lg: the hero is one screen below the nav, with the mark in its middle. */
-  --spacing-hero-screen: calc(100dvh - 4rem);
+  --spacing-hero-screen: calc(100dvh - 4rem - var(--env-badge-h, 0px));
   --spacing-hero-mark: 20rem;
   --spacing-hero-mark-sm: 12rem;
   --spacing-login-mark: 8rem;
@@ -341,10 +350,15 @@
 }
 
 /* Tint utilities: set --h (and --k) via tintStyle(), see src/lib/tints.ts. */
-/* Full viewport height of the app area: the demo banner (when shown) takes its own height
-   out, set as --demo-banner-h on the app shell. */
+/* Full viewport height of the app area: the demo banner and the Test badge strip (when shown)
+   take their own height out, set as --demo-banner-h on the app shell and --env-badge-h on <html>. */
 @utility h-viewport {
-  height: calc(100dvh - var(--demo-banner-h, 0px));
+  height: calc(100dvh - var(--demo-banner-h, 0px) - var(--env-badge-h, 0px));
+}
+
+/* At least one screen tall, below the Test badge strip (when shown): the page shells. */
+@utility min-h-page {
+  min-height: calc(100dvh - var(--env-badge-h, 0px));
 }
 
 /* Edge sheets keep their header, close button and last field clear of the notch, the status

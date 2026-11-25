@@ -225,7 +225,11 @@ export function checkTestimonials(source: string | null): Result[] {
     : [result("testimonials", "pass", "testimonials-data.ts has no PLACEHOLDERS marker")];
 }
 
-type Res = { status: number; headers: { get(name: string): string | null } };
+type Res = {
+  status: number;
+  headers: { get(name: string): string | null };
+  text?: () => Promise<string>;
+};
 export type Fetch = (
   url: string,
   init?: {
@@ -246,6 +250,8 @@ export async function checkRemote(
     bypassSecret?: string;
     /** Check that the other of www/apex redirects here (default true). */
     wwwRedirect?: boolean;
+    /** Whether /login must show the Test badge (`on` on Test, `off` on Production). */
+    envBadge?: "on" | "off";
   },
 ): Promise<Result[]> {
   const site = new URL(siteUrl);
@@ -299,6 +305,29 @@ export async function checkRemote(
     const res = await call(`${origin}${path}`);
     add(id, is(res, 200), `${path} answers 200`, `${path} should answer 200`, res);
   }
+  if (opts.envBadge) {
+    // The badge is server-rendered into every page (src/components/shell/env-badge.tsx).
+    const on = opts.envBadge === "on";
+    const [good, bad] = on
+      ? ["/login shows the Test badge", "/login should show the Test badge"]
+      : ["/login has no Test badge", "/login must not show the Test badge"];
+    const res = await call(`${origin}/login`);
+    let body: string | Error;
+    try {
+      body = res instanceof Error ? res : res.text ? await res.text() : new Error("no body");
+    } catch (e) {
+      body = e instanceof Error ? e : new Error(String(e));
+    }
+    if (body instanceof Error || (!(res instanceof Error) && res.status !== 200)) {
+      add("env-badge", false, good, bad, body instanceof Error ? body : res);
+    } else {
+      const shown = body.includes("data-env-badge");
+      out.push(
+        result("remote:env-badge", shown === on ? "pass" : "fail", shown === on ? good : bad),
+      );
+    }
+  }
+
   const guarded = [
     ["account-guard", "/account"],
     ["checkout-guard", "/checkout?plan=pro"],

@@ -127,7 +127,7 @@ describe("checkTestimonials", () => {
   });
 });
 
-type Route = { status: number; location?: string };
+type Route = { status: number; location?: string; body?: string };
 
 function fakeFetch(routes: Record<string, Route>) {
   return async (url: string, init?: { method?: string }) => {
@@ -135,6 +135,7 @@ function fakeFetch(routes: Record<string, Route>) {
     return {
       status: r.status,
       headers: { get: (h: string) => (h === "location" ? (r.location ?? null) : null) },
+      text: async () => r.body ?? "",
     };
   };
 }
@@ -208,6 +209,32 @@ describe("checkRemote", () => {
     expect(own.every((c) => c.bypass === "s3cret")).toBe(true);
     expect(other.length).toBeGreaterThan(0);
     expect(other.every((c) => !c.bypass)).toBe(true);
+  });
+
+  it("checks the Test badge on /login against the target", async () => {
+    const badge = {
+      ...ok,
+      [`GET ${site}/login`]: { status: 200, body: '<div data-env-badge="">Test</div>' },
+    };
+    const plain = { ...ok, [`GET ${site}/login`]: { status: 200, body: "<main>Log in</main>" } };
+    expect(failed(await checkRemote(site, { fetch: fakeFetch(badge), envBadge: "on" }))).toEqual(
+      [],
+    );
+    expect(failed(await checkRemote(site, { fetch: fakeFetch(plain), envBadge: "off" }))).toEqual(
+      [],
+    );
+    expect(failed(await checkRemote(site, { fetch: fakeFetch(badge), envBadge: "off" }))).toContain(
+      "remote:env-badge",
+    );
+    expect(failed(await checkRemote(site, { fetch: fakeFetch(plain), envBadge: "on" }))).toContain(
+      "remote:env-badge",
+    );
+    const down = { ...ok, [`GET ${site}/login`]: { status: 500 } };
+    expect(failed(await checkRemote(site, { fetch: fakeFetch(down), envBadge: "off" }))).toContain(
+      "remote:env-badge",
+    );
+    const skipped = await checkRemote(site, { fetch: fakeFetch(badge) });
+    expect(skipped.find((r) => r.id === "remote:env-badge")).toBeUndefined();
   });
 
   it("skips the www redirect check when asked (the Test host has no www)", async () => {

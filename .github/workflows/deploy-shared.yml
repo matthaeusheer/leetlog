@@ -76,6 +76,10 @@ jobs:
         run: pnpm check
 
       - name: Pull the Vercel environment and build
+        env:
+          # Read at build time by pages prerendered with the Test badge (src/lib/environment.ts);
+          # set here so it never depends on what `vercel pull` writes.
+          VERCEL_ENV: ${{ inputs.production && 'production' || 'preview' }}
         run: |
           set -euo pipefail
           pnpm dlx vercel@${{ env.VERCEL_CLI }} pull --yes $PULL_ARGS

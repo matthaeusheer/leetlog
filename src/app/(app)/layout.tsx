@@ -44,7 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ToastProvider>
         <ConfirmProvider>
           <div
-            className="flex min-h-dvh flex-col"
+            className="flex min-h-page flex-col"
             style={
               demo ? ({ "--demo-banner-h": DEMO_BANNER_HEIGHT } as React.CSSProperties) : undefined
             }

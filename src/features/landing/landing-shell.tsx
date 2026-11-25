@@ -19,7 +19,7 @@ export async function LandingShell({ children }: { children: React.ReactNode }) 
   return (
     <div
       data-surface="marketing"
-      className="dark flex min-h-dvh flex-col overflow-x-clip bg-gray-1 text-gray-12"
+      className="dark flex min-h-page flex-col overflow-x-clip bg-gray-1 text-gray-12"
     >
       <a
         href="#main"
