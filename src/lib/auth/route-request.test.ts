@@ -120,16 +120,15 @@ describe("routeRequest", () => {
     });
   });
 
-  it.each([
-    "/",
-    "/home",
-    "/login",
-  ])("forwards an OAuth code that lands signed-out on %s to the callback", (path) => {
-    expect(routeRequest({ path, search: "?code=abc123", ...signedOut })).toEqual({
-      kind: "redirect",
-      to: "/auth/callback?code=abc123&next=%2F",
-    });
-  });
+  it.each(["/", "/home", "/login"])(
+    "forwards an OAuth code that lands signed-out on %s to the callback",
+    (path) => {
+      expect(routeRequest({ path, search: "?code=abc123", ...signedOut })).toEqual({
+        kind: "redirect",
+        to: "/auth/callback?code=abc123&next=%2F",
+      });
+    },
+  );
 
   it("keeps a safe next when forwarding a stray code, and drops an unsafe one", () => {
     expect(routeRequest({ path: "/", search: "?code=c&next=%2Ftracker", ...signedOut })).toEqual({
@@ -179,14 +178,12 @@ describe("routeRequest", () => {
     });
   });
 
-  it.each([
-    "/",
-    "/home",
-    "/tracker",
-    "/auth/callback",
-  ])("lets allowed users through to %s", (path) => {
-    expect(routeRequest({ path, search: "", ...allowed })).toEqual({ kind: "continue" });
-  });
+  it.each(["/", "/home", "/tracker", "/auth/callback"])(
+    "lets allowed users through to %s",
+    (path) => {
+      expect(routeRequest({ path, search: "", ...allowed })).toEqual({ kind: "continue" });
+    },
+  );
 
   it("sends allowed users on /login to the dashboard", () => {
     expect(routeRequest({ path: "/login", search: "", ...allowed })).toEqual({
@@ -195,18 +192,15 @@ describe("routeRequest", () => {
     });
   });
 
-  it.each([
-    "/",
-    "/home",
-    "/tracker",
-    "/login",
-    "/auth/callback",
-  ])("signs out users not on the allowlist on %s", (path) => {
-    expect(routeRequest({ path, search: "", ...notAllowed })).toEqual({
-      kind: "signOutAndRedirect",
-      to: "/login?error=not_allowed",
-    });
-  });
+  it.each(["/", "/home", "/tracker", "/login", "/auth/callback"])(
+    "signs out users not on the allowlist on %s",
+    (path) => {
+      expect(routeRequest({ path, search: "", ...notAllowed })).toEqual({
+        kind: "signOutAndRedirect",
+        to: "/login?error=not_allowed",
+      });
+    },
+  );
 
   it("keeps the query string of a signed-out deep link in next", () => {
     expect(routeRequest({ path: "/tracker", search: "?topic=graphs", ...signedOut })).toEqual({
@@ -228,25 +222,22 @@ describe("routeRequest", () => {
   describe("with the demo cookie and no session", () => {
     const demo = { ...signedOut, demo: true };
 
-    it.each([
-      "/",
-      "/tracker",
-      "/patterns/two-pointers",
-      "/graph",
-      "/checkout",
-    ])("lets the demo visitor into %s", (path) => {
-      expect(routeRequest({ path, search: "", ...demo })).toEqual({ kind: "continue" });
-    });
+    it.each(["/", "/tracker", "/patterns/two-pointers", "/graph", "/checkout"])(
+      "lets the demo visitor into %s",
+      (path) => {
+        expect(routeRequest({ path, search: "", ...demo })).toEqual({ kind: "continue" });
+      },
+    );
 
-    it.each([
-      "/account",
-      "/settings",
-    ])("sends the demo visitor from %s to the dashboard", (path) => {
-      expect(routeRequest({ path, search: "", ...demo })).toEqual({
-        kind: "redirect",
-        to: "/",
-      });
-    });
+    it.each(["/account", "/settings"])(
+      "sends the demo visitor from %s to the dashboard",
+      (path) => {
+        expect(routeRequest({ path, search: "", ...demo })).toEqual({
+          kind: "redirect",
+          to: "/",
+        });
+      },
+    );
 
     it("still serves public pages", () => {
       expect(routeRequest({ path: "/home", search: "", ...demo })).toEqual({ kind: "continue" });

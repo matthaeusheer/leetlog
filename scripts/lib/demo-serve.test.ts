@@ -5,12 +5,12 @@ import { checkEnv } from "./preflight";
 const local = { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321" };
 
 describe("demoRefusals", () => {
-  it.each([
-    "http://127.0.0.1:55321",
-    "http://localhost:55321",
-  ])("accepts the local stack %s", (url) => {
-    expect(demoRefusals({ NEXT_PUBLIC_SUPABASE_URL: url })).toEqual([]);
-  });
+  it.each(["http://127.0.0.1:55321", "http://localhost:55321"])(
+    "accepts the local stack %s",
+    (url) => {
+      expect(demoRefusals({ NEXT_PUBLIC_SUPABASE_URL: url })).toEqual([]);
+    },
+  );
 
   it.each([
     ["a hosted project", { NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co" }],

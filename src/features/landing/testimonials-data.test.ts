@@ -12,14 +12,12 @@ const real: Testimonial = { name: "A B", handle: "ab", quote: "q", verified: tru
 const fake: Testimonial = { name: "C D", handle: "cd", quote: "q", verified: false };
 
 describe("visibleTestimonials", () => {
-  it.each([
-    "production",
-    "test",
-    undefined,
-    "",
-  ])("hides unverified entries when NODE_ENV is %j", (env) => {
-    expect(visibleTestimonials([real, fake], env)).toEqual([real]);
-  });
+  it.each(["production", "test", undefined, ""])(
+    "hides unverified entries when NODE_ENV is %j",
+    (env) => {
+      expect(visibleTestimonials([real, fake], env)).toEqual([real]);
+    },
+  );
 
   it("shows unverified entries in development", () => {
     expect(visibleTestimonials([real, fake], "development")).toEqual([real, fake]);
