@@ -77,7 +77,7 @@ jobs:
 
       - name: Pull the Vercel environment and build
         env:
-          # Read at build time by pages prerendered with the Test badge (src/lib/environment.ts);
+          # Read at build time by pages prerendered with the Test ribbon (src/lib/environment.ts);
           # set here so it never depends on what `vercel pull` writes.
           VERCEL_ENV: ${{ inputs.production && 'production' || 'preview' }}
         run: |
