@@ -228,7 +228,7 @@ A project-scoped Vercel token (`vcp_…`) is enough: the Test alias goes through
 
 **10.4 First deploy**
 
-- [ ] Set `DEPLOY_ENABLED` to `true`, then merge anything to `main` (or run *Deploy to Test* from the Actions tab's *Re-run*). The run applies the migrations to the test project, seeds the Demo user and Personas, deploys, points `test.leetlog.dev` at it and runs `pnpm preflight --target test --url https://test.leetlog.dev`.
+- [ ] Set `DEPLOY_ENABLED` to `true`, then merge anything to `main` (or run *Deploy to Test* from the Actions tab's *Re-run*). The run first runs CI on the commit, then applies the migrations to the test project, seeds the Demo user and Personas, deploys, points `test.leetlog.dev` at it and runs `pnpm preflight --target test --url https://test.leetlog.dev`.
 - [ ] Open `https://test.leetlog.dev`, sign in with a Persona from the dev sign-in form, and check the deployment in Vercel shows its commit and branch.
 - [ ] Supabase (test project): Google provider on with the same OAuth client, and add `https://<test-ref>.supabase.co/auth/v1/callback` to the client's redirect URIs.
 - [ ] Optionally set `ALLOWED_EMAILS` for the Preview scope so strangers cannot sign in to Test.

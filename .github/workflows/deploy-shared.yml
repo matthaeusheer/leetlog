@@ -29,6 +29,10 @@ on:
         description: Arguments for pnpm preflight (target, url, demo)
         type: string
         required: true
+      check:
+        description: Run pnpm check first (false when the caller already ran CI on this commit)
+        type: boolean
+        required: true
 
 permissions:
   contents: read
@@ -68,6 +72,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Check
+        if: ${{ inputs.check }}
         run: pnpm check
 
       - name: Pull the Vercel environment and build
