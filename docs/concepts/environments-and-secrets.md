@@ -18,12 +18,19 @@
 
 ```mermaid
 flowchart LR
-    dev["pnpm dev"] --> local[(Local stack)]
-    scripts["pnpm seed:* / import:sheet"] --> local
-    pr["branch push"] --> preview[Vercel preview] --> test[(Test project)]
-    main["merge to main"] --> gha1["deploy-test.yml"] --> testsite[Test site] --> test
-    rel["publish Release"] --> gha2["deploy-production.yml"] --> prodsite[Production site] --> prod[(Prod project)]
-    nightly["export.yml / demo-reset.yml"] --> prod
+    subgraph Laptop
+      dev["pnpm dev"] -->|.env.development.local| local[(Local stack<br/>127.0.0.1:55321)]
+      scripts["pnpm seed:* / import:sheet"] -->|".env.local, then<br/>.env.development.local (wins)"| local
+    end
+    subgraph Vercel
+      preview[PR preview]
+      testsite[Test site]
+      prodsite[Production site]
+    end
+    pr["branch push"] -->|Preview vars| preview --> test[(Test project)]
+    main["merge to main"] -->|deploy-test.yml| testsite --> test
+    rel["publish Release"] -->|deploy-production.yml| prodsite --> prod[(Prod project)]
+    nightly["export.yml / demo-reset.yml"] -->|SUPABASE_DB_URL| prod
 ```
 
 ## `.env*` precedence (Next.js)
