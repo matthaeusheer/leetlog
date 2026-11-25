@@ -1,7 +1,9 @@
 name: Deploy to Test
 
-# A push to main deploys the Test environment (test.leetlog.dev). Ships dark: does nothing until the
-# repository variable DEPLOY_ENABLED is "true". Steps: deploy-shared.yml. Setup: docs/runbook-launch.md.
+# A push to main runs CI on that commit, then deploys the Test environment (test.leetlog.dev) once CI
+# has passed, so a red CI never migrates the Test database. The deploy ships dark: it does nothing
+# until the repository variable DEPLOY_ENABLED is "true"; CI runs either way. Steps: deploy-shared.yml.
+# Setup: docs/runbook-launch.md. Why CI is called here: docs/adr/0012-cli-deploys-from-actions.md.
 
 on:
   push:
@@ -10,12 +12,11 @@ on:
 permissions:
   contents: read
 
-# A deploy in progress is never cancelled; of the pushes that arrive meanwhile only the newest waits.
-concurrency:
-  group: deploy-test
-  cancel-in-progress: false
-
 jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
   skipped:
     name: Deploy Guard
     if: ${{ vars.DEPLOY_ENABLED != 'true' }}
@@ -25,10 +26,18 @@ jobs:
 
   deploy:
     name: Test
+    needs: ci
     if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    # A deploy in progress is never cancelled; of the pushes that arrive meanwhile only the newest
+    # waits. Only the deploy queues: every push still gets its own CI run.
+    concurrency:
+      group: deploy-test
+      cancel-in-progress: false
     uses: ./.github/workflows/deploy-shared.yml
     secrets: inherit
     with:
+      # CI (above) already ran the checks on this commit.
+      check: false
       # environment: test (a GitHub Environment that only main may deploy to)
       environment: test
       ref: ${{ github.sha }}

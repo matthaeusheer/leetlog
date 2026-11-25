@@ -31,6 +31,8 @@ jobs:
     uses: ./.github/workflows/deploy-shared.yml
     secrets: inherit
     with:
+      # No CI run precedes a Release, so the deploy runs the checks itself.
+      check: true
       # environment: production (a GitHub Environment that v* tags may deploy to)
       environment: production
       ref: ${{ github.event.release.tag_name }}

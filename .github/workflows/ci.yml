@@ -1,16 +1,18 @@
 name: CI
 
+# Pull requests run it directly. On main it is not triggered by the push: "Deploy to Test" calls it
+# as its first job and deploys only once it has passed (docs/adr/0012-cli-deploys-from-actions.md).
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
-# A newer push to the same pull request cancels its older run; runs on main always finish.
+# A newer push to the same pull request cancels its older run. Called from a deploy, every run has
+# its own group (the caller's run id), so CI on main is never cancelled or queued behind another.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
