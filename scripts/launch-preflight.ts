@@ -86,7 +86,7 @@ if (values.url) {
       bypassSecret: process.env.VERCEL_AUTOMATION_BYPASS_SECRET || undefined,
       // A *.vercel.app host has no www twin.
       wwwRedirect: target === "production" && !new URL(values.url).hostname.endsWith(".vercel.app"),
-      envBadge: target === "test" ? "on" : "off",
+      envRibbon: target === "test" ? "on" : "off",
     })),
   );
 }

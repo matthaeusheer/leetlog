@@ -23,7 +23,9 @@ export function PageHeader({
         <NavMenuButton />
         <h1 className="truncate font-semibold text-20 text-gray-12 tracking-tight">{title}</h1>
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="me-ribbon flex flex-wrap items-center gap-2">{actions}</div>
+      ) : null}
     </header>
   );
 }
@@ -53,7 +55,9 @@ export function ListPageHeader({
             <h1 className="font-semibold text-20 text-gray-12 tracking-tight">{title}</h1>
           </div>
           {actions ? (
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-2">{actions}</div>
+            <div className="me-ribbon flex min-w-0 flex-1 items-center justify-end gap-2">
+              {actions}
+            </div>
           ) : null}
         </div>
       </div>

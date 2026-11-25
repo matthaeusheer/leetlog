@@ -74,8 +74,10 @@ describe.each([
       expect(contrast(`var(--${text})`, "var(--highlight)", vars)).toBeGreaterThanOrEqual(4.5);
     });
   }
-  it("env-badge-text on env-badge", () => {
-    expect(contrast("var(--env-badge-text)", "var(--env-badge)", vars)).toBeGreaterThanOrEqual(4.5);
+  it("env-ribbon-text on env-ribbon", () => {
+    expect(contrast("var(--env-ribbon-text)", "var(--env-ribbon)", vars)).toBeGreaterThanOrEqual(
+      4.5,
+    );
   });
   it("danger on danger-subtle", () => {
     expect(contrast("var(--danger)", "var(--danger-subtle)", vars)).toBeGreaterThanOrEqual(4.5);

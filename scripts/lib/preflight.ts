@@ -250,8 +250,8 @@ export async function checkRemote(
     bypassSecret?: string;
     /** Check that the other of www/apex redirects here (default true). */
     wwwRedirect?: boolean;
-    /** Whether /login must show the Test badge (`on` on Test, `off` on Production). */
-    envBadge?: "on" | "off";
+    /** Whether /login must show the Test ribbon (`on` on Test, `off` on Production). */
+    envRibbon?: "on" | "off";
   },
 ): Promise<Result[]> {
   const site = new URL(siteUrl);
@@ -305,12 +305,12 @@ export async function checkRemote(
     const res = await call(`${origin}${path}`);
     add(id, is(res, 200), `${path} answers 200`, `${path} should answer 200`, res);
   }
-  if (opts.envBadge) {
-    // The badge is server-rendered into every page (src/components/shell/env-badge.tsx).
-    const on = opts.envBadge === "on";
+  if (opts.envRibbon) {
+    // The ribbon is server-rendered into every page (src/components/shell/env-ribbon.tsx).
+    const on = opts.envRibbon === "on";
     const [good, bad] = on
-      ? ["/login shows the Test badge", "/login should show the Test badge"]
-      : ["/login has no Test badge", "/login must not show the Test badge"];
+      ? ["/login shows the Test ribbon", "/login should show the Test ribbon"]
+      : ["/login has no Test ribbon", "/login must not show the Test ribbon"];
     const res = await call(`${origin}/login`);
     let body: string | Error;
     try {
@@ -319,11 +319,11 @@ export async function checkRemote(
       body = e instanceof Error ? e : new Error(String(e));
     }
     if (body instanceof Error || (!(res instanceof Error) && res.status !== 200)) {
-      add("env-badge", false, good, bad, body instanceof Error ? body : res);
+      add("env-ribbon", false, good, bad, body instanceof Error ? body : res);
     } else {
-      const shown = body.includes("data-env-badge");
+      const shown = body.includes("data-env-ribbon");
       out.push(
-        result("remote:env-badge", shown === on ? "pass" : "fail", shown === on ? good : bad),
+        result("remote:env-ribbon", shown === on ? "pass" : "fail", shown === on ? good : bad),
       );
     }
   }

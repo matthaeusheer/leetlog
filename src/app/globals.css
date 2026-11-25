@@ -6,6 +6,56 @@
   scroll-padding-top: var(--spacing-16);
 }
 
+/* The Test ribbon (components/shell/env-ribbon.tsx): a corner square of --s that clips a sash of
+   --t, rotated 45° with its centre line --c (x + y, measured from the corner) into the corner.
+   The sash covers x + y in [c - t/√2, c + t/√2]; --env-ribbon-gap moves header actions out of it. */
+[data-test-env] {
+  --env-ribbon-gap: 1.5rem;
+}
+.env-ribbon {
+  --s: 4.5rem;
+  --t: 1.125rem;
+  --c: 2.125rem;
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 40;
+  width: var(--s);
+  height: var(--s);
+  overflow: hidden;
+  pointer-events: none;
+}
+.env-ribbon-sash {
+  position: absolute;
+  top: calc(var(--c) / 2);
+  right: calc(var(--c) / 2);
+  width: calc(var(--s) * 1.5);
+  height: var(--t);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  translate: 50% -50%;
+  rotate: 45deg;
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.15em;
+  text-indent: 0.15em; /* balances the trailing letter-spacing */
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.25);
+}
+@media (width >= 40rem) {
+  [data-test-env] {
+    --env-ribbon-gap: 2rem;
+  }
+  .env-ribbon {
+    --s: 6rem;
+    --t: 1.25rem;
+    --c: 2.625rem;
+  }
+  .env-ribbon-sash {
+    font-size: 0.6875rem;
+  }
+}
+
 /* Long-form Markdown, on the type scale. */
 @layer components {
   .markdown > * + * {

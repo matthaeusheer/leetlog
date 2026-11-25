@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   return (
     <div
       data-surface="marketing"
-      className="dark flex min-h-page flex-col overflow-x-clip bg-gray-1 text-gray-12"
+      className="dark flex min-h-dvh flex-col overflow-x-clip bg-gray-1 text-gray-12"
     >
       <header>
         <LandingContainer className="flex h-16 items-center">

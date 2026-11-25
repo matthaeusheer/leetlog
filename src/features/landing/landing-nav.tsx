@@ -20,7 +20,7 @@ export function LandingNav({ signedIn, demo = false }: { signedIn: boolean; demo
             <span>LeetLog</span>
           </Link>
         </nav>
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="me-ribbon flex items-center gap-1 sm:gap-2">
           {signedIn ? (
             <>
               <form action="/auth/signout" method="post">
