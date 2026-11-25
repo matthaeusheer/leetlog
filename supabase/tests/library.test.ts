@@ -380,7 +380,7 @@ describe("the default knowledge", () => {
       .single();
     expect(template).toEqual(body);
     const { data: example } = await user.client.from("code_examples").select("code").single();
-    expect(example?.code).toBe((item.data?.code as { code: string }[])[0]?.code);
+    expect(example?.code).toBe((item.data?.code as { code: string }[] | undefined)?.[0]?.code);
   });
 });
 

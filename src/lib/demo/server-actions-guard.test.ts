@@ -49,37 +49,40 @@ describe("Server Actions and the demo", () => {
     expect(fn?.body.includes("requireWritableUser(")).toBe(false);
   });
 
-  it.each(
-    serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]),
-  )("%s guards every write", (_label, path) => {
-    const source = readFileSync(path as string, "utf8");
-    const unguarded = exportedFunctions(source)
-      .filter((fn) => !READ_ONLY.has(fn.name) && !fn.body.includes("requireWritableUser("))
-      .map((fn) => fn.name);
-    expect(unguarded).toEqual([]);
-  });
+  it.each(serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]))(
+    "%s guards every write",
+    (_label, path) => {
+      const source = readFileSync(path as string, "utf8");
+      const unguarded = exportedFunctions(source)
+        .filter((fn) => !READ_ONLY.has(fn.name) && !fn.body.includes("requireWritableUser("))
+        .map((fn) => fn.name);
+      expect(unguarded).toEqual([]);
+    },
+  );
 
-  it.each(
-    serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]),
-  )("%s exports only plain functions the checker can see", (_label, path) => {
-    const source = readFileSync(path as string, "utf8");
-    // A default export, an export list or a re-export would hide an action from the check.
-    expect(source).not.toMatch(/^export\s+(default|\{|\*)/m);
-    expect(source).not.toMatch(/^export\s+(let|var|class)\b/m);
-  });
+  it.each(serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]))(
+    "%s exports only plain functions the checker can see",
+    (_label, path) => {
+      const source = readFileSync(path as string, "utf8");
+      // A default export, an export list or a re-export would hide an action from the check.
+      expect(source).not.toMatch(/^export\s+(default|\{|\*)/m);
+      expect(source).not.toMatch(/^export\s+(let|var|class)\b/m);
+    },
+  );
 
-  it.each(
-    serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]),
-  )("%s checks the session before touching the database", (_label, path) => {
-    const late = exportedFunctions(readFileSync(path as string, "utf8"))
-      .filter((fn) => {
-        const guard = fn.body.search(/requireWritableUser\(|readableUser\(/);
-        const use = fn.body.search(/\bsupabase\b|\.from\(|admin|\.rpc\(/);
-        return guard === -1 || (use !== -1 && use < guard);
-      })
-      .map((fn) => fn.name);
-    expect(late).toEqual([]);
-  });
+  it.each(serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]))(
+    "%s checks the session before touching the database",
+    (_label, path) => {
+      const late = exportedFunctions(readFileSync(path as string, "utf8"))
+        .filter((fn) => {
+          const guard = fn.body.search(/requireWritableUser\(|readableUser\(/);
+          const use = fn.body.search(/\bsupabase\b|\.from\(|admin|\.rpc\(/);
+          return guard === -1 || (use !== -1 && use < guard);
+        })
+        .map((fn) => fn.name);
+      expect(late).toEqual([]);
+    },
+  );
 
   it("detects a database use before the guard (sanity check)", () => {
     const [fn] = exportedFunctions(

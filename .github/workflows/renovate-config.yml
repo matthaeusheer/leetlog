@@ -15,7 +15,7 @@ concurrency:
   group: renovate-config-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  RENOVATE_VERSION: "44.257.3"
+  RENOVATE_VERSION: "44.257.9"
 jobs:
   validate:
     name: Validate the Renovate config

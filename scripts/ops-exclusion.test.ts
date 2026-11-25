@@ -40,13 +40,12 @@ describe("ops tooling stays out of the product", () => {
     expect(opsPath.test(line)).toBe(true);
   });
 
-  it.each([
-    'see "docs/ops/beta-users.sql"',
-    'redirect("/ops/settings")',
-    "const devops = 1;",
-  ])("ignores what is not the ops folder: %s", (line) => {
-    expect(opsPath.test(line)).toBe(false);
-  });
+  it.each(['see "docs/ops/beta-users.sql"', 'redirect("/ops/settings")', "const devops = 1;"])(
+    "ignores what is not the ops folder: %s",
+    (line) => {
+      expect(opsPath.test(line)).toBe(false);
+    },
+  );
 
   it("is never imported or referenced by the app", () => {
     const offenders = sources("src").filter((f) => opsPath.test(readFileSync(f, "utf8")));

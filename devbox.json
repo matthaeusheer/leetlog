@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.19.0/.schema/devbox.schema.json",
-  "packages": ["nodejs@22.23.5", "pnpm@10", "supabase-cli@2.111.0"],
+  "packages": ["nodejs@22.23.5", "pnpm@10.33.4", "supabase-cli@2.111.0"],
   "shell": {
     "init_hook": ["export PATH=\"$PWD/node_modules/.bin:$PATH\""],
     "scripts": {
