@@ -12,10 +12,19 @@ export type EntityOption = {
 
 /** Options a kind-scoped picker lists. */
 const KIND_LIMIT = 12;
-/** Pattern ids per request: a few hundred uuids no longer fit in one URL. */
-const ID_BATCH = 100;
+/**
+ * Same-Topic patterns ranked first, at most: their ids go into one request URL, where a few hundred
+ * uuids no longer fit. Any beyond still show, without the boost.
+ */
+const MAX_SAME_TOPIC_PATTERNS = 100;
 
-const likePattern = (needle: string) => `%${needle.replace(/[%_]/g, (char) => `\\${char}`)}%`;
+/** An `ilike` pattern matching `needle` anywhere, its wildcards escaped. */
+export const likePattern = (needle: string) =>
+  `%${needle.replace(/[%_]/g, (char) => `\\${char}`)}%`;
+
+/** The kinds that have their own link row (Topics are picked in the Links section). */
+export const ROW_KINDS = ["problem", "template", "pattern"] as const;
+export type RowKind = (typeof ROW_KINDS)[number];
 
 type Candidate = EntityOption & { updatedAt: string; sameTopic: boolean };
 
@@ -33,25 +42,13 @@ export type KindSearch = {
  */
 export async function searchKind(
   supabase: ServerClient,
-  kind: EntityKind,
+  kind: RowKind,
   { needle, topics, skip }: KindSearch,
 ): Promise<EntityOption[]> {
   // Fetched with room for the skipped ones, which are dropped here rather than in a long filter.
   const limit = KIND_LIMIT + skip.length;
   const kept = <Row extends { id: string }>(rows: Row[]) =>
     rows.filter((row) => !skip.includes(row.id));
-  if (kind === "topic") {
-    // Topics keep their own order: the position they are listed in.
-    const { data } = await supabase
-      .from("topics")
-      .select("id, name")
-      .ilike("name", likePattern(needle))
-      .order("position")
-      .limit(limit);
-    return kept(data ?? [])
-      .slice(0, KIND_LIMIT)
-      .map((row) => ({ kind, id: row.id, title: row.name }));
-  }
   const candidates = await loadCandidates(supabase, kind, needle, topics, limit);
   return orderSuggestions(kept(candidates), KIND_LIMIT).map(({ kind, id, title, detail }) => ({
     kind,
@@ -63,7 +60,7 @@ export async function searchKind(
 
 async function loadCandidates(
   supabase: ServerClient,
-  kind: Exclude<EntityKind, "topic">,
+  kind: RowKind,
   needle: string,
   topics: string[],
   limit: number,
@@ -129,7 +126,10 @@ async function loadCandidates(
         .eq("b_kind", "topic")
         .in("b_id", topics)
     : null;
-  const sameIds = [...new Set((linked?.data ?? []).map((row) => row.a_id))].slice(0, ID_BATCH);
+  const sameIds = [...new Set((linked?.data ?? []).map((row) => row.a_id))].slice(
+    0,
+    MAX_SAME_TOPIC_PATTERNS,
+  );
   const query = () =>
     supabase
       .from("patterns")

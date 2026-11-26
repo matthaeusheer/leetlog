@@ -1,7 +1,7 @@
 "use client";
 
 import { Link2, Plus, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { LinkPicker, type PickerKind, type PickerOption } from "@/components/ui/link-picker";
@@ -14,6 +14,7 @@ import { linkGroups, PANEL_LINKS_SHOWN } from "./group";
 import { LinkChip, LinksPanel } from "./links-panel";
 import { LinkGroupList } from "./more-links";
 import type { LinkedEntity } from "./queries";
+import type { RowKind } from "./search";
 
 const toLink = (option: PickerOption, pending = false): LinkedEntity => ({
   kind: option.kind,
@@ -84,8 +85,17 @@ export function useStoredLinks(self: EntityRef, initial?: LinkedEntity[]): Links
   };
 }
 
+/** Problems get their own row in the Template and Pattern Editors. */
+export const PROBLEM_LINK_ROWS = ["problem"] as const;
+
+const ROW_LABELS: Record<RowKind, { label: string; singular: string }> = {
+  problem: { label: "Problems", singular: "problem" },
+  template: { label: "Templates", singular: "template" },
+  pattern: { label: "Patterns", singular: "pattern" },
+};
+
 /** Links of an entity that is not stored yet: kept by the caller until it is saved. */
-export function draftLinks(
+function draftLinksState(
   links: LinkedEntity[],
   onChange: (links: LinkedEntity[]) => void,
 ): LinksState {
@@ -98,7 +108,7 @@ export function draftLinks(
 
 type RowOptions = {
   /** Kinds that get their own row above the generic Links section. */
-  rows?: readonly Exclude<PickerKind, "topic">[];
+  rows?: readonly RowKind[];
   /**
    * The entity's Topics: their items are suggested first in the rows' pickers. Defaults to its
    * Topic links (a Pattern's Topics).
@@ -124,7 +134,7 @@ export function DraftLinks({
   rows = [],
   topics,
 }: { links: LinkedEntity[]; onChange: (links: LinkedEntity[]) => void } & RowOptions) {
-  return <LinksSections state={draftLinks(links, onChange)} rows={rows} topics={topics} />;
+  return <LinksSections state={draftLinksState(links, onChange)} rows={rows} topics={topics} />;
 }
 
 function LinksSections({
@@ -193,17 +203,16 @@ function RemoveButton({ state, link }: { state: LinksState; link: LinkedEntity }
  * One kind's links as a labelled row of chips, with a "+" picker of that kind only. Before typing
  * it suggests items sharing `topics` first, then the most recently updated.
  */
-export function KindLinks({
+function KindLinks({
   state,
   kind,
   topics = [],
 }: {
   state: LinksState;
-  kind: Exclude<PickerKind, "topic">;
+  kind: RowKind;
   topics?: string[];
 }) {
   const demo = useDemo();
-  const meta = ENTITY_KINDS.find((entry) => entry.kind === kind) ?? ENTITY_KINDS[0];
   const own = state.links.filter((link) => link.kind === kind);
   // Keys, so the search (and with it the picker's request) only changes when the ids do.
   const topicKey = topics.join(",");
@@ -220,8 +229,8 @@ export function KindLinks({
     [kind, topicKey, skipKey],
   );
   const [group] = linkGroups(own, PANEL_LINKS_SHOWN);
-  const singular = meta.label.slice(0, -1).toLowerCase();
-  const labelId = `links-${kind}`;
+  const { label, singular } = ROW_LABELS[kind];
+  const labelId = useId();
   const picker = demo ? (
     <Button
       size="icon-sm"
@@ -246,7 +255,7 @@ export function KindLinks({
   return (
     <section className="flex flex-col gap-1" aria-labelledby={labelId}>
       <h3 id={labelId} className="font-medium text-12 text-gray-11">
-        {meta.label}
+        {label}
       </h3>
       {group ? (
         <LinkGroupList

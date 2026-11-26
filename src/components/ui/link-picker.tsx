@@ -83,7 +83,7 @@ export function LinkPicker({
     >
       <PopoverTrigger asChild>
         {compact ? (
-          <Button size="icon-sm" variant="ghost" aria-label={label} title={label}>
+          <Button size="icon-sm" variant="ghost" aria-label={label}>
             <Plus strokeWidth={1.5} />
           </Button>
         ) : (
