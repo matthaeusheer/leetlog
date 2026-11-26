@@ -24,6 +24,11 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.supabase, [])
         self.assertEqual(config.victoriametrics, "http://127.0.0.1:8428")
         self.assertEqual((config.interval, config.timeout), (60.0, 10.0))
+        self.assertEqual(config.probe_interval, 600.0)
+
+    def test_probe_interval_is_configurable(self):
+        config = collector.load_config({"INSIGHTS_PROBE_INTERVAL_SECONDS": "300"})
+        self.assertEqual(config.probe_interval, 300.0)
 
     def test_supabase_jobs_need_url_and_key(self):
         config = collector.load_config(
@@ -203,7 +208,7 @@ class ProbeTest(unittest.TestCase):
 
 
 class RunOnceTest(unittest.TestCase):
-    def run_cycles(self, statuses, size_limits=None):
+    def run_cycles(self, statuses, size_limits=None, probe=True):
         """Run one cycle per status of the Test probe; return (pushed texts, log lines)."""
         config = collector.Config(
             probes=[collector.Probe("test", "login", "http://unused/login")],
@@ -222,7 +227,7 @@ class RunOnceTest(unittest.TestCase):
                 collector.run_probe = lambda probe, timeout, s=status: collector.ProbeResult(
                     probe.env, probe.target, s, 0.5
                 )
-                collector.run_once(config, failing)
+                collector.run_once(config, failing, probe)
         finally:
             collector.run_probe, collector.push, collector.log = originals
         return pushed, logged
@@ -237,6 +242,12 @@ class RunOnceTest(unittest.TestCase):
         pushed, _ = self.run_cycles([200, 0], size_limits={"test": 524288000})
         for text in pushed:
             self.assertIn('leetlog_database_size_limit_bytes{env="test"} 524288000\n', text)
+
+    def test_cycle_without_probe_pushes_no_probe_and_still_the_limits(self):
+        pushed, logged = self.run_cycles([503], size_limits={"test": 1}, probe=False)
+        self.assertNotIn("leetlog_probe_up", pushed[0])
+        self.assertIn('leetlog_database_size_limit_bytes{env="test"} 1\n', pushed[0])
+        self.assertEqual(logged, [])
 
     def test_failures_and_recoveries_are_logged_once(self):
         _, logged = self.run_cycles([503, 503, 0, 200, 200])

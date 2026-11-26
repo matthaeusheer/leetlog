@@ -221,5 +221,5 @@ A failure LeetLog reports about itself: a server error, an error boundary in the
 _Avoid_: Exception, crash, bug
 
 **Site probe**:
-The collector's anonymous request for the public sign-in page, once a minute from the agent VM: no account, no cookies. Availability and Response Time come from it.
+The collector's anonymous request for the public sign-in page, every 10 minutes from the agent VM: no account, no cookies. Availability and Response Time come from it.
 _Avoid_: Login probe, health check, ping

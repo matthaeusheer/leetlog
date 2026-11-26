@@ -20,7 +20,7 @@ Revenue is the sum of Payments (first Pro payments, Pro renewals, Lifetime purch
 - **Database** (is it healthy, is it filling up?): Disk Used, Disk Available and Disk Used (%) of the database's data volume (`/data`; orange from 80 %, red from 90 %, since Supabase goes read-only at about 95 %), Database Size (all databases, as Supabase's usage page reports it), Database Space Remaining and Database Size Used (%) against the collector's `INSIGHTS_<ENV>_DATABASE_SIZE_LIMIT_BYTES` (both say "No Limit on This Plan" without one), both over time, plus Connections and CPU.
 - **Collector** (collapsed): Collector Data Age.
 
-The **Site probe** is the collector's anonymous request for the public sign-in page (`GET /login`, no account, no cookies, once a minute); Availability and Response Time come from it. The probe and Supabase panels come from the collector (below) through VictoriaMetrics; the App panels from the Environment's `insights` views (data source `leetlog-${env}`, so the one **Environment** switch drives both kinds). Production's Database and Auth panels show "No data" until a Production key is configured for the collector.
+The **Site probe** is the collector's anonymous request for the public sign-in page (`GET /login`, no account, no cookies, every 10 minutes: each one costs Vercel CPU); Availability and Response Time come from it. The probe and Supabase panels come from the collector (below) through VictoriaMetrics; the App panels from the Environment's `insights` views (data source `leetlog-${env}`, so the one **Environment** switch drives both kinds). Production's Database and Auth panels show "No data" until a Production key is configured for the collector.
 
 Logins, App errors, Web Vitals and the funnel events are recorded only where the app runs with `NEXT_PUBLIC_TELEMETRY_PROVIDER=database` (Test: Vercel Preview variable; see `docs/specs/p09-error-boundaries-telemetry.md`). Until then, and before the migration has run, those panels show "No data" or an error mark.
 
@@ -45,7 +45,7 @@ Grafana only pulls; nothing on the VM is reachable from the internet. The passwo
 The Technical dashboard is fed by the collector:
 
 ```
-leetlog-insights-collector.service (every 60 s, collector.py, stdlib Python)
+leetlog-insights-collector.service (every 60 s, probes every 600 s, collector.py, stdlib Python)
   GET https://leetlog-test.vercel.app/login   (x-vercel-protection-bypass header)
   GET https://leetlog-prod.vercel.app/login   (public page, read only)
       -> leetlog_probe_up / _status_code / _duration_seconds {env, target}
