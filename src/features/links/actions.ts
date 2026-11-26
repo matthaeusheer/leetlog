@@ -7,6 +7,7 @@ import {
   type EntityRef,
   isEntityRef,
   isUuidList,
+  MAX_DRAFT_LINKS,
   normalizeLink,
 } from "@/lib/links";
 import { readableUser, requireWritableUser } from "@/lib/supabase/server";
@@ -76,19 +77,23 @@ export async function removeLink(from: EntityRef, to: EntityRef): Promise<Action
   return { ok: true, data: null };
 }
 
-/** Narrows the picker: one kind only, with items sharing one of `topics` suggested first. */
-export type SearchScope = { kind: EntityKind; topics?: string[] };
+/**
+ * Narrows the picker: one kind only, items sharing one of `topics` suggested first, `skip` (ids
+ * already linked) left out.
+ */
+export type SearchScope = { kind: EntityKind; topics?: string[]; skip?: string[] };
 
 /** The most Topics a scoped search ranks by. */
 const MAX_SCOPE_TOPICS = 20;
 
 const isScope = (value: unknown): value is SearchScope => {
   if (typeof value !== "object" || value === null) return false;
-  const { kind, topics } = value as Record<string, unknown>;
+  const { kind, topics, skip } = value as Record<string, unknown>;
   return (
     typeof kind === "string" &&
     (ENTITY_KIND_VALUES as readonly string[]).includes(kind) &&
-    (topics === undefined || isUuidList(topics, MAX_SCOPE_TOPICS))
+    (topics === undefined || isUuidList(topics, MAX_SCOPE_TOPICS)) &&
+    (skip === undefined || isUuidList(skip, MAX_DRAFT_LINKS))
   );
 };
 
@@ -107,7 +112,8 @@ export async function searchEntities(
   const needle = query.trim().slice(0, 200);
   if (scope !== undefined) {
     if (!isScope(scope)) return INVALID;
-    return { ok: true, data: await searchKind(supabase, scope.kind, needle, scope.topics ?? []) };
+    const { kind, topics = [], skip = [] } = scope;
+    return { ok: true, data: await searchKind(supabase, kind, { needle, topics, skip }) };
   }
   const pattern = `%${needle.replace(/[%_]/g, (char) => `\\${char}`)}%`;
   const number = /^\d+$/.test(needle) ? Number(needle) : null;

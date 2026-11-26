@@ -10,7 +10,7 @@ export type EntityOption = {
   detail?: string;
 };
 
-/** Options a kind-scoped picker lists (it hides the ones already linked). */
+/** Options a kind-scoped picker lists. */
 const KIND_LIMIT = 12;
 /** Pattern ids per request: a few hundred uuids no longer fit in one URL. */
 const ID_BATCH = 100;
@@ -19,6 +19,14 @@ const likePattern = (needle: string) => `%${needle.replace(/[%_]/g, (char) => `\
 
 type Candidate = EntityOption & { updatedAt: string; sameTopic: boolean };
 
+export type KindSearch = {
+  needle: string;
+  /** Items sharing one of these Topics come first. */
+  topics: string[];
+  /** Ids left out (already linked), so they never take a place in the list. */
+  skip: string[];
+};
+
 /**
  * Items of one kind for the link picker: matching `needle` (all of them when empty), those sharing
  * one of `topics` first, then the most recently updated. RLS limits every query to the viewer's rows.
@@ -26,9 +34,12 @@ type Candidate = EntityOption & { updatedAt: string; sameTopic: boolean };
 export async function searchKind(
   supabase: ServerClient,
   kind: EntityKind,
-  needle: string,
-  topics: string[],
+  { needle, topics, skip }: KindSearch,
 ): Promise<EntityOption[]> {
+  // Fetched with room for the skipped ones, which are dropped here rather than in a long filter.
+  const limit = KIND_LIMIT + skip.length;
+  const kept = <Row extends { id: string }>(rows: Row[]) =>
+    rows.filter((row) => !skip.includes(row.id));
   if (kind === "topic") {
     // Topics keep their own order: the position they are listed in.
     const { data } = await supabase
@@ -36,11 +47,13 @@ export async function searchKind(
       .select("id, name")
       .ilike("name", likePattern(needle))
       .order("position")
-      .limit(KIND_LIMIT);
-    return (data ?? []).map((row) => ({ kind, id: row.id, title: row.name }));
+      .limit(limit);
+    return kept(data ?? [])
+      .slice(0, KIND_LIMIT)
+      .map((row) => ({ kind, id: row.id, title: row.name }));
   }
-  const candidates = await loadCandidates(supabase, kind, needle, topics);
-  return orderSuggestions(candidates, KIND_LIMIT).map(({ kind, id, title, detail }) => ({
+  const candidates = await loadCandidates(supabase, kind, needle, topics, limit);
+  return orderSuggestions(kept(candidates), KIND_LIMIT).map(({ kind, id, title, detail }) => ({
     kind,
     id,
     title,
@@ -53,6 +66,7 @@ async function loadCandidates(
   kind: Exclude<EntityKind, "topic">,
   needle: string,
   topics: string[],
+  limit: number,
 ): Promise<Candidate[]> {
   const like = likePattern(needle);
   const shares = (topicId: string | null) => topicId !== null && topics.includes(topicId);
@@ -64,7 +78,7 @@ async function loadCandidates(
         .from("problems")
         .select("id, name, leetcode_number, topic_id, updated_at")
         .order("updated_at", { ascending: false })
-        .limit(KIND_LIMIT);
+        .limit(limit);
       return number !== null
         ? base.eq("leetcode_number", number)
         : needle
@@ -92,7 +106,7 @@ async function loadCandidates(
         .select("id, name, topic_id, updated_at")
         .ilike("name", like)
         .order("updated_at", { ascending: false })
-        .limit(KIND_LIMIT);
+        .limit(limit);
     const [recent, same] = await Promise.all([
       query(),
       topics.length ? query().in("topic_id", topics) : null,
@@ -122,7 +136,7 @@ async function loadCandidates(
       .select("id, title, updated_at")
       .ilike("title", like)
       .order("updated_at", { ascending: false })
-      .limit(KIND_LIMIT);
+      .limit(limit);
   const [recent, same] = await Promise.all([
     query(),
     sameIds.length ? query().in("id", sameIds) : null,

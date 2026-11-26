@@ -11,10 +11,13 @@ import type { LinkGroup } from "./group";
 export function LinkGroupList({
   group,
   className,
+  trailing,
   children,
 }: {
   group: LinkGroup;
   className?: string;
+  /** A last list item, after "+N" (a row's picker). */
+  trailing?: ReactNode;
   children: (links: LinkGroup["all"]) => ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -40,6 +43,7 @@ export function LinkGroupList({
       >
         {children(expanded ? all : shown)}
         {more && !expanded ? <li className="flex items-center">{toggle}</li> : null}
+        {trailing}
       </ul>
       {more && expanded ? toggle : null}
     </div>

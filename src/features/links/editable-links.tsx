@@ -204,56 +204,69 @@ export function KindLinks({
 }) {
   const demo = useDemo();
   const meta = ENTITY_KINDS.find((entry) => entry.kind === kind) ?? ENTITY_KINDS[0];
-  const topicKey = topics.join(",");
-  const search = useCallback(
-    (query: string) => searchEntities(query, { kind, topics: topicKey ? topicKey.split(",") : [] }),
-    [kind, topicKey],
-  );
   const own = state.links.filter((link) => link.kind === kind);
+  // Keys, so the search (and with it the picker's request) only changes when the ids do.
+  const topicKey = topics.join(",");
+  const skipKey = [...(state.self?.kind === kind ? [state.self] : []), ...own]
+    .map((item) => item.id)
+    .join(",");
+  const search = useCallback(
+    (query: string) =>
+      searchEntities(query, {
+        kind,
+        topics: topicKey ? topicKey.split(",") : [],
+        skip: skipKey ? skipKey.split(",") : [],
+      }),
+    [kind, topicKey, skipKey],
+  );
   const [group] = linkGroups(own, PANEL_LINKS_SHOWN);
   const singular = meta.label.slice(0, -1).toLowerCase();
   const labelId = `links-${kind}`;
+  const picker = demo ? (
+    <Button
+      size="icon-sm"
+      variant="ghost"
+      disabled
+      aria-label={`Link ${singular}`}
+      title={DEMO_DISABLED_HINT}
+    >
+      <Plus strokeWidth={1.5} />
+    </Button>
+  ) : (
+    <LinkPicker
+      compact
+      label={`Link ${singular}`}
+      kinds={[kind]}
+      onSearch={search}
+      exclude={excludeKeys(state)}
+      onPick={state.add}
+    />
+  );
 
   return (
     <section className="flex flex-col gap-1" aria-labelledby={labelId}>
       <h3 id={labelId} className="font-medium text-12 text-gray-11">
         {meta.label}
       </h3>
-      <div className="flex min-h-6 flex-wrap items-start gap-1">
-        {group ? (
-          <LinkGroupList group={group} className="flex flex-wrap items-center gap-1">
-            {(items) =>
-              items.map((link) => (
-                <LinkChip
-                  key={`${link.kind}:${link.id}`}
-                  link={link}
-                  remove={<RemoveButton state={state} link={link} />}
-                />
-              ))
-            }
-          </LinkGroupList>
-        ) : null}
-        {demo ? (
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            disabled
-            aria-label={`Link ${singular}`}
-            title={DEMO_DISABLED_HINT}
-          >
-            <Plus strokeWidth={1.5} />
-          </Button>
-        ) : (
-          <LinkPicker
-            compact
-            label={`Link ${singular}`}
-            kinds={[kind]}
-            onSearch={search}
-            exclude={excludeKeys(state)}
-            onPick={state.add}
-          />
-        )}
-      </div>
+      {group ? (
+        <LinkGroupList
+          group={group}
+          className="flex flex-wrap items-center gap-1"
+          trailing={<li className="flex items-center">{picker}</li>}
+        >
+          {(items) =>
+            items.map((link) => (
+              <LinkChip
+                key={`${link.kind}:${link.id}`}
+                link={link}
+                remove={<RemoveButton state={state} link={link} />}
+              />
+            ))
+          }
+        </LinkGroupList>
+      ) : (
+        <div className="flex">{picker}</div>
+      )}
     </section>
   );
 }
