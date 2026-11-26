@@ -58,10 +58,10 @@ export function DemoAccountButton({ labelled = false }: { labelled?: boolean }) 
       </Button>
     );
   return (
-    <Button asChild variant="primary" size="sm" className="lg:flex-1">
+    <Button asChild variant="primary" size="sm" className="rail-wide:flex-1">
       <a href="/demo/exit?to=signup" aria-label="Create account">
         <UserPlus strokeWidth={1.5} />
-        <span className="hidden lg:inline">Create account</span>
+        <span className="hidden rail-wide:inline">Create account</span>
       </a>
     </Button>
   );

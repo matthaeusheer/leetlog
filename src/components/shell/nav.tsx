@@ -1,16 +1,19 @@
 "use client";
 
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { useNavDrawer } from "./nav-drawer";
 import { isActive, NAV_ITEMS, type NavItem } from "./nav-items";
-import { useGoShortcuts } from "./shortcuts";
-import { ThemeSwitch, ThemeToggle } from "./theme";
+import { railCookie } from "./rail";
+import { useGoShortcuts, useRailShortcut } from "./shortcuts";
+import { ThemeToggle } from "./theme";
 import { Wordmark } from "./wordmark";
 
 /** Idle delay before the data of the main pages is prefetched, so first paint is never competing. */
@@ -58,8 +61,8 @@ function NavLink({
         <span>{item.label}</span>
       ) : (
         <>
-          <span className="hidden lg:inline">{item.label}</span>
-          <span className="ml-auto hidden gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 lg:flex">
+          <span className="hidden rail-wide:inline">{item.label}</span>
+          <span className="ml-auto hidden gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 rail-wide:flex">
             <Kbd>g</Kbd>
             <Kbd>{item.key}</Kbd>
           </span>
@@ -115,27 +118,39 @@ function NavDrawer({ account, warm }: { account?: React.ReactNode; warm: boolean
               />
             ))}
           </nav>
-          <div className="mt-auto flex flex-col gap-2 pt-4">
-            {account}
-            <ThemeSwitch />
-          </div>
+          <div className="mt-auto flex flex-col gap-2 pt-4">{account}</div>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-/** Left vertical nav: 220px, icon-only below 1024px, a drawer below 640px. */
+/**
+ * Left vertical nav: 220px, icon-only below 1024px, a drawer below 640px. From 1024px it collapses
+ * to the icon-only rail with its foot button or `[`; `collapsed` is the state the server read from
+ * the cookie, so the first frame already has the right width.
+ */
 export function Nav({
   userMenu,
   drawerUserMenu,
+  collapsed: initialCollapsed = false,
 }: {
   userMenu?: React.ReactNode;
   /** The account entry for the phone drawer, with its label shown. */
   drawerUserMenu?: React.ReactNode;
+  collapsed?: boolean;
 }) {
   const pathname = usePathname();
   useGoShortcuts();
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const toggle = useCallback(() => {
+    setCollapsed((was) => {
+      // biome-ignore lint/suspicious/noDocumentCookie: tiny non-sensitive preference cookie
+      document.cookie = railCookie(!was);
+      return !was;
+    });
+  }, []);
+  useRailShortcut(toggle);
   const [warm, setWarm] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setWarm(true), WARM_DELAY_MS);
@@ -149,7 +164,7 @@ export function Nav({
       className="flex h-10 items-center gap-2 px-2 font-semibold text-16 text-gray-12 tracking-tight"
     >
       <Wordmark className="size-6" />
-      <span className="max-lg:sr-only">LeetLog</span>
+      <span className="rail-narrow:sr-only">LeetLog</span>
     </Link>
   );
 
@@ -157,34 +172,52 @@ export function Nav({
     <>
       <nav
         aria-label="Main"
-        className="sticky top-0 hidden h-viewport w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 sm:flex lg:w-nav"
+        data-rail={collapsed ? "collapsed" : undefined}
+        className="sticky top-0 hidden h-viewport w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 sm:flex rail-wide:w-nav"
       >
-        {/* Icon-only between sm and lg, so the name moves into a tooltip as for the links below. */}
-        <div className="lg:hidden">
+        {/* Icon-only between sm and lg (or collapsed), so the name moves into a tooltip as for the
+            links below. */}
+        <div className="rail-wide:hidden">
           <Tooltip content="LeetLog" side="right">
             {brand}
           </Tooltip>
         </div>
-        <div className="hidden lg:block">{brand}</div>
+        <div className="hidden rail-wide:block">{brand}</div>
 
         {NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
           const link = <NavLink key={item.href} item={item} active={active} warm={warm} />;
           return (
-            <div key={item.href} className="lg:contents">
-              <div className="lg:hidden">
+            <div key={item.href} className="rail-wide:contents">
+              <div className="rail-wide:hidden">
                 <Tooltip content={item.label} side="right">
                   {link}
                 </Tooltip>
               </div>
-              <div className="hidden lg:block">{link}</div>
+              <div className="hidden rail-wide:block">{link}</div>
             </div>
           );
         })}
 
-        <div className="mt-auto flex flex-col gap-1 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-auto flex flex-col gap-1 rail-wide:flex-row rail-wide:items-center">
           {userMenu}
           <ThemeToggle />
+          <Tooltip content={collapsed ? "Expand ([)" : "Collapse ([)"} side="right">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-keyshortcuts="["
+              onClick={toggle}
+              className="max-lg:hidden"
+            >
+              {collapsed ? (
+                <PanelLeftOpen strokeWidth={1.5} />
+              ) : (
+                <PanelLeftClose strokeWidth={1.5} />
+              )}
+            </Button>
+          </Tooltip>
         </div>
       </nav>
       <NavDrawer account={drawerUserMenu} warm={warm} />

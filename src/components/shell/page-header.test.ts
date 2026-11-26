@@ -112,7 +112,7 @@ const pages: [string, () => ReactElement][] = [
  * differ by page and are left out.
  */
 function layout(html: string) {
-  const header = /<header[^>]*><div[^>]*><div[^>]*><div[^>]*>.*?<h1[^>]*>/.exec(html)?.[0];
+  const header = /<header[^>]*><div[^>]*><div[^>]*>.*?<h1[^>]*>/.exec(html)?.[0];
   const filter = /<div data-filter-bar[^>]*>.*?<input/.exec(html)?.[0];
   return { header, filter };
 }

@@ -36,7 +36,7 @@ export function LimitBar({ state }: { state: LimitState }) {
     </p>
   );
   if (state.kind === "ok") {
-    return <div className="border-gray-6 border-t px-4 py-2">{count}</div>;
+    return <div className="px-4 py-2">{count}</div>;
   }
   return (
     <output className="flex flex-wrap items-center justify-between gap-3 border-gray-6 border-t bg-gray-2 px-4 py-2">

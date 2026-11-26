@@ -41,3 +41,18 @@ export function useGoShortcuts() {
     return () => window.removeEventListener("keydown", onKey);
   }, [router]);
 }
+
+/** `[` collapses and expands the rail from `lg`, where it has a labelled layout to switch from. */
+export function useRailShortcut(toggle: () => void) {
+  useEffect(() => {
+    const wide = matchMedia("(width >= 64rem)");
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "[" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.defaultPrevented || isTyping(event.target) || !wide.matches) return;
+      event.preventDefault();
+      toggle();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggle]);
+}

@@ -398,13 +398,8 @@ export function TrackerView({
           />
         }
       />
-      {demo ? null : (
-        // Below the header, so its search stays where the other list pages have it. The notice
-        // has a top border; the header already ends with one.
-        <div className="-mt-px">
-          <LimitBar state={limit} />
-        </div>
-      )}
+      {/* Below the header, so its search stays where the other list pages have it. */}
+      {demo ? null : <LimitBar state={limit} />}
       {demo ? null : <LimitDialog state={limit} open={limitOpen} onOpenChange={setLimitOpen} />}
       <UnsavedBar
         count={unsaved.filter((row) => row.status === "failed" || row.status === "unknown").length}

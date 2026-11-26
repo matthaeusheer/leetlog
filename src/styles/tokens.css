@@ -10,6 +10,24 @@
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* The rail's labelled layout: from `lg`, unless the viewer collapsed it to icons
+   (`data-rail="collapsed"` on the rail, see components/shell/rail.ts). */
+@custom-variant rail-wide {
+  @media (width >= 64rem) {
+    &:not(:where([data-rail="collapsed"], [data-rail="collapsed"] *)) {
+      @slot;
+    }
+  }
+}
+/* Its icon-only layout: below `lg`, or collapsed. */
+@custom-variant rail-narrow {
+  @media (width < 64rem) {
+    @slot;
+  }
+  &:where([data-rail="collapsed"], [data-rail="collapsed"] *) {
+    @slot;
+  }
+}
 
 /* ---------- Raw values: light ---------- */
 :root {
@@ -322,6 +340,11 @@
     font-family: var(--font-sans);
     font-size: 100%;
     -webkit-font-smoothing: antialiased;
+  }
+  /* The app (not landing or login) at 110%: type, spacing and columns scale together, as with
+     browser zoom. Breakpoints stay put: media queries measure rem against the browser default. */
+  :root:has([data-surface="app"]) {
+    font-size: 110%;
   }
   body {
     background: var(--gray-1);
