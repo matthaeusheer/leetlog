@@ -3,7 +3,7 @@
 -- trigger keeps Topics, the profile row and the Default knowledge; the app's
 -- First-run hint points a new user at "Log attempt" instead. Existing accounts
 -- keep their Sample Problem (no data is touched here). The function
--- seed_sample_problem_for_user stays, unused, so older migrations still apply.
+-- seed_sample_problem_for_user stays, unused: this migration only replaces the trigger.
 -- ---------------------------------------------------------------------------
 
 create or replace function public.handle_new_user() returns trigger

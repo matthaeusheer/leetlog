@@ -498,7 +498,7 @@
 }
 
 /* The First-run hint (GLOSSARY.md, FirstRunBeam): a light beam in the lamp's heat colours
-   racing twice around the control it sits in (1.2s a lap), then gone. Fills the control's own
+   racing twice around the control it sits in (1.2s a lap), then fading out. Fills the control's own
    box (the control needs `relative`), takes its radius, never takes a click. Reduced motion: a
    still ring for as long as the hint applies. */
 @property --beam-angle {
@@ -539,7 +539,7 @@
     linear-gradient(#000 0 0);
   animation:
     beam-lap 1.2s linear 2,
-    beam-out 200ms var(--ease-out) 2.2s forwards;
+    beam-out 200ms var(--ease-out) 2.4s forwards;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
     background: var(--heat-3);
