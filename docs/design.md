@@ -82,7 +82,7 @@ Color is spent where it carries meaning, and only once per row:
 | LeetCode number | mono, `gray-10`, before the name | `112  Path Sum` (`ProblemName`) |
 
 ## Spacing
-4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `col-xs/sm/md/lg` (table columns).
+4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `col-xs/sm/md/lg` (table columns). Tracker: `col-*` per column, `cell` (6px cell padding), `table-min` (their sum, checked by `columns.test.ts`), `reflection-max` (the reflection editor's height cap).
 
 ## Radius
 `rounded-chip` 4px · `rounded-control` 6px (inputs, buttons) · `rounded-card` 8px (cards, popovers, dialogs).

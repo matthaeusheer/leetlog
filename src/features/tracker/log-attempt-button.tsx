@@ -2,7 +2,7 @@
 
 import { Command as C } from "cmdk";
 import { Plus, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
@@ -14,25 +14,28 @@ import { type LeetcodeProblem, loadLeetcodeCatalog } from "@/lib/knowledge/leetc
 import type { Problem } from "@/lib/types";
 import { type Hit, problemHits } from "./problem-hits";
 
+/** A pick returns whether it started a Draft attempt (false: the Problem limit stopped it). */
 type PickerProps = {
   problems: Problem[];
   attemptCounts: Map<string, number>;
-  onPickExisting: (problem: Problem) => void;
-  onPickCatalog: (entry: LeetcodeProblem) => void;
-  onCreateCustom: (name: string) => void;
+  onPickExisting: (problem: Problem) => boolean;
+  onPickCatalog: (entry: LeetcodeProblem) => boolean;
+  onCreateCustom: (name: string) => boolean;
 };
 
 /**
  * "+ Log attempt" in the Tracker's header (web; phones have the Log sheet). Opens the picker in a
  * popover under it; `/` opens it too (tracker-view.tsx). `data-log-attempt` marks the button.
  */
-export function AddRow({
+export function LogAttemptButton({
+  ref,
   open,
   onOpenChange,
   initialQuery = "",
   disabled = false,
   ...picker
 }: PickerProps & {
+  ref?: Ref<HTMLButtonElement>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Text from a link (`?add=167`) to start with. Writes nothing. */
@@ -42,17 +45,18 @@ export function AddRow({
 }) {
   // A pick moves the focus to the new row; the popover must not take it back to the button.
   const picked = useRef(false);
-  const done = <T,>(pick: (value: T) => void) => {
-    return (value: T) => {
-      picked.current = true;
+  const done =
+    <T,>(pick: (value: T) => boolean) =>
+    (value: T) => {
+      picked.current = pick(value);
       onOpenChange(false);
-      pick(value);
+      return picked.current;
     };
-  };
   return (
     <Popover open={open && !disabled} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <Button
+          ref={ref}
           variant="primary"
           data-log-attempt
           disabled={disabled}
@@ -72,6 +76,8 @@ export function AddRow({
         }}
       >
         <ProblemPicker
+          // A link (`?add=`) while it is open starts it again with its text.
+          key={initialQuery}
           initialQuery={initialQuery}
           problems={picker.problems}
           attemptCounts={picker.attemptCounts}

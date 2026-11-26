@@ -117,14 +117,13 @@ check(new URL(page.url()).pathname === "/", "/account redirects to the dashboard
 
 // Tracker: controls disabled, nothing sent.
 await page.goto(`${base}/tracker`, { waitUntil: "networkidle" });
-check(await page.locator('input[aria-label="Log an attempt"]').isDisabled(), "add-row is disabled");
+check(await page.locator("[data-log-attempt]").isDisabled(), "Log attempt is disabled");
 for (const label of [
   "Topic",
   "Difficulty",
   "Date",
   "Redo date",
   "Solved",
-  "Problem name",
   "Time taken in minutes",
 ]) {
   const controls = page.getByLabel(label, { exact: true });
@@ -142,13 +141,12 @@ check(actionPosts.length === 0, `no Server Action was sent (${actionPosts.length
 
 // Problem sheet.
 await page.goto(`${base}/tracker`, { waitUntil: "networkidle" });
-await page
-  .getByRole("button", { name: /^Open details for/ })
-  .first()
-  .click({ force: true });
-await page.getByRole("button", { name: "Log attempt" }).waitFor();
+// A Problem's name opens its details.
+await page.locator('tbody button[data-cell$=":0"]').first().click();
+const sheet = page.getByRole("dialog");
+await sheet.getByRole("button", { name: "Log attempt" }).waitFor();
 check(
-  await page.getByRole("button", { name: "Log attempt" }).isDisabled(),
+  await sheet.getByRole("button", { name: "Log attempt" }).isDisabled(),
   "sheet: Log attempt is disabled",
 );
 check((await page.getByText("Delete problem").count()) === 0, "sheet: no delete");

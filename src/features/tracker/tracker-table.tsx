@@ -209,6 +209,9 @@ export function TrackerTable({
     const logging = draft?.problem.id === problem.id;
     // A new Problem that is not saved yet has no details to open.
     const hasDetails = !ownerOfProblem(store, problem.id);
+    // Named in the row while it is new: also once its first value saved it, until the draft ends,
+    // so the name being typed is not swapped for another control under the cursor.
+    const nameInRow = !hasDetails || (logging && draft.newProblem);
     const rowBackground = (highlighted: boolean) =>
       highlighted ? "bg-highlight" : "group-hover/problem:bg-gray-2";
     const problemCell = cn(
@@ -242,14 +245,13 @@ export function TrackerTable({
                 <>
                   <td rowSpan={span} className={cn("sticky left-0 z-1 bg-gray-1", problemCell)}>
                     <div className="flex h-8 items-center">
-                      {hasDetails ? (
+                      {!nameInRow ? (
                         <NameButton
                           cell={`${r}:0`}
                           problem={problem}
                           onOpen={() => onOpenProblem(problem.id)}
                         />
                       ) : (
-                        // A new Problem has no details until it is saved: named in the row.
                         <InlineInputCell
                           cell={`${r}:0`}
                           disabled={demo}

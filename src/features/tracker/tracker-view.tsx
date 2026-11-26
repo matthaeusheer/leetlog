@@ -14,7 +14,6 @@ import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { type LeetcodeProblem, leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
-import { AddRow } from "./add-row";
 import { type AttemptForm, attemptChanges } from "./attempt-form";
 import { FilterBar, type FilterField, SEARCH_LABEL } from "./filter-bar";
 import {
@@ -26,6 +25,7 @@ import {
   type TrackerFilters,
   trackerGroups,
 } from "./grouping";
+import { LogAttemptButton } from "./log-attempt-button";
 import { LogSheet, type LogSheetState, type LogTarget } from "./log-sheet";
 import { isPhone, type PhoneView, phoneViewClasses } from "./phone-view";
 import { PhoneViewToggle, ProblemList } from "./problem-list";
@@ -146,7 +146,8 @@ export function TrackerView({
   );
   const { logAttempt, logNewProblem, finishDraft, leaveDraft } = store;
   const log = useCallback(
-    (problemId: string) => goToNewRow(logAttempt(problemId)),
+    (problemId: string, returnTo?: Element | null) =>
+      goToNewRow(logAttempt(problemId), returnTo ?? document.activeElement),
     [goToNewRow, logAttempt],
   );
 
@@ -264,9 +265,8 @@ export function TrackerView({
   // "+ Log attempt" (web): its picker, and what it starts with.
   const [picker, setPicker] = useState({ open: false, query: "" });
   const openPicker = useCallback((query = "") => setPicker({ open: true, query }), []);
-  // A pick from it: Esc on the untouched row goes back to the button.
-  const fromPicker = (attemptId: string | null) =>
-    goToNewRow(attemptId, document.querySelector("[data-log-attempt]"));
+  // Esc on the untouched row it started goes back to it.
+  const logButton = useRef<HTMLButtonElement>(null);
 
   // `/` opens it.
   useEffect(() => {
@@ -306,9 +306,14 @@ export function TrackerView({
     url: leetcodeProblemUrl(entry.slug),
     topic_id: entry.topic ? (topicByName.get(entry.topic) ?? null) : null,
   });
-  const pickCatalog = (entry: LeetcodeProblem) => {
-    if (blocked) return setLimitOpen(true);
-    fromPicker(logNewProblem(entry.title, catalogFields(entry)));
+  /** A new Problem from the picker; false when the Problem limit stops it. */
+  const pickNew = (name: string, fields: ProblemFields = {}) => {
+    if (blocked) {
+      setLimitOpen(true);
+      return false;
+    }
+    goToNewRow(logNewProblem(name, fields), logButton.current);
+    return true;
   };
   // Your problems, last attempted first: what the Log sheet offers before anything is typed.
   const recent = useMemo(
@@ -353,7 +358,8 @@ export function TrackerView({
               Log
             </Button>
             <div className="max-sm:hidden">
-              <AddRow
+              <LogAttemptButton
+                ref={logButton}
                 open={picker.open}
                 onOpenChange={(open) =>
                   setPicker((current) => ({ open, query: open ? current.query : "" }))
@@ -362,12 +368,12 @@ export function TrackerView({
                 disabled={demo}
                 problems={store.problems}
                 attemptCounts={attemptCounts}
-                onPickExisting={(problem) => fromPicker(logAttempt(problem.id))}
-                onPickCatalog={pickCatalog}
-                onCreateCustom={(name) => {
-                  if (blocked) return setLimitOpen(true);
-                  fromPicker(logNewProblem(name));
+                onPickExisting={(problem) => {
+                  log(problem.id, logButton.current);
+                  return true;
                 }}
+                onPickCatalog={(entry) => pickNew(entry.title, catalogFields(entry))}
+                onCreateCustom={(name) => pickNew(name)}
               />
             </div>
           </>
