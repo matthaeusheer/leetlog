@@ -8,10 +8,12 @@ import { ListPageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FirstRunBeam } from "@/components/ui/first-run-beam";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
 import { limitState } from "@/lib/billing/limit";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
+import { showFirstRunHint } from "@/lib/first-run-hint";
 import { type LeetcodeProblem, leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import { type AttemptForm, attemptChanges } from "./attempt-form";
@@ -64,7 +66,10 @@ export function TrackerView({
   // What is not saved counts nowhere.
   const unsavedIds = useMemo(() => new Set(unsaved.map((row) => row.attempt.id)), [unsaved]);
   const newProblems = unsaved.filter((row) => row.newProblem).length;
-  const limit = limitState(plan, store.problems.length - newProblems);
+  const savedProblems = store.problems.length - newProblems;
+  const limit = limitState(plan, savedProblems);
+  // Points at Log attempt until the first Problem is saved (gone at once, in the same visit).
+  const hint = showFirstRunHint({ problemCount: savedProblems, demo });
   const withValues = useMemo(
     () => new Set(unsaved.filter((row) => row.status !== "untouched").map((row) => row.attempt.id)),
     [unsaved],
@@ -348,7 +353,7 @@ export function TrackerView({
           <>
             <Button
               variant="primary"
-              className="sm:hidden"
+              className="relative sm:hidden"
               data-log-attempt-phone
               disabled={demo}
               title={demo ? DEMO_DISABLED_HINT : undefined}
@@ -356,6 +361,7 @@ export function TrackerView({
             >
               <Plus strokeWidth={1.5} />
               Log
+              {hint ? <FirstRunBeam /> : null}
             </Button>
             <div className="max-sm:hidden">
               <LogAttemptButton
@@ -366,6 +372,7 @@ export function TrackerView({
                 }
                 initialQuery={picker.query}
                 disabled={demo}
+                hint={hint}
                 problems={store.problems}
                 attemptCounts={attemptCounts}
                 onPickExisting={(problem) => {
@@ -445,19 +452,10 @@ export function TrackerView({
             description={
               store.attempts.length || filtering || demo
                 ? undefined
-                : "Pick a problem from the LeetCode list or add your own, and each attempt is logged with its date, outcome and notes."
+                : "Pick a problem from the LeetCode list or add your own with the button above."
             }
             action={
-              !store.attempts.length && !filtering ? (
-                <Button
-                  variant="primary"
-                  disabled={demo}
-                  title={demo ? DEMO_DISABLED_HINT : undefined}
-                  onClick={() => (isPhone() ? openLogSheet() : openPicker())}
-                >
-                  Log your first attempt
-                </Button>
-              ) : filtering ? (
+              filtering ? (
                 <button
                   type="button"
                   className="text-13 text-accent-text hover:underline"

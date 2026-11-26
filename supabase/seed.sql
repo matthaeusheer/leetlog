@@ -24,14 +24,12 @@
 -- outcomes and reflections, dates as days before today. A unit test fails if
 -- this file drifts from the generator.
 --
--- Every new user gets a first-run sample Problem ("My First Problem") and one
--- default Template and one default Pattern ("Hash Map") from the sign-up trigger.
--- The loop below deletes the sample Problem of every persona except Newton New, so
--- the counts above hold; the defaults stay. Newton New is exactly a new account.
+-- Every new user gets one default Template and one default Pattern ("Hash Map")
+-- from the sign-up trigger, and no Problem. Newton New is exactly a new account.
 --
--- Emil Empty is the way to see the empty tracker and dashboard. For the fully empty
--- Templates and Patterns pages, sign in as Emil and delete the two defaults (they do
--- not come back), or sign up a fresh user to see the first-run sample.
+-- Emil Empty and Newton New show the empty tracker and dashboard (with the First-run
+-- hint). For the fully empty Templates and Patterns pages, sign in as Emil and delete
+-- the two defaults (they do not come back).
 --
 -- RE-RUNNABLE, SCOPED TO THE PERSONAS. Every persona is first deleted by its fixed
 -- id (auth.users cascades to everything it owns) and then created again, so
@@ -63,14 +61,14 @@ declare
 begin
   for persona in
     select * from (values
-      ('d0000000-0000-4000-8000-000000000001'::uuid, 'fiona@leetlog.test',  'Fiona Free',    'free',     null::text,       false),
-      ('d0000000-0000-4000-8000-000000000002'::uuid, 'frank@leetlog.test',  'Frank Full',    'free',     null,             false),
-      ('d0000000-0000-4000-8000-000000000003'::uuid, 'peter@leetlog.test',  'Peter Pro',     'pro',      'Peter Pro',      false),
-      ('d0000000-0000-4000-8000-000000000004'::uuid, 'lulu@leetlog.test',   'Lulu Lifetime', 'lifetime', 'Lulu Lifetime',  false),
-      ('d0000000-0000-4000-8000-000000000005'::uuid, 'larry@leetlog.test',  'Larry Lapsed',  'free',     'Larry Lapsed',   false),
-      ('d0000000-0000-4000-8000-000000000006'::uuid, 'emil@leetlog.test',   'Emil Empty',    'free',     null,             false),
-      ('d0000000-0000-4000-8000-000000000007'::uuid, 'newton@leetlog.test', 'Newton New',    'free',     'Newton New',     true)
-    ) as p (id, email, name, plan, display_name, keep_sample)
+      ('d0000000-0000-4000-8000-000000000001'::uuid, 'fiona@leetlog.test',  'Fiona Free',    'free',     null::text),
+      ('d0000000-0000-4000-8000-000000000002'::uuid, 'frank@leetlog.test',  'Frank Full',    'free',     null),
+      ('d0000000-0000-4000-8000-000000000003'::uuid, 'peter@leetlog.test',  'Peter Pro',     'pro',      'Peter Pro'),
+      ('d0000000-0000-4000-8000-000000000004'::uuid, 'lulu@leetlog.test',   'Lulu Lifetime', 'lifetime', 'Lulu Lifetime'),
+      ('d0000000-0000-4000-8000-000000000005'::uuid, 'larry@leetlog.test',  'Larry Lapsed',  'free',     'Larry Lapsed'),
+      ('d0000000-0000-4000-8000-000000000006'::uuid, 'emil@leetlog.test',   'Emil Empty',    'free',     null),
+      ('d0000000-0000-4000-8000-000000000007'::uuid, 'newton@leetlog.test', 'Newton New',    'free',     'Newton New')
+    ) as p (id, email, name, plan, display_name)
   loop
     uid := persona.id;
 
@@ -97,11 +95,6 @@ begin
       jsonb_build_object('sub', uid, 'email', persona.email, 'email_verified', true),
       'email', now(), now(), now()
     );
-
-    -- Drop the first-run sample Problem (and its Attempt, by cascade), except for the brand-new account.
-    if not persona.keep_sample then
-      delete from public.problems where user_id = uid;
-    end if;
 
     update public.profiles set plan = persona.plan where user_id = uid;
     -- A seeded Display Name; none keeps the default derived from the email.

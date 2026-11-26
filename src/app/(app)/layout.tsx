@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { DemoAccountButton, DemoBanner, DemoProvider } from "@/components/shell/demo";
+import { NavHintProvider } from "@/components/shell/first-run-hint";
 import { Nav } from "@/components/shell/nav";
 import { NavDrawerProvider } from "@/components/shell/nav-drawer";
 import { RAIL_COOKIE, railCollapsed } from "@/components/shell/rail";
@@ -60,19 +61,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             >
               Skip to content
             </a>
-            <NavDrawerProvider>
-              <div className="flex flex-1">
-                <TimezoneCookie />
-                <Nav
-                  userMenu={account(false)}
-                  drawerUserMenu={account(true)}
-                  collapsed={collapsed}
-                />
-                <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-                  {children}
-                </main>
-              </div>
-            </NavDrawerProvider>
+            <NavHintProvider>
+              <NavDrawerProvider>
+                <div className="flex flex-1">
+                  <TimezoneCookie />
+                  <Nav
+                    userMenu={account(false)}
+                    drawerUserMenu={account(true)}
+                    collapsed={collapsed}
+                  />
+                  <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+                    {children}
+                  </main>
+                </div>
+              </NavDrawerProvider>
+            </NavHintProvider>
           </div>
         </ConfirmProvider>
       </ToastProvider>

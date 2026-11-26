@@ -497,6 +497,55 @@
   }
 }
 
+/* The First-run hint (GLOSSARY.md, FirstRunBeam): a light beam in the lamp's heat colours
+   racing twice around the control it sits in (1.2s a lap), then fading out. Fills the control's own
+   box (the control needs `relative`), takes its radius, never takes a click. Reduced motion: a
+   still ring for as long as the hint applies. */
+@property --beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes beam-lap {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+@keyframes beam-out {
+  to {
+    opacity: 0;
+  }
+}
+@utility first-run-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0 50%,
+    var(--heat-2) 65%,
+    var(--heat-3) 85%,
+    var(--heat-4) 96%,
+    transparent
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation:
+    beam-lap 1.2s linear 2,
+    beam-out 200ms var(--ease-out) 2.4s forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background: var(--heat-3);
+  }
+}
+
 /* Marketing surface only: the hero lamp's no-JavaScript fallback (see
    LampStatic). Sizes are in cqw of the mark (1 mark unit = 5cqw), so it scales
    with the mark. With JavaScript the canvas alone is shown, faded in once its

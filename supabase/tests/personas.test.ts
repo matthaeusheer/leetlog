@@ -11,7 +11,7 @@ const expected = {
   "lulu@leetlog.test": { plan: "lifetime", problems: 47 },
   "larry@leetlog.test": { plan: "free", problems: 31 },
   "emil@leetlog.test": { plan: "free", problems: 0 },
-  "newton@leetlog.test": { plan: "free", problems: 1 },
+  "newton@leetlog.test": { plan: "free", problems: 0 },
 } as const;
 
 /** Extra Templates and Patterns on top of the two defaults, from the generator's selection. */
@@ -71,10 +71,7 @@ describe("seeded test personas", () => {
       const sample = (data ?? []).filter((p) =>
         /^(First Sample|Sample|My First) [Pp]roblem/.test(p.name),
       );
-      // Newton New is a brand-new account: its sample Problem is the point.
-      expect(sample.map((p) => p.name)).toEqual(
-        email === "newton@leetlog.test" ? ["My First Problem"] : [],
-      );
+      expect(sample.map((p) => p.name)).toEqual([]);
       const { data: attempts } = await client.from("attempts").select("reflection");
       expect((attempts ?? []).filter((a) => a.reflection?.startsWith("Seeded attempt"))).toEqual(
         [],
@@ -90,12 +87,17 @@ describe("seeded test personas", () => {
     expect(await linkCount("newton@leetlog.test")).toBe(2);
   });
 
-  it("gives Newton New exactly what a new sign-up gets: the solved sample with its note", async () => {
+  it("gives Newton New exactly what a new sign-up gets: the defaults, no Problem", async () => {
     const client = await signInAs("newton@leetlog.test");
-    const { data: attempts } = await client.from("attempts").select("reflection, solved");
-    expect(attempts).toEqual([
-      { reflection: "This is an example. You can safely delete this.", solved: "Yes" },
-    ]);
+    for (const [table, expected] of [
+      ["problems", 0],
+      ["attempts", 0],
+      ["templates", 1],
+      ["patterns", 1],
+    ] as const) {
+      const { count } = await client.from(table).select("*", { count: "exact", head: true });
+      expect(count, table).toBe(expected);
+    }
   });
 
   it("keeps Larry over the Free limit and Frank exactly at it", async () => {
