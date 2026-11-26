@@ -82,7 +82,9 @@ Color is spent where it carries meaning, and only once per row:
 | LeetCode number | mono, `gray-10`, before the name | `112  Path Sum` (`ProblemName`) |
 
 ## Scale
-App at root font size 110% (`data-surface="app"` on the app layout): rem type, spacing and columns grow together, like browser zoom. Landing and login stay at 100%. Breakpoints don't move. Sizes in this doc are at 100%.
+- App: root font size 110% (`data-surface="app"` on the app layout). Type, spacing, columns scale together, like browser zoom.
+- Landing, login: 100%.
+- Breakpoints: unchanged. Sizes in this doc: at 100%.
 
 ## Spacing
 4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `col-xs/sm/md/lg` (table columns). Tracker: `col-*` per column, `cell` (6px cell padding), `table-min` (their sum, checked by `columns.test.ts`), `reflection-max` (the reflection editor's height cap).
@@ -91,7 +93,7 @@ App at root font size 110% (`data-surface="app"` on the app layout): rem type, s
 `rounded-chip` 4px · `rounded-control` 6px (inputs, buttons) · `rounded-card` 8px (cards, popovers, dialogs).
 
 ## Elevation
-1px hairline borders everywhere. One shadow, `shadow-popover`, used only for popovers, menus and dialogs. Cards have no shadow.
+1px hairline borders on tables, sheets, cards and controls; none inside page headers or under section headings. One shadow, `shadow-popover`, used only for popovers, menus and dialogs. Cards have no shadow.
 
 ## Motion
 120–150ms, `ease-out`, on opacity and transform only (`animate-fade-in`, `animate-pop-in`, `transition-colors duration-150`).
@@ -101,7 +103,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 ## Layout
 - **Left vertical nav** (220px): wordmark (links to the public page, `/home`), six views with `g d / g t / g e / g p / g g / g l`, then user menu (Google profile picture, else the email's initial), theme toggle and collapse button at the bottom. Content column (`PageColumn`, max 72rem) to its right.
-- Icon-only rail (56px, tooltips on items):
+- Icon-only rail: 56px, tooltips on items.
 
 | Width | Rail |
 |---|---|

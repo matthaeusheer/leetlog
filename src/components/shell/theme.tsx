@@ -65,7 +65,7 @@ const ICON = { system: Monitor, light: Sun, dark: Moon };
 const LABEL: Record<ThemePref, string> = { dark: "Dark", light: "Light", system: "System" };
 
 export function ThemeToggle() {
-  const { pref, set } = useTheme();
+  const { pref, set, ready } = useTheme();
   const Icon = ICON[pref];
   const next = ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length];
   return (
@@ -75,6 +75,7 @@ export function ThemeToggle() {
         size="icon"
         aria-label={`Theme: ${pref}. Switch to ${next}`}
         onClick={() => set(next)}
+        className={ready ? "animate-fade-in" : "invisible"}
       >
         <Icon strokeWidth={1.5} />
       </Button>

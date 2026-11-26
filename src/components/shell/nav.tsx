@@ -3,7 +3,7 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
@@ -143,14 +143,16 @@ export function Nav({
   const pathname = usePathname();
   useGoShortcuts();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
-  const toggle = useCallback(() => {
-    setCollapsed((was) => {
-      // biome-ignore lint/suspicious/noDocumentCookie: tiny non-sensitive preference cookie
-      document.cookie = railCookie(!was);
-      return !was;
-    });
-  }, []);
+  const toggle = useCallback(() => setCollapsed((was) => !was), []);
   useRailShortcut(toggle);
+  // Remember every change (not the state the server already read).
+  const remembered = useRef(initialCollapsed);
+  useEffect(() => {
+    if (collapsed === remembered.current) return;
+    remembered.current = collapsed;
+    // biome-ignore lint/suspicious/noDocumentCookie: tiny non-sensitive preference cookie
+    document.cookie = railCookie(collapsed);
+  }, [collapsed]);
   const [warm, setWarm] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setWarm(true), WARM_DELAY_MS);
