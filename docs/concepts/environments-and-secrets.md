@@ -8,11 +8,11 @@
 | Environment | URL | Supabase | Variables from | Updated by |
 |---|---|---|---|---|
 | Local | `localhost:3000` | Docker stack (`supabase start`, `127.0.0.1:55321`) | `.env.development.local` | `pnpm dev` |
-| PR preview | Vercel preview URL | Test project | Vercel **Preview** | push to a branch |
 | [Test](../../GLOSSARY.md#deployment) | `TEST_URL` (`leetlog-test.vercel.app`, later `test.leetlog.dev`) | Test project | Vercel **Preview**, branch `main` | merge to `main` |
 | [Production](../../GLOSSARY.md#deployment) | `PROD_URL` (`leetlog-prod.vercel.app`, later `leetlog.dev`) | Prod project | Vercel **Production** | published Release |
 
 - Test and Production deploy from GitHub Actions: [ADR 0012](../adr/0012-cli-deploys-from-actions.md).
+- No PR previews: Vercel's Git integration is off for all branches (`vercel.json`).
 - Deploy order: check → build → migrate → seed → deploy → preflight.
 - Per-environment deploy secrets: GitHub Environments `test` / `production`.
 
@@ -23,12 +23,10 @@ flowchart LR
       scripts["pnpm seed:* / import:sheet"] -->|".env.local, then<br/>.env.development.local (wins)"| local
     end
     subgraph Vercel
-      preview[PR preview]
       testsite[Test site]
       prodsite[Production site]
     end
-    pr["branch push"] -->|Preview vars| preview --> test[(Test project)]
-    main["merge to main"] -->|deploy-test.yml| testsite --> test
+    main["merge to main"] -->|deploy-test.yml| testsite --> test[(Test project)]
     rel["publish Release"] -->|deploy-production.yml| prodsite --> prod[(Prod project)]
     nightly["export.yml / demo-reset.yml"] -->|SUPABASE_DB_URL| prod
 ```

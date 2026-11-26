@@ -40,7 +40,7 @@
   --danger-subtle: oklch(0.95 0.03 25);
   --warning: oklch(0.52 0.14 55);
 
-  /* The Test ribbon (Test and PR previews only): one red, white text, in both modes. */
+  /* The Test ribbon (Test only): one red, white text, in both modes. */
   --env-ribbon: oklch(0.55 0.19 25);
   --env-ribbon-text: #ffffff;
 
