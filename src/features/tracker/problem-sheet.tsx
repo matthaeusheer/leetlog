@@ -9,7 +9,7 @@ import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { LazyMarkdown } from "@/components/ui/lazy-markdown";
-import { EditableLinks } from "@/features/links/editable-links";
+import { KindLinkRows, LinksSection, useStoredLinks } from "@/features/links/editable-links";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
@@ -89,6 +89,7 @@ function SheetBody({
   onClose: () => void;
 }) {
   const demo = useDemo();
+  const links = useStoredLinks({ kind: "problem", id: problem.id });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const history = [...attempts].sort((a, b) => b.attempted_on.localeCompare(a.attempted_on));
 
@@ -167,6 +168,12 @@ function SheetBody({
         </div>
       </section>
 
+      <KindLinkRows
+        state={links}
+        rows={LINK_ROWS}
+        topics={problem.topic_id ? [problem.topic_id] : []}
+      />
+
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <h3 className="font-medium text-14">Attempts</h3>
@@ -212,7 +219,7 @@ function SheetBody({
         )}
       </section>
 
-      <EditableLinks self={{ kind: "problem", id: problem.id }} />
+      <LinksSection state={links} hide={LINK_ROWS} />
 
       {demo ? null : (
         <section className="flex items-center justify-between border-gray-6 border-t pt-4">
@@ -246,6 +253,9 @@ function SheetBody({
     </div>
   );
 }
+
+/** Linked in their own rows under the fields; the Links section lists the rest. */
+const LINK_ROWS = ["template", "pattern"] as const;
 
 const summaryClass = "flex items-center gap-2 text-13 tabular-nums";
 

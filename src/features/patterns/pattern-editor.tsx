@@ -6,7 +6,7 @@ import { Input, Label } from "@/components/ui/input";
 import { type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
 import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
-import { DraftLinks, EditableLinks } from "@/features/links/editable-links";
+import { DraftLinks, EditableLinks, PROBLEM_LINK_ROWS } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
 import type { Pattern } from "@/lib/types";
 import { createPattern, deletePattern, type PatternFields, savePattern } from "./actions";
@@ -85,9 +85,13 @@ export function PatternEditor({ entry, editor, gone }: EditorProps<PatternEntry>
         />
       ))}
       {pattern ? (
-        <EditableLinks self={{ kind: "pattern", id: pattern.id }} initial={entry?.links} />
+        <EditableLinks
+          self={{ kind: "pattern", id: pattern.id }}
+          initial={entry?.links}
+          rows={PROBLEM_LINK_ROWS}
+        />
       ) : (
-        <DraftLinks links={draftLinks} onChange={setDraftLinks} />
+        <DraftLinks links={draftLinks} onChange={setDraftLinks} rows={PROBLEM_LINK_ROWS} />
       )}
     </EditorSheet>
   );

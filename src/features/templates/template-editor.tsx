@@ -11,7 +11,7 @@ import { SECTION_LABEL } from "@/features/knowledge/detail-sheet";
 import { type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
 import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
-import { DraftLinks, EditableLinks } from "@/features/links/editable-links";
+import { DraftLinks, EditableLinks, PROBLEM_LINK_ROWS } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
 import { newId } from "@/lib/id";
 import { templateToMarkdown } from "@/lib/knowledge/parse-templates";
@@ -60,6 +60,8 @@ export function TemplateEditor({
     label: topic.name,
     tint: topic.hue,
   }));
+
+  const topicIds = fields.topic_id ? [fields.topic_id] : [];
 
   const set = (key: keyof TemplateFields, value: string | null) =>
     setFields((current) => ({ ...current, [key]: value }));
@@ -268,9 +270,19 @@ export function TemplateEditor({
       {field("variations", "Variations")}
       {field("pitfalls", "Pitfalls")}
       {template ? (
-        <EditableLinks self={{ kind: "template", id: template.id }} initial={template.links} />
+        <EditableLinks
+          self={{ kind: "template", id: template.id }}
+          initial={template.links}
+          rows={PROBLEM_LINK_ROWS}
+          topics={topicIds}
+        />
       ) : (
-        <DraftLinks links={draftLinks} onChange={setDraftLinks} />
+        <DraftLinks
+          links={draftLinks}
+          onChange={setDraftLinks}
+          rows={PROBLEM_LINK_ROWS}
+          topics={topicIds}
+        />
       )}
     </EditorSheet>
   );
