@@ -98,6 +98,15 @@ Color is spent where it carries meaning, and only once per row:
 ## Motion
 120–150ms, `ease-out`, on opacity and transform only (`animate-fade-in`, `animate-pop-in`, `transition-colors duration-150`).
 
+| Exception | What | Reduced motion |
+|---|---|---|
+| **First-run hint** (`FirstRunBeam`, `first-run-beam`) | Conic gradient in `heat-2`…`heat-4` on the control's edge, 2 laps of 1.2s, fades out; fills the control's box (`relative`), no layout change, no clicks | Static `heat-3` ring while the hint applies |
+
+| Page (0 saved Problems, not the Demo) | Beamed control |
+|---|---|
+| Dashboard | Tracker nav item (rail, expanded or collapsed); phones: menu button, then Tracker in the drawer |
+| Tracker | Log attempt; phones: Log |
+
 ## Icons
 lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
@@ -153,7 +162,7 @@ Never a two-digit year (`22.11.25` reads like two days). No year headings: the T
 Tooltips render in a portal with fixed positioning and are clamped to the viewport, so scroll containers never clip them (`useChartTooltip`).
 
 ## Banned
-Gradients, glassmorphism, emoji in the UI, colored section backgrounds, card shadows, centered hero layouts (the one exception for each of gradient and centring: [Marketing surface](#marketing-surface)), and **arbitrary Tailwind values** (`p-[13px]`, `text-[#fff]`). `scripts/check-arbitrary.mjs` fails CI on arbitrary values outside `tokens.css`. Arbitrary *variants* (`data-[state=open]:`) are allowed.
+Gradients, glassmorphism, emoji in the UI, colored section backgrounds, card shadows, centered hero layouts (the exceptions for gradient and centring: [Marketing surface](#marketing-surface); in the app only the First-run hint's beam, see [Motion](#motion)), and **arbitrary Tailwind values** (`p-[13px]`, `text-[#fff]`). `scripts/check-arbitrary.mjs` fails CI on arbitrary values outside `tokens.css`. Arbitrary *variants* (`data-[state=open]:`) are allowed.
 
 ## Marketing surface
 The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landing/`) and the login page. Always dark (`data-surface="marketing"`), modelled on vercel.com/home. Every rule above applies, with these exceptions, which exist **only** here:

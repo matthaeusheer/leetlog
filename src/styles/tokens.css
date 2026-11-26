@@ -525,7 +525,7 @@
   background: conic-gradient(
     from var(--beam-angle),
     transparent 0 50%,
-    var(--heat-1) 65%,
+    var(--heat-2) 65%,
     var(--heat-3) 85%,
     var(--heat-4) 96%,
     transparent
