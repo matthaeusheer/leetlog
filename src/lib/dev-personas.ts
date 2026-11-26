@@ -41,7 +41,7 @@ export const DEV_PERSONAS = [
     name: "Newton New",
     email: "newton@leetlog.test",
     plan: "Free",
-    problems: 1,
+    problems: 0,
     displayName: "Newton New",
   },
 ] as const;

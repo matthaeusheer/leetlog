@@ -183,8 +183,6 @@ export type Persona = {
   profile?: Profile;
   /** Extra Templates and Patterns from the catalog (the defaults are always there). */
   knowledge?: KnowledgeSelection;
-  /** Keep the first-run sample Problem the sign-up trigger created (a brand-new account). */
-  keepSample?: boolean;
 };
 
 // Template and Pattern names from ./knowledge.ts (a test checks they all exist).
@@ -493,12 +491,11 @@ export const PERSONAS: Persona[] = [
   },
   {
     // A brand-new account: exactly what the sign-up trigger creates (one Template,
-    // one Pattern, the "My First Problem" sample), nothing deleted, nothing added.
+    // one Pattern, no Problem), nothing deleted, nothing added.
     id: "d0000000-0000-4000-8000-000000000007",
     email: "newton@leetlog.test",
     name: "Newton New",
     displayName: "Newton New",
     plan: "free",
-    keepSample: true,
   },
 ];

@@ -2,6 +2,8 @@
 
 import { Menu } from "lucide-react";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { FirstRunBeam } from "@/components/ui/first-run-beam";
+import { useNavHint } from "./first-run-hint";
 
 type NavDrawerState = {
   open: boolean;
@@ -30,6 +32,7 @@ export function useNavDrawer() {
  */
 export function NavMenuButton() {
   const drawer = useNavDrawer();
+  const hint = useNavHint();
   return (
     <button
       type="button"
@@ -42,9 +45,10 @@ export function NavMenuButton() {
         drawer.trigger.current = event.currentTarget;
         drawer.setOpen(true);
       }}
-      className="-my-2 -ml-3 inline-flex size-tap shrink-0 items-center justify-center rounded-control text-gray-11 transition-colors duration-150 ease-out hover:bg-gray-4 hover:text-gray-12 sm:hidden"
+      className="relative -my-2 -ml-3 inline-flex size-tap shrink-0 items-center justify-center rounded-control text-gray-11 transition-colors duration-150 ease-out hover:bg-gray-4 hover:text-gray-12 sm:hidden"
     >
       <Menu className="size-5" strokeWidth={1.5} />
+      {hint ? <FirstRunBeam /> : null}
     </button>
   );
 }

@@ -127,10 +127,7 @@ describe("the demo log", () => {
 
 describe("the personas", () => {
   const counts = Object.fromEntries(
-    PERSONAS.map((p) => [
-      p.email,
-      p.profile ? generateLog(p.profile).problems.length : p.keepSample ? 1 : 0,
-    ]),
+    PERSONAS.map((p) => [p.email, p.profile ? generateLog(p.profile).problems.length : 0]),
   );
 
   it("match the seven on the sign-in form, with the same Problem counts", () => {
@@ -151,10 +148,7 @@ describe("the personas", () => {
     expect(PERSONAS.find((p) => p.email === "newton@leetlog.test")?.profile).toBeUndefined();
   });
 
-  it("keep only Newton New's sample Problem, as a brand-new account has it", () => {
-    expect(PERSONAS.filter((p) => p.keepSample).map((p) => p.email)).toEqual([
-      "newton@leetlog.test",
-    ]);
+  it("leave Newton New and Emil Empty without extra knowledge", () => {
     expect(PERSONAS.find((p) => p.email === "newton@leetlog.test")?.knowledge).toBeUndefined();
     expect(PERSONAS.find((p) => p.email === "emil@leetlog.test")?.knowledge).toBeUndefined();
   });

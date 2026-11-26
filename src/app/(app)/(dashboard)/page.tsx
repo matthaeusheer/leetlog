@@ -1,3 +1,4 @@
+import { NavHint } from "@/components/shell/first-run-hint";
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
 import { CheerCat } from "@/features/dashboard/cheer-cat";
@@ -10,6 +11,7 @@ import { Recent } from "@/features/dashboard/recent";
 import { SolveTimeChart } from "@/features/dashboard/solve-time-chart";
 import { TopicCoverage } from "@/features/dashboard/topic-coverage";
 import { Welcome } from "@/features/dashboard/welcome";
+import { showFirstRunHint } from "@/lib/first-run-hint";
 import { activeDaysInYear, currentStreak, longestStreak } from "@/lib/stats";
 import { requireUser } from "@/lib/supabase/server";
 import { viewerToday } from "@/lib/timezone";
@@ -24,6 +26,7 @@ export default async function DashboardPage() {
 
   return (
     <PageColumn>
+      {showFirstRunHint({ problemCount: data.problemCount, demo }) ? <NavHint /> : null}
       <PageHeader
         title="Dashboard"
         actions={
