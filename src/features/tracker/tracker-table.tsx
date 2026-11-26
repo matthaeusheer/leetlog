@@ -6,16 +6,8 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import {
-  ArrowDownUp,
-  ExternalLink,
-  MoreHorizontal,
-  PanelRight,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
-import { type RefObject, useEffect, useMemo, useState } from "react";
+import { ArrowDownUp, MoreHorizontal, PanelRight, Plus, Trash2, X } from "lucide-react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
@@ -38,10 +30,11 @@ import {
   type SolveStatus,
   solveTint,
 } from "@/lib/enums";
-import { leetcodeUrl, type Topic } from "@/lib/types";
+import type { Problem, Topic } from "@/lib/types";
 import { cellTriggerClass, InlineInputCell, ReflectionCell } from "./cells";
+import { ACTIONS_WIDTH, COLUMNS, type ColumnDef } from "./columns";
 import type { ProblemGroup } from "./grouping";
-import { nextSort, type Sort, type SortKey } from "./sort";
+import { nextSort, type Sort } from "./sort";
 import { SortArrow } from "./sort-control";
 import { ownerOfProblem, unsavedRow } from "./tracker-state";
 import type { TrackerStore } from "./use-tracker-store";
@@ -60,37 +53,6 @@ export const SOLVED_OPTIONS: ChipOption<SolveStatus>[] = SOLVE_STATUSES.map((val
 const SOLVED_BEFORE_OPTIONS: ChipOption<"Yes" | "No">[] = [
   { value: "Yes", label: "Yes", tint: null },
   { value: "No", label: "No", tint: null },
-];
-
-type ColumnDef = {
-  id: SortKey | "reflection";
-  header: string;
-  /** Full label for the header tooltip/menu when the header is abbreviated. */
-  title?: string;
-  width: string | null;
-  scope: "problem" | "attempt";
-};
-
-/** Problem columns left of the divider, attempt columns right of it. */
-export const COLUMNS: ColumnDef[] = [
-  // The problem (once per group) …
-  { id: "name", header: "Name", width: "w-col-md sm:w-col-name", scope: "problem" },
-  { id: "topic", header: "Topic", width: "w-col-topic", scope: "problem" },
-  { id: "difficulty", header: "Difficulty", width: "w-col-difficulty", scope: "problem" },
-  {
-    id: "solvedBefore",
-    header: "Before",
-    title: "Solved before?",
-    width: "w-col-before",
-    scope: "problem",
-  },
-  // … then each attempt.
-  { id: "date", header: "Date", width: "w-col-date", scope: "attempt" },
-  { id: "time", header: "Min", title: "Time taken [min]", width: "w-col-time", scope: "attempt" },
-  { id: "redo", header: "Redo", width: "w-col-date", scope: "attempt" },
-  { id: "solved", header: "Solved?", width: "w-col-solved", scope: "attempt" },
-  // Takes the remaining width.
-  { id: "reflection", header: "Reflection", width: null, scope: "attempt" },
 ];
 
 /** The control in an attempt's row for one column, when that row is rendered. */
@@ -263,6 +225,7 @@ export function TrackerTable({
           const status = unsavedRow(store, attempt.id)?.status;
           const untouched = status === "untouched";
           const failed = status === "failed" || status === "unknown";
+          const pinned = isDraft || failed;
           const cellClass = cn(
             "h-8 p-0",
             failed && !isDraft ? "bg-danger-subtle" : rowBackground(isDraft),
@@ -278,47 +241,29 @@ export function TrackerTable({
               {offset === 0 ? (
                 <>
                   <td rowSpan={span} className={cn("sticky left-0 z-1 bg-gray-1", problemCell)}>
-                    <div className="group/name flex h-8 items-center">
-                      <InlineInputCell
-                        cell={`${r}:0`}
-                        disabled={demo}
-                        ariaLabel="Problem name"
-                        value={problem.name}
-                        display={
-                          <ProblemName name={problem.name} number={problem.leetcode_number} />
-                        }
-                        onSave={(name) =>
-                          name.trim() && store.patchProblem(problem.id, { name: name.trim() })
-                        }
-                        className="font-medium"
-                      />
-                      <div className="flex shrink-0 items-center pr-1 transition-opacity duration-150 group-hover/name:opacity-100 group-focus-within/name:opacity-100 sm:opacity-0">
-                        <Tooltip content="Open on LeetCode">
-                          <a
-                            href={leetcodeUrl(problem)}
-                            target="_blank"
-                            rel="noreferrer"
-                            tabIndex={-1}
-                            className="hidden size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12 sm:inline-flex"
-                            aria-label={`Open ${problem.name} on LeetCode`}
-                          >
-                            <ExternalLink className="size-4" strokeWidth={1.5} />
-                          </a>
-                        </Tooltip>
-                        {hasDetails ? (
-                          <Tooltip content="Details">
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              onClick={() => onOpenProblem(problem.id)}
-                              className="inline-flex size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12"
-                              aria-label={`Open details for ${problem.name}`}
-                            >
-                              <PanelRight className="size-4" strokeWidth={1.5} />
-                            </button>
-                          </Tooltip>
-                        ) : null}
-                      </div>
+                    <div className="flex h-8 items-center">
+                      {hasDetails ? (
+                        <NameButton
+                          cell={`${r}:0`}
+                          problem={problem}
+                          onOpen={() => onOpenProblem(problem.id)}
+                        />
+                      ) : (
+                        // A new Problem has no details until it is saved: named in the row.
+                        <InlineInputCell
+                          cell={`${r}:0`}
+                          disabled={demo}
+                          ariaLabel="Problem name"
+                          value={problem.name}
+                          display={
+                            <ProblemName name={problem.name} number={problem.leetcode_number} />
+                          }
+                          onSave={(name) =>
+                            name.trim() && store.patchProblem(problem.id, { name: name.trim() })
+                          }
+                          className="font-medium"
+                        />
+                      )}
                     </div>
                   </td>
                   <td rowSpan={span} className={problemCell}>
@@ -450,15 +395,19 @@ export function TrackerTable({
                   cellClass,
                   "px-1",
                   // Within reach however far the table is scrolled sideways.
-                  (isDraft || failed) && "sticky right-0 z-1",
+                  pinned && "sticky right-0 z-1",
                 )}
               >
                 <div
                   className={cn(
-                    "flex items-center justify-end",
-                    !isDraft &&
-                      !failed &&
-                      "opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100",
+                    "flex h-8 items-center justify-end gap-1",
+                    // Done and Retry are wider than the column: they float over the reflection.
+                    pinned
+                      ? cn(
+                          "absolute inset-y-0 right-1 pl-2",
+                          isDraft ? "bg-highlight" : "bg-danger-subtle",
+                        )
+                      : "opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100",
                   )}
                 >
                   {untouched ? (
@@ -473,20 +422,7 @@ export function TrackerTable({
                     >
                       <X className="size-4" strokeWidth={1.5} />
                     </button>
-                  ) : null}
-                  {last && !demo && !isDraft && !failed ? (
-                    <Tooltip content="Log another attempt">
-                      <button
-                        type="button"
-                        onClick={() => onLog(problem.id)}
-                        className={rowButton}
-                        aria-label={`Log another attempt of ${problem.name}`}
-                      >
-                        <Plus className="size-4" strokeWidth={1.5} />
-                      </button>
-                    </Tooltip>
-                  ) : null}
-                  {untouched ? null : (
+                  ) : (
                     <DropdownMenu>
                       <DropdownMenuTrigger className={rowButton} aria-label="Attempt actions">
                         <MoreHorizontal className="size-4" strokeWidth={1.5} />
@@ -559,7 +495,7 @@ export function TrackerTable({
         {COLUMNS.map((column) => (
           <col key={column.id} className={column.width ?? undefined} />
         ))}
-        <col className="w-col-actions" />
+        <col className={ACTIONS_WIDTH} />
       </colgroup>
       <thead className="sticky top-0 z-10 bg-gray-2">
         {table.getHeaderGroups().map((headerGroup) => (
@@ -573,7 +509,7 @@ export function TrackerTable({
                   scope="col"
                   aria-sort={sorted ? (sort.desc ? "descending" : "ascending") : undefined}
                   className={cn(
-                    "h-8 border-gray-6 border-b bg-gray-2 px-2 text-left font-medium text-12 text-gray-11",
+                    "h-8 border-gray-6 border-b bg-gray-2 px-cell text-left font-medium text-12 text-gray-11",
                     id === "name" && "sticky left-0 z-10",
                     id === "solvedBefore" && "border-r",
                   )}
@@ -623,6 +559,49 @@ export function TrackerTable({
         spacer("bottom", layout.bottom),
       ]}
     </table>
+  );
+}
+
+/**
+ * A saved Problem's name: one click (or Enter) opens its details, where it is renamed. The full
+ * name shows in a tooltip only when the cell cuts it off.
+ */
+function NameButton({
+  cell,
+  problem,
+  onOpen,
+}: {
+  cell: string;
+  problem: Problem;
+  onOpen: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [tooltip, setTooltip] = useState(false);
+  const cutOff = () => {
+    const name = ref.current?.querySelector<HTMLElement>("[data-name]");
+    return name ? name.scrollWidth > name.clientWidth : false;
+  };
+  return (
+    <Tooltip
+      content={problem.name}
+      open={tooltip}
+      onOpenChange={(open) => setTooltip(open && cutOff())}
+    >
+      <button
+        ref={ref}
+        type="button"
+        data-cell={cell}
+        aria-haspopup="dialog"
+        onClick={onOpen}
+        className={cn(cellTriggerClass, "group/name cursor-pointer font-medium")}
+      >
+        <ProblemName
+          name={problem.name}
+          number={problem.leetcode_number}
+          nameClassName="group-hover/name:underline"
+        />
+      </button>
+    </Tooltip>
   );
 }
 

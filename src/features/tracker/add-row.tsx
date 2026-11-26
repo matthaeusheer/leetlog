@@ -1,72 +1,108 @@
 "use client";
 
 import { Command as C } from "cmdk";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
-import { fieldClass } from "@/components/ui/input";
-import { Kbd } from "@/components/ui/kbd";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ProblemName } from "@/components/ui/problem-name";
-import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { difficultyTint } from "@/lib/enums";
 import { type LeetcodeProblem, loadLeetcodeCatalog } from "@/lib/knowledge/leetcode-catalog";
 import type { Problem } from "@/lib/types";
 import { type Hit, problemHits } from "./problem-hits";
 
-/**
- * "Log an attempt". Fuzzy-matches your problems and the LeetCode catalog
- * (name or number). Your problem → new attempt; catalog problem → created
- * with number, difficulty, URL and topic; anything else → custom problem.
- */
-export function AddRow({
-  disabled = false,
-  prefill = null,
-  onPrefilled,
-  problems,
-  attemptCounts,
-  onPickExisting,
-  onPickCatalog,
-  onCreateCustom,
-}: {
-  /** Visible but not usable (read-only demo). */
-  disabled?: boolean;
-  /** Text from a link (`?add=167`): put in the field, list open, focus there. Writes nothing. */
-  prefill?: string | null;
-  onPrefilled?: () => void;
+type PickerProps = {
   problems: Problem[];
   attemptCounts: Map<string, number>;
   onPickExisting: (problem: Problem) => void;
   onPickCatalog: (entry: LeetcodeProblem) => void;
   onCreateCustom: (name: string) => void;
-}) {
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-  const [catalog, setCatalog] = useState<LeetcodeProblem[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const expanded = open && query.trim().length > 0;
+};
 
-  // cmdk hard-codes aria-expanded="true"; keep it truthful. (aria-controls is handled by the
-  // hidden list below, which stays mounted while the popover is closed.)
-  useEffect(() => {
-    inputRef.current?.setAttribute("aria-expanded", String(expanded));
-  }, [expanded]);
+/**
+ * "+ Log attempt" in the Tracker's header (web; phones have the Log sheet). Opens the picker in a
+ * popover under it; `/` opens it too (tracker-view.tsx). `data-log-attempt` marks the button.
+ */
+export function AddRow({
+  open,
+  onOpenChange,
+  initialQuery = "",
+  disabled = false,
+  ...picker
+}: PickerProps & {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Text from a link (`?add=167`) to start with. Writes nothing. */
+  initialQuery?: string;
+  /** Visible but not usable (read-only demo). */
+  disabled?: boolean;
+}) {
+  // A pick moves the focus to the new row; the popover must not take it back to the button.
+  const picked = useRef(false);
+  const done = <T,>(pick: (value: T) => void) => {
+    return (value: T) => {
+      picked.current = true;
+      onOpenChange(false);
+      pick(value);
+    };
+  };
+  return (
+    <Popover open={open && !disabled} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="primary"
+          data-log-attempt
+          disabled={disabled}
+          title={disabled ? DEMO_DISABLED_HINT : undefined}
+          aria-keyshortcuts="/"
+        >
+          <Plus strokeWidth={1.5} />
+          Log attempt
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-sheet p-0"
+        align="end"
+        onCloseAutoFocus={(event) => {
+          if (picked.current) event.preventDefault();
+          picked.current = false;
+        }}
+      >
+        <ProblemPicker
+          initialQuery={initialQuery}
+          problems={picker.problems}
+          attemptCounts={picker.attemptCounts}
+          onPickExisting={done(picker.onPickExisting)}
+          onPickCatalog={done(picker.onPickCatalog)}
+          onCreateCustom={done(picker.onCreateCustom)}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * Fuzzy-matches your problems and the LeetCode catalog (name or number). Your problem → new
+ * attempt; catalog problem → created with number, difficulty, URL and topic; anything else →
+ * custom problem.
+ */
+function ProblemPicker({
+  initialQuery,
+  problems,
+  attemptCounts,
+  onPickExisting,
+  onPickCatalog,
+  onCreateCustom,
+}: PickerProps & { initialQuery: string }) {
+  const [query, setQuery] = useState(initialQuery);
+  const [catalog, setCatalog] = useState<LeetcodeProblem[]>([]);
 
   useEffect(() => {
     loadLeetcodeCatalog().then(setCatalog);
   }, []);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once per link
-  useEffect(() => {
-    // Hidden on phones, where the Log sheet takes the link instead.
-    if (!prefill || disabled || !inputRef.current?.offsetParent) return;
-    setQuery(prefill);
-    setOpen(true);
-    inputRef.current?.focus();
-    onPrefilled?.();
-  }, [prefill]);
 
   const {
     mine,
@@ -74,11 +110,12 @@ export function AddRow({
     custom,
   } = useMemo(() => problemHits(query, problems, catalog), [query, problems, catalog]);
   const hits = [...mine, ...fromCatalog];
-
-  const reset = () => {
-    setQuery("");
-    setOpen(false);
-  };
+  const listed = query.trim().length > 0;
+  const inputRef = useRef<HTMLInputElement>(null);
+  // cmdk hard-codes aria-expanded="true"; keep it truthful.
+  useEffect(() => {
+    inputRef.current?.setAttribute("aria-expanded", String(listed));
+  }, [listed]);
 
   const row = (hit: Hit) => {
     const difficulty = hit.kind === "mine" ? hit.problem.difficulty : hit.entry.difficulty;
@@ -90,7 +127,6 @@ export function AddRow({
         onSelect={() => {
           if (hit.kind === "mine") onPickExisting(hit.problem);
           else onPickCatalog(hit.entry);
-          reset();
         }}
       >
         <ProblemName name={hit.title} number={hit.number} className="flex-1" />
@@ -107,75 +143,40 @@ export function AddRow({
   };
 
   return (
-    <C shouldFilter={false} loop className="w-full max-w-sheet">
-      {/* The input's aria-controls (set by cmdk) must name an element even while the popover is closed. */}
-      {expanded ? null : <CommandList hidden />}
-      <Popover open={expanded} onOpenChange={setOpen}>
-        <PopoverAnchor asChild>
-          <div className="relative">
-            <Plus
-              className="pointer-events-none absolute top-2 left-2 size-4 text-gray-9"
-              strokeWidth={1.5}
-            />
-            <C.Input
-              ref={inputRef}
-              value={query}
-              onValueChange={(value) => {
-                setQuery(value);
-                setOpen(true);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") reset();
-              }}
-              onFocus={() => setOpen(true)}
-              placeholder="Log an attempt"
-              aria-label="Log an attempt"
-              disabled={disabled}
-              aria-disabled={disabled || undefined}
-              title={disabled ? DEMO_DISABLED_HINT : undefined}
-              className={cn(
-                fieldClass,
-                "h-8 pr-8 pl-8",
-                disabled && "cursor-not-allowed opacity-60",
-              )}
-            />
-            <span className="pointer-events-none absolute top-2 right-2 hidden sm:flex">
-              <Kbd>/</Kbd>
-            </span>
-          </div>
-        </PopoverAnchor>
-        <PopoverContent
-          className="w-sheet p-0"
-          align="end"
-          onOpenAutoFocus={(event) => event.preventDefault()}
-          onInteractOutside={(event) => {
-            if (event.target === inputRef.current) event.preventDefault();
-          }}
-        >
-          <CommandList>
-            {mine.length ? (
-              <CommandGroup heading="Your problems">{mine.map(row)}</CommandGroup>
-            ) : null}
-            {fromCatalog.length ? (
-              <CommandGroup heading="LeetCode">{fromCatalog.map(row)}</CommandGroup>
-            ) : null}
-            {custom ? (
-              <CommandGroup heading={hits.length ? undefined : "No match"}>
-                <CommandItem
-                  value="__custom"
-                  onSelect={() => {
-                    onCreateCustom(custom);
-                    reset();
-                  }}
-                >
-                  <Plus strokeWidth={1.5} />
-                  <span className="truncate">Add “{custom}” as a custom problem</span>
-                </CommandItem>
-              </CommandGroup>
-            ) : null}
-          </CommandList>
-        </PopoverContent>
-      </Popover>
+    <C shouldFilter={false} loop className="flex flex-col">
+      <div
+        className={
+          listed
+            ? "flex h-10 items-center gap-2 border-gray-6 border-b px-3"
+            : "flex h-10 items-center gap-2 px-3"
+        }
+      >
+        <Search className="size-4 shrink-0 text-gray-9" strokeWidth={1.5} />
+        <C.Input
+          ref={inputRef}
+          autoFocus
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Problem name or number"
+          aria-label="Log an attempt"
+          className="h-full w-full bg-transparent text-16 outline-none placeholder:text-gray-9 sm:text-13"
+        />
+      </div>
+      {/* Mounted while empty too: the input's aria-controls must name an element. */}
+      <CommandList hidden={!listed}>
+        {mine.length ? <CommandGroup heading="Your problems">{mine.map(row)}</CommandGroup> : null}
+        {fromCatalog.length ? (
+          <CommandGroup heading="LeetCode">{fromCatalog.map(row)}</CommandGroup>
+        ) : null}
+        {custom ? (
+          <CommandGroup heading={hits.length ? undefined : "No match"}>
+            <CommandItem value="__custom" onSelect={() => onCreateCustom(custom)}>
+              <Plus strokeWidth={1.5} />
+              <span className="truncate">Add “{custom}” as a custom problem</span>
+            </CommandItem>
+          </CommandGroup>
+        ) : null}
+      </CommandList>
     </C>
   );
 }

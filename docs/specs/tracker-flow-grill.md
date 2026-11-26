@@ -17,7 +17,7 @@ Interviewer vs. a daily user who logs the attempt right after solving, hands on 
 - **Q: Leaving?**
   **A:** Moving to another control ends the draft the same way: untouched is dropped, touched stays. Switching to the LeetCode tab, scrolling, or clicking empty space is not leaving. Clicking away must not move the target under the pointer: the row goes only after the click was delivered.
 - **Q: What does "done" look like?**
-  **A:** A **Done** button at the right end of the row, pinned there when the table scrolls sideways. While untouched, an X beside it discards; after that the usual "..." menu (with Delete) is back.
+  **A:** A **Done** button at the right end of the row, pinned there when the table scrolls sideways (floating over the reflection: the actions column holds only the "..." menu). While untouched, an X beside it discards; after that the usual "..." menu (with Delete) is back.
 - **Q: The date is today, the sort is newest first, and I change the date or Solved?: does the row jump?**
   **A:** No. The order is frozen while drafting. On Done the row takes its place, and the table follows it.
 - **Q: A filter hides the new row?**
@@ -33,7 +33,7 @@ Interviewer vs. a daily user who logs the attempt right after solving, hands on 
 - **Q: Looking something up in another window while typing?**
   **A:** Not leaving and not a blur: the cursor and the half-typed value stay. The same when the row is scrolled out of view.
 - **Q: Entry points?**
-  **A:** Sheet, "+" on a Problem's last row (also in its "..." menu, so keyboard and touch have it), "Log an attempt" at the top, the dashboard (through the sheet), and `/tracker?log=<problem>`. All call one function.
+  **A:** Sheet, a row's "..." menu, "+ Log attempt" at the top (its picker in a popover; `/` opens it), the dashboard (through the sheet), and `/tracker?log=<problem>`. All call one function. (Updated by `ui-polish-grill.md` B: the row's "+" is gone.)
 
 ## Search
 
