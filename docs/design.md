@@ -81,6 +81,11 @@ Color is spent where it carries meaning, and only once per row:
 | Solved before? | `text`, neutral | Yes / No |
 | LeetCode number | mono, `gray-10`, before the name | `112  Path Sum` (`ProblemName`) |
 
+## Scale
+- App: root font size 110% (`data-surface="app"` on the app layout). Type, spacing, columns scale together, like browser zoom.
+- Landing, login: 100%.
+- Breakpoints: unchanged. Sizes in this doc: at 100%.
+
 ## Spacing
 4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `col-xs/sm/md/lg` (table columns). Tracker: `col-*` per column, `cell` (6px cell padding), `table-min` (their sum, checked by `columns.test.ts`), `reflection-max` (the reflection editor's height cap).
 
@@ -88,7 +93,7 @@ Color is spent where it carries meaning, and only once per row:
 `rounded-chip` 4px · `rounded-control` 6px (inputs, buttons) · `rounded-card` 8px (cards, popovers, dialogs).
 
 ## Elevation
-1px hairline borders everywhere. One shadow, `shadow-popover`, used only for popovers, menus and dialogs. Cards have no shadow.
+1px hairline borders on tables, sheets, cards and controls; none inside page headers or under section headings. One shadow, `shadow-popover`, used only for popovers, menus and dialogs. Cards have no shadow.
 
 ## Motion
 120–150ms, `ease-out`, on opacity and transform only (`animate-fade-in`, `animate-pop-in`, `transition-colors duration-150`).
@@ -97,10 +102,18 @@ Color is spent where it carries meaning, and only once per row:
 lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 ## Layout
-- **Left vertical nav** (220px): wordmark (links to the public page, `/home`), six views with `g d / g t / g e / g p / g g / g l`, then user menu (Google profile picture, else the email's initial) and theme toggle at the bottom. Content column (`PageColumn`, max 72rem) to its right.
-- Below 1024px the nav collapses to icons (56px) with tooltips.
+- **Left vertical nav** (220px): wordmark (links to the public page, `/home`), six views with `g d / g t / g e / g p / g g / g l`, then user menu (Google profile picture, else the email's initial), theme toggle and collapse button at the bottom. Content column (`PageColumn`, max 72rem) to its right.
+- Icon-only rail: 56px, tooltips on items.
+
+| Width | Rail |
+|---|---|
+| below 640px | none: the drawer (title row's menu button) |
+| 640–1023px | icon-only |
+| from 1024px | labelled; collapses to icon-only with its foot button or `[` (not while typing) |
+
+- Collapsed state: `rail` cookie, read by the app layout on the server, so the first frame has the right width (`components/shell/rail.ts`). Labelled layout: the `rail-wide` / `rail-narrow` variants in `tokens.css`.
 - **Test ribbon**: Test and PR previews only (`VERCEL_ENV=preview`, `isTestEnvironment`), never Production or local. A red `TEST` sash (`env-ribbon` tokens) across the top-right corner, fixed, click-through, below dialogs: 72px corner / 18px sash on phones, 96px / 20px from `sm`. Header actions keep clear of it with `me-ribbon` (24px / 32px, only when `<html data-test-env>`). No page height changes. The preflight checks it is on for Test, off for Production.
-- The five list pages (Tracker, Templates, Patterns, Graph, Library) are full-bleed with a 16px gutter and share `ListPageHeader`: a fixed 64px title row with the page's actions, a hairline, then the Filter bar. The page scrolls below it. Nothing may sit between the title row and the search field or make the row wrap, so both stay on the same pixels when switching pages; `scripts/header-check.mjs` measures it. Graph keeps its title row bare: its controls (kind toggles, Reset view) float on the canvas, top-right, next to what they filter. The other pages use `PageColumn` and `PageHeader`.
+- The five list pages (Tracker, Templates, Patterns, Graph, Library) are full-bleed with a 16px gutter and share `ListPageHeader`: a fixed 64px title row with the page's actions, then the Filter bar. No lines inside the header or under Topic section headings: spacing separates; tables, sheets and cards keep theirs. The page scrolls below it. Nothing may sit between the title row and the search field or make the row wrap, so both stay on the same pixels when switching pages; `scripts/header-check.mjs` measures it. Graph keeps its title row bare: its controls (kind toggles, Reset view) float on the canvas, top-right, next to what they filter. The other pages use `PageColumn` and `PageHeader`.
 - **Overview and Editor** (Templates, Patterns): cards are for reading, the name (with a pencil) opens the Editor, a right-hand sheet of `max-w-article`. Nothing else on a card edits. Prose fields do not capture Tab; code fields do.
 - **Detail sheet** (`features/knowledge/detail-sheet.tsx`): the one shell of a template, a pattern and a Library item. `DialogContent side="right"` of `max-w-article` (full-screen on phones), the title and close in the header bar, the sections in one column (`gap-6`, `p-4`) each under a label of `text-12` medium `gray-11` (as on the cards), and a footer bar pinned to the bottom with the actions: anything else on the left, then Close/Cancel and the primary action on the right. Section order: a template is Name, Topic, Signals, Data structures, Code examples, Time and Space, Variations, Pitfalls, Links; a pattern is Title, Rule, Why, Example, Trap, Links. The Library sheet shows the name as its title and the Topic as a chip, renders the rest read-only (Markdown and code blocks as on the cards) and ends with Related problems.
 
@@ -122,7 +135,9 @@ Day first, as `DD.MM.YYYY`. Stored as ISO days without a time; "today" is the vi
 Never a two-digit year (`22.11.25` reads like two days). No year headings: the Tracker can be sorted by anything. Streaks, redo dates and trends run across New Year; only the Heatmap and its "active days" belong to a year.
 
 ## Theme
-Dark by default. The toggle cycles dark → light → system; the choice is stored per browser.
+- Dark by default; stored per browser.
+- Rail toggle (from 640px): cycles dark → light → system.
+- Settings, Theme card (every width, the only control on phones): Dark / Light / System, saves on change.
 
 ## Overlays
 Tooltips render in a portal with fixed positioning and are clamped to the viewport, so scroll containers never clip them (`useChartTooltip`).

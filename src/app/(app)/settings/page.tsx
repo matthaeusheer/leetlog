@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { AvatarCard } from "@/features/settings/avatar-card";
 import { DisplayNameCard } from "@/features/settings/display-name-card";
 import { GoalCard } from "@/features/settings/goal-card";
+import { ThemeCard } from "@/features/settings/theme-card";
 import { avatarUrl } from "@/lib/auth/avatar";
 import { defaultDisplayName } from "@/lib/settings/display-name";
 import { parseGoal } from "@/lib/settings/goal";
@@ -42,6 +43,9 @@ export default async function SettingsPage() {
           goal={parseGoal(profile?.progress_goal) ?? "neetcode150"}
           readOnly={kind === "demo"}
         />
+      </Card>
+      <Card className="mt-4">
+        <ThemeCard />
       </Card>
     </PageColumn>
   );

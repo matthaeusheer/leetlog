@@ -41,3 +41,21 @@ export function useGoShortcuts() {
     return () => window.removeEventListener("keydown", onKey);
   }, [router]);
 }
+
+/** `[` collapses and expands the rail from `lg`, where it has a labelled layout to switch from. */
+export function useRailShortcut(toggle: () => void) {
+  useEffect(() => {
+    const wide = matchMedia("(width >= 64rem)"); // `lg`, as in tokens.css
+    const onKey = (event: KeyboardEvent) => {
+      // Option/AltGr may be how the layout types `[` (German): only Cmd and plain Ctrl opt out.
+      if (event.key !== "[" || event.metaKey || (event.ctrlKey && !event.altKey)) return;
+      if (event.defaultPrevented || isTyping(event.target) || !wide.matches) return;
+      // Not under an open dialog or sheet.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      event.preventDefault();
+      toggle();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggle]);
+}

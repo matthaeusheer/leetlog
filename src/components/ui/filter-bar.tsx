@@ -81,10 +81,7 @@ export function FilterBar<F extends string>({
   return (
     <div
       data-filter-bar
-      className={cn(
-        "flex min-h-12 flex-wrap items-center gap-2 border-gray-6 border-b px-4 py-2",
-        className,
-      )}
+      className={cn("flex min-h-12 flex-wrap items-center gap-2 px-4 py-2", className)}
     >
       <PageSearch
         value={search.value}

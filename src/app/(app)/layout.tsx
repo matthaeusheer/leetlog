@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { DemoAccountButton, DemoBanner, DemoProvider } from "@/components/shell/demo";
 import { Nav } from "@/components/shell/nav";
 import { NavDrawerProvider } from "@/components/shell/nav-drawer";
+import { RAIL_COOKIE, railCollapsed } from "@/components/shell/rail";
 import { TimezoneCookie } from "@/components/shell/timezone-cookie";
 import { UserMenu } from "@/components/shell/user-menu";
 import { ConfirmProvider } from "@/components/ui/confirm";
@@ -16,6 +18,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, kind, supabase } = await requireUser();
   const demo = kind === "demo";
+  const collapsed = railCollapsed((await cookies()).get(RAIL_COOKIE)?.value);
   // Never the picture itself: only whether there is one, and its cache key.
   const { data: profile } = demo
     ? { data: null }
@@ -44,6 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ToastProvider>
         <ConfirmProvider>
           <div
+            data-surface="app"
             className="flex min-h-dvh flex-col"
             style={
               demo ? ({ "--demo-banner-h": DEMO_BANNER_HEIGHT } as React.CSSProperties) : undefined
@@ -59,7 +63,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavDrawerProvider>
               <div className="flex flex-1">
                 <TimezoneCookie />
-                <Nav userMenu={account(false)} drawerUserMenu={account(true)} />
+                <Nav
+                  userMenu={account(false)}
+                  drawerUserMenu={account(true)}
+                  collapsed={collapsed}
+                />
                 <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
                   {children}
                 </main>

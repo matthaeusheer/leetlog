@@ -240,7 +240,7 @@ export function Section<T>({
   const name = section.topic?.name ?? "No topic";
   return (
     <section aria-label={name} data-topic-section={section.key} className="flex flex-col">
-      <h2 className="border-gray-6 border-b">
+      <h2>
         <button
           type="button"
           aria-expanded={open}
