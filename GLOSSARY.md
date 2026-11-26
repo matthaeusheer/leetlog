@@ -17,8 +17,12 @@ An Attempt being logged that is not saved yet: the highlighted row in the Tracke
 _Avoid_: Empty attempt, placeholder, unsaved row
 
 **Sample Problem**:
-The one Problem ("My First Problem", Easy, solved, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. It counts toward the Free Problem limit until deleted. Accounts created before the rename keep the old name ("First Sample Problem").
+The Problem ("My First Problem", or "First Sample Problem" before the rename) that accounts created before the First-run hint got at sign-up. They keep it until they delete it; new sign-ups get none.
 _Avoid_: Starter problem, tutorial problem, onboarding problem
+
+**First-run hint**:
+A light beam racing twice around the one control that leads to the first Problem: the Tracker item in the nav on the Dashboard, then "Log attempt" on the Tracker. Shown on every visit to those pages while the user has no Problem; the first saved Problem ends it. Never in the Demo.
+_Avoid_: Tour, onboarding, coach mark
 
 **Heatmap**:
 The dashboard's activity grid: one square per day of a chosen calendar year, grouped in a block per month, coloured by how many Attempts happened that day. Month names are centred over their block, and the header holds only the year dropdown (no statistics: those live on the progress card). Hovering a day lists the Problems attempted (up to 5, then "...").
@@ -39,7 +43,7 @@ A day with at least one Attempt.
 A run of consecutive Active days. The current streak ends today, or yesterday while today has no Attempt yet (it stays alive until midnight); the max streak is the longest run. The progress card shows them; the Heatmap does not repeat them.
 
 **Default knowledge**:
-The one Template ("Hash Map", with a code example) and one Pattern ("Trade space for time with a hash map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. They are copies of the Library's two default items (one source, `content/library/`), made by the same function as an Adoption and logged as default Adoptions that the pace limit does not count. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Personas have these two plus, for the seasoned ones, extra Templates and Patterns from the seed generator's catalog; Newton New and Emil Empty have exactly these two. The Demo user has the largest library.
+The one Template ("Hash Map", with a code example) and one Pattern ("Trade space for time with a hash map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. They are copies of the Library's two default items (one source, `content/library/`), made by the same function as an Adoption and logged as default Adoptions that the pace limit does not count. Created once by the sign-up trigger: never recreated after deletion, and existing users were not backfilled. Personas have these two plus, for the seasoned ones, extra Templates and Patterns from the seed generator's catalog; Newton New and Emil Empty have exactly these two. The Demo user has the largest library.
 _Avoid_: Starter template, starter pattern, onboarding content
 
 ## Plans
