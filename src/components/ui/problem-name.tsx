@@ -8,11 +8,13 @@ export function ProblemName({
   name,
   number,
   className,
+  nameClassName,
   align = true,
 }: {
   name: string;
   number: number | null | undefined;
   className?: string;
+  nameClassName?: string;
   /** Reserve the number column even when there is no number (tables, lists). */
   align?: boolean;
 }) {
@@ -28,7 +30,9 @@ export function ProblemName({
           {number ?? ""}
         </span>
       ) : null}
-      <span className="truncate">{name}</span>
+      <span data-name className={cn("truncate", nameClassName)}>
+        {name}
+      </span>
     </span>
   );
 }

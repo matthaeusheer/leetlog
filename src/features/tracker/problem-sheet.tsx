@@ -46,6 +46,14 @@ export function ProblemSheet({
           title={
             problem.leetcode_number ? `${problem.leetcode_number}. ${problem.name}` : problem.name
           }
+          headerActions={
+            <Button size="sm" asChild>
+              <a href={leetcodeUrl(problem)} target="_blank" rel="noreferrer">
+                <ExternalLink strokeWidth={1.5} />
+                Open on LeetCode
+              </a>
+            </Button>
+          }
         >
           <SheetBody
             key={problem.id}
@@ -147,22 +155,15 @@ function SheetBody({
         </div>
         <div className="col-span-2 flex flex-col gap-1">
           <Label htmlFor="problem-url">URL</Label>
-          <div className="flex gap-2">
-            <Input
-              id="problem-url"
-              defaultValue={problem.url ?? ""}
-              readOnly={demo}
-              aria-disabled={demo || undefined}
-              title={demo ? DEMO_DISABLED_HINT : undefined}
-              placeholder={leetcodeUrl({ ...problem, url: null })}
-              onBlur={(event) => saveText("url", event.target.value)}
-            />
-            <Button variant="secondary" size="icon" asChild>
-              <a href={leetcodeUrl(problem)} target="_blank" rel="noreferrer" aria-label="Open">
-                <ExternalLink strokeWidth={1.5} />
-              </a>
-            </Button>
-          </div>
+          <Input
+            id="problem-url"
+            defaultValue={problem.url ?? ""}
+            readOnly={demo}
+            aria-disabled={demo || undefined}
+            title={demo ? DEMO_DISABLED_HINT : undefined}
+            placeholder={leetcodeUrl({ ...problem, url: null })}
+            onBlur={(event) => saveText("url", event.target.value)}
+          />
         </div>
       </section>
 

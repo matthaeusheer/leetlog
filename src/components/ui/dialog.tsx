@@ -16,6 +16,7 @@ export function DialogContent({
   children,
   side,
   heading,
+  headerActions,
   ...props
 }: React.ComponentProps<typeof D.Content> & {
   title: string;
@@ -24,6 +25,8 @@ export function DialogContent({
   side?: "right" | "left";
   /** Shown in place of `title` in the header bar; `title` still names the dialog. */
   heading?: React.ReactNode;
+  /** Beside the title, before the close button. */
+  headerActions?: React.ReactNode;
 }) {
   return (
     <D.Portal>
@@ -42,6 +45,9 @@ export function DialogContent({
       >
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-gray-6 border-b px-4">
           <D.Title className="truncate font-medium text-14">{heading ?? title}</D.Title>
+          {headerActions ? (
+            <div className="ml-auto flex shrink-0 items-center gap-2">{headerActions}</div>
+          ) : null}
           {/* A 44px target on phones, its icon where the desktop one sits. */}
           <D.Close className="-mr-3 inline-flex size-tap shrink-0 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12 sm:mr-0 sm:size-6">
             <X className="size-4" strokeWidth={1.5} />

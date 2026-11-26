@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
-import { LazyMarkdown } from "@/components/ui/lazy-markdown";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 
 export const cellTriggerClass =
-  "flex h-full w-full min-w-0 items-center px-2 text-left text-13 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset";
+  "flex h-full w-full min-w-0 items-center px-cell text-left text-13 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset";
 
 /**
  * Click (or Enter) to edit; Enter/blur saves, Escape cancels. An Escape that has nothing to cancel
@@ -99,7 +98,7 @@ export function InlineInputCell({
           if (!passOn) event.stopPropagation();
         }}
         className={cn(
-          "h-full w-full min-w-0 bg-gray-1 px-2 text-13 tabular-nums outline-none ring-2 ring-accent ring-inset",
+          "h-full w-full min-w-0 bg-gray-1 px-cell text-13 tabular-nums outline-none ring-2 ring-accent ring-inset",
           className,
         )}
       />
@@ -134,7 +133,10 @@ export function InlineInputCell({
   );
 }
 
-/** Truncated reflection; click opens a Markdown editor with preview. */
+/**
+ * Truncated reflection; click opens one box to write it in (Markdown, rendered in Problem details),
+ * which grows with the text up to `max-h-reflection-max` and then scrolls.
+ */
 export function ReflectionCell({
   value,
   onSave,
@@ -149,6 +151,16 @@ export function ReflectionCell({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again whenever the text changes
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    // The border is outside scrollHeight; max-height caps the result.
+    textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`;
+  }, [draft, open]);
 
   const handleOpenChange = (next: boolean) => {
     if (next) setDraft(value ?? "");
@@ -168,10 +180,13 @@ export function ReflectionCell({
       </PopoverTrigger>
       <PopoverContent className="flex w-sheet flex-col gap-2 p-3" align="end">
         <Textarea
+          ref={textareaRef}
           autoFocus={!readOnly}
           readOnly={readOnly}
           aria-disabled={readOnly || undefined}
-          rows={6}
+          aria-label="Reflection"
+          rows={4}
+          className="max-h-reflection-max resize-none overflow-y-auto"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -179,11 +194,6 @@ export function ReflectionCell({
           }}
           placeholder="What did you learn? Markdown supported."
         />
-        {draft.trim() ? (
-          <div className="max-h-col-lg overflow-y-auto rounded-control border border-gray-6 p-3">
-            <LazyMarkdown>{draft}</LazyMarkdown>
-          </div>
-        ) : null}
         {readOnly ? (
           <span className="text-12 text-gray-10">{DEMO_DISABLED_HINT}</span>
         ) : (

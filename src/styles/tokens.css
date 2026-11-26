@@ -254,16 +254,20 @@
   --spacing-search: 20rem;
 
   /* Tracker columns: compact data columns, the reflection takes the rest. */
-  --spacing-col-name: 17rem;
-  --spacing-col-date: 5.5rem; /* 31.12.2025 */
-  --spacing-col-topic: 9.5rem;
-  --spacing-col-difficulty: 5rem;
-  --spacing-col-time: 3rem;
-  --spacing-col-before: 4rem;
-  --spacing-col-solved: 8rem;
-  --spacing-col-actions: 5rem; /* Done and discard while logging */
-  /* Sum of the columns above + 11.5rem minimum for the reflection. */
-  --spacing-table-min: 74rem;
+  --spacing-cell: 0.375rem; /* a Tracker cell's side padding */
+  --spacing-col-name: 14rem;
+  --spacing-col-date: 5.25rem; /* 31.12.2025 */
+  --spacing-col-topic: 8rem;
+  --spacing-col-difficulty: 4.5rem;
+  --spacing-col-time: 2.5rem;
+  --spacing-col-before: 3.5rem;
+  --spacing-col-solved: 7rem;
+  --spacing-col-actions: 2rem; /* the "..." menu; Done and Retry float over the reflection */
+  --spacing-col-reflection: 6.5rem; /* least width of the reflection */
+  /* Sum of the columns above (columns.test.ts checks it); 74rem before the compact Tracker. */
+  --spacing-table-min: 58.5rem;
+  /* The reflection editor grows with its text up to this, then scrolls. */
+  --spacing-reflection-max: 20rem;
 
   /* Marketing surface (landing + login only) */
   --spacing-section: 6rem; /* wide vertical gap between landing sections */

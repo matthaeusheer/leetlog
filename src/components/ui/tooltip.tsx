@@ -10,13 +10,18 @@ export function Tooltip({
   content,
   children,
   side = "top",
+  open,
+  onOpenChange,
 }: {
   content: React.ReactNode;
   children: React.ReactNode;
   side?: "top" | "right" | "bottom" | "left";
+  /** Controlled, e.g. to show it only when the text is cut off. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <T.Root>
+    <T.Root open={open} onOpenChange={onOpenChange}>
       <T.Trigger asChild>{children}</T.Trigger>
       <T.Portal>
         <T.Content

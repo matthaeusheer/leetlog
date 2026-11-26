@@ -14,7 +14,6 @@ import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { type LeetcodeProblem, leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem, Topic } from "@/lib/types";
-import { AddRow } from "./add-row";
 import { type AttemptForm, attemptChanges } from "./attempt-form";
 import { FilterBar, type FilterField, SEARCH_LABEL } from "./filter-bar";
 import {
@@ -26,6 +25,7 @@ import {
   type TrackerFilters,
   trackerGroups,
 } from "./grouping";
+import { LogAttemptButton } from "./log-attempt-button";
 import { LogSheet, type LogSheetState, type LogTarget } from "./log-sheet";
 import { isPhone, type PhoneView, phoneViewClasses } from "./phone-view";
 import { PhoneViewToggle, ProblemList } from "./problem-list";
@@ -136,9 +136,9 @@ export function TrackerView({
   // Every way to log an attempt ends up here: the sheet closes and the new row is gone to.
   const focusBefore = useRef<Element | null>(null);
   const goToNewRow = useCallback(
-    (attemptId: string | null) => {
+    (attemptId: string | null, returnTo: Element | null = document.activeElement) => {
       if (!attemptId) return;
-      focusBefore.current = document.activeElement;
+      focusBefore.current = returnTo;
       setOpenProblemId(null);
       goTo({ attemptId, log: true });
     },
@@ -146,7 +146,8 @@ export function TrackerView({
   );
   const { logAttempt, logNewProblem, finishDraft, leaveDraft } = store;
   const log = useCallback(
-    (problemId: string) => goToNewRow(logAttempt(problemId)),
+    (problemId: string, returnTo?: Element | null) =>
+      goToNewRow(logAttempt(problemId), returnTo ?? document.activeElement),
     [goToNewRow, logAttempt],
   );
 
@@ -261,7 +262,13 @@ export function TrackerView({
     if (linkedRow) scrollTo(linkedRow);
   }, [linkedRow, scrollTo]);
 
-  // `/` focuses the add-row input.
+  // "+ Log attempt" (web): its picker, and what it starts with.
+  const [picker, setPicker] = useState({ open: false, query: "" });
+  const openPicker = useCallback((query = "") => setPicker({ open: true, query }), []);
+  // Esc on the untouched row it started goes back to it.
+  const logButton = useRef<HTMLButtonElement>(null);
+
+  // `/` opens it.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
@@ -272,12 +279,14 @@ export function TrackerView({
         target.getAttribute("aria-label") === SEARCH_LABEL &&
         target.value === "";
       if (!emptySearch && target.closest("input, textarea, [contenteditable]")) return;
+      // Phones log in the Log sheet; the demo is read-only.
+      if (demo || isPhone()) return;
       event.preventDefault();
-      document.querySelector<HTMLInputElement>('input[aria-label="Log an attempt"]')?.focus();
+      openPicker();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [demo, openPicker]);
 
   const countSaved = (list: ProblemGroup[]) =>
     list.filter((group) => group.attempts.some((attempt) => !unsavedIds.has(attempt.id))).length;
@@ -297,9 +306,14 @@ export function TrackerView({
     url: leetcodeProblemUrl(entry.slug),
     topic_id: entry.topic ? (topicByName.get(entry.topic) ?? null) : null,
   });
-  const pickCatalog = (entry: LeetcodeProblem) => {
-    if (blocked) return setLimitOpen(true);
-    goToNewRow(logNewProblem(entry.title, catalogFields(entry)));
+  /** A new Problem from the picker; false when the Problem limit stops it. */
+  const pickNew = (name: string, fields: ProblemFields = {}) => {
+    if (blocked) {
+      setLimitOpen(true);
+      return false;
+    }
+    goToNewRow(logNewProblem(name, fields), logButton.current);
+    return true;
   };
   // Your problems, last attempted first: what the Log sheet offers before anything is typed.
   const recent = useMemo(
@@ -312,17 +326,18 @@ export function TrackerView({
     [allGroups],
   );
 
-  // `/tracker?add=<LeetCode number>` (from the Library) only fills in the "Log an attempt" field
-  // and opens its list: nothing is written until the person picks the problem there (a link must
-  // not change data, and the Problem limit applies to the pick as ever).
+  // `/tracker?add=<LeetCode number>` (from the Library) only opens the "Log attempt" picker with
+  // the number filled in: nothing is written until the person picks the problem there (a link must
+  // not change data, and the Problem limit applies to the pick as ever). On phones the Log sheet
+  // opens with it.
   const [addParam, setAddParam] = useUrlParam("add");
   const prefill = addParam && /^\d{1,6}$/.test(addParam) ? addParam : null;
-  // On phones the Log sheet opens with it (AddRow is hidden there and leaves it alone).
   useEffect(() => {
-    if (!prefill || demo || !isPhone()) return;
-    setLogSheet({ step: "pick", query: prefill });
+    if (!prefill || demo) return;
+    if (isPhone()) setLogSheet({ step: "pick", query: prefill });
+    else openPicker(prefill);
     setAddParam(null);
-  }, [prefill, demo, setAddParam]);
+  }, [prefill, demo, setAddParam, openPicker]);
   const openLogSheet = () => setLogSheet({ step: "pick", query: "" });
 
   return (
@@ -334,6 +349,7 @@ export function TrackerView({
             <Button
               variant="primary"
               className="sm:hidden"
+              data-log-attempt-phone
               disabled={demo}
               title={demo ? DEMO_DISABLED_HINT : undefined}
               onClick={openLogSheet}
@@ -341,19 +357,23 @@ export function TrackerView({
               <Plus strokeWidth={1.5} />
               Log
             </Button>
-            <div className="flex w-full justify-end max-sm:hidden">
-              <AddRow
+            <div className="max-sm:hidden">
+              <LogAttemptButton
+                ref={logButton}
+                open={picker.open}
+                onOpenChange={(open) =>
+                  setPicker((current) => ({ open, query: open ? current.query : "" }))
+                }
+                initialQuery={picker.query}
                 disabled={demo}
-                prefill={prefill}
-                onPrefilled={() => setAddParam(null)}
                 problems={store.problems}
                 attemptCounts={attemptCounts}
-                onPickExisting={(problem) => log(problem.id)}
-                onPickCatalog={pickCatalog}
-                onCreateCustom={(name) => {
-                  if (blocked) return setLimitOpen(true);
-                  goToNewRow(logNewProblem(name));
+                onPickExisting={(problem) => {
+                  log(problem.id, logButton.current);
+                  return true;
                 }}
+                onPickCatalog={(entry) => pickNew(entry.title, catalogFields(entry))}
+                onCreateCustom={(name) => pickNew(name)}
               />
             </div>
           </>
@@ -430,7 +450,7 @@ export function TrackerView({
             description={
               store.attempts.length || filtering || demo
                 ? undefined
-                : "Type a problem name in the box above. Pick it from the LeetCode list or add your own, and each attempt is logged with its date, outcome and notes."
+                : "Pick a problem from the LeetCode list or add your own, and each attempt is logged with its date, outcome and notes."
             }
             action={
               !store.attempts.length && !filtering ? (
@@ -438,12 +458,7 @@ export function TrackerView({
                   variant="primary"
                   disabled={demo}
                   title={demo ? DEMO_DISABLED_HINT : undefined}
-                  onClick={() => {
-                    if (isPhone()) return openLogSheet();
-                    document
-                      .querySelector<HTMLInputElement>('input[aria-label="Log an attempt"]')
-                      ?.focus();
-                  }}
+                  onClick={() => (isPhone() ? openLogSheet() : openPicker())}
                 >
                   Log your first attempt
                 </Button>
