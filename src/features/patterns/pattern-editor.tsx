@@ -12,6 +12,9 @@ import type { Pattern } from "@/lib/types";
 import { createPattern, deletePattern, type PatternFields, savePattern } from "./actions";
 import type { PatternEntry } from "./topics";
 
+/** Problems get their own row above the generic Links section. */
+const PROBLEM_ROW = ["problem"] as const;
+
 const fieldsOf = (pattern: Pattern | null): PatternFields => ({
   title: pattern?.title ?? "",
   rule: pattern?.rule ?? "",
@@ -85,9 +88,13 @@ export function PatternEditor({ entry, editor, gone }: EditorProps<PatternEntry>
         />
       ))}
       {pattern ? (
-        <EditableLinks self={{ kind: "pattern", id: pattern.id }} initial={entry?.links} />
+        <EditableLinks
+          self={{ kind: "pattern", id: pattern.id }}
+          initial={entry?.links}
+          rows={PROBLEM_ROW}
+        />
       ) : (
-        <DraftLinks links={draftLinks} onChange={setDraftLinks} />
+        <DraftLinks links={draftLinks} onChange={setDraftLinks} rows={PROBLEM_ROW} />
       )}
     </EditorSheet>
   );

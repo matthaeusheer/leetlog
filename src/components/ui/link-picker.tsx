@@ -1,7 +1,7 @@
 "use client";
 
 import { Command as C } from "cmdk";
-import { Link2 } from "lucide-react";
+import { Link2, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ENTITY_KINDS } from "@/lib/entity-kinds";
 import { Button } from "./button";
@@ -11,12 +11,17 @@ import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 export type PickerKind = "problem" | "template" | "pattern" | "topic";
 export type PickerOption = { kind: PickerKind; id: string; title: string; detail?: string };
 
-/** Search any entity and pick one to link. Data comes from `onSearch`. */
+const listFormat = new Intl.ListFormat("en", { type: "unit" });
+const ALL_KINDS: PickerKind[] = ["problem", "template", "pattern", "topic"];
+
+/** Search entities and pick one to link. Data comes from `onSearch`. */
 export function LinkPicker({
   onSearch,
   onPick,
   exclude = [],
   label = "Link",
+  kinds = ALL_KINDS,
+  compact = false,
 }: {
   /** Results, or why there are none (signed out, offline). */
   onSearch: (
@@ -26,6 +31,10 @@ export function LinkPicker({
   /** `kind:id` keys already linked (hidden from results). */
   exclude?: string[];
   label?: string;
+  /** The kinds listed; one kind lists its results without a heading. */
+  kinds?: PickerKind[];
+  /** A "+" icon button, `label` as its accessible name. */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -58,7 +67,11 @@ export function LinkPicker({
     };
   }, [open, query, onSearch]);
 
-  const visible = options.filter((option) => !exclude.includes(`${option.kind}:${option.id}`));
+  const visible = options.filter(
+    (option) => kinds.includes(option.kind) && !exclude.includes(`${option.kind}:${option.id}`),
+  );
+  const listed = ENTITY_KINDS.filter(({ kind }) => kinds.includes(kind));
+  const single = listed.length === 1;
 
   return (
     <Popover
@@ -69,10 +82,16 @@ export function LinkPicker({
       }}
     >
       <PopoverTrigger asChild>
-        <Button size="sm">
-          <Link2 strokeWidth={1.5} />
-          {label}
-        </Button>
+        {compact ? (
+          <Button size="icon-sm" variant="ghost" aria-label={label} title={label}>
+            <Plus strokeWidth={1.5} />
+          </Button>
+        ) : (
+          <Button size="sm">
+            <Link2 strokeWidth={1.5} />
+            {label}
+          </Button>
+        )}
       </PopoverTrigger>
       <PopoverContent
         align="end"
@@ -86,17 +105,17 @@ export function LinkPicker({
             autoFocus
             value={query}
             onValueChange={setQuery}
-            placeholder="Search problems, templates, patterns, topics"
+            placeholder={`Search ${listFormat.format(listed.map(({ label }) => label.toLowerCase()))}`}
           />
           <CommandList>
             {!loading && !visible.length ? (
               <CommandEmpty>{problem ?? "No matches"}</CommandEmpty>
             ) : null}
-            {ENTITY_KINDS.map(({ kind, label, icon: Icon }) => {
+            {listed.map(({ kind, label, icon: Icon }) => {
               const items = visible.filter((option) => option.kind === kind);
               if (!items.length) return null;
               return (
-                <CommandGroup key={kind} heading={label}>
+                <CommandGroup key={kind} heading={single ? undefined : label}>
                   {items.map((option) => (
                     <CommandItem
                       key={`${option.kind}:${option.id}`}

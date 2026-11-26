@@ -22,6 +22,9 @@ import type { TemplateEntry } from "./queries";
 
 type EditableExample = ExampleInput & { key: string };
 
+/** Problems get their own row above the generic Links section. */
+const PROBLEM_ROW = ["problem"] as const;
+
 const fieldsOf = (template: TemplateEntry | null): TemplateFields => ({
   name: template?.name ?? "",
   topic_id: template?.topic_id ?? null,
@@ -268,9 +271,19 @@ export function TemplateEditor({
       {field("variations", "Variations")}
       {field("pitfalls", "Pitfalls")}
       {template ? (
-        <EditableLinks self={{ kind: "template", id: template.id }} initial={template.links} />
+        <EditableLinks
+          self={{ kind: "template", id: template.id }}
+          initial={template.links}
+          rows={PROBLEM_ROW}
+          topics={fields.topic_id ? [fields.topic_id] : []}
+        />
       ) : (
-        <DraftLinks links={draftLinks} onChange={setDraftLinks} />
+        <DraftLinks
+          links={draftLinks}
+          onChange={setDraftLinks}
+          rows={PROBLEM_ROW}
+          topics={fields.topic_id ? [fields.topic_id] : []}
+        />
       )}
     </EditorSheet>
   );

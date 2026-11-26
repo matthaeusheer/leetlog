@@ -2,11 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth/messages";
-import { type EntityRef, isEntityRef, normalizeLink } from "@/lib/links";
+import {
+  ENTITY_KIND_VALUES,
+  type EntityRef,
+  isEntityRef,
+  isUuidList,
+  normalizeLink,
+} from "@/lib/links";
 import { readableUser, requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult, EntityKind } from "@/lib/types";
 import { refsExist } from "./insert";
 import { type LinkedEntity, loadLinks } from "./queries";
+import { type EntityOption, searchKind } from "./search";
+
+export type { EntityOption } from "./search";
 
 const INVALID: ActionResult<never> = { ok: false, error: "That is not something to link." };
 
@@ -67,20 +76,39 @@ export async function removeLink(from: EntityRef, to: EntityRef): Promise<Action
   return { ok: true, data: null };
 }
 
-export type EntityOption = {
-  kind: EntityKind;
-  id: string;
-  title: string;
-  detail?: string;
+/** Narrows the picker: one kind only, with items sharing one of `topics` suggested first. */
+export type SearchScope = { kind: EntityKind; topics?: string[] };
+
+/** The most Topics a scoped search ranks by. */
+const MAX_SCOPE_TOPICS = 20;
+
+const isScope = (value: unknown): value is SearchScope => {
+  if (typeof value !== "object" || value === null) return false;
+  const { kind, topics } = value as Record<string, unknown>;
+  return (
+    typeof kind === "string" &&
+    (ENTITY_KIND_VALUES as readonly string[]).includes(kind) &&
+    (topics === undefined || isUuidList(topics, MAX_SCOPE_TOPICS))
+  );
 };
 
-/** Title search across linkable entities, for the link picker. */
-export async function searchEntities(query: string): Promise<ActionResult<EntityOption[]>> {
+/**
+ * Title search for the link picker: across every kind, or within `scope.kind` only. An empty query
+ * lists suggestions.
+ */
+export async function searchEntities(
+  query: string,
+  scope?: SearchScope,
+): Promise<ActionResult<EntityOption[]>> {
   const viewer = await readableUser();
   if (!viewer) return { ok: false, error: SIGNED_OUT_MESSAGE };
   const { supabase } = viewer;
   if (typeof query !== "string") return { ok: true, data: [] };
-  const needle = query.trim();
+  const needle = query.trim().slice(0, 200);
+  if (scope !== undefined) {
+    if (!isScope(scope)) return INVALID;
+    return { ok: true, data: await searchKind(supabase, scope.kind, needle, scope.topics ?? []) };
+  }
   const pattern = `%${needle.replace(/[%_]/g, (char) => `\\${char}`)}%`;
   const number = /^\d+$/.test(needle) ? Number(needle) : null;
   const limit = needle ? 6 : 4;

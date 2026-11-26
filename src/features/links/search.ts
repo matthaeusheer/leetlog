@@ -1,0 +1,137 @@
+import "server-only";
+import type { ServerClient } from "@/lib/supabase/server";
+import type { EntityKind } from "@/lib/types";
+import { orderSuggestions } from "./suggest";
+
+export type EntityOption = {
+  kind: EntityKind;
+  id: string;
+  title: string;
+  detail?: string;
+};
+
+/** Options a kind-scoped picker lists (it hides the ones already linked). */
+const KIND_LIMIT = 12;
+/** Pattern ids per request: a few hundred uuids no longer fit in one URL. */
+const ID_BATCH = 100;
+
+const likePattern = (needle: string) => `%${needle.replace(/[%_]/g, (char) => `\\${char}`)}%`;
+
+type Candidate = EntityOption & { updatedAt: string; sameTopic: boolean };
+
+/**
+ * Items of one kind for the link picker: matching `needle` (all of them when empty), those sharing
+ * one of `topics` first, then the most recently updated. RLS limits every query to the viewer's rows.
+ */
+export async function searchKind(
+  supabase: ServerClient,
+  kind: EntityKind,
+  needle: string,
+  topics: string[],
+): Promise<EntityOption[]> {
+  if (kind === "topic") {
+    // Topics keep their own order: the position they are listed in.
+    const { data } = await supabase
+      .from("topics")
+      .select("id, name")
+      .ilike("name", likePattern(needle))
+      .order("position")
+      .limit(KIND_LIMIT);
+    return (data ?? []).map((row) => ({ kind, id: row.id, title: row.name }));
+  }
+  const candidates = await loadCandidates(supabase, kind, needle, topics);
+  return orderSuggestions(candidates, KIND_LIMIT).map(({ kind, id, title, detail }) => ({
+    kind,
+    id,
+    title,
+    ...(detail ? { detail } : {}),
+  }));
+}
+
+async function loadCandidates(
+  supabase: ServerClient,
+  kind: Exclude<EntityKind, "topic">,
+  needle: string,
+  topics: string[],
+): Promise<Candidate[]> {
+  const like = likePattern(needle);
+  const shares = (topicId: string | null) => topicId !== null && topics.includes(topicId);
+
+  if (kind === "problem") {
+    const number = /^\d+$/.test(needle) ? Number(needle) : null;
+    const query = () => {
+      const base = supabase
+        .from("problems")
+        .select("id, name, leetcode_number, topic_id, updated_at")
+        .order("updated_at", { ascending: false })
+        .limit(KIND_LIMIT);
+      return number !== null
+        ? base.eq("leetcode_number", number)
+        : needle
+          ? base.ilike("name", like)
+          : base;
+    };
+    const [recent, same] = await Promise.all([
+      query(),
+      topics.length ? query().in("topic_id", topics) : null,
+    ]);
+    return [...(recent.data ?? []), ...(same?.data ?? [])].map((row) => ({
+      kind,
+      id: row.id,
+      title: row.name,
+      detail: row.leetcode_number ? `#${row.leetcode_number}` : undefined,
+      updatedAt: row.updated_at,
+      sameTopic: shares(row.topic_id),
+    }));
+  }
+
+  if (kind === "template") {
+    const query = () =>
+      supabase
+        .from("templates")
+        .select("id, name, topic_id, updated_at")
+        .ilike("name", like)
+        .order("updated_at", { ascending: false })
+        .limit(KIND_LIMIT);
+    const [recent, same] = await Promise.all([
+      query(),
+      topics.length ? query().in("topic_id", topics) : null,
+    ]);
+    return [...(recent.data ?? []), ...(same?.data ?? [])].map((row) => ({
+      kind,
+      id: row.id,
+      title: row.name,
+      updatedAt: row.updated_at,
+      sameTopic: shares(row.topic_id),
+    }));
+  }
+
+  // A pattern's Topics are links; stored normalised, so "pattern" is always the a side.
+  const linked = topics.length
+    ? await supabase
+        .from("links")
+        .select("a_id")
+        .eq("a_kind", "pattern")
+        .eq("b_kind", "topic")
+        .in("b_id", topics)
+    : null;
+  const sameIds = [...new Set((linked?.data ?? []).map((row) => row.a_id))].slice(0, ID_BATCH);
+  const query = () =>
+    supabase
+      .from("patterns")
+      .select("id, title, updated_at")
+      .ilike("title", like)
+      .order("updated_at", { ascending: false })
+      .limit(KIND_LIMIT);
+  const [recent, same] = await Promise.all([
+    query(),
+    sameIds.length ? query().in("id", sameIds) : null,
+  ]);
+  return [...(recent.data ?? []), ...(same?.data ?? [])].map((row) => ({
+    kind,
+    id: row.id,
+    title: row.title,
+    updatedAt: row.updated_at,
+    sameTopic: sameIds.includes(row.id),
+  }));
+}

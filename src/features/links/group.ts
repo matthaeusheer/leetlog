@@ -34,7 +34,7 @@ export const CARD_LINKS_SHOWN = 4;
 export const PANEL_LINKS_SHOWN = 12;
 
 /** Links by kind, for kinds that have any: at most `limit` of each, and how many more there are. */
-export function linkGroups(links: LinkedEntity[], limit: number, hide: EntityKind[] = []) {
+export function linkGroups(links: LinkedEntity[], limit: number, hide: readonly EntityKind[] = []) {
   return ENTITY_KINDS.filter(({ kind }) => !hide.includes(kind)).flatMap((meta) => {
     const all = sortLinks(links.filter((link) => link.kind === meta.kind));
     if (!all.length) return [];
