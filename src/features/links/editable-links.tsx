@@ -86,11 +86,10 @@ export function useStoredLinks(self: EntityRef, initial?: LinkedEntity[]): Links
 }
 
 /**
- * The Editors' own rows: a Template's Patterns and Problems, a Pattern's Templates and Problems
- * (each with its Suggested links). The Links section lists the rest.
+ * The Editors' own rows, the same in both: Problems, Patterns, Templates (each with its Suggested
+ * links). Topics are in the Topic picker; the Links section lists anything else.
  */
-export const TEMPLATE_LINK_ROWS = ["pattern", "problem"] as const;
-export const PATTERN_LINK_ROWS = ["template", "problem"] as const;
+export const EDITOR_LINK_ROWS = ["problem", "pattern", "template"] as const;
 
 const ROW_LABELS: Record<RowKind, { label: string; singular: string }> = {
   problem: { label: "Problems", singular: "problem" },
@@ -112,7 +111,9 @@ export function draftLinksState(
 
 /**
  * The kind rows, then the generic Links section, over links the caller holds (when something else,
- * such as the Topic picker, changes the same links). Kinds in `hide` show nowhere here.
+ * such as the Topic picker, changes the same links). Kinds in `hide` show nowhere here. The Links
+ * section shows only while there are links of a kind with no row (a Template's Topic links, which
+ * its one-Topic picker does not hold), so they can still be seen and removed.
  */
 export function LinksSections({
   state,
@@ -133,6 +134,8 @@ export function LinksSections({
   /** Suggested links (`useSuggestions`): chips after each row, a group on top of its picker. */
   suggestions?: Suggestions;
 }) {
+  const elsewhere: readonly PickerKind[] = [...rows, ...hide];
+  const rest = state.links.some((link) => !elsewhere.includes(link.kind));
   return (
     <>
       <KindLinkRows
@@ -143,7 +146,7 @@ export function LinksSections({
           topics ?? state.links.filter((link) => link.kind === "topic").map((link) => link.id)
         }
       />
-      <LinksSection state={state} hide={[...rows, ...hide]} />
+      {rest ? <LinksSection state={state} hide={elsewhere} /> : null}
     </>
   );
 }

@@ -40,10 +40,10 @@ export type TopicPickerProps = {
   suggestions?: string[];
 };
 
-/** Its column in the Editor's first row, beside `TITLE_CELL`. */
-const TOPIC_CELL = "flex flex-col gap-1 sm:w-col-md sm:shrink-0";
+/** Its cell in the Editor's header (`EditorHeader`): the row's width, less the Library mark. */
+const TOPIC_CELL = "flex min-w-0 flex-1 flex-col gap-1";
 
-/** The Topic picker: the first control of the Template and Pattern Editors, left of the title. */
+/** The Topic picker of the Template and Pattern Editors, right under the name. */
 export function TopicPicker({
   id,
   label,

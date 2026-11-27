@@ -39,7 +39,8 @@ export function LinkGroupList({
       <ul
         aria-label={label}
         tabIndex={expanded ? 0 : undefined}
-        className={cn(className, expanded && "max-h-popover overflow-y-auto")}
+        // Capped at the row, so a long chip truncates instead of running off the sheet.
+        className={cn("max-w-full", className, expanded && "max-h-popover overflow-y-auto")}
       >
         {children(expanded ? all : shown)}
         {more && !expanded ? <li className="flex items-center">{toggle}</li> : null}

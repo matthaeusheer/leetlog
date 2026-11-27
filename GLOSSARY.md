@@ -131,7 +131,7 @@ At most 3 Adoptions in any rolling 7 days, on every Plan. The default Hash Map c
 _Avoid_: Quota, cap
 
 **Untouched**:
-A copy from the Library whose owner has not changed it yet (text, Topic or code examples). Marked "From library, untouched" on its card and opened with the "Make it yours" banner in the Editor, until the first change.
+A copy from the Library whose owner has not changed it yet (text, Topic or code examples). Marked "Library original" on its card and in its Editor header, until the first change.
 _Avoid_: Unedited, pristine
 
 **Why note**:
