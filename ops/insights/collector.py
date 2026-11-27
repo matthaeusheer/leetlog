@@ -37,7 +37,7 @@ USER_AGENT = "leetlog-insights-probe"
 # Environment -> the app's base URL; /login is probed on each.
 APPS = {
     "test": "https://leetlog-test.vercel.app",
-    "prod": "https://leetlog-prod.vercel.app",
+    "prod": "https://leetlog.dev",
 }
 PROBE_PATH = "/login"
 # Families that only describe the exporters themselves; everything else is kept.

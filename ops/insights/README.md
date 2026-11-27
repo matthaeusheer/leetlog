@@ -47,7 +47,7 @@ The Technical dashboard is fed by the collector:
 ```
 leetlog-insights-collector.service (every 60 s, probes every 600 s, collector.py, stdlib Python)
   GET https://leetlog-test.vercel.app/login   (x-vercel-protection-bypass header)
-  GET https://leetlog-prod.vercel.app/login   (public page, read only)
+  GET https://leetlog.dev/login              (public page, read only)
       -> leetlog_probe_up / _status_code / _duration_seconds {env, target}
   GET <Supabase URL>/customer/v1/privileged/metrics   (basic auth service_role:<secret key>)
       -> Supabase's ~1,800 series, minus go_*, process_*, promhttp_*, otel_scope_*, with env=<env>

@@ -18,7 +18,7 @@ class ConfigTest(unittest.TestCase):
         config = collector.load_config({"INSIGHTS_VERCEL_BYPASS_SECRET": "s3cret"})
         by_env = {p.env: p for p in config.probes}
         self.assertEqual(by_env["test"].url, "https://leetlog-test.vercel.app/login")
-        self.assertEqual(by_env["prod"].url, "https://leetlog-prod.vercel.app/login")
+        self.assertEqual(by_env["prod"].url, "https://leetlog.dev/login")
         self.assertEqual(by_env["test"].headers, {"x-vercel-protection-bypass": "s3cret"})
         self.assertEqual(by_env["prod"].headers, {})
         self.assertEqual(config.supabase, [])
