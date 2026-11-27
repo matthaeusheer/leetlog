@@ -28,7 +28,7 @@ Panel (PM, UI/UX, Architect) on the owner's feedback list of 2026-11-26. Decisio
 - **Q: Open on LeetCode?** **A:** Only in details: a button beside the sheet's title. Both hover icons leave the row, and their space goes to the name.
 - **Q: Full name?** **A:** Tooltip with the full name, only when it is cut off.
 - **Q: How compact?** **A:** Narrower columns and cell padding, short headers, the actions column only as wide as the "..." menu; "Log another attempt" lives in that menu. Done and Retry float pinned at the row's right while needed. Target: table minimum width at least 20% below today's, measured at 110%.
-- **Q: Log attempt on web?** **A:** A primary "+ Log attempt" button, like "New template". It opens the existing picker in a popover under it; `/` still opens it; picking starts the Draft attempt as today. Phones keep "Log" and the Log sheet.
+- **Q: Log attempt on web?** **A:** A primary "+ Log attempt" button, like "New template". It opens the existing picker in a popover under it (updated by #292: the button morphs into the field in place, results under it); `/` still opens it; picking starts the Draft attempt as today. Phones keep "Log" and the Log sheet.
 - **Q: Reflection editor?** **A:** One box. No rendered preview below; the textarea grows with its text up to a max height. Markdown still renders in Problem details. ⌘↵ and Save stay.
 
 ## C. Links from a Problem

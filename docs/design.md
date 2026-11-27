@@ -101,6 +101,7 @@ Color is spent where it carries meaning, and only once per row:
 | Exception | What | Reduced motion |
 |---|---|---|
 | **Spotlight** (`Spotlight`, `spotlight-*`) | Soft glow round the control, page dimmed ~2s; fixed SVG overlay, no layout change, no clicks, `aria-hidden` (details below) | Still `heat-3` ring while spotlit (box-shadow, keeps focus rings): 4px off, or 2px inset for `inside`; no dim |
+| **Log attempt morph** (`log-attempt-button.tsx`, web) | Button → search field in place, 150ms `ease-out`: width grows leftward from its right edge (up to `sheet`, never over the title), colors cross-fade, icon stays, focus in the field; results drop under it at its width. Esc, empty blur or a pick morph it back; blur with text keeps it, results hidden | No width animation: field shows and goes at once |
 
 | Spotlight part | What |
 |---|---|
