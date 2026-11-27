@@ -49,7 +49,9 @@ export function NavMenuButton() {
     >
       <Menu className="size-5" strokeWidth={1.5} />
       {/* After a Get-started banner action; the drawer's item takes over once it is open. */}
-      {spotlight?.nav && !drawer?.open ? <Spotlight key={spotlight.run} /> : null}
+      {spotlight?.nav && !drawer?.open ? (
+        <Spotlight key={spotlight.run} placement="inside" />
+      ) : null}
     </button>
   );
 }

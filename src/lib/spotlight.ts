@@ -56,21 +56,26 @@ export function spotlightReducer(state: SpotlightState, event: SpotlightEvent): 
   }
 }
 
-/** ~3 laps over ~4.5 s, eased as a whole; the page dims during the first second. */
+/** ~3 laps over ~4.5 s, eased as a whole; the page dims for the first two seconds. */
 const LAPS = 3;
 const RUN_MS = 4500;
 const FADE_IN_MS = 250;
 const FADE_OUT_FROM_MS = 4200;
 const DONE_MS = 4900;
 const DIM = 0.4;
-const DIM_IN_MS = 200;
-const DIM_OUT_FROM_MS = 700;
-const DIM_DONE_MS = 1000;
+const DIM_IN_MS = 400;
+const DIM_OUT_FROM_MS = 1400;
+const DIM_DONE_MS = 2000;
 /** Share of the run that is linear: the light never stands still, even at the ends. */
 const LINEAR = 0.4;
 const PEAK_SPEED = LINEAR + ((1 - LINEAR) * Math.PI) / 2;
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+/** 0 → 1 with no jolt at either end. */
+const smooth = (value: number) => {
+  const t = clamp01(value);
+  return t * t * (3 - 2 * t);
+};
 
 export type SpotlightFrame = {
   /** Laps travelled so far (0…3). */
@@ -93,23 +98,24 @@ export function spotlightFrame(ms: number): SpotlightFrame {
     (1 - clamp01((ms - FADE_OUT_FROM_MS) / (DONE_MS - FADE_OUT_FROM_MS)));
   const dim =
     DIM *
-    clamp01(ms / DIM_IN_MS) *
-    (1 - clamp01((ms - DIM_OUT_FROM_MS) / (DIM_DONE_MS - DIM_OUT_FROM_MS)));
+    smooth(ms / DIM_IN_MS) *
+    (1 - smooth((ms - DIM_OUT_FROM_MS) / (DIM_DONE_MS - DIM_OUT_FROM_MS)));
   return { laps, opacity, dim, tail: 0.12 + 0.18 * speed, done: ms >= DONE_MS };
 }
 
 type Rect = { left: number; top: number; width: number; height: number };
 
 /**
- * The ring a `gap` outside a control with corner `radius`, as a closed SVG path starting at the
- * top-left end of the top edge and going clockwise, and its length.
+ * The ring a `gap` outside a control with corner `radius` (a negative `gap`: inside it), as a
+ * closed SVG path starting at the top-left end of the top edge and going clockwise, its length
+ * and its box.
  */
 export function roundedRect(rect: Rect, radius: number, gap: number) {
   const x = rect.left - gap;
   const y = rect.top - gap;
   const width = rect.width + 2 * gap;
   const height = rect.height + 2 * gap;
-  const r = Math.min(Math.max(radius, 0) + gap, width / 2, height / 2);
+  const r = Math.max(Math.min(Math.max(radius, 0) + gap, width / 2, height / 2), 0);
   const right = x + width;
   const bottom = y + height;
   const arc = (toX: number, toY: number) => `A${r} ${r} 0 0 1 ${toX} ${toY}`;
@@ -127,4 +133,40 @@ export function roundedRect(rect: Rect, radius: number, gap: number) {
   ].join("");
   const length = 2 * (width - 2 * r) + 2 * (height - 2 * r) + 2 * Math.PI * r;
   return { d, length, box: { x, y, width, height, radius: r } };
+}
+
+export type Ring = ReturnType<typeof roundedRect>;
+
+/**
+ * The point `distance` along a ring from its start, clockwise; wraps round in both directions,
+ * so a light's tail can reach behind the start. Arc-length exact, so the light keeps its speed
+ * round the corners.
+ */
+export function ringPoint({ box, length }: Ring, distance: number) {
+  const { x, y, width, height, radius: r } = box;
+  const right = x + width;
+  const bottom = y + height;
+  const across = width - 2 * r;
+  const down = height - 2 * r;
+  const corner = (Math.PI * r) / 2;
+  let s = ((distance % length) + length) % length;
+  const arc = (cx: number, cy: number, from: number) => {
+    const angle = from + s / (r || 1);
+    return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+  };
+  if (s <= across) return { x: x + r + s, y };
+  s -= across;
+  if (s <= corner) return arc(right - r, y + r, -Math.PI / 2);
+  s -= corner;
+  if (s <= down) return { x: right, y: y + r + s };
+  s -= down;
+  if (s <= corner) return arc(right - r, bottom - r, 0);
+  s -= corner;
+  if (s <= across) return { x: right - r - s, y: bottom };
+  s -= across;
+  if (s <= corner) return arc(x + r, bottom - r, Math.PI / 2);
+  s -= corner;
+  if (s <= down) return { x, y: bottom - r - s };
+  s -= down;
+  return arc(x + r, y + r, Math.PI);
 }

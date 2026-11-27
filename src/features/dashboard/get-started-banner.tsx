@@ -12,14 +12,15 @@ const ACTIONS: { label: string; target: SpotlightTarget; primary?: boolean }[] =
 ];
 
 /**
- * The Get-started banner (GLOSSARY.md) above the empty Dashboard. An action does not navigate: it
- * spotlights that page's nav item (phones: the menu button), so the user learns where it lives.
+ * The Get-started banner (GLOSSARY.md) above the empty Dashboard: a quiet orange surface, the
+ * welcome, and the actions below it. An action does not navigate: it spotlights that page's nav
+ * item (phones: the menu button), so the user learns where it lives.
  */
 export function GetStartedBanner() {
   const spotlight = useSpotlight();
   return (
-    <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <h2 className="font-medium text-14 text-gray-12">Get started</h2>
+    <Card className="flex flex-col gap-3 border-welcome-border bg-welcome p-4">
+      <h2 className="font-semibold text-16 text-gray-12 tracking-tight">Welcome to LeetLog!</h2>
       <div className="flex flex-wrap items-center gap-2">
         {ACTIONS.map((action) => (
           <Button

@@ -21,11 +21,11 @@ The Problem ("My First Problem", or "First Sample Problem" before the rename) th
 _Avoid_: Starter problem, tutorial problem, onboarding problem
 
 **Get-started banner**:
-The strip above an empty Dashboard while the user has no Problem: "Create your first log", "Write a template", "Add a pattern". Each action starts a Spotlight toward that page. Never in the Demo.
+The orange-tinted strip above an empty Dashboard while the user has no Problem: "Welcome to LeetLog!", then "Create your first log", "Write a template", "Add a pattern". Each action starts a Spotlight toward that page. Never in the Demo.
 _Avoid_: Welcome card, onboarding
 
 **Spotlight**:
-A smooth light travelling around the outside of one control for a few seconds, the rest of the page dimmed for the first second, pointing at the next step toward the first Problem: the nav item a Get-started banner action names, then that page's create button ("Log attempt" on every Tracker visit while the user has no Problem). Ends when the user has a Problem. Never in the Demo.
+A soft glow travelling around one control for a few seconds (outside a solid button, just inside a nav item), the rest of the page dimmed for the first two seconds, pointing at the next step toward the first Problem: the nav item a Get-started banner action names, then that page's create button ("Log attempt" on every Tracker visit while the user has no Problem). Ends when the user has a Problem. Never in the Demo.
 _Avoid_: First-run hint (old name), tour, coach mark, beam
 
 **Heatmap**:
