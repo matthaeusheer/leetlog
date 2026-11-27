@@ -4,23 +4,18 @@ import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
-import { Input, Label, Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { SECTION_LABEL } from "@/features/knowledge/detail-sheet";
-import {
-  type EditorProps,
-  EditorSheet,
-  TITLE_CELL,
-  TOPIC_TITLE_ROW,
-} from "@/features/knowledge/editor-sheet";
+import { EditorHeader, type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
 import { topicOptions } from "@/features/knowledge/topic-options";
 import { TopicPicker } from "@/features/knowledge/topic-picker";
-import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
+import { isUntouched } from "@/features/library/library-original";
 import {
   draftLinksState,
+  EDITOR_LINK_ROWS,
   LinksSections,
-  TEMPLATE_LINK_ROWS,
   useStoredLinks,
 } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
@@ -161,11 +156,6 @@ export function TemplateEditor({
       gone={gone}
       onSave={save}
       onDelete={() => deleteTemplate(template?.id ?? "")}
-      banner={
-        template && !demo && isUntouched(template) ? (
-          <MakeItYours whyNote={template.why_note} />
-        ) : null
-      }
       actions={
         template ? (
           <Button
@@ -180,29 +170,34 @@ export function TemplateEditor({
         ) : null
       }
     >
-      <div className={TOPIC_TITLE_ROW}>
-        <TopicPicker
-          id="template-topic"
-          label="Topic"
-          options={topicOptions(topics)}
-          value={topicIds}
-          onChange={([topicId]) => set("topic_id", topicId ?? null)}
-          disabled={demo}
-          // One Topic: proposed only while it has none.
-          suggestions={fields.topic_id ? [] : chipIds(suggestions.topic)}
-        />
-        <div className={TITLE_CELL}>
-          <Label htmlFor="template-name">Name</Label>
-          <Input
-            id="template-name"
-            data-autofocus
-            required
-            readOnly={demo}
-            value={fields.name}
-            onChange={(event) => set("name", event.target.value)}
+      <EditorHeader
+        id="template-name"
+        label="Name"
+        value={fields.name}
+        onChange={(value) => set("name", value)}
+        readOnly={demo}
+        original={template ? isUntouched(template) : false}
+        topics={
+          <TopicPicker
+            id="template-topic"
+            label="Topic"
+            options={topicOptions(topics)}
+            value={topicIds}
+            onChange={([topicId]) => set("topic_id", topicId ?? null)}
+            disabled={demo}
+            // One Topic: proposed only while it has none.
+            suggestions={fields.topic_id ? [] : chipIds(suggestions.topic)}
           />
-        </div>
-      </div>
+        }
+        links={
+          <LinksSections
+            state={links}
+            rows={EDITOR_LINK_ROWS}
+            topics={topicIds}
+            suggestions={suggestions}
+          />
+        }
+      />
 
       {field("signals", "Signals")}
       {field("data_structures", "Data structures")}
@@ -298,12 +293,6 @@ export function TemplateEditor({
       {field("space_complexity", "Space", 2)}
       {field("variations", "Variations")}
       {field("pitfalls", "Pitfalls")}
-      <LinksSections
-        state={links}
-        rows={TEMPLATE_LINK_ROWS}
-        topics={topicIds}
-        suggestions={suggestions}
-      />
     </EditorSheet>
   );
 }

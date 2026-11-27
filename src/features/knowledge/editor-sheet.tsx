@@ -7,6 +7,8 @@ import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Input, Label } from "@/components/ui/input";
+import { LibraryOriginal } from "@/features/library/library-original";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth/messages";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import type { ActionResult } from "@/lib/types";
@@ -26,9 +28,61 @@ import type { EntryEditor } from "./use-entry-editor";
  */
 export type EditorProps<T> = { entry: T | null; editor: EntryEditor; gone: boolean };
 
-/** The Editor's first row: the Topic picker, then the title (`TITLE_CELL`); stacked on phones. */
-export const TOPIC_TITLE_ROW = "flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-3";
-export const TITLE_CELL = "flex min-w-0 flex-1 flex-col gap-1";
+/**
+ * The top of every Editor, above the body fields: the name (full width, the largest text), then
+ * the Topic picker with the "Library original" mark of an untouched copy, then the link rows.
+ */
+export function EditorHeader({
+  id,
+  label,
+  value,
+  onChange,
+  readOnly,
+  topics,
+  original,
+  links,
+}: {
+  /** The name field's id. */
+  id: string;
+  /** "Name" or "Title". */
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  readOnly: boolean;
+  /** The Topic picker. */
+  topics: ReactNode;
+  /** An untouched copy from the Library (`isUntouched`). */
+  original: boolean;
+  /** The link rows (`LinksSections`). */
+  links: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={id}>{label}</Label>
+        <Input
+          id={id}
+          data-autofocus
+          required
+          readOnly={readOnly}
+          className="h-10 font-medium sm:text-16"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </div>
+      <div className="flex items-end gap-3">
+        {topics}
+        {original ? (
+          // As high as the picker's box, so the mark sits on its line.
+          <div className="flex h-8 shrink-0 items-center">
+            <LibraryOriginal />
+          </div>
+        ) : null}
+      </div>
+      {links}
+    </div>
+  );
+}
 
 type Problem = { message: string; signIn?: boolean };
 
@@ -54,7 +108,6 @@ export function EditorSheet({
   onSave,
   onDelete,
   actions,
-  banner,
   children,
 }: {
   kind: EditorKind;
@@ -71,8 +124,6 @@ export function EditorSheet({
   onDelete: () => Promise<ActionResult>;
   /** Further actions, beside Delete. */
   actions?: ReactNode;
-  /** A note above the form (the "make it yours" nudge of a copy from the Library). */
-  banner?: ReactNode;
   children: ReactNode;
 }) {
   const demo = useDemo();
@@ -239,7 +290,6 @@ export function EditorSheet({
               This {noun} no longer exists (deleted elsewhere). Copy what you need, then close.
             </p>
           ) : null}
-          {banner}
           {/* Read-only while saving: what is sent is what stays on screen. */}
           <DetailSections disabled={busy}>{children}</DetailSections>
           <DetailFooter

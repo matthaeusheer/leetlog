@@ -2,21 +2,15 @@
 
 import { useState } from "react";
 import { useDemo } from "@/components/shell/demo";
-import { Input, Label } from "@/components/ui/input";
-import {
-  type EditorProps,
-  EditorSheet,
-  TITLE_CELL,
-  TOPIC_TITLE_ROW,
-} from "@/features/knowledge/editor-sheet";
+import { EditorHeader, type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
 import { topicOptions } from "@/features/knowledge/topic-options";
 import { TopicPicker } from "@/features/knowledge/topic-picker";
-import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
+import { isUntouched } from "@/features/library/library-original";
 import {
   draftLinksState,
+  EDITOR_LINK_ROWS,
   LinksSections,
-  PATTERN_LINK_ROWS,
   useStoredLinks,
 } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
@@ -93,33 +87,36 @@ export function PatternEditor({
             )
       }
       onDelete={() => deletePattern(pattern?.id ?? "")}
-      banner={
-        pattern && !demo && isUntouched(pattern) ? <MakeItYours whyNote={pattern.why_note} /> : null
-      }
     >
-      <div className={TOPIC_TITLE_ROW}>
-        <TopicPicker
-          id="pattern-topics"
-          label="Topics"
-          multiple
-          options={topicOptions(topics)}
-          value={chosenTopics.map((link) => link.id)}
-          onChange={setTopics}
-          disabled={demo}
-          suggestions={chipIds(suggestions.topic)}
-        />
-        <div className={TITLE_CELL}>
-          <Label htmlFor="pattern-title">Title</Label>
-          <Input
-            id="pattern-title"
-            data-autofocus
-            required
-            readOnly={demo}
-            value={fields.title}
-            onChange={(event) => set("title", event.target.value)}
+      <EditorHeader
+        id="pattern-title"
+        label="Title"
+        value={fields.title}
+        onChange={(value) => set("title", value)}
+        readOnly={demo}
+        original={pattern ? isUntouched(pattern) : false}
+        topics={
+          <TopicPicker
+            id="pattern-topics"
+            label="Topics"
+            multiple
+            options={topicOptions(topics)}
+            value={chosenTopics.map((link) => link.id)}
+            onChange={setTopics}
+            disabled={demo}
+            suggestions={chipIds(suggestions.topic)}
           />
-        </div>
-      </div>
+        }
+        links={
+          // Its Topics are in the picker, so they show nowhere else.
+          <LinksSections
+            state={links}
+            rows={EDITOR_LINK_ROWS}
+            hide={["topic"]}
+            suggestions={suggestions}
+          />
+        }
+      />
       <MarkdownField
         label="Rule"
         rows={2}
@@ -143,13 +140,6 @@ export function PatternEditor({
           onChange={(value) => set(key, value)}
         />
       ))}
-      {/* Its Topics are in the picker, so they show nowhere else. */}
-      <LinksSections
-        state={links}
-        rows={PATTERN_LINK_ROWS}
-        hide={["topic"]}
-        suggestions={suggestions}
-      />
     </EditorSheet>
   );
 }

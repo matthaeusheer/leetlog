@@ -125,19 +125,29 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 - **Test ribbon**: Test and PR previews only (`VERCEL_ENV=preview`, `isTestEnvironment`), never Production or local. A red `TEST` sash (`env-ribbon` tokens) across the top-right corner, fixed, click-through, below dialogs: 72px corner / 18px sash on phones, 96px / 20px from `sm`. Header actions keep clear of it with `me-ribbon` (24px / 32px, only when `<html data-test-env>`). No page height changes. The preflight checks it is on for Test, off for Production.
 - The five list pages (Tracker, Templates, Patterns, Graph, Library) are full-bleed with a 16px gutter and share `ListPageHeader`: a fixed 64px title row with the page's actions, then the Filter bar. No lines inside the header or under Topic section headings: spacing separates; tables, sheets and cards keep theirs. The page scrolls below it. Nothing may sit between the title row and the search field or make the row wrap, so both stay on the same pixels when switching pages; `scripts/header-check.mjs` measures it. Graph keeps its title row bare: its controls (kind toggles, Reset view) float on the canvas, top-right, next to what they filter. The other pages use `PageColumn` and `PageHeader`.
 - **Overview and Editor** (Templates, Patterns): cards are for reading, the name (with a pencil) opens the Editor, a right-hand sheet of `max-w-article`. Nothing else on a card edits. Prose fields are `MarkdownEditor`s (Tab nests a bullet, else moves on); code fields capture Tab.
-- **Detail sheet** (`features/knowledge/detail-sheet.tsx`): the one shell of a template, a pattern and a Library item. `DialogContent side="right"` of `max-w-article` (full-screen on phones), the title and close in the header bar, the sections in one column (`gap-6`, `p-4`) each under a label of `text-12` medium `gray-11` (as on the cards), and a footer bar pinned to the bottom with the actions: anything else on the left, then Close/Cancel and the primary action on the right. Section order: a template is Topic + Name (one row), Signals, Data structures, Code examples, Time and Space, Variations, Pitfalls, Patterns, Problems, Links; a pattern is Topics + Title (one row), Rule, Why, Example, Trap, Templates, Problems, Links. The Library sheet shows the name as its title and the Topic as a chip, renders the rest read-only (Markdown and code blocks as on the cards) and ends with Related problems.
+- **Detail sheet** (`features/knowledge/detail-sheet.tsx`): the one shell of a template, a pattern and a Library item. `DialogContent side="right"` of `max-w-article` (full-screen on phones), the title and close in the header bar, the sections in one column (`gap-6`, `p-4`) each under a label of `text-12` medium `gray-11` (as on the cards), and a footer bar pinned to the bottom with the actions: anything else on the left, then Close/Cancel and the primary action on the right. Section order: the Editor header first, then the body (a template: Signals, Data structures, Code examples, Time and Space, Variations, Pitfalls; a pattern: Rule, Why, Example, Trap). The Library sheet shows the name as its title and the Topic as a chip, renders the rest read-only (Markdown and code blocks as on the cards) and ends with Related problems.
+- **Editor header** (`EditorHeader`, `features/knowledge/editor-sheet.tsx`): above the body, in both Editors, new and stored items alike.
+
+  | Row | What |
+  |---|---|
+  | 1 | Name / Title: full width, `h-10`, `text-16` medium |
+  | 2 | Topic picker (rest of the row), then "Library original" while the copy is [untouched](../GLOSSARY.md) |
+  | 3 | Link rows: Problems, Patterns, Templates, with their Suggested chips |
+  | 4 | Links section, only while there are links of another kind (a template's Topic links) |
+
+  - No "Make it yours" box: the badge says it.
 - **Link rows** (`features/links/editable-links.tsx`): label, chips (× removes), "+" picker of that kind only. Saves at once, optimistically.
 
   | Where | Rows | Position |
   |---|---|---|
   | Problem details | Templates, Patterns | under the fields, above Attempts |
-  | Template Editor | Patterns, Problems | above Links |
-  | Pattern Editor | Templates, Problems | above Links |
+  | Template Editor | Problems, Patterns, Templates | Editor header, under the Topic |
+  | Pattern Editor | Problems, Patterns, Templates | Editor header, under the Topics |
 
   - Picker before typing: a "Suggested" group, then same-Topic items, then most recently updated (`orderSuggestions`). Typing searches that kind only.
-  - The Links section below lists every other kind (Topics, item to item); no link shows twice.
+  - The Links section under them lists any other kind (a template's Topic links); no link shows twice.
   - Demo: no ×, "+" disabled with the demo hint.
-- **Topic picker** (`features/knowledge/topic-picker.tsx`): the Editor's first row, left of the title (`sm:w-col-md`; stacked on phones).
+- **Topic picker** (`features/knowledge/topic-picker.tsx`): the Editor header's second row, under the name.
 
   | Editor | Topics | Saved |
   |---|---|---|
@@ -159,7 +169,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
   - No explanation text. Demo: hidden.
 
 ## Library
-`/library` (sixth sidebar item) is a list page like Templates and Patterns: `ListPageHeader`, the Filter bar with search and Topic, one collapsible section per Topic, one card per item (title, kind chip, one-line summary, and a state line only once there is one: Unlocked, Added, Added, newer version). An item's name opens it in the detail sheet over the list (`/library?item=<slug>`, like `?template=`; the old `/library/<slug>` redirects there): it opens at once with the kind and Topic chips and the summary, and the body follows from the server. Three states. Locked: "Log an attempt" with the related problems and "Log attempt", then "Or recall it" with the one textarea; Unlock in the footer. Open: your recall answer if any, the body, Related problems, then "Why are you adding this?" and the problems to link; the footer says "N of 3 left this week" and has "Make it yours". Already added: "In your templates/patterns" (and whether a newer version exists), the body and Related problems, with "Open yours" in the footer. Close and Back close the sheet. In the demo the same sheet shows with its controls disabled. Adopting lands in the Editor on the copy with the "Make it yours" banner; the copy's card says "From library, untouched" until it is edited. No streaks, badges or confetti. Content and its rules: `docs/library-curation.md`.
+`/library` (sixth sidebar item) is a list page like Templates and Patterns: `ListPageHeader`, the Filter bar with search and Topic, one collapsible section per Topic, one card per item (title, kind chip, one-line summary, and a state line only once there is one: Unlocked, Added, Added, newer version). An item's name opens it in the detail sheet over the list (`/library?item=<slug>`, like `?template=`; the old `/library/<slug>` redirects there): it opens at once with the kind and Topic chips and the summary, and the body follows from the server. Three states. Locked: "Log an attempt" with the related problems and "Log attempt", then "Or recall it" with the one textarea; Unlock in the footer. Open: your recall answer if any, the body, Related problems, then "Why are you adding this?" and the problems to link; the footer says "N of 3 left this week" and has "Make it yours". Already added: "In your templates/patterns" (and whether a newer version exists), the body and Related problems, with "Open yours" in the footer. Close and Back close the sheet. In the demo the same sheet shows with its controls disabled. Adopting lands in the Editor on the copy; its card and its Editor header say "Library original" until it is edited. No streaks, badges or confetti. Content and its rules: `docs/library-curation.md`.
 
 ## Words
 Say less. A page has a title and actions, never a subtitle (`PageHeader` has no `description` prop). No helper sentences under headings, no "N items due" summaries, no counts that repeat what's visible. Counts appear only where they change something ("8 of 19" while filtering). Empty states are one short line.

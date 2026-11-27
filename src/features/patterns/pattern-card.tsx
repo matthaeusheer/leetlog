@@ -5,7 +5,7 @@ import { Chip } from "@/components/ui/chip";
 import { Markdown } from "@/components/ui/markdown";
 import { EntryTitle } from "@/features/knowledge/entry-title";
 import { ShowMore } from "@/features/knowledge/show-more";
-import { isUntouched, UntouchedMark } from "@/features/library/make-it-yours";
+import { isUntouched, LibraryOriginal } from "@/features/library/library-original";
 import { CardLinks } from "@/features/links/card-links";
 import type { LinkedEntity } from "@/features/links/queries";
 import type { Pattern } from "@/lib/types";
@@ -42,7 +42,7 @@ export function PatternCard({
                 {topic.title}
               </Chip>
             ))}
-            {isUntouched(pattern) ? <UntouchedMark /> : null}
+            {isUntouched(pattern) ? <LibraryOriginal /> : null}
           </div>
         ) : null}
       </header>
