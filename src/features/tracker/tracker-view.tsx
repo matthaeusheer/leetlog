@@ -271,7 +271,13 @@ export function TrackerView({
   // `seq` counts the requests to open, so `/` focuses the field when it is open already.
   const [picker, setPicker] = useState({ open: false, query: "", seq: 0 });
   const openPicker = useCallback(
-    (query = "") => setPicker((current) => ({ open: true, query, seq: current.seq + 1 })),
+    // `/` while it is open keeps its text (a link's included).
+    (query?: string) =>
+      setPicker((current) => ({
+        open: true,
+        query: query ?? (current.open ? current.query : ""),
+        seq: current.seq + 1,
+      })),
     [],
   );
   // Esc on the untouched row it started goes back to it.

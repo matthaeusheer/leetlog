@@ -33,12 +33,12 @@ type PickerProps = {
   onCreateCustom: (name: string) => boolean;
 };
 
-/** The morph (docs/design.md, Motion). */
+/** The morph (docs/design.md, Motion); its easing and widest width are tokens (tokens.css). */
 const MORPH_MS = 150;
-const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
-/** The field's widest (the `sheet` token) and its least gap to the page title. */
-const FIELD_REM = 32;
 const TITLE_GAP_PX = 12;
+const token = (name: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const easeOut = () => token("--ease-out") || "ease-out";
 
 /**
  * "+ Log attempt" in the Tracker's header (web; phones have the Log sheet). Activated, the button
@@ -74,11 +74,17 @@ export function LogAttemptButton({
   // Stays true while the field morphs back, so the button only shows once it is a button again.
   const [shown, setShown] = useState(active);
   if (active && !shown) setShown(true);
+  // The text it opened with; kept while it morphs back, so closing does not start it again.
+  const [startQuery, setStartQuery] = useState(initialQuery);
+  if (active && startQuery !== initialQuery) setStartQuery(initialQuery);
 
   const done =
     <T,>(pick: (value: T) => boolean) =>
     (value: T) => {
       const started = pick(value);
+      // Not started (the Problem limit's dialog opens): the focus waits on the button, not in the
+      // field that goes.
+      if (!started) button.current?.focus();
       onOpenChange(false);
       return started;
     };
@@ -91,7 +97,6 @@ export function LogAttemptButton({
         disabled={disabled}
         title={disabled ? DEMO_DISABLED_HINT : undefined}
         aria-keyshortcuts="/"
-        aria-expanded={active}
         // Under the field while it is open: the focus can come back to it, the pointer cannot.
         tabIndex={shown ? -1 : undefined}
         className={shown ? "opacity-0" : undefined}
@@ -104,7 +109,7 @@ export function LogAttemptButton({
       {shown ? (
         <MorphField
           // A link (`?add=`) while it is open starts it again with its text.
-          key={initialQuery}
+          key={startQuery}
           button={button}
           open={active}
           openSeq={openSeq}
@@ -113,7 +118,7 @@ export function LogAttemptButton({
             if (returnFocus) button.current?.focus();
             onOpenChange(false);
           }}
-          initialQuery={initialQuery}
+          initialQuery={startQuery}
           problems={picker.problems}
           attemptCounts={picker.attemptCounts}
           onPickExisting={done(picker.onPickExisting)}
@@ -131,29 +136,33 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 function fieldWidth(button: HTMLElement) {
   const right = button.getBoundingClientRect().right;
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  // The `sheet` width, e.g. "32rem".
+  const widest = (Number.parseFloat(token("--spacing-sheet")) || 32) * rem;
   const title = button.closest("[data-page-header]")?.querySelector("h1");
   const left = title ? title.getBoundingClientRect().right + TITLE_GAP_PX : 0;
-  return Math.max(button.offsetWidth, Math.min(FIELD_REM * rem, right - left));
+  return Math.max(button.offsetWidth, Math.min(widest, right - left));
 }
 
-/** From the button's look to the field's: same box, so the first frame is the button. */
-function morphFrames(from: HTMLElement, to: HTMLElement, toWidth: number): Keyframe[] {
-  const a = getComputedStyle(from);
-  const b = getComputedStyle(to);
-  return [
-    {
-      width: `${from.offsetWidth}px`,
-      backgroundColor: a.backgroundColor,
-      borderColor: a.backgroundColor,
-      color: a.color,
-    },
-    {
-      width: `${toWidth}px`,
-      backgroundColor: b.backgroundColor,
-      borderColor: b.borderColor,
-      color: b.color,
-    },
-  ];
+/** The button's look, as a frame: the morph starts and ends on it. */
+function buttonLook(button: HTMLElement): Keyframe {
+  const style = getComputedStyle(button);
+  return {
+    width: `${button.offsetWidth}px`,
+    backgroundColor: style.backgroundColor,
+    borderColor: style.backgroundColor,
+    color: style.color,
+  };
+}
+
+/** How the field looks right now (mid-morph included), as a frame. */
+function fieldLook(field: HTMLElement, width = field.getBoundingClientRect().width): Keyframe {
+  const style = getComputedStyle(field);
+  return {
+    width: `${width}px`,
+    backgroundColor: style.backgroundColor,
+    borderColor: style.borderColor,
+    color: style.color,
+  };
 }
 
 /**
@@ -192,7 +201,9 @@ function MorphField({
   const morph = useRef<Animation | null>(null);
   const [width, setWidth] = useState<number | null>(null);
   const collapsed = useRef(onCollapsed);
-  collapsed.current = onCollapsed;
+  useEffect(() => {
+    collapsed.current = onCollapsed;
+  });
 
   useEffect(() => {
     loadLeetcodeCatalog().then(setCatalog);
@@ -207,13 +218,15 @@ function MorphField({
     to.style.width = `${target}px`;
     setWidth(target);
     if (reducedMotion()) return;
-    const grow = to.animate(morphFrames(from, to, target), {
+    const easing = easeOut();
+    // Same box as the button on the first frame.
+    const grow = to.animate([buttonLook(from), fieldLook(to, target)], {
       duration: MORPH_MS,
-      easing: EASE_OUT,
+      easing,
     });
     const fade = inputRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: MORPH_MS,
-      easing: EASE_OUT,
+      easing,
     });
     morph.current = grow;
     // The next measure must see the field's own look, not a frame of this.
@@ -236,10 +249,12 @@ function MorphField({
       collapsed.current();
       return;
     }
+    // From where it is: closed while still growing, it turns back without a jump.
+    const now = fieldLook(to);
     morph.current?.cancel();
-    const shrink = to.animate(morphFrames(from, to, to.offsetWidth).reverse(), {
+    const shrink = to.animate([now, buttonLook(from)], {
       duration: MORPH_MS,
-      easing: EASE_OUT,
+      easing: easeOut(),
       fill: "forwards",
     });
     const fade = inputRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], {
@@ -324,10 +339,12 @@ function MorphField({
           value={query}
           onValueChange={setQuery}
           onFocus={() => setFocused(true)}
-          onBlur={() => {
+          onBlur={(event) => {
             // Another window or tab is not leaving it.
             if (!document.hasFocus()) return;
             setFocused(false);
+            // Esc or a pick that did not start already closed it, focusing the button.
+            if (event.relatedTarget === button.current) return;
             if (open && query.trim() === "") onClose(false);
           }}
           placeholder="Problem name or number"
