@@ -100,7 +100,14 @@ Color is spent where it carries meaning, and only once per row:
 
 | Exception | What | Reduced motion |
 |---|---|---|
-| **Spotlight** (`Spotlight`, `spotlight-*`) | SVG ring 4px outside the control's rounded rect (its radius + 4px), fixed overlay; comet: warm head (near-white in dark) → `heat-3` tail fading out, stacked dashes along the path (constant speed, corners included), blurred glow; 3 laps in 4.5s eased as a whole, fades by 4.9s; page dimmed (40% black, cutout round the control) for the first second; no layout change, no clicks, `aria-hidden` | Still `heat-3` ring 4px off the control (box-shadow, so focus rings still show) while spotlit, no dim |
+| **Spotlight** (`Spotlight`, `spotlight-*`) | Soft glow round the control, page dimmed ~2s; fixed SVG overlay, no layout change, no clicks, `aria-hidden` (details below) | Still `heat-3` ring while spotlit (box-shadow, keeps focus rings): 4px off, or 2px inset for `inside`; no dim |
+
+| Spotlight part | What |
+|---|---|
+| Light | Ring stroked (2px `spotlight-core`, blurred 8px `spotlight-glow` halo), masked by soft radial blobs trailing the head; brighter head (warm; near-white in dark). No dashes, no steps |
+| Placement | `outside`: 4px off (primary buttons). `inside`: 2px in, clipped to the control (nav items, menu button) |
+| Timing | 3 laps in 4.5s, eased as a whole; fades out by 4.9s |
+| Dim | 40% black, cutout = the control; eased in 0.4s, out 1.4–2s |
 
 | Where (0 saved Problems, not the Demo) | Spotlit control |
 |---|---|
@@ -218,7 +225,7 @@ Never a two-digit year (`22.11.25` reads like two days). No year headings: the T
 Tooltips render in a portal with fixed positioning and are clamped to the viewport, so scroll containers never clip them (`useChartTooltip`).
 
 ## Banned
-Gradients, glassmorphism, emoji in the UI, colored section backgrounds, card shadows, centered hero layouts (the exceptions for gradient and centring: [Marketing surface](#marketing-surface); in the app only the Spotlight's comet, see [Motion](#motion)), and **arbitrary Tailwind values** (`p-[13px]`, `text-[#fff]`). `scripts/check-arbitrary.mjs` fails CI on arbitrary values outside `tokens.css`. Arbitrary *variants* (`data-[state=open]:`) are allowed.
+Gradients, glassmorphism, emoji in the UI, colored section backgrounds (except the Get-started banner: `get-started` fill + border, mixed from `heat-1`/`heat-2`), card shadows, centered hero layouts (the exceptions for gradient and centring: [Marketing surface](#marketing-surface); in the app only the Spotlight's glow, see [Motion](#motion)), and **arbitrary Tailwind values** (`p-[13px]`, `text-[#fff]`). `scripts/check-arbitrary.mjs` fails CI on arbitrary values outside `tokens.css`. Arbitrary *variants* (`data-[state=open]:`) are allowed.
 
 ## Marketing surface
 The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landing/`) and the login page. Always dark (`data-surface="marketing"`), modelled on vercel.com/home. Every rule above applies, with these exceptions, which exist **only** here:

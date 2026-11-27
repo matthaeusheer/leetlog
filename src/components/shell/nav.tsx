@@ -72,7 +72,7 @@ function NavLink({
         </>
       )}
       {/* After a Get-started banner action pointing at this page. */}
-      {spotlight?.nav === item.href ? <Spotlight key={spotlight.run} /> : null}
+      {spotlight?.nav === item.href ? <Spotlight key={spotlight.run} placement="inside" /> : null}
     </Link>
   );
 }
