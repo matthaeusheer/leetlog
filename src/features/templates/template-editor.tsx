@@ -11,7 +11,6 @@ import {
   type EditorProps,
   EditorSheet,
   TITLE_CELL,
-  TOPIC_CELL,
   TOPIC_TITLE_ROW,
 } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
@@ -153,16 +152,14 @@ export function TemplateEditor({
       }
     >
       <div className={TOPIC_TITLE_ROW}>
-        <div className={TOPIC_CELL}>
-          <Label htmlFor="template-topic">Topic</Label>
-          <TopicPicker
-            id="template-topic"
-            options={topicOptions(topics)}
-            value={topicIds}
-            onChange={([topicId]) => set("topic_id", topicId ?? null)}
-            disabled={demo}
-          />
-        </div>
+        <TopicPicker
+          id="template-topic"
+          label="Topic"
+          options={topicOptions(topics)}
+          value={topicIds}
+          onChange={([topicId]) => set("topic_id", topicId ?? null)}
+          disabled={demo}
+        />
         <div className={TITLE_CELL}>
           <Label htmlFor="template-name">Name</Label>
           <Input

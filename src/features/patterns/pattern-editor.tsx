@@ -7,7 +7,6 @@ import {
   type EditorProps,
   EditorSheet,
   TITLE_CELL,
-  TOPIC_CELL,
   TOPIC_TITLE_ROW,
 } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
@@ -50,12 +49,19 @@ export function PatternEditor({
   const links = pattern ? stored : draftLinksState(draftLinks, setDraftLinks);
   const chosenTopics = topicLinks(links.links);
   const setTopics = (next: string[]) => {
+    const added = topics
+      .filter((topic) => next.includes(topic.id))
+      .filter((topic) => !chosenTopics.some((link) => link.id === topic.id))
+      .map((topic): LinkedEntity => ({ kind: "topic", id: topic.id, title: topic.name }));
+    if (!pattern) {
+      // One new list, so several changes at once do not overwrite each other.
+      const kept = draftLinks.filter((link) => link.kind !== "topic" || next.includes(link.id));
+      return setDraftLinks([...kept, ...added]);
+    }
+    // A Topic still being stored stays until it is: removing it would race its add.
     for (const link of chosenTopics)
-      if (!link.pending && !next.includes(link.id)) links.remove(link);
-    const added = topics.filter(
-      (topic) => next.includes(topic.id) && !chosenTopics.some((link) => link.id === topic.id),
-    );
-    for (const topic of added) links.add({ kind: "topic", id: topic.id, title: topic.name });
+      if (!link.pending && !next.includes(link.id)) stored.remove(link);
+    for (const link of added) stored.add(link);
   };
   const set = (key: keyof PatternFields, value: string) =>
     setFields((current) => ({ ...current, [key]: value }));
@@ -82,17 +88,15 @@ export function PatternEditor({
       }
     >
       <div className={TOPIC_TITLE_ROW}>
-        <div className={TOPIC_CELL}>
-          <Label htmlFor="pattern-topics">Topics</Label>
-          <TopicPicker
-            id="pattern-topics"
-            multiple
-            options={topicOptions(topics)}
-            value={chosenTopics.map((link) => link.id)}
-            onChange={setTopics}
-            disabled={demo}
-          />
-        </div>
+        <TopicPicker
+          id="pattern-topics"
+          label="Topics"
+          multiple
+          options={topicOptions(topics)}
+          value={chosenTopics.map((link) => link.id)}
+          onChange={setTopics}
+          disabled={demo}
+        />
         <div className={TITLE_CELL}>
           <Label htmlFor="pattern-title">Title</Label>
           <Input

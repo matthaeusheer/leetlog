@@ -26,9 +26,8 @@ import type { EntryEditor } from "./use-entry-editor";
  */
 export type EditorProps<T> = { entry: T | null; editor: EntryEditor; gone: boolean };
 
-/** The Editor's first row: the Topic picker, then the title; stacked on phones. */
+/** The Editor's first row: the Topic picker, then the title (`TITLE_CELL`); stacked on phones. */
 export const TOPIC_TITLE_ROW = "flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-3";
-export const TOPIC_CELL = "flex flex-col gap-1 sm:w-col-md sm:shrink-0";
 export const TITLE_CELL = "flex min-w-0 flex-1 flex-col gap-1";
 
 type Problem = { message: string; signIn?: boolean };
