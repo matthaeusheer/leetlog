@@ -6,46 +6,42 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { FirstRunBeam } from "@/components/ui/first-run-beam";
 import { Kbd } from "@/components/ui/kbd";
+import { Spotlight } from "@/components/ui/spotlight";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
-import { useNavHint } from "./first-run-hint";
 import { useNavDrawer } from "./nav-drawer";
 import { isActive, NAV_ITEMS, type NavItem } from "./nav-items";
 import { railCookie } from "./rail";
 import { useGoShortcuts, useRailShortcut } from "./shortcuts";
+import { useSpotlight } from "./spotlight";
 import { ThemeToggle } from "./theme";
 import { Wordmark } from "./wordmark";
 
 /** Idle delay before the data of the main pages is prefetched, so first paint is never competing. */
 const WARM_DELAY_MS = 1500;
 
-/** The nav item the First-run hint points at on the Dashboard. */
-const TRACKER = "/tracker";
-
 /**
  * A sidebar link that prefetches its page's data, not just its shell: for the main pages once
  * the browser is idle (`warm`), for any page the moment the pointer or focus arrives. Next
  * re-prefetches on hover when the cached copy has gone stale. `drawer` is the phone drawer's
- * always-labelled, 44px-tall variant. `hint`: the First-run hint's beam.
+ * always-labelled, 44px-tall variant.
  */
 function NavLink({
   item,
   active,
   warm,
   drawer,
-  hint,
   onNavigate,
 }: {
   item: NavItem;
   active: boolean;
   warm: boolean;
   drawer?: boolean;
-  hint?: boolean;
   onNavigate?: () => void;
 }) {
   const [intent, setIntent] = useState(false);
+  const spotlight = useSpotlight();
   return (
     <Link
       href={item.href}
@@ -56,7 +52,7 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex items-center rounded-control transition-colors duration-150 ease-out",
+        "group flex items-center rounded-control transition-colors duration-150 ease-out",
         drawer ? "h-tap gap-3 px-3 text-15" : "h-8 gap-2 px-2 text-14",
         active
           ? "bg-gray-5 font-medium text-gray-12"
@@ -75,7 +71,8 @@ function NavLink({
           </span>
         </>
       )}
-      {hint ? <FirstRunBeam /> : null}
+      {/* After a Get-started banner action pointing at this page. */}
+      {spotlight?.nav === item.href ? <Spotlight key={spotlight.run} /> : null}
     </Link>
   );
 }
@@ -87,7 +84,6 @@ function NavLink({
 function NavDrawer({ account, warm }: { account?: React.ReactNode; warm: boolean }) {
   const pathname = usePathname();
   const drawer = useNavDrawer();
-  const hint = useNavHint();
   const setOpen = drawer?.setOpen;
   // Back/forward, or a link inside the account menu: a new page never opens under the drawer.
   // biome-ignore lint/correctness/useExhaustiveDependencies: close on every pathname change
@@ -123,7 +119,6 @@ function NavDrawer({ account, warm }: { account?: React.ReactNode; warm: boolean
                 active={isActive(pathname, item.href)}
                 warm={warm}
                 drawer
-                hint={hint && item.href === TRACKER}
                 onNavigate={() => drawer.setOpen(false)}
               />
             ))}
@@ -151,7 +146,6 @@ export function Nav({
   collapsed?: boolean;
 }) {
   const pathname = usePathname();
-  const hint = useNavHint();
   useGoShortcuts();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const toggle = useCallback(() => setCollapsed((was) => !was), []);
@@ -199,15 +193,7 @@ export function Nav({
 
         {NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
-          const link = (
-            <NavLink
-              key={item.href}
-              item={item}
-              active={active}
-              warm={warm}
-              hint={hint && item.href === TRACKER}
-            />
-          );
+          const link = <NavLink key={item.href} item={item} active={active} warm={warm} />;
           return (
             <div key={item.href} className="rail-wide:contents">
               <div className="rail-wide:hidden">
