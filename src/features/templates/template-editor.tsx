@@ -4,12 +4,19 @@ import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
-import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { SECTION_LABEL } from "@/features/knowledge/detail-sheet";
-import { type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
+import {
+  type EditorProps,
+  EditorSheet,
+  TITLE_CELL,
+  TOPIC_CELL,
+  TOPIC_TITLE_ROW,
+} from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
+import { topicOptions } from "@/features/knowledge/topic-options";
+import { TopicPicker } from "@/features/knowledge/topic-picker";
 import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
 import { DraftLinks, EditableLinks, PROBLEM_LINK_ROWS } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
@@ -55,12 +62,6 @@ export function TemplateEditor({
       : [{ key: newId(), title: "", language: "python", code: "" }],
   );
   const [draftLinks, setDraftLinks] = useState<LinkedEntity[]>([]);
-  const topicOptions: ChipOption[] = topics.map((topic) => ({
-    value: topic.id,
-    label: topic.name,
-    tint: topic.hue,
-  }));
-
   const topicIds = fields.topic_id ? [fields.topic_id] : [];
 
   const set = (key: keyof TemplateFields, value: string | null) =>
@@ -151,8 +152,18 @@ export function TemplateEditor({
         ) : null
       }
     >
-      <div className="grid grid-cols-1 gap-x-3 gap-y-6 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
+      <div className={TOPIC_TITLE_ROW}>
+        <div className={TOPIC_CELL}>
+          <Label htmlFor="template-topic">Topic</Label>
+          <TopicPicker
+            id="template-topic"
+            options={topicOptions(topics)}
+            value={topicIds}
+            onChange={([topicId]) => set("topic_id", topicId ?? null)}
+            disabled={demo}
+          />
+        </div>
+        <div className={TITLE_CELL}>
           <Label htmlFor="template-name">Name</Label>
           <Input
             id="template-name"
@@ -161,16 +172,6 @@ export function TemplateEditor({
             readOnly={demo}
             value={fields.name}
             onChange={(event) => set("name", event.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label>Topic</Label>
-          <ChipSelect
-            ariaLabel="Topic"
-            value={fields.topic_id}
-            options={topicOptions}
-            disabled={demo}
-            onChange={(value) => set("topic_id", value)}
           />
         </div>
       </div>

@@ -46,7 +46,7 @@ export function PatternsList({
       renderCard={({ pattern, links }, onOpen) => (
         <PatternCard pattern={pattern} links={links} onOpen={onOpen} />
       )}
-      renderEditor={(props) => <PatternEditor {...props} />}
+      renderEditor={(props) => <PatternEditor {...props} topics={topics} />}
     />
   );
 }
