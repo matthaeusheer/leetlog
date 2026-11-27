@@ -42,8 +42,9 @@ export type SectionPage = "templates" | "patterns" | "library";
 /** Kept per browser in a cookie, so the page renders the right sections on the server. */
 export const sectionCollapseCookieName = (page: SectionPage) => `sections-${page}`;
 
-const KEY = /^[a-z0-9-]+$/i;
-const MAX_KEYS = 200;
+const SECTION_KEY = /^[a-z0-9-]+$/i;
+/** 100 Topic ids stay under the 4 KB a browser keeps of a cookie. */
+const MAX_KEYS = 100;
 
 /** `e` or `c` (every section open or closed), then the toggled keys: `c.<id>.<id>`. */
 export function serializeSectionCollapse(state: SectionCollapse): string {
@@ -53,7 +54,7 @@ export function serializeSectionCollapse(state: SectionCollapse): string {
 export function parseSectionCollapse(raw: string | undefined): SectionCollapse {
   const [mode, ...except] = (raw ?? "").split(".");
   if ((mode !== "c" && mode !== "e") || except.length > MAX_KEYS) return ALL_OPEN;
-  if (!except.every((key) => KEY.test(key))) return ALL_OPEN;
+  if (!except.every((key) => SECTION_KEY.test(key))) return ALL_OPEN;
   return { collapsed: mode === "c", except };
 }
 

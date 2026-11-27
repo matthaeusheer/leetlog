@@ -16,7 +16,7 @@ import {
 } from "@/lib/section-collapse";
 
 /** Fired on every change, so the page re-reads its state. */
-const EVENT = "leetlog-sections-change";
+const CHANGE_EVENT = "leetlog-sections-change";
 /** The state of this tab, so the toggles work even where cookies cannot be written. */
 const memory = new Map<SectionPage, string>();
 
@@ -38,12 +38,12 @@ function write(page: SectionPage, state: SectionCollapse) {
     // biome-ignore lint/suspicious/noDocumentCookie: tiny non-sensitive preference cookie
     document.cookie = sectionCollapseCookie(page, state);
   } catch {}
-  window.dispatchEvent(new Event(EVENT));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 function subscribe(onChange: () => void) {
-  window.addEventListener(EVENT, onChange);
-  return () => window.removeEventListener(EVENT, onChange);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => window.removeEventListener(CHANGE_EVENT, onChange);
 }
 
 /**

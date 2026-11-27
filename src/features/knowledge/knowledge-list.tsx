@@ -13,7 +13,6 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { fuzzyScoreFields } from "@/lib/fuzzy";
-import { isOpen } from "@/lib/section-collapse";
 import { groupByTopic, type TopicSection } from "@/lib/topic-groups";
 import type { Topic } from "@/lib/types";
 import { CollapseAllButton } from "./collapse-all";
@@ -29,6 +28,8 @@ import {
 import { topicOptions } from "./topic-options";
 import { useEntryEditor } from "./use-entry-editor";
 import { useSectionCollapse } from "./use-section-collapse";
+
+const SECTION_PAGE = { template: "templates", pattern: "patterns" } as const;
 
 /**
  * The Overview of Templates or Patterns: search and Topic filter, then one section per Topic, with
@@ -134,15 +135,15 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
 
   const sectionsId = useId();
   const collapse = useSectionCollapse({
-    page: `${kind}s` as const,
+    page: SECTION_PAGE[kind],
     initial: initialSections,
     keys: sections.map((section) => section.key),
     filtering,
   });
-  const { state: collapseState, toggle: toggleSection } = collapse;
+  const { state: collapseState, isOpen: isSectionOpen, toggle: toggleSection } = collapse;
 
   // Rendering every card takes a while; opening and closing the Editor must not.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `toggleSection` changes only with these
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the section callbacks change only with these
   const cards = useMemo(
     () => (
       <TopicSections id={sectionsId}>
@@ -150,7 +151,7 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
           <Section
             key={section.key}
             section={section}
-            open={isOpen(collapseState, section.key)}
+            open={isSectionOpen(section.key)}
             onToggle={() => toggleSection(section.key)}
           >
             {section.items.map((item) => (

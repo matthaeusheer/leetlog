@@ -134,10 +134,12 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 - The five list pages (Tracker, Templates, Patterns, Graph, Library) are full-bleed with a 16px gutter and share `ListPageHeader`: a fixed 64px title row with the page's actions, then the Filter bar. No lines inside the header or under Topic section headings: spacing separates; tables, sheets and cards keep theirs. The page scrolls below it. Nothing may sit between the title row and the search field or make the row wrap, so both stay on the same pixels when switching pages; `scripts/header-check.mjs` measures it. Graph keeps its title row bare: its controls (kind toggles, Reset view) float on the canvas, top-right, next to what they filter. The other pages use `PageColumn` and `PageHeader`.
 - **Topic sections** (Templates, Patterns, Library; `Section`, `useSectionCollapse`, `lib/section-collapse.ts`): each header toggles its section; **Collapse all / Expand all** sits right of Filter in the Filter bar (`extra` slot, like the Tracker's Sort).
 
-  | | |
+  | Aspect | Rule |
   |---|---|
   | Default | all expanded |
-  | Button | `secondary` `sm` (Filter's height), list-chevrons icon; label = what a click does: "Collapse all" while any section is open, else "Expand all"; both labels share one cell, so its width never changes; `aria-expanded`, `aria-controls` the sections |
+  | Look | `secondary` `sm` (Filter's height), list-chevrons icon, after the divider (kept when Filter is gone) |
+  | Label | what a click does: "Collapse all" while any section is open, else "Expand all"; fixed width |
+  | A11y | `aria-expanded`, `aria-controls` the sections; focus stays on it |
   | Single toggles | the button follows them; all closed by hand = Collapse all (a Topic added later arrives closed) |
   | Remembered | per page and browser, cookie `sections-<page>` (path-scoped to the page) read by the server, so the first frame is right; works for the tab when cookies can't be written |
   | Searching / filtering | results start all expanded; toggles there are not remembered; Clear returns to the remembered state |
