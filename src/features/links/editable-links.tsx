@@ -95,7 +95,7 @@ const ROW_LABELS: Record<RowKind, { label: string; singular: string }> = {
 };
 
 /** Links of an entity that is not stored yet: kept by the caller until it is saved. */
-function draftLinksState(
+export function draftLinksState(
   links: LinkedEntity[],
   onChange: (links: LinkedEntity[]) => void,
 ): LinksState {
@@ -137,14 +137,20 @@ export function DraftLinks({
   return <LinksSections state={draftLinksState(links, onChange)} rows={rows} topics={topics} />;
 }
 
-function LinksSections({
+/**
+ * The kind rows, then the generic Links section, over links the caller holds (when something else,
+ * such as the Topic picker, changes the same links). Kinds in `hide` show nowhere here.
+ */
+export function LinksSections({
   state,
   rows,
   topics,
+  hide = [],
 }: {
   state: LinksState;
   rows: NonNullable<RowOptions["rows"]>;
   topics?: string[];
+  hide?: readonly PickerKind[];
 }) {
   return (
     <>
@@ -155,7 +161,7 @@ function LinksSections({
           topics ?? state.links.filter((link) => link.kind === "topic").map((link) => link.id)
         }
       />
-      <LinksSection state={state} hide={rows} />
+      <LinksSection state={state} hide={[...rows, ...hide]} />
     </>
   );
 }

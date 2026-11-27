@@ -22,7 +22,7 @@ import {
   KnowledgeFilterBar,
   type KnowledgeFilters,
 } from "./knowledge-filter-bar";
-import { topicFilterOptions } from "./topic-options";
+import { topicOptions } from "./topic-options";
 import { useEntryEditor } from "./use-entry-editor";
 
 /**
@@ -95,10 +95,7 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
   }
   const topicName = useMemo(() => new Map(topics.map((topic) => [topic.id, topic.name])), [topics]);
 
-  const topicOptions = useMemo(
-    () => topicFilterOptions(topics, items, topicIdsOf, filters.topics),
-    [topics, items, topicIdsOf, filters.topics],
-  );
+  const filterOptions = useMemo(() => topicOptions(topics), [topics]);
 
   const visible = useMemo(() => {
     const query = filters.query.trim();
@@ -176,7 +173,7 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
             <KnowledgeFilterBar
               filters={filters}
               onChange={setFilters}
-              topicOptions={topicOptions}
+              topicOptions={filterOptions}
               searchLabel={`Search ${noun}`}
               placeholder={`Search ${noun}...`}
               summary={filtering ? `${visible.length} of ${items.length}` : null}

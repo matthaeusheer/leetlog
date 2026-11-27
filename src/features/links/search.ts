@@ -22,7 +22,7 @@ const MAX_SAME_TOPIC_PATTERNS = 100;
 export const likePattern = (needle: string) =>
   `%${needle.replace(/[%_]/g, (char) => `\\${char}`)}%`;
 
-/** The kinds that have their own link row (Topics are picked in the Links section). */
+/** The kinds that have their own link row (Topics are picked in the Topic picker or the Links section). */
 export const ROW_KINDS = ["problem", "template", "pattern"] as const;
 export type RowKind = (typeof ROW_KINDS)[number];
 

@@ -126,12 +126,8 @@ export async function searchEntities(
         : problems.order("updated_at", { ascending: false }),
     supabase.from("templates").select("id, name").ilike("name", pattern).limit(limit),
     supabase.from("patterns").select("id, title").ilike("title", pattern).limit(limit),
-    supabase
-      .from("topics")
-      .select("id, name")
-      .ilike("name", pattern)
-      .order("position")
-      .limit(limit),
+    // Every matching Topic, in the user's order: few enough that the picker's list just scrolls.
+    supabase.from("topics").select("id, name").ilike("name", pattern).order("position"),
   ]);
   return {
     ok: true,
