@@ -1,5 +1,5 @@
 import { catalogProblem } from "@/lib/knowledge/neetcode150";
-import { conceptVector, cosine, type OwnTopic, topicNode } from "./concepts";
+import { conceptVector, cosine, coverage, type OwnTopic, topicNode } from "./concepts";
 import { type Analyzed, analyze, gramSimilarity, termsOf, trigrams } from "./text";
 
 export const MATCH_KINDS = ["topic", "template", "pattern", "problem"] as const;
@@ -70,6 +70,8 @@ const SURE = 0.6;
  * all its node.
  */
 const OWN_TOPIC = 0.5;
+/** Spread activation of a Topic's node at which the query is wholly about that Topic. */
+const TOPIC_REACHED = 0.6;
 /** A LeetCode number's NeetCode Topic, when the user did not choose one. */
 const CATALOG_TOPIC = 0.3;
 
@@ -112,9 +114,13 @@ function conceptsOf(item: MatchQuery | MatchItem, fields: Read, self?: TopicRef)
   return { vector, sure: own.length ? 1 : Math.min(1, strongest / SURE) };
 }
 
-/** Its neighbours in the link graph: what it links to and its Topics. */
+/** What it links to and its Topics: left out of its suggestions. */
 const neighbours = (item: MatchQuery | MatchItem) =>
   new Set([...(item.links ?? []), ...(item.topics ?? []).map((topic) => `topic:${topic.id}`)]);
+
+/** Its neighbours in the link graph but Topics, which the same-Topic signal counts. */
+const linkedItems = (item: MatchQuery | MatchItem) =>
+  new Set((item.links ?? []).filter((link) => !link.startsWith("topic:")));
 
 function jaccard(a: Set<string>, b: Set<string>) {
   if (!a.size || !b.size) return 0;
@@ -250,7 +256,7 @@ export function rankMatches(
   const { wanted, ideal } = queryTerms(queryFields, df, docs.length);
 
   const { vector: queryVector, sure: querySure } = conceptsOf(query, queryFields);
-  const queryNeighbours = neighbours(query);
+  const queryLinked = linkedItems(query);
   const queryTopics = new Set((query.topics ?? []).map((topic) => topic.id));
   const queryGrams = query.title.trim() ? trigrams(query.title) : null;
 
@@ -267,12 +273,20 @@ export function rankMatches(
       bm25 +=
         weight * idf * ((tf * (K1 + 1)) / (tf + K1 * (1 - B + (B * doc.length) / averageLength)));
     }
+    let concepts =
+      ((cosine(queryVector, doc.vector) + coverage(queryVector, doc.vector)) / 2) *
+      Math.sqrt(querySure * doc.sure);
+    // A Topic is one node: how strongly the query's concepts lead to it.
+    if (item.kind === "topic") {
+      const reached = queryVector.get(topicNode(item.title)) ?? 0;
+      concepts = Math.max(concepts, Math.min(1, reached / TOPIC_REACHED));
+    }
     const signals: Signals = {
-      concepts: cosine(queryVector, doc.vector) * Math.sqrt(querySure * doc.sure),
+      concepts,
       // The share of what the query says that this item says too.
       words: ideal ? Math.min(1, bm25 / ideal) : 0,
       spelling: queryGrams ? gramSimilarity(queryGrams, doc.titleGrams) : 0,
-      graph: jaccard(queryNeighbours, neighbours(item)),
+      graph: jaccard(queryLinked, linkedItems(item)),
       topic: (item.topics ?? []).some((topic) => queryTopics.has(topic.id)) ? 1 : 0,
     };
     // A shared spelling below a third is noise.

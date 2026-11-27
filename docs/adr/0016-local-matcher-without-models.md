@@ -28,3 +28,4 @@ It runs on the server over the user's own rows. A golden set of queries is teste
 - Quality depends on the lexicon; new concepts are a code change with a golden test.
 - Explainable and reproducible: the same text gives the same suggestions.
 - No new infrastructure, no data leaves the server.
+- How it works and how to add a concept: [docs/concepts/matcher.md](../concepts/matcher.md).

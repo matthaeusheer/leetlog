@@ -76,7 +76,7 @@ describe("golden set on the seeded knowledge", () => {
       title: "Tree recursion order",
       text: "Pre-order when the parent decides something for its children, post-order when a node needs its children's results first, in-order to read a BST in sorted order.",
     });
-    expect(first("topic")).toBe(topicRef(TOPIC.trees).id);
+    expect(chips("topic")[0]).toBe(topicRef(TOPIC.trees).id);
     expect(first("template")).toBe("DFS on a Tree or Grid");
     expect(chips("template")).not.toContain("Intervals (sort, then sweep)");
     expect(chips("pattern")).not.toContain("Overlap questions start with a sort by start time");
@@ -94,6 +94,11 @@ describe("golden set on the seeded knowledge", () => {
     [200, "DFS on a Tree or Grid"],
     [56, "Intervals (sort, then sweep)"],
     [875, "Binary Search (on the answer)"],
+    [124, "DFS on a Tree or Grid"],
+    [543, "DFS on a Tree or Grid"],
+    [104, "DFS on a Tree or Grid"],
+    [1448, "DFS on a Tree or Grid"],
+    [199, "Tree BFS (level-order)"],
   ])("Problem details of #%i: %s first", (number, template) => {
     expect(run(problem(number)).first("template")).toBe(template);
   });

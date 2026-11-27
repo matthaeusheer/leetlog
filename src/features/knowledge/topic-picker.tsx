@@ -83,7 +83,7 @@ export function TopicPicker({
             disabled={disabled}
             title={disabled ? DEMO_DISABLED_HINT : undefined}
             className={cn(
-              "flex min-w-0 flex-1 flex-wrap items-center gap-1 text-left outline-none",
+              "flex min-w-fit flex-1 flex-wrap items-center gap-1 text-left outline-none",
               disabled && "cursor-not-allowed",
             )}
           >

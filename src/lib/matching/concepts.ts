@@ -165,3 +165,18 @@ function norm(vector: Map<string, number>): number {
   }
   return cached;
 }
+
+/**
+ * How much of `query`'s concept mass `item` holds too (0 to 1). Unlike the cosine it does not
+ * punish an item for also being about other things (a Template for trees and grids).
+ */
+export function coverage(query: Map<string, number>, item: Map<string, number>): number {
+  let total = 0;
+  let shared = 0;
+  for (const [id, value] of query) {
+    total += value;
+    const other = item.get(id);
+    if (other) shared += Math.min(value, other);
+  }
+  return total ? shared / total : 0;
+}
