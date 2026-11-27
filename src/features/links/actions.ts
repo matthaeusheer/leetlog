@@ -14,8 +14,16 @@ import type { ActionResult } from "@/lib/types";
 import { refsExist } from "./insert";
 import { type LinkedEntity, loadLinks } from "./queries";
 import { type EntityOption, likePattern, ROW_KINDS, type RowKind, searchKind } from "./search";
+import {
+  NO_SUGGESTIONS,
+  parseSuggestInput,
+  type SuggestInput,
+  type Suggestions,
+} from "./suggest-input";
+import { loadSuggestions } from "./suggestions";
 
 export type { EntityOption } from "./search";
+export type { Suggestion, Suggestions } from "./suggest-input";
 
 const INVALID: ActionResult<never> = { ok: false, error: "That is not something to link." };
 
@@ -155,4 +163,22 @@ export async function searchEntities(
       })),
     ],
   };
+}
+
+/**
+ * Suggested links for the item being edited, per kind, best first (ADR 0016). Reads only; the
+ * demo gets none.
+ */
+export async function suggestLinks(input: SuggestInput): Promise<ActionResult<Suggestions>> {
+  const viewer = await readableUser();
+  if (!viewer) return { ok: false, error: SIGNED_OUT_MESSAGE };
+  const parsed = parseSuggestInput(input);
+  if (!parsed) return INVALID;
+  if (viewer.kind === "demo") return { ok: true, data: NO_SUGGESTIONS };
+  try {
+    return { ok: true, data: await loadSuggestions(viewer.supabase, viewer.user.id, parsed) };
+  } catch {
+    // A hint, not worth a database message in the browser.
+    return { ok: false, error: "No suggestions right now." };
+  }
 }

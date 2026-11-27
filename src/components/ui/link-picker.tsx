@@ -22,6 +22,7 @@ export function LinkPicker({
   label = "Link",
   kinds = ALL_KINDS,
   compact = false,
+  suggested = [],
 }: {
   /** Results, or why there are none (signed out, offline). */
   onSearch: (
@@ -35,6 +36,8 @@ export function LinkPicker({
   kinds?: PickerKind[];
   /** A "+" icon button, `label` as its accessible name. */
   compact?: boolean;
+  /** Suggested links: a "Suggested" group on top until the user types. */
+  suggested?: PickerOption[];
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -67,11 +70,20 @@ export function LinkPicker({
     };
   }, [open, query, onSearch]);
 
-  const visible = options.filter(
-    (option) => kinds.includes(option.kind) && !exclude.includes(`${option.kind}:${option.id}`),
-  );
+  const keyOf = (option: PickerOption) => `${option.kind}:${option.id}`;
+  const shown = (option: PickerOption) =>
+    kinds.includes(option.kind) && !exclude.includes(keyOf(option));
+  // Only before typing: a search lists what matches it.
+  const top = query.trim() ? [] : suggested.filter(shown);
+  const topKeys = new Set(top.map(keyOf));
+  const visible = options.filter((option) => shown(option) && !topKeys.has(keyOf(option)));
   const listed = ENTITY_KINDS.filter(({ kind }) => kinds.includes(kind));
   const single = listed.length === 1;
+  const pick = (option: PickerOption) => {
+    onPick(option);
+    setOpen(false);
+    setQuery("");
+  };
 
   return (
     <Popover
@@ -108,32 +120,23 @@ export function LinkPicker({
             placeholder={`Search ${listFormat.format(listed.map(({ label }) => label.toLowerCase()))}`}
           />
           <CommandList>
-            {!loading && !visible.length ? (
+            {!loading && !visible.length && !top.length ? (
               <CommandEmpty>{problem ?? "No matches"}</CommandEmpty>
             ) : null}
-            {listed.map(({ kind, label, icon: Icon }) => {
+            {top.length ? (
+              <CommandGroup heading="Suggested">
+                {top.map((option) => (
+                  <PickerItem key={keyOf(option)} option={option} onSelect={pick} />
+                ))}
+              </CommandGroup>
+            ) : null}
+            {listed.map(({ kind, label }) => {
               const items = visible.filter((option) => option.kind === kind);
               if (!items.length) return null;
               return (
-                <CommandGroup key={kind} heading={single ? undefined : label}>
+                <CommandGroup key={kind} heading={single && !top.length ? undefined : label}>
                   {items.map((option) => (
-                    <CommandItem
-                      key={`${option.kind}:${option.id}`}
-                      value={`${option.kind}:${option.id}`}
-                      onSelect={() => {
-                        onPick(option);
-                        setOpen(false);
-                        setQuery("");
-                      }}
-                    >
-                      <Icon strokeWidth={1.5} />
-                      <span className="truncate">{option.title}</span>
-                      {option.detail ? (
-                        <span className="ml-auto text-12 text-gray-10 tabular-nums">
-                          {option.detail}
-                        </span>
-                      ) : null}
-                    </CommandItem>
+                    <PickerItem key={keyOf(option)} option={option} onSelect={pick} />
                   ))}
                 </CommandGroup>
               );
@@ -142,5 +145,25 @@ export function LinkPicker({
         </C>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** One option: its kind's icon, title and detail (a Problem's number). */
+function PickerItem({
+  option,
+  onSelect,
+}: {
+  option: PickerOption;
+  onSelect: (option: PickerOption) => void;
+}) {
+  const Icon = ENTITY_KINDS.find(({ kind }) => kind === option.kind)?.icon ?? Link2;
+  return (
+    <CommandItem value={`${option.kind}:${option.id}`} onSelect={() => onSelect(option)}>
+      <Icon strokeWidth={1.5} />
+      <span className="truncate">{option.title}</span>
+      {option.detail ? (
+        <span className="ml-auto text-12 text-gray-10 tabular-nums">{option.detail}</span>
+      ) : null}
+    </CommandItem>
   );
 }

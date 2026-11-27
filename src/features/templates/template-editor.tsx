@@ -17,8 +17,14 @@ import { MarkdownField } from "@/features/knowledge/markdown-field";
 import { topicOptions } from "@/features/knowledge/topic-options";
 import { TopicPicker } from "@/features/knowledge/topic-picker";
 import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
-import { DraftLinks, EditableLinks, PROBLEM_LINK_ROWS } from "@/features/links/editable-links";
+import {
+  draftLinksState,
+  LinksSections,
+  TEMPLATE_LINK_ROWS,
+  useStoredLinks,
+} from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
+import { chipIds, joinFields, useSuggestions } from "@/features/links/use-suggestions";
 import { newId } from "@/lib/id";
 import { templateToMarkdown } from "@/lib/knowledge/parse-templates";
 import type { Topic } from "@/lib/types";
@@ -61,7 +67,30 @@ export function TemplateEditor({
       : [{ key: newId(), title: "", language: "python", code: "" }],
   );
   const [draftLinks, setDraftLinks] = useState<LinkedEntity[]>([]);
+  // A stored template's links save as they change; a draft's go in with `createTemplate`.
+  const stored = useStoredLinks(
+    { kind: "template", id: template?.id ?? "" },
+    template?.links ?? [],
+  );
+  const links = template ? stored : draftLinksState(draftLinks, setDraftLinks);
   const topicIds = fields.topic_id ? [fields.topic_id] : [];
+  const suggestions = useSuggestions({
+    kind: "template",
+    ...(template ? { id: template.id } : {}),
+    title: fields.name,
+    text: joinFields(
+      fields.signals,
+      fields.data_structures,
+      fields.time_complexity,
+      fields.space_complexity,
+      fields.variations,
+      fields.pitfalls,
+      ...examples.flatMap((example) => [example.title, example.code]),
+    ),
+    number: null,
+    topicIds,
+    links: links.links.map(({ kind, id }) => ({ kind, id })),
+  });
 
   const set = (key: keyof TemplateFields, value: string | null) =>
     setFields((current) => ({ ...current, [key]: value }));
@@ -159,6 +188,8 @@ export function TemplateEditor({
           value={topicIds}
           onChange={([topicId]) => set("topic_id", topicId ?? null)}
           disabled={demo}
+          // One Topic: proposed only while it has none.
+          suggestions={fields.topic_id ? [] : chipIds(suggestions.topic)}
         />
         <div className={TITLE_CELL}>
           <Label htmlFor="template-name">Name</Label>
@@ -267,21 +298,12 @@ export function TemplateEditor({
       {field("space_complexity", "Space", 2)}
       {field("variations", "Variations")}
       {field("pitfalls", "Pitfalls")}
-      {template ? (
-        <EditableLinks
-          self={{ kind: "template", id: template.id }}
-          initial={template.links}
-          rows={PROBLEM_LINK_ROWS}
-          topics={topicIds}
-        />
-      ) : (
-        <DraftLinks
-          links={draftLinks}
-          onChange={setDraftLinks}
-          rows={PROBLEM_LINK_ROWS}
-          topics={topicIds}
-        />
-      )}
+      <LinksSections
+        state={links}
+        rows={TEMPLATE_LINK_ROWS}
+        topics={topicIds}
+        suggestions={suggestions}
+      />
     </EditorSheet>
   );
 }

@@ -16,10 +16,11 @@ import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
 import {
   draftLinksState,
   LinksSections,
-  PROBLEM_LINK_ROWS,
+  PATTERN_LINK_ROWS,
   useStoredLinks,
 } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
+import { chipIds, joinFields, useSuggestions } from "@/features/links/use-suggestions";
 import type { Pattern, Topic } from "@/lib/types";
 import { createPattern, deletePattern, type PatternFields, savePattern } from "./actions";
 import { type PatternEntry, topicLinks } from "./topics";
@@ -65,6 +66,15 @@ export function PatternEditor({
   };
   const set = (key: keyof PatternFields, value: string) =>
     setFields((current) => ({ ...current, [key]: value }));
+  const suggestions = useSuggestions({
+    kind: "pattern",
+    ...(pattern ? { id: pattern.id } : {}),
+    title: fields.title,
+    text: joinFields(fields.rule, fields.why, fields.example, fields.trap),
+    number: null,
+    topicIds: chosenTopics.map((link) => link.id),
+    links: links.links.map(({ kind, id }) => ({ kind, id })),
+  });
 
   return (
     <EditorSheet
@@ -96,6 +106,7 @@ export function PatternEditor({
           value={chosenTopics.map((link) => link.id)}
           onChange={setTopics}
           disabled={demo}
+          suggestions={chipIds(suggestions.topic)}
         />
         <div className={TITLE_CELL}>
           <Label htmlFor="pattern-title">Title</Label>
@@ -133,7 +144,12 @@ export function PatternEditor({
         />
       ))}
       {/* Its Topics are in the picker, so they show nowhere else. */}
-      <LinksSections state={links} rows={PROBLEM_LINK_ROWS} hide={["topic"]} />
+      <LinksSections
+        state={links}
+        rows={PATTERN_LINK_ROWS}
+        hide={["topic"]}
+        suggestions={suggestions}
+      />
     </EditorSheet>
   );
 }

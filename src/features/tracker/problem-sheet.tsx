@@ -9,7 +9,9 @@ import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { LazyMarkdown } from "@/components/ui/lazy-markdown";
+import { SuggestedTopicChip } from "@/features/knowledge/topic-picker";
 import { KindLinkRows, LinksSection, useStoredLinks } from "@/features/links/editable-links";
+import { chipIds, joinFields, useSuggestions } from "@/features/links/use-suggestions";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
@@ -92,6 +94,21 @@ function SheetBody({
   const links = useStoredLinks({ kind: "problem", id: problem.id });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const history = [...attempts].sort((a, b) => b.attempted_on.localeCompare(a.attempted_on));
+  const suggestions = useSuggestions({
+    kind: "problem",
+    id: problem.id,
+    title: problem.name,
+    text: joinFields(...history.map((attempt) => attempt.reflection)),
+    number: problem.leetcode_number,
+    topicIds: problem.topic_id ? [problem.topic_id] : [],
+    links: links.links.map(({ kind, id }) => ({ kind, id })),
+  });
+  // One Topic: proposed only while it has none.
+  const suggestedTopics = problem.topic_id
+    ? []
+    : chipIds(suggestions.topic).flatMap(
+        (id) => topicOptions.find((option) => option.value === id) ?? [],
+      );
 
   const saveText = (field: "name" | "url" | "leetcode_number", raw: string) => {
     const value = raw.trim();
@@ -146,13 +163,22 @@ function SheetBody({
         </div>
         <div className="col-span-2 flex flex-col gap-1">
           <Label>Topic</Label>
-          <ChipSelect
-            ariaLabel="Topic"
-            value={problem.topic_id}
-            options={topicOptions}
-            disabled={demo}
-            onChange={(value) => store.patchProblem(problem.id, { topic_id: value })}
-          />
+          <div className="flex flex-wrap items-center gap-1">
+            <ChipSelect
+              ariaLabel="Topic"
+              value={problem.topic_id}
+              options={topicOptions}
+              disabled={demo}
+              onChange={(value) => store.patchProblem(problem.id, { topic_id: value })}
+            />
+            {suggestedTopics.map((option) => (
+              <SuggestedTopicChip
+                key={option.value}
+                option={option}
+                onPick={() => store.patchProblem(problem.id, { topic_id: option.value })}
+              />
+            ))}
+          </div>
         </div>
         <div className="col-span-2 flex flex-col gap-1">
           <Label htmlFor="problem-url">URL</Label>
@@ -172,6 +198,7 @@ function SheetBody({
         state={links}
         rows={LINK_ROWS}
         topics={problem.topic_id ? [problem.topic_id] : []}
+        suggestions={suggestions}
       />
 
       <section className="flex flex-col gap-2">
