@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { FilterBar, type FilterFieldView } from "@/components/ui/filter-bar";
 import { MultiSelectList } from "@/components/ui/multi-select-list";
@@ -25,6 +25,7 @@ export function KnowledgeFilterBar({
   searchLabel,
   placeholder,
   summary,
+  extra,
   className,
 }: {
   filters: KnowledgeFilters;
@@ -34,6 +35,8 @@ export function KnowledgeFilterBar({
   placeholder: string;
   /** e.g. "8 of 40", shown only while filtering. */
   summary: string | null;
+  /** The page's own control after the Filter button (Collapse all). */
+  extra?: ReactNode;
   className?: string;
 }) {
   const [editing, setEditing] = useState<Field | null>(null);
@@ -94,6 +97,7 @@ export function KnowledgeFilterBar({
         onChange(EMPTY_KNOWLEDGE_FILTERS);
       }}
       summary={summary}
+      extra={extra}
       className={className}
     />
   );

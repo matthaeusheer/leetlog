@@ -23,16 +23,19 @@ export function TemplatesList({
   templates,
   topics,
   initialTopic,
+  initialSections,
 }: {
   templates: TemplateEntry[];
   topics: Topic[];
   initialTopic: string | null;
+  initialSections: string | undefined;
 }) {
   return (
     <KnowledgeList
       items={templates}
       topics={topics}
       initialTopic={initialTopic}
+      initialSections={initialSections}
       kind="template"
       title="Templates"
       empty={{

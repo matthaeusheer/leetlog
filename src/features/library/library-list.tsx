@@ -3,18 +3,20 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useId, useMemo, useRef, useState, useTransition } from "react";
 import { ListPageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CollapseAllButton } from "@/features/knowledge/collapse-all";
 import {
   EMPTY_KNOWLEDGE_FILTERS,
   isFiltering,
   KnowledgeFilterBar,
   type KnowledgeFilters,
 } from "@/features/knowledge/knowledge-filter-bar";
-import { Section } from "@/features/knowledge/knowledge-list";
+import { Section, TopicSections } from "@/features/knowledge/knowledge-list";
+import { useSectionCollapse } from "@/features/knowledge/use-section-collapse";
 import { fuzzyScoreFields } from "@/lib/fuzzy";
 import type { ItemState } from "@/lib/library/unlock";
 import { groupByTopic } from "@/lib/topic-groups";
@@ -43,9 +45,12 @@ export function LibraryList({
   items,
   topics,
   detail,
+  initialSections,
 }: {
   items: OverviewItem[];
   topics: Topic[];
+  /** The page's open and closed sections, from its cookie. */
+  initialSections: string | undefined;
   /** The item named in the URL, when there is one. */
   detail: LibraryDetail | null;
 }) {
@@ -123,6 +128,13 @@ export function LibraryList({
     () => groupByTopic(visible, topics, topicIdsOf),
     [visible, topics, topicIdsOf],
   );
+  const sectionsId = useId();
+  const collapse = useSectionCollapse({
+    page: "library",
+    initial: initialSections,
+    keys: sections.map((section) => section.key),
+    filtering,
+  });
 
   return (
     <div className="flex h-viewport flex-col">
@@ -136,20 +148,34 @@ export function LibraryList({
             searchLabel="Search the library"
             placeholder="Search the library..."
             summary={filtering ? `${visible.length} of ${items.length}` : null}
+            extra={
+              sections.length ? (
+                <CollapseAllButton
+                  expanded={collapse.anyOpen}
+                  onToggle={collapse.toggleAll}
+                  controls={sectionsId}
+                />
+              ) : null
+            }
           />
         }
       />
       <div className="relative min-h-0 flex-1 overflow-y-auto">
         {sections.length ? (
-          <div className="flex flex-col gap-10 px-4 pt-2 pb-16">
+          <TopicSections id={sectionsId}>
             {sections.map((section) => (
-              <Section key={section.key} section={section} filtering={filtering}>
+              <Section
+                key={section.key}
+                section={section}
+                open={collapse.isOpen(section.key)}
+                onToggle={() => collapse.toggle(section.key)}
+              >
                 {section.items.map((item) => (
                   <LibraryCard key={item.id} item={item} onOpen={openItem} />
                 ))}
               </Section>
             ))}
-          </div>
+          </TopicSections>
         ) : (
           <EmptyState
             title={items.length ? "Nothing matches" : "The library is empty"}
