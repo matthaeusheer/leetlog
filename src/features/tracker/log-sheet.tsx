@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { DatePicker } from "@/components/ui/date-picker";
-import { fieldClass, Label, Textarea } from "@/components/ui/input";
+import { fieldClass, Label } from "@/components/ui/input";
+import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { ProblemName } from "@/components/ui/problem-name";
 import { cn } from "@/lib/cn";
 import { todayIso } from "@/lib/dates";
@@ -402,15 +403,20 @@ function FormStep({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="attempt-reflection">Reflection</Label>
-          <Textarea
+          <Label
+            id="attempt-reflection-label"
+            onClick={() => document.getElementById("attempt-reflection")?.focus()}
+          >
+            Reflection
+          </Label>
+          <MarkdownEditor
             id="attempt-reflection"
-            rows={6}
-            maxLength={20000}
+            aria-labelledby="attempt-reflection-label"
             value={form.reflection}
-            onChange={(event) => set({ reflection: event.target.value })}
-            placeholder="What did you learn? Markdown supported."
-            className="text-16"
+            onChange={(reflection) => set({ reflection })}
+            maxLength={20000}
+            placeholder="What did you learn?"
+            className="min-h-32"
           />
         </div>
       </div>

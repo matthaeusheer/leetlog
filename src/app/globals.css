@@ -113,6 +113,14 @@
   .markdown hr {
     border-color: var(--gray-6);
   }
+  /* The live Markdown field (MarkdownEditor): its placeholder while empty. */
+  .markdown .is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--gray-9);
+    pointer-events: none;
+  }
 
   .code-block pre,
   pre.code-block {
