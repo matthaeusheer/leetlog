@@ -7,6 +7,8 @@ type Fake = {
   problem?: string;
   overlay?: boolean;
   keeps?: boolean;
+  /** Marked `data-overlay`, as the Log attempt field. */
+  field?: boolean;
   attrs?: Record<string, string>;
 };
 function el(fake: Fake) {
@@ -15,7 +17,8 @@ function el(fake: Fake) {
       (selector.startsWith("[data-problem=") && selector.includes(`"${fake.problem}"`)) ||
       (selector.includes("data-radix-popper-content-wrapper") && Boolean(fake.overlay)) ||
       (selector.includes("a[href]") && Boolean(fake.control)) ||
-      (selector === "[data-keeps-draft]" && Boolean(fake.keeps)),
+      (selector === "[data-keeps-draft]" && Boolean(fake.keeps)) ||
+      (selector.split(", ").includes("[data-overlay]") && Boolean(fake.field)),
     getAttribute: (name: string) => fake.attrs?.[name] ?? null,
   };
 }
@@ -32,6 +35,7 @@ const otherButton = el({ control: true });
 const otherRow = el({ problem: "p2" });
 const menuTrigger = el({ control: true, attrs: { "aria-expanded": "false" } });
 const overlay = el({ overlay: true });
+const field = el({ field: true });
 const page = el({});
 
 let leave: ReturnType<typeof vi.fn<(id: string) => void>>;
@@ -123,6 +127,16 @@ describe("keyboard", () => {
     guard.keydown(event([page], { key: "Tab" }));
     guard.focusin(event([otherButton, page]));
     expect(leave).toHaveBeenCalledWith("a1");
+  });
+
+  it("the Log attempt field taking the focus by keyboard (`/`) does not leave", () => {
+    guard.keydown(event([page], { key: "/" }));
+    guard.focusin(event([el({ control: true }), field, page]));
+    guard.keydown(event([el({}), field], { key: "Escape" }));
+    press([el({ control: true }), field, page]);
+    flush();
+    expect(leave).not.toHaveBeenCalled();
+    expect(esc).not.toHaveBeenCalled();
   });
 
   it("Esc and Ctrl/Cmd+Enter act on this row unless something else used them", () => {
