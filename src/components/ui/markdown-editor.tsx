@@ -12,6 +12,8 @@ export type MarkdownEditorProps = {
   onChange?: (value: string) => void;
   readOnly?: boolean;
   required?: boolean;
+  /** Characters of text (the live editor counts what shows, not the Markdown marks). */
+  maxLength?: number;
   placeholder?: string;
   id?: string;
   autoFocus?: boolean;
@@ -52,6 +54,7 @@ export function MarkdownTextarea({
   onChange,
   readOnly,
   required,
+  maxLength,
   placeholder,
   id,
   autoFocus,
@@ -68,6 +71,7 @@ export function MarkdownTextarea({
       readOnly={readOnly}
       aria-disabled={readOnly || undefined}
       required={required}
+      maxLength={maxLength}
       placeholder={placeholder}
       autoFocus={autoFocus && !readOnly}
       onChange={(event) => onChange?.(event.target.value)}
@@ -84,7 +88,7 @@ const Live = lazy(() =>
 );
 
 /**
- * One field that is both input and result: `**fat**` turns bold as typed, `* ` / `- ` starts a
+ * One field that is both input and result: `**bold**` turns bold as typed, `* ` / `- ` starts a
  * bullet, Tab or two spaces nest it, Cmd+B / Cmd+I. Reads and writes Markdown.
  */
 export function MarkdownEditor(props: MarkdownEditorProps) {

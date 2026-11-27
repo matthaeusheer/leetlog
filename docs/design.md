@@ -247,12 +247,12 @@ Every prose field: Pattern Rule/Why/Example/Trap, Template text fields, the Trac
 
 | Type | Becomes |
 |---|---|
-| `**fat**`, `*it*`, `` `code` ``, Cmd+B / Cmd+I | bold, italic, inline code, as typed |
+| `**bold**`, `*it*`, `` `code` ``, Cmd+B / Cmd+I | bold, italic, inline code, as typed |
 | `* ` / `- ` / `1. ` at a line start | bullet / numbered list |
-| Tab or two spaces at an item's start / Shift-Tab | nest / un-nest |
+| Tab or two spaces at an item's start / Shift-Tab | nest / un-nest (Tab on the first item moves on) |
 | ⌘↵ | nothing in the field: the host saves |
 
-- Markdown in, Markdown out (`markdown-editor-schema.ts`): `-` bullets, two-space nesting, empty lines dropped. Round-trip tests over `content/library` and typical notes.
+- Markdown in, Markdown out (`markdown-editor-schema.ts`): `-` bullets, two-space nesting, empty lines dropped; an edit undone sends the text back as given (no dirty state from normalising). Round-trip tests over `content/library`, the seed text and typical notes.
 - Look: `Textarea`'s box (accent border on focus) with the `.markdown` styles inside; grows, capped by the host (`max-h-reflection-max`).
 - Lazy: Tiptap loads when a field mounts (the reflection cell preloads on hover); until then the rendered text shows in the same box. A failed load falls back to a plain textarea.
 - Text with tables, HTML, images, task lists or link references stays a plain textarea, untouched.

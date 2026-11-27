@@ -414,8 +414,9 @@ function FormStep({
             aria-labelledby="attempt-reflection-label"
             value={form.reflection}
             onChange={(reflection) => set({ reflection })}
+            maxLength={20000}
             placeholder="What did you learn?"
-            className="min-h-32 text-16"
+            className="min-h-32"
           />
         </div>
       </div>

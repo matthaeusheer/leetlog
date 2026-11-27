@@ -1,7 +1,7 @@
 "use client";
 
 import { Extension, InputRule } from "@tiptap/core";
-import { Placeholder } from "@tiptap/extensions";
+import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { Markdown as MarkdownExtension } from "@tiptap/markdown";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
@@ -19,25 +19,14 @@ import {
   serializeMarkdown,
 } from "./markdown-editor-schema";
 
-const inListItem = (editor: { isActive: (name: string) => boolean }) => editor.isActive("listItem");
-
-/** Tab / two spaces nest a bullet, Shift-Tab un-nests it; ⌘↵ is left to the host (save). */
+/**
+ * Two spaces nest a bullet (Tab / Shift-Tab come with the list item); ⌘↵ is left to the host.
+ */
 const ListKeys = Extension.create({
   name: "listKeys",
   priority: 1000,
   addKeyboardShortcuts() {
     return {
-      // Inside a list, Tab never leaves the field (the first item cannot nest); outside it moves on.
-      Tab: () => {
-        if (!inListItem(this.editor)) return false;
-        this.editor.commands.sinkListItem("listItem");
-        return true;
-      },
-      "Shift-Tab": () => {
-        if (!inListItem(this.editor)) return false;
-        this.editor.commands.liftListItem("listItem");
-        return true;
-      },
       // Swallowed here (no hard break), so it reaches the host's own ⌘↵ handler.
       "Mod-Enter": () => true,
     };
@@ -61,16 +50,23 @@ const ListKeys = Extension.create({
 
 /** The Tiptap editor behind `MarkdownEditor`; loaded only when a field mounts. */
 export default function MarkdownEditorLive(props: MarkdownEditorProps) {
-  // Decided once: text the schema cannot hold keeps a plain textarea, so nothing is lost.
-  const [live] = useState(() => canEditLive(props.value));
-  return live ? <LiveField {...props} /> : <MarkdownTextarea {...props} />;
+  // Text the schema cannot hold keeps a plain textarea, so nothing is lost (also when such text
+  // arrives later, from outside).
+  const [live, setLive] = useState(() => canEditLive(props.value));
+  return live ? (
+    <LiveField {...props} onUnmodelled={() => setLive(false)} />
+  ) : (
+    <MarkdownTextarea {...props} />
+  );
 }
 
 function LiveField({
   value,
   onChange,
+  onUnmodelled,
   readOnly = false,
   required,
+  maxLength,
   placeholder,
   id,
   autoFocus,
@@ -78,11 +74,16 @@ function LiveField({
   onKeyDown,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
-}: MarkdownEditorProps) {
+}: MarkdownEditorProps & { onUnmodelled: () => void }) {
   // The Markdown last sent up, so a value that only echoes it does not reset the cursor.
   const emitted = useRef(value);
+  // The text as given and as the editor writes it: an edit that is undone sends the given text
+  // back, so normalising alone never leaves the host dirty.
+  const given = useRef({ raw: value, normalised: "" });
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onUnmodelledRef = useRef(onUnmodelled);
+  onUnmodelledRef.current = onUnmodelled;
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -95,6 +96,7 @@ function LiveField({
       MarkdownExtension.configure({ indentation: MARKDOWN_INDENT }),
       ListKeys,
       ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
+      ...(maxLength ? [CharacterCount.configure({ limit: maxLength })] : []),
     ],
     editorProps: {
       attributes: {
@@ -108,8 +110,12 @@ function LiveField({
         class: "markdown min-h-full text-16 text-gray-12 focus:outline-none sm:text-14",
       },
     },
+    onCreate: ({ editor: created }) => {
+      given.current.normalised = serializeMarkdown(created.getJSON());
+    },
     onUpdate: ({ editor: current }) => {
-      const next = serializeMarkdown(current.getJSON());
+      const written = serializeMarkdown(current.getJSON());
+      const next = written === given.current.normalised ? given.current.raw : written;
       if (next === emitted.current) return;
       emitted.current = next;
       onChangeRef.current?.(next);
@@ -123,15 +129,20 @@ function LiveField({
   // A new value from outside (another item, a reset) replaces the text.
   useEffect(() => {
     if (!editor || value === emitted.current) return;
+    if (!canEditLive(value)) {
+      onUnmodelledRef.current();
+      return;
+    }
     emitted.current = value;
     editor.commands.setContent(value, { contentType: "markdown", emitUpdate: false });
+    given.current = { raw: value, normalised: serializeMarkdown(editor.getJSON()) };
   }, [editor, value]);
 
   if (!editor) {
     return <MarkdownEditorFallback value={value} placeholder={placeholder} className={className} />;
   }
   return (
-    <>
+    <div className="relative">
       <EditorContent
         editor={editor}
         className={cn(
@@ -149,7 +160,8 @@ function LiveField({
         }}
       />
       {required ? (
-        // The form's own "required" check, which a contenteditable has not.
+        // The form's own "required" check, which a contenteditable has not. It sits at the
+        // field's foot, so the browser's message points at the field; focus goes on to the text.
         <input
           tabIndex={-1}
           aria-hidden
@@ -157,9 +169,9 @@ function LiveField({
           value={value}
           onChange={() => {}}
           onFocus={() => editor.commands.focus("end")}
-          className="sr-only"
+          className="pointer-events-none absolute bottom-0 left-3 size-px opacity-0"
         />
       ) : null}
-    </>
+    </div>
   );
 }

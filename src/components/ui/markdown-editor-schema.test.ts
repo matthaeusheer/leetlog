@@ -6,6 +6,8 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { describe, expect, it } from "vitest";
 import { parseLibraryItem } from "@/lib/library/content";
+import { PATTERNS, TEMPLATES } from "../../../scripts/lib/seed/knowledge";
+import { REFLECTIONS, TOPIC_NOTES } from "../../../scripts/lib/seed/reflections";
 import { canEditLive, parseMarkdown, serializeMarkdown } from "./markdown-editor-schema";
 
 /** What every reader shows: the app's renderer (GFM), whitespace between tags ignored. */
@@ -67,6 +69,29 @@ describe("Markdown round trip", () => {
   it.each(fields)("keeps the meaning of Library %s", (_name, text) => {
     expect(canEditLive(text)).toBe(true);
     expect(rendered(roundTrip(text))).toBe(rendered(text));
+  });
+
+  // The seed text, as the seed writes it (lists as "- " lines, scripts/lib/seed/render.ts).
+  const bullets = (items: string[]) => items.map((item) => `- ${item}`).join("\n");
+  const seed = [
+    ...Object.values(REFLECTIONS).flat(),
+    ...Object.values(TOPIC_NOTES).flat(),
+    ...PATTERNS.flatMap((pattern) => [pattern.rule, pattern.why, pattern.example, pattern.trap]),
+    ...TEMPLATES.flatMap((template) => [
+      bullets(template.signals),
+      bullets(template.dataStructures),
+      template.time,
+      template.space,
+      bullets(template.variations),
+      bullets(template.pitfalls),
+    ]),
+  ].filter(Boolean);
+  it("keeps the meaning of every seed text", () => {
+    expect(seed.length).toBeGreaterThan(100);
+    for (const text of seed) {
+      expect(canEditLive(text)).toBe(true);
+      expect(rendered(roundTrip(text))).toBe(rendered(text));
+    }
   });
 });
 
