@@ -124,7 +124,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 - Collapsed state: `rail` cookie, read by the app layout on the server, so the first frame has the right width (`components/shell/rail.ts`). Labelled layout: the `rail-wide` / `rail-narrow` variants in `tokens.css`.
 - **Test ribbon**: Test and PR previews only (`VERCEL_ENV=preview`, `isTestEnvironment`), never Production or local. A red `TEST` sash (`env-ribbon` tokens) across the top-right corner, fixed, click-through, below dialogs: 72px corner / 18px sash on phones, 96px / 20px from `sm`. Header actions keep clear of it with `me-ribbon` (24px / 32px, only when `<html data-test-env>`). No page height changes. The preflight checks it is on for Test, off for Production.
 - The five list pages (Tracker, Templates, Patterns, Graph, Library) are full-bleed with a 16px gutter and share `ListPageHeader`: a fixed 64px title row with the page's actions, then the Filter bar. No lines inside the header or under Topic section headings: spacing separates; tables, sheets and cards keep theirs. The page scrolls below it. Nothing may sit between the title row and the search field or make the row wrap, so both stay on the same pixels when switching pages; `scripts/header-check.mjs` measures it. Graph keeps its title row bare: its controls (kind toggles, Reset view) float on the canvas, top-right, next to what they filter. The other pages use `PageColumn` and `PageHeader`.
-- **Overview and Editor** (Templates, Patterns): cards are for reading, the name (with a pencil) opens the Editor, a right-hand sheet of `max-w-article`. Nothing else on a card edits. Prose fields do not capture Tab; code fields do.
+- **Overview and Editor** (Templates, Patterns): cards are for reading, the name (with a pencil) opens the Editor, a right-hand sheet of `max-w-article`. Nothing else on a card edits. Prose fields are `MarkdownEditor`s (Tab nests a bullet, else moves on); code fields capture Tab.
 - **Detail sheet** (`features/knowledge/detail-sheet.tsx`): the one shell of a template, a pattern and a Library item. `DialogContent side="right"` of `max-w-article` (full-screen on phones), the title and close in the header bar, the sections in one column (`gap-6`, `p-4`) each under a label of `text-12` medium `gray-11` (as on the cards), and a footer bar pinned to the bottom with the actions: anything else on the left, then Close/Cancel and the primary action on the right. Section order: a template is Topic + Name (one row), Signals, Data structures, Code examples, Time and Space, Variations, Pitfalls, Problems, Links; a pattern is Topics + Title (one row), Rule, Why, Example, Trap, Problems, Links. The Library sheet shows the name as its title and the Topic as a chip, renders the rest read-only (Markdown and code blocks as on the cards) and ends with Related problems.
 - **Link rows** (`features/links/editable-links.tsx`): label, chips (× removes), "+" picker of that kind only. Saves at once, optimistically.
 
@@ -236,7 +236,25 @@ It signs in through the login page's persona button, forces the dark theme throu
 | `Stat` | Label + tabular value |
 | `EmptyState` | Left-aligned, icon + title + action |
 | `Markdown` | GFM + Shiki code blocks |
+| `MarkdownEditor` | One live Markdown field, no preview, no toolbar (ADR 0015); see below |
 | `CodeBlock` | Shiki dual theme + copy button |
 | `LinkPicker` | Search any entity and link it |
 | `CardLinks`, `LinksPanel` (`features/links`) | Links by kind: the first 4 on a card, 12 in a sheet, then "+N"; no counting sentence |
 | `Popover`, `Dialog`, `Tooltip`, `DropdownMenu`, `Command` | Radix / cmdk, restyled to tokens |
+
+## Markdown field (`MarkdownEditor`)
+Every prose field: Pattern Rule/Why/Example/Trap, Template text fields, the Tracker reflection, the Log sheet reflection.
+
+| Type | Becomes |
+|---|---|
+| `**fat**`, `*it*`, `` `code` ``, Cmd+B / Cmd+I | bold, italic, inline code, as typed |
+| `* ` / `- ` / `1. ` at a line start | bullet / numbered list |
+| Tab or two spaces at an item's start / Shift-Tab | nest / un-nest |
+| ⌘↵ | nothing in the field: the host saves |
+
+- Markdown in, Markdown out (`markdown-editor-schema.ts`): `-` bullets, two-space nesting, empty lines dropped. Round-trip tests over `content/library` and typical notes.
+- Look: `Textarea`'s box (accent border on focus) with the `.markdown` styles inside; grows, capped by the host (`max-h-reflection-max`).
+- Lazy: Tiptap loads when a field mounts (the reflection cell preloads on hover); until then the rendered text shows in the same box. A failed load falls back to a plain textarea.
+- Text with tables, HTML, images, task lists or link references stays a plain textarea, untouched.
+- Read-only (Demo): rendered, not editable.
+

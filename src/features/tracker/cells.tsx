@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/input";
+import { MarkdownEditor, preloadMarkdownEditor } from "@/components/ui/markdown-editor";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
@@ -134,8 +134,8 @@ export function InlineInputCell({
 }
 
 /**
- * Truncated reflection; click opens one box to write it in (Markdown, rendered in Problem details),
- * which grows with the text up to `max-h-reflection-max` and then scrolls.
+ * Truncated reflection; click opens one live Markdown box to write it in, which grows with the
+ * text up to `max-h-reflection-max` and then scrolls.
  */
 export function ReflectionCell({
   value,
@@ -151,17 +151,6 @@ export function ReflectionCell({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again whenever the text changes
-  useLayoutEffect(() => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    textarea.style.height = "auto";
-    // The border is outside scrollHeight; max-height caps the result.
-    textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`;
-  }, [draft, open]);
-
   const handleOpenChange = (next: boolean) => {
     if (next) setDraft(value ?? "");
     else if (!readOnly && draft !== (value ?? "")) onSave(draft.trim() ? draft : null);
@@ -174,25 +163,24 @@ export function ReflectionCell({
         data-cell={cell}
         title={value ?? undefined}
         className={cn(cellTriggerClass, value ? "text-gray-12" : "text-gray-9")}
+        onPointerEnter={preloadMarkdownEditor}
+        onFocus={preloadMarkdownEditor}
       >
         <span className="sr-only">Reflection: </span>
         <span className="truncate">{value ?? ""}</span>
       </PopoverTrigger>
       <PopoverContent className="flex w-sheet flex-col gap-2 p-3" align="end">
-        <Textarea
-          ref={textareaRef}
+        <MarkdownEditor
           autoFocus={!readOnly}
           readOnly={readOnly}
-          aria-disabled={readOnly || undefined}
           aria-label="Reflection"
-          rows={4}
-          className="max-h-reflection-max resize-none overflow-y-auto"
+          className="min-h-24 max-h-reflection-max"
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={setDraft}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) handleOpenChange(false);
           }}
-          placeholder="What did you learn? Markdown supported."
+          placeholder="What did you learn?"
         />
         {readOnly ? (
           <span className="text-12 text-gray-10">{DEMO_DISABLED_HINT}</span>

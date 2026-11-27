@@ -1,10 +1,10 @@
 "use client";
 
 import { useId } from "react";
-import { Label, Textarea } from "@/components/ui/input";
-import { Markdown } from "@/components/ui/markdown";
+import { Label } from "@/components/ui/input";
+import { MarkdownEditor } from "@/components/ui/markdown-editor";
 
-/** Markdown textarea with a live preview beside it from `lg`; tall enough to read its text. */
+/** A labelled live Markdown field (formatted as typed); short fields start smaller. */
 export function MarkdownField({
   label,
   value,
@@ -21,28 +21,21 @@ export function MarkdownField({
   required?: boolean;
 }) {
   const id = useId();
-  const text = value ?? "";
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Textarea
-          id={id}
-          rows={Math.min(24, Math.max(rows, text.split("\n").length + 1))}
-          className="field-sizing-content min-h-16"
-          value={text}
-          readOnly={readOnly}
-          required={required}
-          onChange={(event) => onChange(event.target.value)}
-        />
-        <div className="hidden min-w-0 overflow-auto rounded-control border border-gray-6 border-dashed px-3 py-2 lg:block">
-          {text.trim() ? (
-            <Markdown className="text-13">{text}</Markdown>
-          ) : (
-            <span className="text-13 text-gray-9">Preview</span>
-          )}
-        </div>
-      </div>
+      {/* A contenteditable is not labelable: the label names it and a click focuses it. */}
+      <Label id={`${id}-label`} onClick={() => document.getElementById(id)?.focus()}>
+        {label}
+      </Label>
+      <MarkdownEditor
+        id={id}
+        aria-labelledby={`${id}-label`}
+        className={rows > 2 ? "min-h-24" : "min-h-16"}
+        value={value ?? ""}
+        readOnly={readOnly}
+        required={required}
+        onChange={onChange}
+      />
     </div>
   );
 }
