@@ -153,18 +153,28 @@ export function TopicPicker({
         {disabled
           ? null
           : suggested.map((option) => (
-              <button
+              <SuggestedTopicChip
                 key={option.value}
-                type="button"
-                style={tintStyle(option.tint)}
-                aria-label={`Add suggested Topic ${option.label}`}
-                className="tint-text inline-flex h-5 items-center rounded-chip border border-current border-dashed px-2 font-medium text-12 outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                onClick={() => toggle(option.value)}
-              >
-                {option.label}
-              </button>
+                option={option}
+                onPick={() => toggle(option.value)}
+              />
             ))}
       </div>
     </div>
+  );
+}
+
+/** A Suggested Topic: a dashed chip in its tint; a click adds it. */
+export function SuggestedTopicChip({ option, onPick }: { option: ChipOption; onPick: () => void }) {
+  return (
+    <button
+      type="button"
+      style={tintStyle(option.tint)}
+      aria-label={`Add suggested Topic ${option.label}`}
+      className="tint-text inline-flex h-5 items-center rounded-chip border border-current border-dashed px-2 font-medium text-12 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      onClick={onPick}
+    >
+      {option.label}
+    </button>
   );
 }

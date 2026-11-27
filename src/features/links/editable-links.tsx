@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/toast";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { ENTITY_KINDS } from "@/lib/entity-kinds";
 import type { EntityRef } from "@/lib/links";
-import { addLink, getLinks, removeLink, searchEntities } from "./actions";
+import { addLink, getLinks, removeLink, type Suggestions, searchEntities } from "./actions";
 import { linkGroups, PANEL_LINKS_SHOWN } from "./group";
 import { LinkChip, LinksPanel } from "./links-panel";
 import { LinkGroupList } from "./more-links";
@@ -85,8 +85,12 @@ export function useStoredLinks(self: EntityRef, initial?: LinkedEntity[]): Links
   };
 }
 
-/** Problems get their own row in the Template and Pattern Editors. */
-export const PROBLEM_LINK_ROWS = ["problem"] as const;
+/**
+ * The Editors' own rows: a Template's Patterns and Problems, a Pattern's Templates and Problems
+ * (each with its Suggested links). The Links section lists the rest.
+ */
+export const TEMPLATE_LINK_ROWS = ["pattern", "problem"] as const;
+export const PATTERN_LINK_ROWS = ["template", "problem"] as const;
 
 const ROW_LABELS: Record<RowKind, { label: string; singular: string }> = {
   problem: { label: "Problems", singular: "problem" },
@@ -106,37 +110,6 @@ export function draftLinksState(
   };
 }
 
-type RowOptions = {
-  /** Kinds that get their own row above the generic Links section. */
-  rows?: readonly RowKind[];
-  /**
-   * The entity's Topics: their items are suggested first in the rows' pickers. Defaults to its
-   * Topic links (a Pattern's Topics).
-   */
-  topics?: string[];
-};
-
-/** A stored entity's links: its kind rows, then the generic Links section. */
-export function EditableLinks({
-  self,
-  initial,
-  rows = [],
-  topics,
-}: { self: EntityRef; initial?: LinkedEntity[] } & RowOptions) {
-  const state = useStoredLinks(self, initial);
-  return <LinksSections state={state} rows={rows} topics={topics} />;
-}
-
-/** The links of a draft, as `EditableLinks` shows them. */
-export function DraftLinks({
-  links,
-  onChange,
-  rows = [],
-  topics,
-}: { links: LinkedEntity[]; onChange: (links: LinkedEntity[]) => void } & RowOptions) {
-  return <LinksSections state={draftLinksState(links, onChange)} rows={rows} topics={topics} />;
-}
-
 /**
  * The kind rows, then the generic Links section, over links the caller holds (when something else,
  * such as the Topic picker, changes the same links). Kinds in `hide` show nowhere here.
@@ -146,17 +119,26 @@ export function LinksSections({
   rows,
   topics,
   hide = [],
+  suggestions,
 }: {
   state: LinksState;
-  rows: NonNullable<RowOptions["rows"]>;
+  /** Kinds that get their own row above the generic Links section. */
+  rows: readonly RowKind[];
+  /**
+   * The entity's Topics: their items are listed early in the rows' pickers. Defaults to its
+   * Topic links (a Pattern's Topics).
+   */
   topics?: string[];
   hide?: readonly PickerKind[];
+  /** Suggested links (`useSuggestions`): chips after each row, a group on top of its picker. */
+  suggestions?: Suggestions;
 }) {
   return (
     <>
       <KindLinkRows
         state={state}
         rows={rows}
+        suggestions={suggestions}
         topics={
           topics ?? state.links.filter((link) => link.kind === "topic").map((link) => link.id)
         }
@@ -171,16 +153,24 @@ export function KindLinkRows({
   state,
   rows,
   topics,
+  suggestions,
 }: {
   state: LinksState;
-  rows: NonNullable<RowOptions["rows"]>;
+  rows: readonly RowKind[];
   topics?: string[];
+  suggestions?: Suggestions;
 }) {
   if (!rows.length) return null;
   return (
     <div className="flex flex-col gap-3">
       {rows.map((kind) => (
-        <KindLinks key={kind} state={state} kind={kind} topics={topics} />
+        <KindLinks
+          key={kind}
+          state={state}
+          kind={kind}
+          topics={topics}
+          suggested={suggestions?.[kind]}
+        />
       ))}
     </div>
   );
@@ -205,20 +195,29 @@ function RemoveButton({ state, link }: { state: LinksState; link: LinkedEntity }
   );
 }
 
+/** Up to 3 Suggested links as dashed chips: a click links one. */
+const SUGGESTED_CHIPS = 3;
+
 /**
- * One kind's links as a labelled row of chips, with a "+" picker of that kind only. Before typing
- * it suggests items sharing `topics` first, then the most recently updated.
+ * One kind's links as a labelled row of chips, with a "+" picker of that kind only, then its
+ * Suggested links. Before typing the picker lists the Suggested links, then items sharing
+ * `topics`, then the most recently updated.
  */
 function KindLinks({
   state,
   kind,
   topics = [],
+  suggested = [],
 }: {
   state: LinksState;
   kind: RowKind;
   topics?: string[];
+  suggested?: Suggestions[RowKind];
 }) {
   const demo = useDemo();
+  const exclude = excludeKeys(state);
+  const open = demo ? [] : suggested.filter((item) => !exclude.includes(`${item.kind}:${item.id}`));
+  const chips = open.filter((item) => item.chip).slice(0, SUGGESTED_CHIPS);
   const own = state.links.filter((link) => link.kind === kind);
   // Keys, so the search (and with it the picker's request) only changes when the ids do.
   const topicKey = topics.join(",");
@@ -253,10 +252,14 @@ function KindLinks({
       label={`Link ${singular}`}
       kinds={[kind]}
       onSearch={search}
-      exclude={excludeKeys(state)}
+      exclude={exclude}
       onPick={state.add}
+      suggested={open}
     />
   );
+  const suggestedChips = chips.map((option) => (
+    <SuggestedChip key={`${option.kind}:${option.id}`} option={option} onPick={state.add} />
+  ));
 
   return (
     <section className="flex flex-col gap-1" aria-labelledby={labelId}>
@@ -267,7 +270,12 @@ function KindLinks({
         <LinkGroupList
           group={group}
           className="flex flex-wrap items-center gap-1"
-          trailing={<li className="flex items-center">{picker}</li>}
+          trailing={
+            <>
+              <li className="flex items-center">{picker}</li>
+              {suggestedChips}
+            </>
+          }
         >
           {(items) =>
             items.map((link) => (
@@ -280,9 +288,38 @@ function KindLinks({
           }
         </LinkGroupList>
       ) : (
-        <div className="flex">{picker}</div>
+        <ul className="flex flex-wrap items-center gap-1">
+          <li className="flex items-center">{picker}</li>
+          {suggestedChips}
+        </ul>
       )}
     </section>
+  );
+}
+
+/** A Suggested link: a dashed chip; a click links it. */
+function SuggestedChip({
+  option,
+  onPick,
+}: {
+  option: PickerOption;
+  onPick: (option: PickerOption) => void;
+}) {
+  const number = option.detail?.replace(/^#/, "");
+  return (
+    <li className="flex max-w-full">
+      <button
+        type="button"
+        aria-label={`Link suggested ${option.kind} ${option.title}`}
+        className="flex h-6 min-w-0 items-center gap-1 rounded-control border border-gray-7 border-dashed px-2 text-13 text-gray-11 outline-none hover:border-gray-9 hover:text-gray-12 focus-visible:ring-2 focus-visible:ring-accent"
+        onClick={() => onPick(option)}
+      >
+        {number ? (
+          <span className="font-mono text-12 text-gray-10 tabular-nums">{number}</span>
+        ) : null}
+        <span className="truncate">{option.title}</span>
+      </button>
+    </li>
   );
 }
 

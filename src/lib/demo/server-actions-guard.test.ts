@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
  * form keeps its text), which makes this guard the only gate: it must come
  * before any database or admin use.
  */
-const READ_ONLY = new Set(["getLinks", "searchEntities"]);
+const READ_ONLY = new Set(["getLinks", "searchEntities", "suggestLinks"]);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
