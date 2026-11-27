@@ -145,7 +145,7 @@ One of the user's categories (the 19 NeetCode topics at sign-up, then their own)
 _Avoid_: Category, tag, section (a section is the page layout for one Topic)
 
 **Topic section**:
-The block on the Templates and Patterns pages holding the items of one Topic: header with the Topic's name only (no count, no color dot), collapsible. An item with several Topics appears in each of their sections, so every badge has a section; items without a Topic are in a last "No topic" section.
+The block on the Templates, Patterns and Library pages holding the items of one Topic: header with the Topic's name only (no count, no color dot), collapsible; Collapse all / Expand all in the Filter bar toggles every section, remembered per page. An item with several Topics appears in each of their sections, so every badge has a section; items without a Topic are in a last "No topic" section.
 
 **Overview**:
 The Templates or Patterns page: every item as a card, in Topic sections. It is where items are read; there is no separate page for a single Template or Pattern.
@@ -174,7 +174,7 @@ The fuzzy search field of a list page (Tracker, Templates, Patterns, Graph), foc
 _Avoid_: Global search, command palette
 
 **Filter bar**:
-The row under a list page's title: Page search, then "Field is value" pills (the Topic filter everywhere, more on the Tracker), a Filter menu to add one, Clear and an "N of M" count. One design, used by all four list pages. The Tracker's also shows its Sort order when that is not the default.
+The row under a list page's title: Page search, then "Field is value" pills (the Topic filter everywhere, more on the Tracker), a Filter menu to add one, Clear and an "N of M" count. One design, used by all four list pages. The Tracker's also shows its Sort order when that is not the default. Templates, Patterns and Library add Collapse all / Expand all right of Filter.
 
 **Sort order**:
 The order of the Problems in the Tracker. The default is newest first: the Problem with the latest Attempt on top.

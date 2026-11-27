@@ -123,13 +123,17 @@ export function FilterBar<F extends string>({
         </div>
       ))}
 
+      {/* Also without a Filter button (every field in use): the page's own control keeps it. */}
+      {available.length || extra ? (
+        <span
+          aria-hidden="true"
+          data-filter-divider
+          className="mx-1 hidden h-4 w-px bg-gray-6 sm:block"
+        />
+      ) : null}
+
       {available.length ? (
         <>
-          <span
-            aria-hidden="true"
-            data-filter-divider
-            className="mx-1 hidden h-4 w-px bg-gray-6 sm:block"
-          />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="sm">
