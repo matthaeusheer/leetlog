@@ -33,7 +33,8 @@ flowchart LR
 | Candidates | 200 Topics, 500 Templates, 500 Patterns, 1000 Problems (most recently changed) |
 | Text | title 300, text 20 000 characters |
 | Links | 5000 |
-| Speed | 1000 candidates < 20 ms while typing (item readings cached), test in `rank.test.ts` |
+| Cache | a user's candidates 20 s, item readings by content (5000) |
+| Speed | 1000 candidates < 20 ms while typing (`rank.test.ts`); about 100 ms cold |
 
 ## Add a concept
 

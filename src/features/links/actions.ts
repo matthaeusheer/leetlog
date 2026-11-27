@@ -14,11 +14,16 @@ import type { ActionResult } from "@/lib/types";
 import { refsExist } from "./insert";
 import { type LinkedEntity, loadLinks } from "./queries";
 import { type EntityOption, likePattern, ROW_KINDS, type RowKind, searchKind } from "./search";
-import { parseSuggestInput, type SuggestInput } from "./suggest-input";
-import { loadSuggestions, type Suggestions } from "./suggestions";
+import {
+  NO_SUGGESTIONS,
+  parseSuggestInput,
+  type SuggestInput,
+  type Suggestions,
+} from "./suggest-input";
+import { loadSuggestions } from "./suggestions";
 
 export type { EntityOption } from "./search";
-export type { Suggestion, Suggestions } from "./suggestions";
+export type { Suggestion, Suggestions } from "./suggest-input";
 
 const INVALID: ActionResult<never> = { ok: false, error: "That is not something to link." };
 
@@ -169,12 +174,11 @@ export async function suggestLinks(input: SuggestInput): Promise<ActionResult<Su
   if (!viewer) return { ok: false, error: SIGNED_OUT_MESSAGE };
   const parsed = parseSuggestInput(input);
   if (!parsed) return INVALID;
-  if (viewer.kind === "demo") {
-    return { ok: true, data: { topic: [], template: [], pattern: [], problem: [] } };
-  }
+  if (viewer.kind === "demo") return { ok: true, data: NO_SUGGESTIONS };
   try {
-    return { ok: true, data: await loadSuggestions(viewer.supabase, parsed) };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "No suggestions" };
+    return { ok: true, data: await loadSuggestions(viewer.supabase, viewer.user.id, parsed) };
+  } catch {
+    // A hint, not worth a database message in the browser.
+    return { ok: false, error: "No suggestions right now." };
   }
 }

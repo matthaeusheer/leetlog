@@ -1,4 +1,11 @@
-import { type EntityRef, isEntityRefList, isUuidList } from "@/lib/links";
+import { type EntityRef, isEntityRefList, isUuid, isUuidList } from "@/lib/links";
+import type { EntityKind } from "@/lib/types";
+import type { EntityOption } from "./search";
+
+/** A Suggested link: `chip` when it is strong enough to show as a chip, not only in the picker. */
+export type Suggestion = EntityOption & { chip: boolean };
+export type Suggestions = Record<EntityKind, Suggestion[]>;
+export const NO_SUGGESTIONS: Suggestions = { topic: [], template: [], pattern: [], problem: [] };
 
 /** The kinds edited in an Editor or the Problem details, which ask for Suggested links. */
 export const SUGGEST_KINDS = ["template", "pattern", "problem"] as const;
@@ -23,7 +30,6 @@ export const MAX_SUGGEST_TITLE = 300;
 /** More than this is cut: the first part of a long text says what it is about. */
 export const MAX_SUGGEST_TEXT = 20_000;
 const MAX_TOPICS = 20;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The input as the server may use it, or null when anything in it is not what it claims. */
 export function parseSuggestInput(value: unknown): SuggestInput | null {
@@ -38,7 +44,7 @@ export function parseSuggestInput(value: unknown): SuggestInput | null {
     links = [],
   } = value as Record<string, unknown>;
   if (typeof kind !== "string" || !(SUGGEST_KINDS as readonly string[]).includes(kind)) return null;
-  if (id !== undefined && (typeof id !== "string" || !UUID.test(id))) return null;
+  if (id !== undefined && !isUuid(id)) return null;
   if (typeof title !== "string" || typeof text !== "string") return null;
   if (number !== null && !(typeof number === "number" && Number.isSafeInteger(number))) return null;
   if (!isUuidList(topicIds, MAX_TOPICS) || !isEntityRefList(links)) return null;

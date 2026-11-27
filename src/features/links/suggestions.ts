@@ -2,12 +2,7 @@ import "server-only";
 import { chipMatches, type MatchItem, pickerMatches, rankMatches } from "@/lib/matching";
 import type { ServerClient } from "@/lib/supabase/server";
 import type { EntityKind } from "@/lib/types";
-import type { EntityOption } from "./search";
-import type { SuggestInput } from "./suggest-input";
-
-/** A Suggested link: `chip` when it is strong enough to show as a chip, not only in the picker. */
-export type Suggestion = EntityOption & { chip: boolean };
-export type Suggestions = Record<EntityKind, Suggestion[]>;
+import type { SuggestInput, Suggestion, Suggestions } from "./suggest-input";
 
 /** Suggestions per kind, at most: the picker's Suggested group. */
 const SUGGESTED = 5;
@@ -34,13 +29,81 @@ function appendCapped(map: Map<string, string>, key: string, text: string | null
 const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join("\n");
 
 /**
+ * Candidates read for a user, kept briefly: while someone types, requests come every few hundred
+ * ms and only the query changes. Rows changed meanwhile show up after `FRESH_MS`; what the item
+ * links to comes with each request, so a new link is never suggested again.
+ */
+const recent = new Map<string, { at: number; items: Promise<MatchItem[]> }>();
+const FRESH_MS = 20_000;
+const MAX_USERS = 500;
+
+function candidatesOf(supabase: ServerClient, userId: string): Promise<MatchItem[]> {
+  const now = Date.now();
+  const kept = recent.get(userId);
+  if (kept && now - kept.at < FRESH_MS) return kept.items;
+  if (recent.size >= MAX_USERS) recent.clear();
+  const items = loadCandidates(supabase);
+  recent.set(userId, { at: now, items });
+  // A failed read is not kept.
+  items.catch(() => recent.delete(userId));
+  return items;
+}
+
+/**
  * The viewer's Topics, Templates, Patterns and Problems ranked against the item being edited (RLS
  * limits every query to the viewer's rows). Leaves out the item, its Topics and its links.
  */
 export async function loadSuggestions(
   supabase: ServerClient,
+  userId: string,
   input: SuggestInput,
 ): Promise<Suggestions> {
+  const items = await candidatesOf(supabase, userId);
+  const topicName = new Map(
+    items.filter((item) => item.kind === "topic").map((item) => [item.id, item.title]),
+  );
+  const ranked = rankMatches(
+    {
+      title: input.title,
+      text: input.text,
+      number: input.number,
+      topics: input.topicIds.flatMap((id) => {
+        const name = topicName.get(id);
+        return name === undefined ? [] : [{ id, name }];
+      }),
+      links: input.links.map((link) => `${link.kind}:${link.id}`),
+      ...(input.id ? { self: { kind: input.kind, id: input.id } } : {}),
+    },
+    items,
+    { limit: SUGGESTED },
+  );
+  const numbers = new Map(
+    items.filter((item) => item.number).map((item) => [item.id, item.number]),
+  );
+  const options = (kind: EntityKind): Suggestion[] => {
+    // Every strong one: the browser drops what got linked meanwhile, then shows the first 3.
+    const chips = new Set(chipMatches(ranked[kind], SUGGESTED).map((match) => match.id));
+    return pickerMatches(ranked[kind]).map((match) => {
+      const number = kind === "problem" ? numbers.get(match.id) : undefined;
+      return {
+        kind,
+        id: match.id,
+        title: match.title,
+        ...(number ? { detail: `#${number}` } : {}),
+        chip: chips.has(match.id),
+      };
+    });
+  };
+  return {
+    topic: options("topic"),
+    template: options("template"),
+    pattern: options("pattern"),
+    problem: options("problem"),
+  };
+}
+
+/** The viewer's rows as matcher items, bounded per kind. */
+async function loadCandidates(supabase: ServerClient): Promise<MatchItem[]> {
   const [topics, templates, examples, patterns, problems, attempts, links] = await Promise.all([
     supabase.from("topics").select("id, name").order("position").limit(LIMITS.topic),
     supabase
@@ -110,7 +173,7 @@ export async function loadSuggestions(
     appendCapped(reflections, row.problem_id, row.reflection, REFLECTION_CHARS);
   }
 
-  const items: MatchItem[] = [
+  return [
     ...(topics.data ?? []).map(
       (row): MatchItem => ({ kind: "topic", id: row.id, title: row.name }),
     ),
@@ -154,44 +217,6 @@ export async function loadSuggestions(
       }),
     ),
   ];
-
-  const ranked = rankMatches(
-    {
-      title: input.title,
-      text: input.text,
-      number: input.number,
-      topics: input.topicIds.flatMap(topicRef),
-      links: input.links.map((link) => `${link.kind}:${link.id}`),
-      ...(input.id ? { self: { kind: input.kind, id: input.id } } : {}),
-    },
-    items,
-    { limit: SUGGESTED },
-  );
-  const detail = new Map(
-    (problems.data ?? []).map((row) => [
-      row.id,
-      row.leetcode_number ? `#${row.leetcode_number}` : undefined,
-    ]),
-  );
-  const options = (kind: EntityKind): Suggestion[] => {
-    const chips = new Set(chipMatches(ranked[kind]).map((match) => match.id));
-    return pickerMatches(ranked[kind]).map((match) => {
-      const number = kind === "problem" ? detail.get(match.id) : undefined;
-      return {
-        kind,
-        id: match.id,
-        title: match.title,
-        ...(number ? { detail: number } : {}),
-        chip: chips.has(match.id),
-      };
-    });
-  };
-  return {
-    topic: options("topic"),
-    template: options("template"),
-    pattern: options("pattern"),
-    problem: options("problem"),
-  };
 }
 
 async function loadLinkRows(supabase: ServerClient) {

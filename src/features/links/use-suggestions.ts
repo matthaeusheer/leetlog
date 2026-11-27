@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
-import { type Suggestions, suggestLinks } from "./actions";
-import type { SuggestInput } from "./suggest-input";
-
-export const NO_SUGGESTIONS: Suggestions = { topic: [], template: [], pattern: [], problem: [] };
+import { suggestLinks } from "./actions";
+import { NO_SUGGESTIONS, type SuggestInput, type Suggestions } from "./suggest-input";
 
 /** The ids of the Suggested links strong enough for a chip, at most `max`. */
 export const chipIds = (list: Suggestions[keyof Suggestions], max = 3) =>
