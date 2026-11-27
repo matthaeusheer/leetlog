@@ -14,9 +14,7 @@ export function showGetStartedBanner({ problemCount, demo }: FirstRun) {
  * Log attempt is spotlit on every Tracker visit while no Problem is saved. `problemCount` counts
  * saved Problems only, so a Problem still being logged does not end it.
  */
-export function spotlightsLogAttempt({ problemCount, demo }: FirstRun) {
-  return problemCount === 0 && !demo;
-}
+export const spotlightsLogAttempt: (firstRun: FirstRun) => boolean = showGetStartedBanner;
 
 /** The pages a Get-started banner action points at. */
 export type SpotlightTarget = "/tracker" | "/templates" | "/patterns";

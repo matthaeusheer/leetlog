@@ -100,7 +100,7 @@ Color is spent where it carries meaning, and only once per row:
 
 | Exception | What | Reduced motion |
 |---|---|---|
-| **Spotlight** (`Spotlight`, `spotlight-*`) | SVG ring 4px outside the control's rounded rect (its radius + 4px), fixed overlay; comet: warm head (near-white in dark) → `heat-3` tail fading out, stacked dashes along the path (constant speed, corners included), blurred glow; 3 laps in 4.5s eased as a whole, fades by 4.9s; page dimmed (40% black, cutout round the control) for the first second; no layout change, no clicks, `aria-hidden` | Still `heat-3` outline 4px off the control while spotlit, no dim |
+| **Spotlight** (`Spotlight`, `spotlight-*`) | SVG ring 4px outside the control's rounded rect (its radius + 4px), fixed overlay; comet: warm head (near-white in dark) → `heat-3` tail fading out, stacked dashes along the path (constant speed, corners included), blurred glow; 3 laps in 4.5s eased as a whole, fades by 4.9s; page dimmed (40% black, cutout round the control) for the first second; no layout change, no clicks, `aria-hidden` | Still `heat-3` ring 4px off the control (box-shadow, so focus rings still show) while spotlit, no dim |
 
 | Where (0 saved Problems, not the Demo) | Spotlit control |
 |---|---|

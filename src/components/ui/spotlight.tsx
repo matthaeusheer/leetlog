@@ -54,6 +54,8 @@ function Comet({ target }: { target: HTMLElement }) {
     const cutout = root.querySelector<SVGRectElement>("[data-cutout]");
     const dim = root.querySelector<SVGRectElement>("[data-dim]");
     const light = root.querySelector<SVGGElement>("[data-light]");
+    // Read once: a control's radius does not change while it is spotlit.
+    const radius = Number.parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0;
     let start: number | null = null;
     let frame = 0;
 
@@ -67,7 +69,6 @@ function Comet({ target }: { target: HTMLElement }) {
       const box = target.getBoundingClientRect();
       // Hidden (the other copy of a rail link, a closed drawer): draw nothing, keep the clock.
       const visible = box.width > 0 && box.height > 0;
-      const radius = Number.parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0;
       const ring = roundedRect(box, radius, GAP);
       const head = at.laps * ring.length;
       for (const path of paths) {

@@ -532,10 +532,12 @@
 @utility spotlight-glow {
   stroke: var(--spotlight-glow);
 }
-/* Reduced motion: a still ring a few px outside the control, for as long as it is spotlit. */
+/* Reduced motion: a still ring a few px outside the control, for as long as it is spotlit. A
+   shadow, not an outline, so the focus ring still shows. */
 [data-spotlight-still] {
-  outline: 2px solid var(--heat-3);
-  outline-offset: 4px;
+  box-shadow:
+    0 0 0 4px var(--gray-1),
+    0 0 0 6px var(--heat-3);
 }
 
 /* Marketing surface only: the hero lamp's no-JavaScript fallback (see

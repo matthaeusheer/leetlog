@@ -65,7 +65,7 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
   const demo = useDemo();
   const spotlight = useSpotlight();
   // Arrived from a Get-started banner action: New is spotlit once.
-  const spotlit = spotlight?.arrival === `/${noun}`;
+  const spotlit = spotlight?.arrival === (kind === "template" ? "/templates" : "/patterns");
   const { notify } = useToast();
   const editor = useEntryEditor(kind, items, versionOf);
   const { target, open, close } = editor;
