@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { DemoAccountButton, DemoBanner, DemoProvider } from "@/components/shell/demo";
-import { NavHintProvider } from "@/components/shell/first-run-hint";
 import { Nav } from "@/components/shell/nav";
 import { NavDrawerProvider } from "@/components/shell/nav-drawer";
 import { RAIL_COOKIE, railCollapsed } from "@/components/shell/rail";
+import { SpotlightProvider } from "@/components/shell/spotlight";
 import { TimezoneCookie } from "@/components/shell/timezone-cookie";
 import { UserMenu } from "@/components/shell/user-menu";
 import { ConfirmProvider } from "@/components/ui/confirm";
@@ -61,7 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             >
               Skip to content
             </a>
-            <NavHintProvider>
+            <SpotlightProvider>
               <NavDrawerProvider>
                 <div className="flex flex-1">
                   <TimezoneCookie />
@@ -75,7 +75,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   </main>
                 </div>
               </NavDrawerProvider>
-            </NavHintProvider>
+            </SpotlightProvider>
           </div>
         </ConfirmProvider>
       </ToastProvider>

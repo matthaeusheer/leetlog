@@ -6,9 +6,9 @@ import { type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
-import { FirstRunBeam } from "@/components/ui/first-run-beam";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ProblemName } from "@/components/ui/problem-name";
+import { Spotlight } from "@/components/ui/spotlight";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { difficultyTint } from "@/lib/enums";
 import { type LeetcodeProblem, loadLeetcodeCatalog } from "@/lib/knowledge/leetcode-catalog";
@@ -34,7 +34,7 @@ export function LogAttemptButton({
   onOpenChange,
   initialQuery = "",
   disabled = false,
-  hint = false,
+  spotlight = false,
   ...picker
 }: PickerProps & {
   ref?: Ref<HTMLButtonElement>;
@@ -44,8 +44,8 @@ export function LogAttemptButton({
   initialQuery?: string;
   /** Visible but not usable (read-only demo). */
   disabled?: boolean;
-  /** The First-run hint's beam. */
-  hint?: boolean;
+  /** The Spotlight (GLOSSARY.md). */
+  spotlight?: boolean;
 }) {
   // A pick moves the focus to the new row; the popover must not take it back to the button.
   const picked = useRef(false);
@@ -62,7 +62,6 @@ export function LogAttemptButton({
         <Button
           ref={ref}
           variant="primary"
-          className="relative"
           data-log-attempt
           disabled={disabled}
           title={disabled ? DEMO_DISABLED_HINT : undefined}
@@ -70,7 +69,7 @@ export function LogAttemptButton({
         >
           <Plus strokeWidth={1.5} />
           Log attempt
-          {hint ? <FirstRunBeam /> : null}
+          {spotlight ? <Spotlight /> : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent

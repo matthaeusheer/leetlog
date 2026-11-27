@@ -5,8 +5,10 @@ import Link from "next/link";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { ListPageHeader } from "@/components/shell/page-header";
+import { useSpotlight } from "@/components/shell/spotlight";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Spotlight } from "@/components/ui/spotlight";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
@@ -61,6 +63,9 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
 }) {
   const noun = `${kind}s`;
   const demo = useDemo();
+  const spotlight = useSpotlight();
+  // Arrived from a Get-started banner action: New is spotlit once.
+  const spotlit = spotlight?.arrival === (kind === "template" ? "/templates" : "/patterns");
   const { notify } = useToast();
   const editor = useEntryEditor(kind, items, versionOf);
   const { target, open, close } = editor;
@@ -156,10 +161,14 @@ export function KnowledgeList<T extends { id: string; slug?: string | null }>({
       variant="primary"
       disabled={demo}
       title={demo ? DEMO_DISABLED_HINT : undefined}
-      onClick={() => open(NEW_ENTRY)}
+      onClick={() => {
+        if (spotlit) spotlight?.used();
+        open(NEW_ENTRY);
+      }}
     >
       <Plus strokeWidth={1.5} />
       New {kind}
+      {spotlit ? <Spotlight /> : null}
     </Button>
   );
 

@@ -8,13 +8,13 @@ import { ListPageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FirstRunBeam } from "@/components/ui/first-run-beam";
+import { Spotlight } from "@/components/ui/spotlight";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
 import { limitState } from "@/lib/billing/limit";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
-import { showFirstRunHint } from "@/lib/first-run-hint";
 import { type LeetcodeProblem, leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
+import { spotlightsLogAttempt } from "@/lib/spotlight";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import { type AttemptForm, attemptChanges } from "./attempt-form";
 import { FilterBar, type FilterField, SEARCH_LABEL } from "./filter-bar";
@@ -68,8 +68,8 @@ export function TrackerView({
   const newProblems = unsaved.filter((row) => row.newProblem).length;
   const savedProblems = store.problems.length - newProblems;
   const limit = limitState(plan, savedProblems);
-  // Points at Log attempt until the first Problem is saved (gone at once, in the same visit).
-  const hint = showFirstRunHint({ problemCount: savedProblems, demo });
+  // Spotlights Log attempt until the first Problem is saved (gone at once, in the same visit).
+  const spotlight = spotlightsLogAttempt({ problemCount: savedProblems, demo });
   const withValues = useMemo(
     () => new Set(unsaved.filter((row) => row.status !== "untouched").map((row) => row.attempt.id)),
     [unsaved],
@@ -353,7 +353,7 @@ export function TrackerView({
           <>
             <Button
               variant="primary"
-              className="relative sm:hidden"
+              className="sm:hidden"
               data-log-attempt-phone
               disabled={demo}
               title={demo ? DEMO_DISABLED_HINT : undefined}
@@ -361,7 +361,7 @@ export function TrackerView({
             >
               <Plus strokeWidth={1.5} />
               Log
-              {hint ? <FirstRunBeam /> : null}
+              {spotlight ? <Spotlight /> : null}
             </Button>
             <div className="max-sm:hidden">
               <LogAttemptButton
@@ -372,7 +372,7 @@ export function TrackerView({
                 }
                 initialQuery={picker.query}
                 disabled={demo}
-                hint={hint}
+                spotlight={spotlight}
                 problems={store.problems}
                 attemptCounts={attemptCounts}
                 onPickExisting={(problem) => {
