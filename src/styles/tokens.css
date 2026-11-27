@@ -76,9 +76,9 @@
   --spotlight-core: var(--heat-4);
   --spotlight-head: oklch(0.8 0.17 70);
   --spotlight-glow: var(--heat-3);
-  /* The Get-started banner: a quiet orange surface from the heat hue. */
-  --welcome-bg: oklch(0.975 0.02 62);
-  --welcome-border: oklch(0.88 0.07 58);
+  /* The Get-started banner: a quiet orange surface mixed from the heat scale. */
+  --get-started-bg: color-mix(in oklch, var(--heat-1) 35%, var(--gray-1));
+  --get-started-border: color-mix(in oklch, var(--heat-2) 70%, var(--gray-1));
 
   --shadow-color: rgb(0 0 0 / 0.12);
 
@@ -150,8 +150,8 @@
   --spotlight-core: var(--heat-3);
   --spotlight-head: oklch(0.98 0.02 85);
   --spotlight-glow: var(--heat-4);
-  --welcome-bg: oklch(0.235 0.04 52);
-  --welcome-border: oklch(0.4 0.085 52);
+  --get-started-bg: color-mix(in oklch, var(--heat-1) 45%, var(--gray-1));
+  --get-started-border: color-mix(in oklch, var(--heat-2) 70%, var(--gray-1));
 
   --shadow-color: rgb(0 0 0 / 0.5);
 
@@ -212,8 +212,8 @@
   --color-heat-3: var(--heat-3);
   --color-heat-4: var(--heat-4);
 
-  --color-welcome: var(--welcome-bg);
-  --color-welcome-border: var(--welcome-border);
+  --color-get-started: var(--get-started-bg);
+  --color-get-started-border: var(--get-started-border);
 
   /* Type: 12 / 13 / 14 / 15 / 16 / 20 / 24 / 32, plus 48 / 64 for marketing display */
   --font-*: initial;

@@ -19,7 +19,7 @@ const ACTIONS: { label: string; target: SpotlightTarget; primary?: boolean }[] =
 export function GetStartedBanner() {
   const spotlight = useSpotlight();
   return (
-    <Card className="flex flex-col gap-3 border-welcome-border bg-welcome p-4">
+    <Card className="flex flex-col gap-3 border-get-started-border bg-get-started p-4">
       <h2 className="font-semibold text-16 text-gray-12 tracking-tight">Welcome to LeetLog!</h2>
       <div className="flex flex-wrap items-center gap-2">
         {ACTIONS.map((action) => (

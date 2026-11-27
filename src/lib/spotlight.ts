@@ -84,7 +84,7 @@ export type SpotlightFrame = {
   opacity: number;
   /** The dim layer's opacity over the rest of the page. */
   dim: number;
-  /** The comet's tail as a share of the ring: longer while the light is fast. */
+  /** The glow's trail as a share of the ring: longer while the light is fast. */
   tail: number;
   done: boolean;
 };
