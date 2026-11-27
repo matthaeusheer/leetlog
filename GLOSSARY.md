@@ -17,12 +17,16 @@ An Attempt being logged that is not saved yet: the highlighted row in the Tracke
 _Avoid_: Empty attempt, placeholder, unsaved row
 
 **Sample Problem**:
-The Problem ("My First Problem", or "First Sample Problem" before the rename) that accounts created before the First-run hint got at sign-up. They keep it until they delete it; new sign-ups get none.
+The Problem ("My First Problem", or "First Sample Problem" before the rename) that accounts created before 2026-11-26 got at sign-up. They keep it until they delete it; new sign-ups get none.
 _Avoid_: Starter problem, tutorial problem, onboarding problem
 
-**First-run hint**:
-A light beam racing twice around the one control that leads to the first Problem: the Tracker item in the nav on the Dashboard, then "Log attempt" on the Tracker. Shown on every visit to those pages while the user has no Problem; the first saved Problem ends it. Never in the Demo.
-_Avoid_: Tour, onboarding, coach mark
+**Get-started banner**:
+The strip above an empty Dashboard while the user has no Problem: "Create your first log", "Write a template", "Add a pattern". Each action starts a Spotlight toward that page. Never in the Demo.
+_Avoid_: Welcome card, onboarding
+
+**Spotlight**:
+A smooth light travelling around the outside of one control for a few seconds, the rest of the page dimmed for the first second, pointing at the next step toward the first Problem: the nav item a Get-started banner action names, then that page's create button ("Log attempt" on every Tracker visit while the user has no Problem). Ends when the user has a Problem. Never in the Demo.
+_Avoid_: First-run hint (old name), tour, coach mark, beam
 
 **Heatmap**:
 The dashboard's activity grid: one square per day of a chosen calendar year, grouped in a block per month, coloured by how many Attempts happened that day. Month names are centred over their block, and the header holds only the year dropdown (no statistics: those live on the progress card). Hovering a day lists the Problems attempted (up to 5, then "...").
@@ -150,6 +154,13 @@ _Avoid_: Detail page, template page
 **Editor**:
 The sheet over the Overview in which one Template or Pattern is changed, opened by its name. A new item is a draft there until it is saved. In the Demo it opens read-only.
 _Avoid_: Edit mode, edit page
+
+**Suggested link**:
+An item LeetLog proposes to link to the one being edited (a Topic, Template, Pattern or Problem), ranked by how well their content and links match. Shown as a dashed chip and on top of the picker; linked only on a click.
+_Avoid_: Recommendation, auto-link, AI match
+
+**Topic picker**:
+The control left of the title in an Editor that sets the item's Topics (one for a Template, several for a Pattern). Offers all of the user's Topics.
 
 **Card links**:
 The Templates, Patterns, Problems and Topics an item is linked to, shown on its card: one row per kind, the first few and then "+N". A Pattern's Topics are its badges instead.
