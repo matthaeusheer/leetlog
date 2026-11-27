@@ -1,8 +1,9 @@
 "use client";
 
-import { Extension, InputRule } from "@tiptap/core";
+import { type ChainedCommands, Extension, InputRule } from "@tiptap/core";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { Markdown as MarkdownExtension } from "@tiptap/markdown";
+import type { EditorState } from "@tiptap/pm/state";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -19,8 +20,21 @@ import {
   serializeMarkdown,
 } from "./markdown-editor-schema";
 
+/** How many list items enclose the cursor (0 outside a list). */
+function listDepth(state: EditorState) {
+  const { $from } = state.selection;
+  let depth = 0;
+  for (let level = $from.depth; level > 0; level--) {
+    if ($from.node(level).type.name === "listItem") depth++;
+  }
+  return depth;
+}
+
 /**
- * Two spaces nest a bullet (Tab / Shift-Tab come with the list item); ⌘↵ is left to the host.
+ * Indents typed at the start of a bullet work as in Markdown, two spaces per level:
+ * "  * x" nests one level, "* x" goes back to the top, and "  x" (no marker) nests like Tab.
+ * A marker typed into a line that is already a bullet is swallowed. Tab / Shift-Tab come with
+ * the list item; ⌘↵ is left to the host.
  */
 const ListKeys = Extension.create({
   name: "listKeys",
@@ -32,16 +46,37 @@ const ListKeys = Extension.create({
     };
   },
   addInputRules() {
+    /**
+     * Moves the bullet from `depth` to `target` levels deep inside the rule's own transaction.
+     * A step the list does not allow (no item above to nest under) is a no-op.
+     */
+    const moveBy = (chain: ChainedCommands, depth: number, target: number) => {
+      let next = chain;
+      for (let level = depth; level < target; level++) next = next.sinkListItem("listItem");
+      for (let level = depth; level > target; level--) next = next.liftListItem("listItem");
+      next.run();
+    };
     return [
       new InputRule({
-        // Two spaces at the start of a bullet's text.
-        find: /^ {2}$/,
-        handler: ({ state, range, chain, can }) => {
-          const { $from } = state.selection;
-          if ($from.node(-1)?.type.name !== "listItem" || !can().sinkListItem("listItem")) {
-            return null;
-          }
-          chain().deleteRange(range).sinkListItem("listItem").run();
+        // Spaces, then a bullet marker and a space: the absolute level.
+        find: /^( *)[*+-] $/,
+        handler: ({ state, range, match, chain }) => {
+          const depth = listDepth(state);
+          if (depth === 0) return null;
+          moveBy(chain().deleteRange(range), depth, Math.floor(match[1].length / 2) + 1);
+        },
+      }),
+      new InputRule({
+        // Spaces, then text: nest by the spaces, relative to the line above (like Tab).
+        find: /^( {2,})([^\s*+-])$/,
+        handler: ({ state, range, match, chain }) => {
+          const depth = listDepth(state);
+          if (depth === 0) return null;
+          moveBy(
+            chain().insertContentAt(range, match[2]),
+            depth,
+            depth + Math.floor(match[1].length / 2),
+          );
         },
       }),
     ];
