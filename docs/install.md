@@ -9,5 +9,5 @@ From the browser, no app store ([ADR 0017](adr/0017-installed-app-without-servic
 | Desktop, Chrome / Edge | Install icon in the address bar |
 | macOS, Safari | File → Add to Dock |
 
-- Test (`test.leetlog.dev`) and Production (`leetlog.dev`) install separately: **LeetLog Test** (red tile) and **LeetLog**.
+- Test environment (`test.leetlog.dev`) and Production (`leetlog.dev`) install separately: **LeetLog Test** (red tile) and **LeetLog**.
 - No offline mode: no service worker.

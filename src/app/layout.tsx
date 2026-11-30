@@ -6,7 +6,7 @@ import { WebVitals } from "@/components/shell/web-vitals";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { clearUnsavedScript } from "@/features/tracker/pending-rows";
 import { isTestEnvironment } from "@/lib/environment";
-import { rootMetadata, rootViewport } from "./_brand/root-metadata";
+import { rootMetadata, rootViewport } from "./root-metadata";
 import "./globals.css";
 
 // Static: VERCEL_ENV is set at build time, so each environment's build carries its own app name.
