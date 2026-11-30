@@ -1,29 +1,31 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ringPoint, roundedRect, spotlightFrame } from "@/lib/spotlight";
+import { applyGrain, canvas, grainTile } from "@/lib/lamp-grain";
+import {
+  type ControlBox,
+  controlBox,
+  SPOTLIGHT_REACH,
+  type SpotlightPlacement,
+  spotlightFrame,
+  spotlightLight,
+} from "@/lib/spotlight";
+
+export type { SpotlightPlacement };
+
+/** CSS px per light-field sample; the field is upscaled smoothly, which also softens it. */
+const FIELD_STEP = 2;
+/** How much the paper grain eats away from the light (0..1), as the hero lamp's light. */
+const GRAIN = 0.3;
 
 /**
- * Where the light runs: `outside` a light or solid control (primary buttons), or `inside` a dark
- * or ghost control (nav items, the menu button), clipped to it so it never reaches a neighbour.
- */
-export type SpotlightPlacement = "outside" | "inside";
-
-/** How far outside the control the light runs; negative: inset. */
-const GAP: Record<SpotlightPlacement, number> = { outside: 4, inside: -2 };
-/** The glow is the ring masked by this many soft blobs, overlapping, so no step ever shows. */
-const BLOBS = 24;
-/** Blob radius: a share of the ring's height, within these bounds (px). */
-const BLOB_MIN = 10;
-const BLOB_MAX = 26;
-
-/**
- * The Spotlight (GLOSSARY.md): put it inside the control it points at. A soft glow travels ~3
- * laps along the control's rounded rectangle and fades, with the rest of the page dimmed for the
- * first two seconds. Drawn in a fixed overlay over everything, so it changes no layout and takes
- * no click. Mount it again to run it again. Reduced motion: a still ring
- * (`data-spotlight-still` in tokens.css) for as long as it is mounted, no dim.
+ * The Spotlight (GLOSSARY.md): put it inside the control it points at. The hero lamp's light
+ * hugs the control for a few seconds (`spotlightFrame`, `spotlightLight` in lib/spotlight.ts):
+ * patches of it drift round, it swells and eases, and it carries the lamp's paper grain; the rest
+ * of the page dims for the first two seconds. Drawn in fixed layers over everything, so it
+ * changes no layout and takes no click. Mount it again to run it again. Reduced motion: a still
+ * ring (`data-spotlight-still` in tokens.css) for as long as it is mounted, no dim.
  */
 export function Spotlight({ placement = "outside" }: { placement?: SpotlightPlacement }) {
   const anchor = useRef<HTMLSpanElement>(null);
@@ -51,31 +53,62 @@ export function Spotlight({ placement = "outside" }: { placement?: SpotlightPlac
   );
 }
 
-const setAll = (element: Element | null, attributes: Record<string, number | string>) => {
-  for (const [name, value] of Object.entries(attributes))
-    element?.setAttribute(name, String(value));
-};
+type Rgb = [number, number, number];
 
-/** The moving glow and the dim layer, redrawn every frame from the control's current box. */
+/** A token's colour as sRGB bytes, resolved by the canvas itself (so `oklch()` works). */
+function tokenRgb(element: HTMLElement, name: string): Rgb {
+  const probe = canvas(1, 1).getContext("2d", { willReadFrequently: true });
+  if (!probe) return [255, 255, 255];
+  probe.fillStyle = getComputedStyle(element).getPropertyValue(name).trim() || "#fff";
+  probe.fillRect(0, 0, 1, 1);
+  const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+  return [r, g, b];
+}
+
+/** The light round one control and the dim over the rest of the page, redrawn every frame. */
 function Glow({ target, placement }: { target: HTMLElement; placement: SpotlightPlacement }) {
-  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const svg = useRef<SVGSVGElement>(null);
+  const light = useRef<HTMLCanvasElement>(null);
+  const dim = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const root = svg.current;
-    if (!root) return;
-    const paths = Array.from(root.querySelectorAll<SVGPathElement>("[data-ring]"));
-    const blobs = Array.from(root.querySelectorAll<SVGCircleElement>("[data-blob]"));
-    const head = root.querySelector<SVGCircleElement>("[data-head]");
-    const cutout = root.querySelector<SVGRectElement>("[data-cutout]");
-    const clip = root.querySelector<SVGRectElement>("[data-clip]");
-    const dim = root.querySelector<SVGRectElement>("[data-dim]");
-    const light = root.querySelector<SVGGElement>("[data-light]");
-    // Read once: a control's radius does not change while it is spotlit.
+    const element = light.current;
+    const shade = dim.current;
+    const context = element?.getContext("2d");
+    if (!element || !shade || !context) return;
+    // Read once: a control's radius and the theme do not change while it is spotlit.
     const radius = Number.parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0;
+    const rim = tokenRgb(target, "--spotlight-rim");
+    const halo = tokenRgb(target, "--spotlight-halo");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const grain = context.createPattern(grainTile(), "repeat");
+    // The light lives in the control plus a margin it fades out within; inside, in the control.
+    const margin = placement === "outside" ? SPOTLIGHT_REACH : 0;
+    const field = canvas(1, 1);
+    const fieldContext = field.getContext("2d");
+    let size = "";
     let start: number | null = null;
     let frame = 0;
+
+    const place = (box: ControlBox) => {
+      const width = box.width + 2 * margin;
+      const height = box.height + 2 * margin;
+      const key = `${width}x${height}`;
+      if (key !== size) {
+        size = key;
+        element.width = Math.max(1, Math.round(width * dpr));
+        element.height = Math.max(1, Math.round(height * dpr));
+        element.style.width = `${width}px`;
+        element.style.height = `${height}px`;
+        field.width = Math.ceil(width / FIELD_STEP) + 1;
+        field.height = Math.ceil(height / FIELD_STEP) + 1;
+        shade.style.width = `${box.width}px`;
+        shade.style.height = `${box.height}px`;
+        shade.style.borderRadius = `${box.radius}px`;
+      }
+      element.style.transform = `translate(${box.x - margin}px, ${box.y - margin}px)`;
+      shade.style.transform = `translate(${box.x}px, ${box.y}px)`;
+    };
 
     const draw = (now: number) => {
       start ??= now;
@@ -84,40 +117,50 @@ function Glow({ target, placement }: { target: HTMLElement; placement: Spotlight
         setDone(true);
         return;
       }
-      const box = target.getBoundingClientRect();
+      const rect = target.getBoundingClientRect();
       // Hidden (the other copy of a rail link, a closed drawer): draw nothing, keep the clock.
-      const visible = box.width > 0 && box.height > 0;
-      const ring = roundedRect(box, radius, GAP[placement]);
-      const control = roundedRect(box, radius, 0).box;
-      const distance = at.laps * ring.length;
-      const blob = Math.min(Math.max(ring.box.height * 0.7, BLOB_MIN), BLOB_MAX);
-      const tail = Math.min(at.tail * ring.length, ring.length * 0.6);
-      for (const path of paths) path.setAttribute("d", ring.d);
-      blobs.forEach((circle, i) => {
-        const share = i / (BLOBS - 1);
-        const point = ringPoint(ring, distance - share * tail);
-        setAll(circle, {
-          cx: point.x,
-          cy: point.y,
-          r: blob * (1 - 0.35 * share),
-          opacity: 0.32 * (1 - share) ** 1.6,
-        });
-      });
-      const front = ringPoint(ring, distance);
-      setAll(head, { cx: front.x, cy: front.y, r: blob * 0.75 });
-      // The dim spares exactly the control (no undimmed band round it); an inside light is
-      // clipped to it.
-      for (const rect of [cutout, clip]) {
-        setAll(rect, {
-          x: control.x,
-          y: control.y,
-          width: control.width,
-          height: control.height,
-          rx: control.radius,
-        });
+      const visible = rect.width > 0 && rect.height > 0;
+      shade.style.opacity = String(visible ? at.dim : 0);
+      element.style.opacity = visible ? "1" : "0";
+      if (visible && fieldContext) {
+        const box = controlBox(rect, radius);
+        place(box);
+        // The field, one sample per FIELD_STEP px, centred on its cell, in page px.
+        const image = fieldContext.createImageData(field.width, field.height);
+        const left = box.x - margin;
+        const top = box.y - margin;
+        for (let y = 0; y < field.height; y++) {
+          const py = top + (y + 0.5) * FIELD_STEP;
+          for (let x = 0; x < field.width; x++) {
+            const sample = spotlightLight(left + (x + 0.5) * FIELD_STEP, py, box, placement, at);
+            const alpha = Math.min(1, sample.rim + sample.halo);
+            if (alpha <= 0) continue;
+            // Rim and halo colours mixed by their share of the light here.
+            const share = sample.rim / (sample.rim + sample.halo);
+            const i = (y * field.width + x) * 4;
+            image.data[i] = halo[0] + (rim[0] - halo[0]) * share;
+            image.data[i + 1] = halo[1] + (rim[1] - halo[1]) * share;
+            image.data[i + 2] = halo[2] + (rim[2] - halo[2]) * share;
+            image.data[i + 3] = alpha * 255;
+          }
+        }
+        fieldContext.putImageData(image, 0, 0);
+
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.clearRect(0, 0, element.width, element.height);
+        context.setTransform(dpr, 0, 0, dpr, 0, 0);
+        context.save();
+        // Outside: never over the control itself. Inside: never past it, onto a neighbour.
+        const shape = new Path2D();
+        if (placement === "outside") shape.rect(0, 0, element.width / dpr, element.height / dpr);
+        shape.roundRect(margin, margin, box.width, box.height, box.radius);
+        context.clip(shape, "evenodd");
+        context.imageSmoothingQuality = "high";
+        context.drawImage(field, 0, 0, field.width * FIELD_STEP, field.height * FIELD_STEP);
+        context.restore();
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        applyGrain(context, grain, GRAIN, dpr);
       }
-      dim?.setAttribute("opacity", String(visible ? at.dim : 0));
-      light?.setAttribute("opacity", String(visible ? at.opacity : 0));
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
@@ -125,63 +168,10 @@ function Glow({ target, placement }: { target: HTMLElement; placement: Spotlight
   }, [target, placement]);
 
   if (done) return null;
-  const whole = { maskUnits: "userSpaceOnUse", x: 0, y: 0, width: "100%", height: "100%" } as const;
   return (
-    <svg ref={svg} aria-hidden className="spotlight-overlay">
-      <defs>
-        <mask id={`${id}-cutout`} {...whole}>
-          <rect width="100%" height="100%" fill="white" />
-          <rect data-cutout fill="black" />
-        </mask>
-        <radialGradient id={`${id}-soft`}>
-          <stop offset="0" stopColor="white" />
-          <stop offset="0.45" stopColor="white" stopOpacity="0.7" />
-          <stop offset="1" stopColor="white" stopOpacity="0" />
-        </radialGradient>
-        {/* The glow: soft blobs strung along the ring behind the head, fading out. */}
-        <mask id={`${id}-trail`} {...whole}>
-          {Array.from({ length: BLOBS }, (_, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed set of blobs, never reordered
-            <circle key={i} data-blob fill={`url(#${id}-soft)`} />
-          ))}
-        </mask>
-        <mask id={`${id}-head`} {...whole}>
-          <circle data-head fill={`url(#${id}-soft)`} />
-        </mask>
-        <filter id={`${id}-blur`} x="-50%" y="-100%" width="200%" height="300%">
-          <feGaussianBlur stdDeviation="3.5" />
-        </filter>
-        <clipPath id={`${id}-clip`}>
-          <rect data-clip />
-        </clipPath>
-      </defs>
-      <rect
-        data-dim
-        width="100%"
-        height="100%"
-        className="spotlight-dim"
-        opacity="0"
-        mask={`url(#${id}-cutout)`}
-      />
-      <g
-        data-light
-        opacity="0"
-        fill="none"
-        clipPath={placement === "inside" ? `url(#${id}-clip)` : undefined}
-      >
-        <g mask={`url(#${id}-trail)`}>
-          <g filter={`url(#${id}-blur)`}>
-            <path data-ring className="spotlight-glow" strokeWidth="8" />
-          </g>
-          <path data-ring className="spotlight-core" strokeWidth="2" />
-        </g>
-        <g mask={`url(#${id}-head)`}>
-          <g filter={`url(#${id}-blur)`}>
-            <path data-ring className="spotlight-glow" strokeWidth="10" />
-          </g>
-          <path data-ring className="spotlight-head" strokeWidth="2.5" />
-        </g>
-      </g>
-    </svg>
+    <>
+      <div ref={dim} aria-hidden className="spotlight-dim" />
+      <canvas ref={light} aria-hidden className="spotlight-light" />
+    </>
   );
 }

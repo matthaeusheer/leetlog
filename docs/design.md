@@ -101,14 +101,14 @@ Color is spent where it carries meaning, and only once per row:
 
 | Exception | What | Reduced motion |
 |---|---|---|
-| **Spotlight** (`Spotlight`, `spotlight-*`) | Soft glow round the control, page dimmed ~2s; fixed SVG overlay, no layout change, no clicks, `aria-hidden` (details below) | Still `heat-3` ring while spotlit (box-shadow, keeps focus rings): 4px off, or 2px inset for `inside`; no dim |
+| **Spotlight** (`Spotlight`, `spotlight-*`) | The hero lamp's light round the control, page dimmed ~2s; fixed canvas + dim layer, no layout change, no clicks, `aria-hidden` (details below) | Still `heat-3` ring while spotlit (box-shadow, keeps focus rings): 4px off, or 2px inset for `inside`; no dim |
 | **Log attempt morph** (`log-attempt-button.tsx`, web) | Button → search field in place, 150ms `ease-out`: width grows leftward from its right edge (up to `sheet`, never over the title), colors cross-fade, icon stays, focus in the field; results drop under it at its width. Esc, empty blur or a pick morph it back; blur with text keeps it, results hidden | No width animation: field shows and goes at once |
 
 | Spotlight part | What |
 |---|---|
-| Light | Ring stroked (2px `spotlight-core`, blurred 8px `spotlight-glow` halo), masked by soft radial blobs trailing the head; brighter head (warm; near-white in dark). No dashes, no steps |
-| Placement | `outside`: 4px off (primary buttons). `inside`: 2px in, clipped to the control (nav items, menu button) |
-| Timing | 3 laps in 4.5s, eased as a whole; fades out by 4.9s |
+| Light | The hero lamp's, sized to a control (`spotlightLight`, `lib/spotlight.ts`): tight rim at the edge (`spotlight-rim`), halo spilling from it (`spotlight-halo`), faint wash outside; drifting patches (the lamp's `shimmer`, `lib/lamp-glow.ts`); one brighter side wandering round; the lamp's paper grain (`lib/lamp-grain.ts`). Dark: added as light (screen) |
+| Placement | `outside`: halo round the control, never over it, gone by 56px (primary buttons). `inside`: clipped to the control, fading inward (nav items, menu button) |
+| Timing | In 0.7s; swells twice (1.1s, 3s: quick up, slow back, like the hero lamp under the pointer) over the lamp's breath; out 3.9–4.9s. One canvas, rAF until done |
 | Dim | 40% black, cutout = the control; eased in 0.4s, out 1.4–2s |
 
 | Where (0 saved Problems, not the Demo) | Spotlit control |
@@ -251,7 +251,7 @@ Gradients, glassmorphism, emoji in the UI, colored section backgrounds (except t
 The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landing/`) and the login page. Always dark (`data-surface="marketing"`), modelled on vercel.com/home. Every rule above applies, with these exceptions, which exist **only** here:
 
 - **Light and fades.** Gradients are allowed only for these:
-  - the **heatmap lamp** behind the "L" mark on the hero and the login page (`HeatmapLamp`, a canvas, scaled to the mark): light modelled on a halo-lit sign, so it hugs the L's outline (a tight rim, a wider halo, a soft wash; `lightAt` in `src/features/landing/lamp-light.ts`), with fine paper grain cut into the lit area. The same light reveals one GitHub-style year (53 × 7, the dashboard's cells and `heat-0`…`heat-4`) in a fixed, pre-filled pattern. Everything, empty squares included, fades into the background before the hero copy;
+  - the **heatmap lamp** behind the "L" mark on the hero and the login page (`HeatmapLamp`, a canvas, scaled to the mark): light modelled on a halo-lit sign, so it hugs the L's outline (a tight rim, a wider halo, a soft wash; `lightAt` in `src/features/landing/lamp-light.ts`; its shimmer, breath and grain are shared with the Spotlight: `src/lib/lamp-glow.ts`, `lamp-grain.ts`), with fine paper grain cut into the lit area. The same light reveals one GitHub-style year (53 × 7, the dashboard's cells and `heat-0`…`heat-4`) in a fixed, pre-filled pattern. Everything, empty squares included, fades into the background before the hero copy;
   - the **edge fade** (`mask-fade-y`) at the top and bottom of the testimonials wall.
 
   Never on cards, buttons, sections or the app.

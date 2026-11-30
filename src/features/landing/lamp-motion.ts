@@ -1,3 +1,7 @@
+import { breathWave } from "@/lib/lamp-glow";
+
+export { lampClock } from "@/lib/lamp-glow";
+
 /**
  * Where the hero's heatmap lamp should be, as one pure function of what the
  * visitor is doing. Coordinates are normalised to the hero (0..1, 0.5 = centre).
@@ -13,17 +17,6 @@ export type LampInput = {
 };
 
 export type Lamp = { x: number; y: number; intensity: number };
-
-/**
- * The lamp's pace: its clock (the breath, shimmer, drift and pops all run on
- * it) goes this much faster than the wall clock.
- */
-export const TEMPO = 1.5;
-
-/** Seconds on the lamp's clock after `elapsedMs` real milliseconds. */
-export function lampClock(elapsedMs: number) {
-  return (elapsedMs / 1000) * TEMPO;
-}
 
 /**
  * The light as a whole breathes between this share of its brightness and
@@ -59,9 +52,8 @@ function nearness(pointer: { x: number; y: number }, reach: number) {
 
 export function lampTarget({ pointer, time, scroll, reducedMotion }: LampInput): Lamp {
   if (reducedMotion) return { x: 0.5, y: 0.5, intensity: 1 };
-  // Only the pointer moves the light; on its own it breathes, on two
-  // incommensurate sines so the rhythm never quite repeats.
-  const wave = 0.6 * Math.sin(time * 0.8 - Math.PI / 2) + 0.4 * Math.sin(time * 1.37 + 1);
+  // Only the pointer moves the light; on its own it breathes.
+  const wave = breathWave(time);
   const breath = BREATH + (1 - BREATH) * (0.5 + 0.5 * wave);
   // Near the mark the light leans toward the pointer's side; the pull fades
   // with distance, so a far pointer leaves the light at rest.
