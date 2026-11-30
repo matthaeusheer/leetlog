@@ -7,6 +7,10 @@ export type Suggestion = EntityOption & { chip: boolean };
 export type Suggestions = Record<EntityKind, Suggestion[]>;
 export const NO_SUGGESTIONS: Suggestions = { topic: [], template: [], pattern: [], problem: [] };
 
+/** An item's fields as one text for the matcher, empty ones left out. */
+export const joinFields = (...fields: (string | null | undefined)[]) =>
+  fields.filter((field) => field?.trim()).join("\n");
+
 /** The kinds edited in an Editor or the Problem details, which ask for Suggested links. */
 export const SUGGEST_KINDS = ["template", "pattern", "problem"] as const;
 export type SuggestKind = (typeof SUGGEST_KINDS)[number];

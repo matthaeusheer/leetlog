@@ -7,8 +7,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 
+/** The one focus and editing indicator of every Tracker cell: an inset accent ring. */
+export const cellRingClass = "outline-none ring-2 ring-accent ring-inset";
+
+/**
+ * Every cell's trigger: the ring on keyboard focus and while its picker or editor is open, whether
+ * it was opened by click or by key (the inline editors draw it on their input, `cellRingClass`).
+ */
 export const cellTriggerClass =
-  "flex h-full w-full min-w-0 items-center px-cell text-left text-13 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset";
+  "flex h-full w-full min-w-0 items-center px-cell text-left text-13 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset data-[state=open]:ring-2 data-[state=open]:ring-accent data-[state=open]:ring-inset";
 
 /**
  * Click (or Enter) to edit; Enter/blur saves, Escape cancels. An Escape that has nothing to cancel
@@ -98,7 +105,8 @@ export function InlineInputCell({
           if (!passOn) event.stopPropagation();
         }}
         className={cn(
-          "h-full w-full min-w-0 bg-gray-1 px-cell text-13 tabular-nums outline-none ring-2 ring-accent ring-inset",
+          "h-full w-full min-w-0 bg-gray-1 px-cell text-13 tabular-nums",
+          cellRingClass,
           className,
         )}
       />

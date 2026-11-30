@@ -1,7 +1,7 @@
 import type { SortKey } from "./sort";
 
 export type ColumnDef = {
-  id: SortKey | "reflection";
+  id: SortKey | "links" | "reflection";
   header: string;
   /** Full label for the header tooltip when the header is abbreviated. */
   title?: string;
@@ -10,7 +10,11 @@ export type ColumnDef = {
   scope: "problem" | "attempt";
 };
 
-/** Problem columns left of the divider, attempt columns right of it. */
+/** Columns whose header sorts the table. */
+export const sortable = (id: ColumnDef["id"]): id is SortKey =>
+  id !== "links" && id !== "reflection";
+
+/** Problem columns left of the divider, attempt columns right of it (Links aside). */
 export const COLUMNS: ColumnDef[] = [
   // The problem (once per group) …
   { id: "name", header: "Name", width: "w-col-md sm:w-col-name", scope: "problem" },
@@ -28,9 +32,16 @@ export const COLUMNS: ColumnDef[] = [
   { id: "time", header: "Min", title: "Time taken [min]", width: "w-col-time", scope: "attempt" },
   { id: "redo", header: "Redo", width: "w-col-date", scope: "attempt" },
   { id: "solved", header: "Solved?", width: "w-col-solved", scope: "attempt" },
+  // The problem's Templates and Patterns, merged over its rows like the problem columns.
+  { id: "links", header: "Links", width: "w-col-links", scope: "problem" },
   // Takes the remaining width.
   { id: "reflection", header: "Reflection", width: null, scope: "attempt" },
 ];
+
+/** Each column's index, the second half of a cell's `data-cell="row:column"`. */
+export const COLUMN_INDEX = Object.fromEntries(
+  COLUMNS.map((column, index) => [column.id, index]),
+) as Record<ColumnDef["id"], number>;
 
 /** The last column, after the reflection: the "..." menu. */
 export const ACTIONS_WIDTH = "w-col-actions";

@@ -11,12 +11,14 @@ import { Input, Label } from "@/components/ui/input";
 import { LazyMarkdown } from "@/components/ui/lazy-markdown";
 import { SuggestedTopicChip } from "@/features/knowledge/topic-picker";
 import { KindLinkRows, LinksSection, useStoredLinks } from "@/features/links/editable-links";
-import { chipIds, joinFields, useSuggestions } from "@/features/links/use-suggestions";
+import type { LinkedEntity } from "@/features/links/queries";
+import { chipIds, useSuggestions } from "@/features/links/use-suggestions";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { solveTint } from "@/lib/enums";
 import { type Attempt, leetcodeUrl, type Problem } from "@/lib/types";
+import { PROBLEM_LINK_ROWS, problemSuggestInput } from "./problem-links";
 import { DIFFICULTY_OPTIONS } from "./tracker-table";
 import type { TrackerStore } from "./use-tracker-store";
 
@@ -29,6 +31,7 @@ export function ProblemSheet({
   onLog,
   onEditAttempt,
   onClose,
+  onLinksChange,
 }: {
   problem: Problem | null;
   attempts: Attempt[];
@@ -39,6 +42,8 @@ export function ProblemSheet({
   /** Phones: an attempt of the history opens in the Log sheet's form. */
   onEditAttempt: (attempt: Attempt) => void;
   onClose: () => void;
+  /** Its links changed (or were loaded): the Tracker's Links column follows. */
+  onLinksChange: (problemId: string, links: LinkedEntity[]) => void;
 }) {
   return (
     <Dialog open={problem !== null} onOpenChange={(open) => !open && onClose()}>
@@ -66,6 +71,7 @@ export function ProblemSheet({
             onLog={onLog}
             onEditAttempt={onEditAttempt}
             onClose={onClose}
+            onLinksChange={onLinksChange}
           />
         </DialogContent>
       ) : null}
@@ -81,6 +87,7 @@ function SheetBody({
   onLog,
   onEditAttempt,
   onClose,
+  onLinksChange,
 }: {
   problem: Problem;
   attempts: Attempt[];
@@ -89,20 +96,15 @@ function SheetBody({
   onLog: (problemId: string) => void;
   onEditAttempt: (attempt: Attempt) => void;
   onClose: () => void;
+  onLinksChange: (problemId: string, links: LinkedEntity[]) => void;
 }) {
   const demo = useDemo();
-  const links = useStoredLinks({ kind: "problem", id: problem.id });
+  const links = useStoredLinks({ kind: "problem", id: problem.id }, undefined, (list) =>
+    onLinksChange(problem.id, list),
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const history = [...attempts].sort((a, b) => b.attempted_on.localeCompare(a.attempted_on));
-  const suggestions = useSuggestions({
-    kind: "problem",
-    id: problem.id,
-    title: problem.name,
-    text: joinFields(...history.map((attempt) => attempt.reflection)),
-    number: problem.leetcode_number,
-    topicIds: problem.topic_id ? [problem.topic_id] : [],
-    links: links.links.map(({ kind, id }) => ({ kind, id })),
-  });
+  const suggestions = useSuggestions(problemSuggestInput(problem, history, links.links));
   // One Topic: proposed only while it has none.
   const suggestedTopics = problem.topic_id
     ? []
@@ -196,7 +198,7 @@ function SheetBody({
 
       <KindLinkRows
         state={links}
-        rows={LINK_ROWS}
+        rows={PROBLEM_LINK_ROWS}
         topics={problem.topic_id ? [problem.topic_id] : []}
         suggestions={suggestions}
       />
@@ -246,7 +248,7 @@ function SheetBody({
         )}
       </section>
 
-      <LinksSection state={links} hide={LINK_ROWS} />
+      <LinksSection state={links} hide={PROBLEM_LINK_ROWS} />
 
       {demo ? null : (
         <section className="flex items-center justify-between border-gray-6 border-t pt-4">
@@ -280,9 +282,6 @@ function SheetBody({
     </div>
   );
 }
-
-/** Linked in their own rows under the fields; the Links section lists the rest. */
-const LINK_ROWS = ["template", "pattern"] as const;
 
 const summaryClass = "flex items-center gap-2 text-13 tabular-nums";
 

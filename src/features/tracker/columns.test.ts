@@ -19,7 +19,16 @@ describe("Tracker column widths", () => {
     expect(sum).toBeCloseTo(rem("w-table-min"));
   });
 
-  it("make the table at least 20% narrower than the 74rem before the compact Tracker", () => {
-    expect(rem("w-table-min")).toBeLessThanOrEqual(74 * 0.8);
+  it("make the table at least 12% narrower than the 74rem before the compact Tracker", () => {
+    // 20% before the Links column (#310), which costs a narrow 6rem.
+    expect(rem("w-table-min")).toBeLessThanOrEqual(74 * 0.88);
+  });
+
+  it("put a narrow Links column just before the reflection", () => {
+    const ids = COLUMNS.map((column) => column.id);
+    expect(ids.indexOf("links")).toBe(ids.indexOf("reflection") - 1);
+    const links = COLUMNS.find((column) => column.id === "links");
+    expect(links?.scope).toBe("problem");
+    expect(rem(links?.width ?? "")).toBeLessThanOrEqual(6);
   });
 });

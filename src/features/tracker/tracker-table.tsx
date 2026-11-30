@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ProblemName } from "@/components/ui/problem-name";
 import { Tooltip } from "@/components/ui/tooltip";
+import type { LinkedEntity } from "@/features/links/queries";
 import { cn } from "@/lib/cn";
 import { formatDateCompact } from "@/lib/dates";
 import {
@@ -32,8 +33,10 @@ import {
 } from "@/lib/enums";
 import type { Problem, Topic } from "@/lib/types";
 import { cellTriggerClass, InlineInputCell, ReflectionCell } from "./cells";
-import { ACTIONS_WIDTH, COLUMNS, type ColumnDef } from "./columns";
+import { ACTIONS_WIDTH, COLUMN_INDEX, COLUMNS, type ColumnDef, sortable } from "./columns";
 import type { ProblemGroup } from "./grouping";
+import { LinksCell } from "./links-cell";
+import type { ProblemLinks } from "./problem-links";
 import { nextSort, type Sort } from "./sort";
 import { SortArrow } from "./sort-control";
 import { ownerOfProblem, unsavedRow } from "./tracker-state";
@@ -57,9 +60,12 @@ const SOLVED_BEFORE_OPTIONS: ChipOption<"Yes" | "No">[] = [
 
 /** The control in an attempt's row for one column, when that row is rendered. */
 export function attemptCell(attemptId: string, column: ColumnDef["id"]): HTMLElement | null {
-  const index = COLUMNS.findIndex((entry) => entry.id === column);
-  return document.querySelector(`tr[data-attempt="${attemptId}"] [data-cell$=":${index}"]`);
+  return document.querySelector(
+    `tr[data-attempt="${attemptId}"] [data-cell$=":${COLUMN_INDEX[column]}"]`,
+  );
 }
+
+const NO_LINKS: LinkedEntity[] = [];
 
 const rowButton =
   "inline-flex size-6 shrink-0 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12";
@@ -80,6 +86,9 @@ type Props = {
   onDiscard: (attemptId: string) => void;
   /** The scrolling ancestor; only the blocks near its viewport are rendered. */
   scrollRef: RefObject<HTMLDivElement | null>;
+  /** Each Problem's Templates and Patterns, for the Links column, and changing them. */
+  links: ProblemLinks;
+  onLinksChange: (problemId: string, links: LinkedEntity[]) => void;
 };
 
 export function TrackerTable({
@@ -93,6 +102,8 @@ export function TrackerTable({
   onDone,
   onDiscard,
   scrollRef,
+  links,
+  onLinksChange,
 }: Props) {
   const demo = useDemo();
   const topicOptions = useMemo<ChipOption[]>(
@@ -136,23 +147,27 @@ export function TrackerTable({
     if (!cell) return;
     const [row, col] = cell.split(":").map(Number);
     const isProblemCell = COLUMNS[col].scope === "problem";
-    let nextRow = row;
-    let nextCol = col;
-    if (event.key === "ArrowRight") nextCol = Math.min(col + 1, COLUMNS.length - 1);
-    else if (event.key === "ArrowLeft") nextCol = Math.max(col - 1, 0);
-    else if (event.key === "ArrowDown") {
-      if (isProblemCell) {
-        // Jump past this group's rows.
-        let probe = row;
-        while (probe < rowCount && rowStarts[probe] === row) probe++;
-        nextRow = Math.min(probe, rowCount - 1);
-      } else nextRow = Math.min(row + 1, rowCount - 1);
-    } else if (event.key === "ArrowUp") nextRow = Math.max(row - 1, 0);
-    else return;
+    const cellAt = (r: number, c: number) =>
+      document.querySelector<HTMLButtonElement>(
+        `[data-cell="${COLUMNS[c].scope === "problem" ? (rowStarts[r] ?? r) : r}:${c}"]`,
+      );
+    // One step from (r, c); null at the table's edge.
+    const step = (r: number, c: number): [number, number] | null => {
+      if (event.key === "ArrowRight") return c + 1 < COLUMNS.length ? [r, c + 1] : null;
+      if (event.key === "ArrowLeft") return c > 0 ? [r, c - 1] : null;
+      if (event.key === "ArrowUp") return r > 0 ? [r - 1, c] : null;
+      // Down from a problem cell jumps past its group's rows.
+      let probe = r + 1;
+      if (isProblemCell) while (probe < rowCount && rowStarts[probe] === r) probe++;
+      return probe < rowCount ? [probe, c] : null;
+    };
+    if (!["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(event.key)) return;
     event.preventDefault();
-    if (COLUMNS[nextCol].scope === "problem") nextRow = rowStarts[nextRow] ?? nextRow;
-    const next = document.querySelector<HTMLElement>(`[data-cell="${nextRow}:${nextCol}"]`);
-    next?.focus();
+    // Past cells that are off (Links of a Problem not saved yet, the demo's).
+    for (let next = step(row, col); next; next = step(...next)) {
+      const element = cellAt(...next);
+      if (element && !element.disabled) return element.focus();
+    }
   }
 
   // Windowing: a power user's table is 1000+ rows, so only the blocks near the viewport
@@ -247,13 +262,13 @@ export function TrackerTable({
                     <div className="flex h-8 items-center">
                       {!nameInRow ? (
                         <NameButton
-                          cell={`${r}:0`}
+                          cell={`${r}:${COLUMN_INDEX.name}`}
                           problem={problem}
                           onOpen={() => onOpenProblem(problem.id)}
                         />
                       ) : (
                         <InlineInputCell
-                          cell={`${r}:0`}
+                          cell={`${r}:${COLUMN_INDEX.name}`}
                           disabled={demo}
                           ariaLabel="Problem name"
                           value={problem.name}
@@ -278,7 +293,7 @@ export function TrackerTable({
                         options={topicOptions}
                         placeholder=""
                         onChange={(value) => store.patchProblem(problem.id, { topic_id: value })}
-                        cell={`${r}:1`}
+                        cell={`${r}:${COLUMN_INDEX.topic}`}
                         disabled={demo}
                       />
                     </div>
@@ -294,7 +309,7 @@ export function TrackerTable({
                         options={DIFFICULTY_OPTIONS}
                         placeholder=""
                         onChange={(value) => store.patchProblem(problem.id, { difficulty: value })}
-                        cell={`${r}:2`}
+                        cell={`${r}:${COLUMN_INDEX.difficulty}`}
                         disabled={demo}
                       />
                     </div>
@@ -320,7 +335,7 @@ export function TrackerTable({
                             solved_before: value === null ? null : value === "Yes",
                           })
                         }
-                        cell={`${r}:3`}
+                        cell={`${r}:${COLUMN_INDEX.solvedBefore}`}
                         disabled={demo}
                       />
                     </div>
@@ -337,13 +352,13 @@ export function TrackerTable({
                   onChange={(value) =>
                     value && store.patchAttempt(attempt.id, { attempted_on: value })
                   }
-                  cell={`${r}:4`}
+                  cell={`${r}:${COLUMN_INDEX.date}`}
                   disabled={demo}
                 />
               </td>
               <td className={cellClass}>
                 <InlineInputCell
-                  cell={`${r}:5`}
+                  cell={`${r}:${COLUMN_INDEX.time}`}
                   disabled={demo}
                   type="number"
                   ariaLabel="Time taken in minutes"
@@ -366,7 +381,7 @@ export function TrackerTable({
                   value={attempt.redo_on}
                   format={formatDateCompact}
                   onChange={(value) => store.patchAttempt(attempt.id, { redo_on: value })}
-                  cell={`${r}:6`}
+                  cell={`${r}:${COLUMN_INDEX.redo}`}
                   disabled={demo}
                 />
               </td>
@@ -380,13 +395,27 @@ export function TrackerTable({
                   options={SOLVED_OPTIONS}
                   placeholder=""
                   onChange={(value) => store.patchAttempt(attempt.id, { solved: value })}
-                  cell={`${r}:7`}
+                  cell={`${r}:${COLUMN_INDEX.solved}`}
                   disabled={demo}
                 />
               </td>
+              {offset === 0 ? (
+                <td rowSpan={span} className={problemCell}>
+                  <div className="h-8">
+                    <LinksCell
+                      cell={`${r}:${COLUMN_INDEX.links}`}
+                      problem={problem}
+                      attempts={attempts}
+                      links={links[problem.id] ?? NO_LINKS}
+                      onChange={(next) => onLinksChange(problem.id, next)}
+                      disabled={!hasDetails}
+                    />
+                  </div>
+                </td>
+              ) : null}
               <td className={cellClass}>
                 <ReflectionCell
-                  cell={`${r}:8`}
+                  cell={`${r}:${COLUMN_INDEX.reflection}`}
                   readOnly={demo}
                   value={attempt.reflection}
                   onSave={(reflection) => store.patchAttempt(attempt.id, { reflection })}
@@ -516,7 +545,7 @@ export function TrackerTable({
                     id === "solvedBefore" && "border-r",
                   )}
                 >
-                  {id === "reflection" ? (
+                  {!sortable(id) ? (
                     flexRender(header.column.columnDef.header, header.getContext())
                   ) : (
                     <button

@@ -41,6 +41,7 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 | 12 | Primary text |
 
 - **Accent** (blue): `accent` (solid), `accent-text`, `accent-subtle`. Focus rings, selection, links. Nothing else.
+  - Tracker cells: one indicator for every cell, a 2px inset `accent` ring, on keyboard focus and while its picker or editor is open (`cellTriggerClass`, `cellRingClass`).
 - **Semantic states**: `danger`, `danger-subtle`, `warning` (overdue dates). Never used for data.
 - Every color has a light value (`:root`) and a dark value (`.dark` on `<html>`).
 
@@ -177,7 +178,9 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
   | Problem details | Templates, Patterns | under the fields, above Attempts |
   | Template Editor | Problems, Patterns, Templates | Editor header, under the Topic |
   | Pattern Editor | Problems, Patterns, Templates | Editor header, under the Topics |
+  | Tracker Links column | Templates, Patterns | popover from the cell (`links-cell.tsx`) |
 
+  - Tracker Links column: narrow, merged over the Problem's rows, left of Reflection. Cell: first Template (else Pattern) as a small chip, then "+N"; none: a quiet "+" on hover/focus. Summaries come with the Tracker's data in one query; Suggested links only once the popover opens. Off for a Problem not saved yet; Demo: read-only, off when empty.
   - Picker before typing: a "Suggested" group, then same-Topic items, then most recently updated (`orderSuggestions`). Typing searches that kind only.
   - The Links section under them lists any other kind (a template's Topic links); no link shows twice.
   - Demo: no ×, "+" disabled with the demo hint.

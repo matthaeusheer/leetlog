@@ -295,10 +295,11 @@
   --spacing-col-time: 2.5rem;
   --spacing-col-before: 3.5rem;
   --spacing-col-solved: 7rem;
+  --spacing-col-links: 6rem; /* one truncated chip, then +N */
   --spacing-col-actions: 2rem; /* the "..." menu; Done and Retry float over the reflection */
   --spacing-col-reflection: 6.5rem; /* least width of the reflection */
   /* Sum of the columns above (columns.test.ts checks it); 74rem before the compact Tracker. */
-  --spacing-table-min: 58.5rem;
+  --spacing-table-min: 64.5rem;
   /* The reflection editor grows with its text up to this, then scrolls. */
   --spacing-reflection-max: 20rem;
 
