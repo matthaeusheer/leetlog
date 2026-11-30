@@ -36,7 +36,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
-    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-table": "^9.0.0",
     "@tiptap/core": "3.35.0",
     "@tiptap/extensions": "3.35.0",
     "@tiptap/markdown": "3.35.0",
