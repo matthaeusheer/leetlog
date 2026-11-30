@@ -5,6 +5,7 @@ import {
   initialSpotlight,
   SPOTLIGHT_REACH,
   showGetStartedBanner,
+  spotlightEndsOn,
   spotlightFrame,
   spotlightLight,
   spotlightReducer,
@@ -28,6 +29,19 @@ describe("spotlightsLogAttempt", () => {
     expect(spotlightsLogAttempt({ problemCount: 0, demo: false })).toBe(true);
     expect(spotlightsLogAttempt({ problemCount: 2, demo: false })).toBe(false);
     expect(spotlightsLogAttempt({ problemCount: 0, demo: true })).toBe(false);
+  });
+});
+
+describe("spotlightEndsOn", () => {
+  it("ends the moment its control is pressed or activated from the keyboard", () => {
+    expect(spotlightEndsOn({ type: "pointerdown" })).toBe(true);
+    expect(spotlightEndsOn({ type: "keydown", key: "Enter" })).toBe(true);
+    expect(spotlightEndsOn({ type: "keydown", key: " " })).toBe(true);
+  });
+  it("keeps glowing while the control is only reached", () => {
+    expect(spotlightEndsOn({ type: "keydown", key: "Tab" })).toBe(false);
+    expect(spotlightEndsOn({ type: "focus" })).toBe(false);
+    expect(spotlightEndsOn({ type: "pointerenter" })).toBe(false);
   });
 });
 

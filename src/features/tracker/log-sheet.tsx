@@ -12,11 +12,16 @@ import { ProblemName } from "@/components/ui/problem-name";
 import { cn } from "@/lib/cn";
 import { todayIso } from "@/lib/dates";
 import { difficultyTint, SOLVE_STATUSES, solveTint } from "@/lib/enums";
-import { type LeetcodeProblem, loadLeetcodeCatalog } from "@/lib/knowledge/leetcode-catalog";
+import {
+  type LeetcodeProblem,
+  loadedLeetcodeCatalog,
+  loadLeetcodeCatalog,
+} from "@/lib/knowledge/leetcode-catalog";
 import type { Attempt, Problem } from "@/lib/types";
 import { type AttemptForm, cleanMinutes, formChanged, formFromAttempt } from "./attempt-form";
 import { type Hit, problemHits } from "./problem-hits";
 import { blankAttempt } from "./tracker-state";
+import { useListWindow } from "./use-list-window";
 
 /** What the form logs or edits. */
 export type LogTarget =
@@ -190,12 +195,14 @@ function PickStep({
   attemptCounts: Map<string, number>;
   onPick: (target: LogTarget) => void;
 }) {
-  const [catalog, setCatalog] = useState<LeetcodeProblem[]>([]);
+  const [catalog, setCatalog] = useState<LeetcodeProblem[]>(loadedLeetcodeCatalog);
   useEffect(() => {
     loadLeetcodeCatalog().then(setCatalog);
   }, []);
   const hits = useMemo(() => problemHits(query, problems, catalog), [query, problems, catalog]);
-  const typed = query.trim() !== "";
+  const page = useListWindow(hits.hits.length, hits.browsing);
+  const mine = hits.browsing ? [] : hits.hits.filter((hit) => hit.kind === "mine");
+  const fromCatalog = hits.browsing ? [] : hits.hits.filter((hit) => hit.kind === "catalog");
 
   const pickHit = (hit: Hit) =>
     onPick(
@@ -236,7 +243,8 @@ function PickStep({
     );
   };
 
-  const first = hits.mine[0] ?? hits.catalog[0];
+  // Enter picks the best match; with nothing typed it picks nothing.
+  const first = hits.browsing ? undefined : hits.hits[0];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 p-4 pb-2">
@@ -268,14 +276,20 @@ function PickStep({
           />
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
-        {!typed && recent.length ? (
+      <div ref={page.root} className="min-h-0 flex-1 overflow-y-auto pb-4">
+        {hits.browsing && recent.length ? (
           <Group heading="Your problems">{recent.map(problemRow)}</Group>
         ) : null}
-        {hits.mine.length ? <Group heading="Your problems">{hits.mine.map(hitRow)}</Group> : null}
-        {hits.catalog.length ? <Group heading="LeetCode">{hits.catalog.map(hitRow)}</Group> : null}
+        {hits.browsing && page.count ? (
+          <Group heading={recent.length ? "All problems" : undefined}>
+            {hits.hits.slice(0, page.count).map(hitRow)}
+          </Group>
+        ) : null}
+        <div ref={page.sentinel} aria-hidden />
+        {mine.length ? <Group heading="Your problems">{mine.map(hitRow)}</Group> : null}
+        {fromCatalog.length ? <Group heading="LeetCode">{fromCatalog.map(hitRow)}</Group> : null}
         {hits.custom ? (
-          <Group heading={hits.mine.length || hits.catalog.length ? undefined : "No match"}>
+          <Group heading={hits.hits.length ? undefined : "No match"}>
             <li>
               <button
                 type="button"

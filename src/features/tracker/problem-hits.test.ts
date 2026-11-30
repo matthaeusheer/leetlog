@@ -10,26 +10,42 @@ const catalog: LeetcodeProblem[] = [
 ];
 
 describe("problem hits", () => {
-  it("lists nothing until something is typed", () => {
-    expect(problemHits("  ", [mine], catalog)).toEqual({ mine: [], catalog: [], custom: null });
+  it("lists every LeetCode problem from #1 up before anything is typed, yours in place", () => {
+    const unordered: LeetcodeProblem[] = [
+      catalog[1],
+      catalog[0],
+      { ...catalog[1], number: 3, title: "Longest Substring", slug: "lss" },
+    ];
+    const custom = blankProblem({ id: "p2", name: "Robot paths", now: "" });
+    const result = problemHits("  ", [custom, mine], unordered);
+    expect(result.browsing).toBe(true);
+    expect(result.hits.map((hit) => [hit.kind, hit.number, hit.title])).toEqual([
+      ["mine", 1, "Two Sum"],
+      ["catalog", 3, "Longest Substring"],
+      ["catalog", 167, "Two Sum II"],
+      ["mine", null, "Robot paths"],
+    ]);
+    expect(result.custom).toBeNull();
   });
 
   it("puts your problems first and leaves out LeetCode problems you have", () => {
-    const hits = problemHits("two sum", [mine], catalog);
-    expect(hits.mine.map((hit) => hit.title)).toEqual(["Two Sum"]);
-    expect(hits.catalog.map((hit) => hit.title)).toEqual(["Two Sum II"]);
-    expect(hits.custom).toBeNull();
+    const result = problemHits("two sum", [mine], catalog);
+    expect(result.browsing).toBe(false);
+    expect(result.hits.map((hit) => [hit.kind, hit.title])).toEqual([
+      ["mine", "Two Sum"],
+      ["catalog", "Two Sum II"],
+    ]);
+    expect(result.custom).toBeNull();
   });
 
   it("finds by number", () => {
-    expect(problemHits("167", [mine], catalog).catalog.map((hit) => hit.number)).toEqual([167]);
+    expect(problemHits("167", [mine], catalog).hits.map((hit) => hit.number)).toEqual([167]);
   });
 
   it("offers the typed name as a custom problem when nothing has exactly that name", () => {
     expect(problemHits(" Two Su ", [mine], catalog).custom).toBe("Two Su");
     expect(problemHits("Robot paths", [mine], catalog)).toMatchObject({
-      mine: [],
-      catalog: [],
+      hits: [],
       custom: "Robot paths",
     });
   });

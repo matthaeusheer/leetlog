@@ -18,6 +18,15 @@ export function showGetStartedBanner({ problemCount, demo }: FirstRun) {
  */
 export const spotlightsLogAttempt: (firstRun: FirstRun) => boolean = showGetStartedBanner;
 
+/**
+ * Whether an event on the spotlit control ends its Spotlight at once (no fade out): a press, or
+ * Enter / Space on it. Only reaching it (hover, Tab) leaves it glowing.
+ */
+export function spotlightEndsOn(event: { type: string; key?: string }) {
+  if (event.type === "pointerdown") return true;
+  return event.type === "keydown" && (event.key === "Enter" || event.key === " ");
+}
+
 /** The pages a Get-started banner action points at. */
 export type SpotlightTarget = "/tracker" | "/templates" | "/patterns";
 

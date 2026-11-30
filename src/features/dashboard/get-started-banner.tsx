@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { SpotlightTarget } from "@/lib/spotlight";
 
-const ACTIONS: { label: string; target: SpotlightTarget; primary?: boolean }[] = [
-  { label: "Create your first log", target: "/tracker", primary: true },
+type Action = { label: string; target: SpotlightTarget };
+
+const primary: Action = { label: "Create your first log", target: "/tracker" };
+const secondary: Action[] = [
   { label: "Write a template", target: "/templates" },
   { label: "Add a pattern", target: "/patterns" },
 ];
@@ -18,19 +20,22 @@ const ACTIONS: { label: string; target: SpotlightTarget; primary?: boolean }[] =
  */
 export function GetStartedBanner() {
   const spotlight = useSpotlight();
+  const action = ({ label, target }: Action) => (
+    <Button
+      key={target}
+      variant={target === primary.target ? "primary" : "secondary"}
+      onClick={() => spotlight?.point(target)}
+    >
+      {label}
+    </Button>
+  );
   return (
     <Card className="flex flex-col gap-3 border-get-started-border bg-get-started p-4">
       <h2 className="font-semibold text-16 text-gray-12 tracking-tight">Welcome to LeetLog!</h2>
+      {/* The two secondary actions wrap as one, so a narrow banner breaks after the primary. */}
       <div className="flex flex-wrap items-center gap-2">
-        {ACTIONS.map((action) => (
-          <Button
-            key={action.target}
-            variant={action.primary ? "primary" : "secondary"}
-            onClick={() => spotlight?.point(action.target)}
-          >
-            {action.label}
-          </Button>
-        ))}
+        {action(primary)}
+        <div className="flex flex-wrap items-center gap-2">{secondary.map(action)}</div>
       </div>
     </Card>
   );
