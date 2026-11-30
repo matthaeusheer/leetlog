@@ -149,7 +149,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
   | Remembered | per page and browser, cookie `sections-<page>` (path-scoped to the page) read by the server, so the first frame is right; works for the tab when cookies can't be written |
   | Searching / filtering | results start all expanded; toggles there are not remembered; Clear returns to the remembered state |
   | Spacing | 40px under an open section only: closed headers stack as a tight list |
-- **Overview and Editor** (Templates, Patterns): cards are for reading, the name (with a pencil) opens the Editor, a right-hand sheet of `max-w-article`. Nothing else on a card edits. Prose fields are `MarkdownEditor`s (Tab nests a bullet, else moves on); code fields capture Tab.
+- **Overview and Editor** (Templates, Patterns): cards are for reading, the name (with a pencil) opens the Editor, a right-hand sheet of `max-w-article`. Nothing else on a card edits. Prose fields are `MarkdownEditor`s (Tab nests a bullet, else moves on); code fields are `CodeEditor`s (Tab indents; Esc, then Tab, moves on).
 - **Detail sheet** (`features/knowledge/detail-sheet.tsx`): one shell for a template, a pattern, a Library item.
   - `DialogContent side="right"`, `max-w-article`; full-screen on phones.
   - Header bar: title, close. Sections: one column (`gap-6`, `p-4`), labels `text-12` medium `gray-11` (as on cards).
@@ -311,6 +311,7 @@ It signs in through the login page's persona button, forces the dark theme throu
 | `Markdown` | GFM + Shiki code blocks |
 | `MarkdownEditor` | One live Markdown field, no preview, no toolbar (ADR 0015); see below |
 | `CodeBlock` | Shiki dual theme + copy button |
+| `CodeEditor` | Code example field (CodeMirror 6); see below |
 | `LinkPicker` | Search any entity and link it |
 | `CardLinks`, `LinksPanel` (`features/links`) | Links by kind: the first 4 on a card, 12 in a sheet, then "+N"; no counting sentence |
 | `Popover`, `Dialog`, `Tooltip`, `DropdownMenu`, `Command` | Radix / cmdk, restyled to tokens |
@@ -331,3 +332,18 @@ Every prose field: Pattern Rule/Why/Example/Trap, Template text fields, the Trac
 - Text with tables, HTML, images, task lists or link references stays a plain textarea, untouched.
 - Read-only (Demo): rendered, not editable.
 
+## Code field (`CodeEditor`)
+A Template's code examples. Language: dropdown from `src/lib/code-languages.ts` (one entry per language: stored value, label, indent, editor grammar; the display grammars stay in `CodeBlock`); Python only for now, stored as `python`. An unknown stored value stays selectable as typed.
+
+| Key | Does |
+|---|---|
+| Tab / Shift-Tab | 4 spaces to the next stop (selection: lines in) / lines out |
+| Enter | keeps the indent; one more after `:` |
+| `(` `[` `{` `"` | closed, matching bracket highlighted |
+| Backspace in an indent | one level back |
+| Esc, then Tab / Shift-Tab | leaves the field; a second Esc reaches the sheet (closes it) |
+| ⌘↵ | nothing in the field: the host saves |
+
+- Look: `CodeBlock`'s surface (`gray-2`) in the field's border, no line numbers; colors = the Shiki theme's (`--code-*` in `tokens.css`, light and dark). 6 lines high at least, grows to `max-h-code-max`, then scrolls.
+- Lazy: CodeMirror and the grammar load when a field mounts; until then the code shows as plain text in the same box. A failed load falls back to `Textarea tabIndents mono`.
+- Read-only (Demo): highlighted, selectable, Tab moves on.

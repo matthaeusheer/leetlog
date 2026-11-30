@@ -77,8 +77,8 @@ export function TemplateCard({
 
         {template.time_complexity || template.space_complexity ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Section label="Time" body={template.time_complexity} />
-            <Section label="Space" body={template.space_complexity} />
+            <Section label="Time Complexity" body={template.time_complexity} />
+            <Section label="Space Complexity" body={template.space_complexity} />
           </div>
         ) : null}
 

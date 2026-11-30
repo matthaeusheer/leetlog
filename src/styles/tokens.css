@@ -104,6 +104,15 @@
   /* Chart lines and markers: darker than solid on the light surface, so a 2px line keeps 3:1. */
   --tint-line-l: 0.6;
   --tint-line-c: 0.14;
+
+  /* Code: the Shiki theme's colors (github-light-high-contrast), for the code editor. */
+  --code-fg: #0e1116;
+  --code-keyword: #a0111f;
+  --code-constant: #023b95;
+  --code-string: #032563;
+  --code-comment: #66707b;
+  --code-function: #622cbc;
+  --code-entity: #702c00;
 }
 
 /* ---------- Raw values: dark ----------
@@ -170,6 +179,15 @@
   --tint-track-c: 0.03;
   --tint-line-l: 0.7;
   --tint-line-c: 0.13;
+
+  /* github-dark-high-contrast */
+  --code-fg: #f0f3f6;
+  --code-keyword: #ff9492;
+  --code-constant: #91cbff;
+  --code-string: #addcff;
+  --code-comment: #bdc4cc;
+  --code-function: #dbb7ff;
+  --code-entity: #ffb757;
 }
 
 /* ---------- Tailwind theme: only these generate utilities ---------- */
@@ -302,6 +320,9 @@
   --spacing-table-min: 64.5rem;
   /* The reflection editor grows with its text up to this, then scrolls. */
   --spacing-reflection-max: 20rem;
+  /* A code example's editor: at least 6 lines, grows to about 20, then scrolls. */
+  --spacing-code-min: 7.5rem;
+  --spacing-code-max: 25rem;
 
   /* Marketing surface (landing + login only) */
   --spacing-section: 6rem; /* wide vertical gap between landing sections */
