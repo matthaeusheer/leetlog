@@ -60,8 +60,8 @@ Stripe, USD prices, payouts to a Revolut account. No Stripe Tax: the seller is S
 
 ## Legal
 
-- [ ] **Privacy policy**: replace the placeholder text; name Supabase, Vercel, Google, Stripe and any analytics as processors.
-- [ ] **Terms of service**: replace the placeholder text; cover Plans, refunds and cancellation.
+- [x] **Privacy policy**: reviewed by the owner (2026-11-30); name Supabase, Vercel, Google, Stripe and any analytics as processors.
+- [x] **Terms of service**: reviewed by the owner (2026-11-30); cover Plans, refunds and cancellation.
 - [ ] **Imprint**: legal notice with name and address, if required where the business is based.
 - [ ] **Cookie consent**: list the cookies used; add a banner only if analytics or other non-essential cookies are set.
 - [ ] **Data processing agreements**: sign the DPAs with Supabase, Vercel and Stripe.

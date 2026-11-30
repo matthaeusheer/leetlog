@@ -3,7 +3,7 @@ import { LandingContainer } from "./landing-container";
 
 /**
  * A plain text legal page (/privacy, /terms) inside the landing frame: title,
- * last-updated date, a draft note, then `LegalSection`s at a readable width.
+ * last-updated date, then `LegalSection`s at a readable width.
  */
 export function LegalPage({
   title,
@@ -22,9 +22,6 @@ export function LegalPage({
           <h1 className="font-semibold text-24 text-gray-12 tracking-tight">{title}</h1>
           <p className="text-13 text-gray-10">
             Last updated <time dateTime={updated}>{formatDate(updated)}</time>
-          </p>
-          <p className="rounded-card border border-gray-6 bg-gray-2 px-4 py-3 text-13 text-gray-11">
-            Draft: placeholder text, not yet legally reviewed.
           </p>
         </header>
         {children}
