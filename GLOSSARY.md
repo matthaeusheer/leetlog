@@ -16,6 +16,10 @@ _Avoid_: Try, submission, log entry
 An Attempt being logged that is not saved yet: the highlighted row in the Tracker with today's date. The first value entered, or Done, makes it an Attempt; Esc or leaving it untouched forgets it, together with its Problem when that is new too. At most one at a time, and it counts nowhere. An Attempt whose saving failed is not a draft any more but keeps its values in the Tracker, marked as not saved, until it is saved or deleted.
 _Avoid_: Empty attempt, placeholder, unsaved row
 
+**Redo date**:
+When a Problem is due again: its latest Attempt's redo date (`attempts.redo_on`), while a Draft attempt is logged the draft's. Due on and after that day until a newer Attempt is logged; the Dashboard lists it, the Tracker shows and edits it once per Problem.
+_Avoid_: Review date, reminder
+
 **Sample Problem**:
 The Problem ("My First Problem", or "First Sample Problem" before the rename) that accounts created before 2026-11-26 got at sign-up. They keep it until they delete it; new sign-ups get none.
 _Avoid_: Starter problem, tutorial problem, onboarding problem

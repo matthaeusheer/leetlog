@@ -3,7 +3,16 @@ import { fuzzyScoreFields } from "@/lib/fuzzy";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import type { Sort, SortKey } from "./sort";
 
-export type ProblemGroup = { problem: Problem; attempts: Attempt[] };
+export type ProblemGroup = {
+  problem: Problem;
+  /** The attempts listed, oldest first: all of them, or the ones the filters kept. */
+  attempts: Attempt[];
+  /**
+   * The Problem's latest Attempt, also when a filter hides it: its redo date is the Problem's, as
+   * on the Dashboard. While an attempt is being logged, the Draft attempt.
+   */
+  latest: Attempt;
+};
 
 export type SolvedFilter = SolveStatus | "none";
 export type BeforeFilter = "yes" | "no" | "unset";
@@ -57,7 +66,9 @@ export function groupAttempts(problems: Problem[], attempts: Attempt[]): Problem
   const groups: ProblemGroup[] = [];
   for (const problem of problems) {
     const list = byProblem.get(problem.id);
-    if (list?.length) groups.push({ problem, attempts: [...list].sort(byAttemptOrder) });
+    if (!list?.length) continue;
+    const sorted = [...list].sort(byAttemptOrder);
+    groups.push({ problem, attempts: sorted, latest: sorted[sorted.length - 1] });
   }
   return groups;
 }
@@ -164,7 +175,7 @@ function sortValue(group: ProblemGroup, key: SortKey, topics: Map<string, Topic>
     case "time":
       return last?.time_taken_min ?? null;
     case "redo":
-      return last?.redo_on ?? null;
+      return group.latest.redo_on;
     case "solvedBefore":
       return group.problem.solved_before === null ? null : group.problem.solved_before ? 0 : 1;
     case "solved":
@@ -200,10 +211,10 @@ export function sortGroups(
 /** `found`, plus the given attempts where a filter took them out. */
 function withAttempts(all: ProblemGroup[], found: ProblemGroup[], ids: ReadonlySet<string>) {
   const kept = new Map(found.map((group) => [group.problem.id, group.attempts]));
-  return all.flatMap(({ problem, attempts }) => {
-    const shown = kept.get(problem.id) ?? [];
-    const list = attempts.filter((attempt) => shown.includes(attempt) || ids.has(attempt.id));
-    return list.length ? [{ problem, attempts: list }] : [];
+  return all.flatMap((group) => {
+    const shown = kept.get(group.problem.id) ?? [];
+    const list = group.attempts.filter((item) => shown.includes(item) || ids.has(item.id));
+    return list.length ? [{ ...group, attempts: list }] : [];
   });
 }
 
@@ -249,6 +260,8 @@ export function trackerGroups({
           attempts: group.attempts.map((attempt) =>
             attempt.id === draft.attempt.id ? (liveAttempt ?? attempt) : attempt,
           ),
+          latest:
+            group.latest.id === draft.attempt.id ? (liveAttempt ?? group.latest) : group.latest,
         }
       : group,
   );

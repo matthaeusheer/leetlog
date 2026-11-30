@@ -184,7 +184,8 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
   | Pattern Editor | Problems, Patterns, Templates | Editor header, under the Topics |
   | Tracker Links column | Templates, Patterns | popover from the cell (`links-cell.tsx`) |
 
-  - Tracker Links column: narrow, merged over the Problem's rows, left of Reflection. Cell: first Template (else Pattern) as a small chip, then "+N"; none: a quiet "+" on hover/focus. Summaries come with the Tracker's data in one query; Suggested links only once the popover opens. Off for a Problem not saved yet; Demo: read-only, off when empty.
+  - Tracker columns: Name, Topic, Difficulty, Before?, Redo, Links (the Problem, merged over its rows) | divider | Date, Min, Solved?, Reflection (each Attempt). Redo: the Problem's Redo date (its latest Attempt's), highlighted once due.
+  - Tracker Links column: narrow, merged over the Problem's rows, last before the divider. Cell: first Template (else Pattern) as a small chip, then "+N"; none: a quiet "+" on hover/focus. Summaries come with the Tracker's data in one query; Suggested links only once the popover opens. Off for a Problem not saved yet; Demo: read-only, off when empty.
   - Picker before typing: a "Suggested" group, then same-Topic items, then most recently updated (`orderSuggestions`). Typing searches that kind only.
   - The Links section under them lists any other kind (a template's Topic links); no link shows twice.
   - Demo: no ×, "+" disabled with the demo hint.

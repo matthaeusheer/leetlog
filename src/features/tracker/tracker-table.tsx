@@ -33,7 +33,14 @@ import {
 } from "@/lib/enums";
 import type { Problem, Topic } from "@/lib/types";
 import { cellTriggerClass, InlineInputCell, ReflectionCell } from "./cells";
-import { ACTIONS_WIDTH, COLUMN_INDEX, COLUMNS, type ColumnDef, sortable } from "./columns";
+import {
+  ACTIONS_WIDTH,
+  COLUMN_INDEX,
+  COLUMNS,
+  type ColumnDef,
+  DIVIDER_AFTER,
+  sortable,
+} from "./columns";
 import type { ProblemGroup } from "./grouping";
 import { LinksCell } from "./links-cell";
 import type { ProblemLinks } from "./problem-links";
@@ -217,7 +224,7 @@ export function TrackerTable({
 
   const rows = table.getRowModel().rows;
   const block = (index: number) => {
-    const { problem, attempts } = rows[index].original;
+    const { problem, attempts, latest } = rows[index].original;
     const start = tops[index] / ROW_HEIGHT;
     const span = attempts.length;
     const { draft } = store;
@@ -314,7 +321,7 @@ export function TrackerTable({
                       />
                     </div>
                   </td>
-                  <td rowSpan={span} className={cn(problemCell, "border-r")}>
+                  <td rowSpan={span} className={problemCell}>
                     <div className="h-8">
                       <ChipSelect
                         variant="cell"
@@ -337,6 +344,34 @@ export function TrackerTable({
                         }
                         cell={`${r}:${COLUMN_INDEX.solvedBefore}`}
                         disabled={demo}
+                      />
+                    </div>
+                  </td>
+                  <td rowSpan={span} className={problemCell}>
+                    <div className="h-8">
+                      {/* The Problem's redo date: its latest attempt's (grouping.ts). */}
+                      <DatePicker
+                        variant="cell"
+                        ariaLabel="Redo date"
+                        dueHighlight
+                        className={cellTriggerClass}
+                        value={latest.redo_on}
+                        format={formatDateCompact}
+                        onChange={(value) => store.patchAttempt(latest.id, { redo_on: value })}
+                        cell={`${r}:${COLUMN_INDEX.redo}`}
+                        disabled={demo}
+                      />
+                    </div>
+                  </td>
+                  <td rowSpan={span} className={cn(problemCell, "border-r")}>
+                    <div className="h-8">
+                      <LinksCell
+                        cell={`${r}:${COLUMN_INDEX.links}`}
+                        problem={problem}
+                        attempts={attempts}
+                        links={links[problem.id] ?? NO_LINKS}
+                        onChange={(next) => onLinksChange(problem.id, next)}
+                        disabled={!hasDetails}
                       />
                     </div>
                   </td>
@@ -373,19 +408,6 @@ export function TrackerTable({
                 />
               </td>
               <td className={cellClass}>
-                <DatePicker
-                  variant="cell"
-                  ariaLabel="Redo date"
-                  dueHighlight={last}
-                  className={cellTriggerClass}
-                  value={attempt.redo_on}
-                  format={formatDateCompact}
-                  onChange={(value) => store.patchAttempt(attempt.id, { redo_on: value })}
-                  cell={`${r}:${COLUMN_INDEX.redo}`}
-                  disabled={demo}
-                />
-              </td>
-              <td className={cellClass}>
                 <ChipSelect
                   variant="cell"
                   ariaLabel="Solved"
@@ -399,20 +421,6 @@ export function TrackerTable({
                   disabled={demo}
                 />
               </td>
-              {offset === 0 ? (
-                <td rowSpan={span} className={problemCell}>
-                  <div className="h-8">
-                    <LinksCell
-                      cell={`${r}:${COLUMN_INDEX.links}`}
-                      problem={problem}
-                      attempts={attempts}
-                      links={links[problem.id] ?? NO_LINKS}
-                      onChange={(next) => onLinksChange(problem.id, next)}
-                      disabled={!hasDetails}
-                    />
-                  </div>
-                </td>
-              ) : null}
               <td className={cellClass}>
                 <ReflectionCell
                   cell={`${r}:${COLUMN_INDEX.reflection}`}
@@ -542,7 +550,7 @@ export function TrackerTable({
                   className={cn(
                     "h-8 border-gray-6 border-b bg-gray-2 px-cell text-left font-medium text-12 text-gray-11",
                     id === "name" && "sticky left-0 z-10",
-                    id === "solvedBefore" && "border-r",
+                    id === DIVIDER_AFTER && "border-r",
                   )}
                 >
                   {!sortable(id) ? (
