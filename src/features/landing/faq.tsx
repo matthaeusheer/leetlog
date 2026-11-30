@@ -45,6 +45,11 @@ export const FAQ: readonly FaqItem[] = [
       "Use Try the demo to explore the real app with a sample log. It is read-only and needs no sign-up.",
   },
   {
+    question: "Can I install LeetLog as an app?",
+    answer:
+      "Yes, straight from your browser with Add to Home Screen or Install app, no app store needed; step-by-step instructions are under Account → Install app once you log in.",
+  },
+  {
     question: "Is LeetLog affiliated with LeetCode?",
     answer:
       "No. LeetLog is an independent tool for keeping track of your own practice. LeetCode is a trademark of its owner.",
