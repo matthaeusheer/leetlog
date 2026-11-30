@@ -53,8 +53,8 @@ export function LegalList({ items }: { items: React.ReactNode[] }) {
 
 export function SupportEmail() {
   return (
-    <a href="mailto:support@leetlog.io" className="text-accent-text underline underline-offset-2">
-      support@leetlog.io
+    <a href="mailto:support@leetlog.dev" className="text-accent-text underline underline-offset-2">
+      support@leetlog.dev
     </a>
   );
 }
