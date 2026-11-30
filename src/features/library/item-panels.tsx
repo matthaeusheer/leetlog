@@ -60,8 +60,8 @@ export function ItemBodyView({ kind, full }: { kind: LibraryKindName; full: Item
       ) : null}
       {body.time_complexity || body.space_complexity ? (
         <div className="grid grid-cols-1 gap-x-3 gap-y-6 sm:grid-cols-2">
-          <DetailField label="Time" body={body.time_complexity} />
-          <DetailField label="Space" body={body.space_complexity} />
+          <DetailField label="Time Complexity" body={body.time_complexity} />
+          <DetailField label="Space Complexity" body={body.space_complexity} />
         </div>
       ) : null}
       <DetailField label="Variations" body={body.variations} />

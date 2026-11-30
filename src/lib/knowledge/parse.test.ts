@@ -58,6 +58,12 @@ describe("parseTemplates", () => {
     }
   });
 
+  it("exports complexity under the labels the app shows", () => {
+    const markdown = templateToMarkdown(templates[3]);
+    expect(markdown).toContain("## Time Complexity\nO(n)");
+    expect(markdown).toContain("## Space Complexity\n");
+  });
+
   it("ignores headings that are not templates", () => {
     expect(parseTemplates("# Appendix A\n\nSome intro\n\n---\n")).toEqual([]);
   });
