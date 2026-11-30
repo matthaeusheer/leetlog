@@ -6,6 +6,7 @@ import {
   filterGroups,
   groupAttempts,
   groupSummary,
+  type ProblemGroup,
   sortGroups,
   trackerGroups,
 } from "./grouping";
@@ -258,6 +259,76 @@ describe("tracker groups while an attempt is being logged", () => {
     // ...and alone when the Problem itself is filtered out.
     const searched = { ...EMPTY_FILTERS, query: "c" };
     expect(rows(view([...base, failed], null, ["new"], searched))).toEqual(["new", "a3"]);
+  });
+});
+
+describe("a Problem's redo date", () => {
+  const problems = [problem("p1", "Two Sum"), problem("p2", "Valid Anagram")];
+  const attempts = [
+    attempt("old", "p1", "2026-03-01", { redo_on: "2026-03-08", solved: "No" }),
+    attempt("same-day-first", "p1", "2026-03-05", {
+      created_at: "2026-03-05T08:00:00Z",
+      redo_on: "2026-03-12",
+      solved: "Yes",
+    }),
+    attempt("newest", "p1", "2026-03-05", {
+      created_at: "2026-03-05T09:00:00Z",
+      redo_on: "2026-03-20",
+      solved: "No",
+    }),
+    attempt("only", "p2", "2026-03-04", { redo_on: null }),
+  ];
+  const withP3 = [...problems, problem("p3", "Group Anagrams")];
+  const ids = (groups: ProblemGroup[]) => groups.map((group) => group.problem.id);
+  const view = (list: Attempt[], extra: Partial<Parameters<typeof trackerGroups>[0]> = {}) =>
+    trackerGroups({
+      problems,
+      attempts: list,
+      filters: EMPTY_FILTERS,
+      sort: { key: "date", desc: true },
+      topics: new Map(),
+      draft: null,
+      alwaysList: new Set(),
+      ...extra,
+    });
+
+  it("is its latest attempt's, by date and then by when it was logged", () => {
+    const [p1] = view(attempts);
+    expect(p1.latest.id).toBe("newest");
+    expect(p1.latest.redo_on).toBe("2026-03-20");
+  });
+
+  it("stays the latest attempt's when a filter hides that attempt", () => {
+    const [p1] = view(attempts, { filters: { ...EMPTY_FILTERS, solved: ["Yes"] } });
+    expect(p1.attempts.map((item) => item.id)).toEqual(["same-day-first"]);
+    expect(p1.latest.id).toBe("newest");
+  });
+
+  it("is the Draft attempt's while one is logged, with its live values", () => {
+    const fresh = attempt("draft", "p1", "2026-03-10");
+    const draft = { problem: problems[0], attempt: fresh };
+    const typed = { ...fresh, attempted_on: "2026-01-01", redo_on: "2026-03-17" };
+    const p1 = view([...attempts, typed], { draft }).find((group) => group.problem.id === "p1");
+    expect(p1?.latest).toEqual(typed);
+  });
+
+  it("sorts the Problems, soonest first, empty ones last", () => {
+    const list = [...attempts, attempt("p3a", "p3", "2026-03-02", { redo_on: "2026-03-09" })];
+    const order = (desc: boolean) =>
+      ids(view(list, { problems: withP3, sort: { key: "redo", desc } }));
+    expect(order(false)).toEqual(["p3", "p1", "p2"]);
+    expect(order(true)).toEqual(["p1", "p3", "p2"]);
+  });
+
+  it("sorts by the latest attempt's redo also when a filter hides that attempt", () => {
+    const list = [...attempts, attempt("p3a", "p3", "2026-03-02", { redo_on: "2026-03-15" })];
+    const sorted = view(list, {
+      problems: withP3,
+      filters: { ...EMPTY_FILTERS, solved: ["Yes", "none"] },
+      sort: { key: "redo", desc: false },
+    });
+    // p1 lists only its 2026-03-12 attempt, but its redo is the hidden newest one's 2026-03-20.
+    expect(ids(sorted)).toEqual(["p3", "p1", "p2"]);
   });
 });
 

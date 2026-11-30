@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ACTIONS_WIDTH, COLUMNS, REFLECTION_MIN_WIDTH } from "./columns";
+import { ACTIONS_WIDTH, COLUMNS, DIVIDER_AFTER, REFLECTION_MIN_WIDTH } from "./columns";
 
 const tokens = readFileSync(new URL("../../styles/tokens.css", import.meta.url), "utf8");
 
@@ -24,11 +24,35 @@ describe("Tracker column widths", () => {
     expect(rem("w-table-min")).toBeLessThanOrEqual(74 * 0.88);
   });
 
-  it("put a narrow Links column just before the reflection", () => {
-    const ids = COLUMNS.map((column) => column.id);
-    expect(ids.indexOf("links")).toBe(ids.indexOf("reflection") - 1);
-    const links = COLUMNS.find((column) => column.id === "links");
-    expect(links?.scope).toBe("problem");
-    expect(rem(links?.width ?? "")).toBeLessThanOrEqual(6);
+  it("keep the Links column narrow at most 6rem", () => {
+    expect(rem(COLUMNS.find((column) => column.id === "links")?.width ?? "")).toBeLessThanOrEqual(
+      6,
+    );
+  });
+});
+
+describe("Tracker column order", () => {
+  it("puts the Problem first, Redo and Links included, then each attempt", () => {
+    expect(COLUMNS.map((column) => column.id)).toEqual([
+      "name",
+      "topic",
+      "difficulty",
+      "solvedBefore",
+      "redo",
+      "links",
+      "date",
+      "time",
+      "solved",
+      "reflection",
+    ]);
+    const firstAttempt = COLUMNS.findIndex((column) => column.scope === "attempt");
+    expect(COLUMNS.slice(0, firstAttempt).every((column) => column.scope === "problem")).toBe(true);
+    expect(COLUMNS.slice(firstAttempt).every((column) => column.scope === "attempt")).toBe(true);
+    expect(DIVIDER_AFTER).toBe("links");
+  });
+
+  it("asks Before? and says the full question in the tooltip", () => {
+    const before = COLUMNS.find((column) => column.id === "solvedBefore");
+    expect(before).toMatchObject({ header: "Before?", title: "Solved before?" });
   });
 });

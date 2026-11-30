@@ -14,29 +14,34 @@ export type ColumnDef = {
 export const sortable = (id: ColumnDef["id"]): id is SortKey =>
   id !== "links" && id !== "reflection";
 
-/** Problem columns left of the divider, attempt columns right of it (Links aside). */
+/** Problem columns left of the divider, attempt columns right of it. */
 export const COLUMNS: ColumnDef[] = [
-  // The problem (once per group) …
+  // The problem (once per group, merged over its rows) …
   { id: "name", header: "Name", width: "w-col-md sm:w-col-name", scope: "problem" },
   { id: "topic", header: "Topic", width: "w-col-topic", scope: "problem" },
   { id: "difficulty", header: "Difficulty", width: "w-col-difficulty", scope: "problem" },
   {
     id: "solvedBefore",
-    header: "Before",
+    header: "Before?",
     title: "Solved before?",
     width: "w-col-before",
     scope: "problem",
   },
+  // Its latest attempt's redo date (grouping.ts), as on the Dashboard.
+  { id: "redo", header: "Redo", width: "w-col-date", scope: "problem" },
+  // Its Templates and Patterns.
+  { id: "links", header: "Links", width: "w-col-links", scope: "problem" },
   // … then each attempt.
   { id: "date", header: "Date", width: "w-col-date", scope: "attempt" },
   { id: "time", header: "Min", title: "Time taken [min]", width: "w-col-time", scope: "attempt" },
-  { id: "redo", header: "Redo", width: "w-col-date", scope: "attempt" },
   { id: "solved", header: "Solved?", width: "w-col-solved", scope: "attempt" },
-  // The problem's Templates and Patterns, merged over its rows like the problem columns.
-  { id: "links", header: "Links", width: "w-col-links", scope: "problem" },
   // Takes the remaining width.
   { id: "reflection", header: "Reflection", width: null, scope: "attempt" },
 ];
+
+/** The last problem column: the divider runs along its right edge. */
+export const DIVIDER_AFTER = COLUMNS.findLast((column) => column.scope === "problem")
+  ?.id as ColumnDef["id"];
 
 /** Each column's index, the second half of a cell's `data-cell="row:column"`. */
 export const COLUMN_INDEX = Object.fromEntries(
