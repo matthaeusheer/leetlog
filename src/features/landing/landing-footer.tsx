@@ -4,7 +4,7 @@ import { LandingContainer } from "./landing-container";
 const COLUMNS = [
   {
     title: "Contact",
-    links: [{ label: "support@leetlog.io", href: "mailto:support@leetlog.io" }],
+    links: [{ label: "support@leetlog.dev", href: "mailto:support@leetlog.dev" }],
   },
   {
     title: "Legal",
@@ -40,7 +40,7 @@ export function LandingFooter() {
           ))}
         </div>
         <p className="self-end text-right text-13 text-gray-10">
-          Copyright © 2026 leetlog.io. All rights reserved.
+          Copyright © 2026 leetlog.dev. All rights reserved.
         </p>
       </LandingContainer>
     </footer>

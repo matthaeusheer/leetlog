@@ -79,8 +79,8 @@ describe("billingView", () => {
 
 describe("appOrigin", () => {
   it("prefers the configured site URL and strips any path", () => {
-    expect(appOrigin({ siteUrl: "https://leetlog.io/some/path", host: "evil.test" })).toBe(
-      "https://leetlog.io",
+    expect(appOrigin({ siteUrl: "https://leetlog.dev/some/path", host: "evil.test" })).toBe(
+      "https://leetlog.dev",
     );
   });
   it("falls back to the Vercel deployment host", () => {

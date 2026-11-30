@@ -4,7 +4,7 @@ Status: ready for tickets. Source of decisions: [`demo-mode-decisions.md`](demo-
 
 ## Problem
 
-A visitor to leetlog.io cannot judge the product without signing up, and sign-up is gated (private beta, Google OAuth). The landing page only shows static screenshots. We want visitors to click through the real app, with realistic data, before creating an account, without any risk to real users' data and without building a parallel data layer.
+A visitor to leetlog.dev cannot judge the product without signing up, and sign-up is gated (private beta, Google OAuth). The landing page only shows static screenshots. We want visitors to click through the real app, with realistic data, before creating an account, without any risk to real users' data and without building a parallel data layer.
 
 ## Goals
 

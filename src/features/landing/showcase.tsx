@@ -29,7 +29,7 @@ function BrowserFrame({ children }: { children: React.ReactNode }) {
           className="justify-self-center rounded-full bg-gray-3 px-3 text-12 text-gray-10"
           aria-hidden="true"
         >
-          leetlog.io
+          leetlog.dev
         </div>
       </div>
       {children}
