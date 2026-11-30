@@ -11,6 +11,7 @@ Track LeetCode attempts, keep your templates and patterns next to them, and see 
 - **Patterns**: decision rules, mental models and traps, next to the templates they apply to.
 - **Links between anything** (problems, templates, patterns, topics), with backlinks, a fuzzy search and Topic filter on every list page (`⌘K` / `Ctrl+K` focuses the page's search) and a force-directed **graph** with a time replay.
 - **Dashboard**: streaks, an activity heatmap, a difficulty ring, topic coverage and the problems due for a redo.
+- **Installable** on phone and desktop from the browser: see [`docs/install.md`](docs/install.md).
 
 ![Tracker](docs/screenshots/tracker-light.png)
 

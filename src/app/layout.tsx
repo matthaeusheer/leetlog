@@ -1,21 +1,17 @@
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
-import type { Metadata } from "next";
 import { EnvRibbon } from "@/components/shell/env-ribbon";
 import { themeScript } from "@/components/shell/theme";
 import { WebVitals } from "@/components/shell/web-vitals";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { clearUnsavedScript } from "@/features/tracker/pending-rows";
 import { isTestEnvironment } from "@/lib/environment";
-import { siteUrl } from "@/lib/seo/site";
+import { rootMetadata, rootViewport } from "./root-metadata";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  metadataBase: siteUrl(),
-  twitter: { card: "summary_large_image" },
-  title: { default: "LeetLog", template: "%s · LeetLog" },
-  description: "Problems, templates and patterns for DSA interview prep, linked and searchable.",
-};
+// Static: VERCEL_ENV is set at build time, so each environment's build carries its own app name.
+export const metadata = rootMetadata();
+export const viewport = rootViewport;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const test = isTestEnvironment();
