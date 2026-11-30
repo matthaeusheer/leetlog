@@ -17,7 +17,13 @@ import {
   syntaxHighlighting,
   syntaxTree,
 } from "@codemirror/language";
-import { EditorSelection, EditorState, type Extension, type Range } from "@codemirror/state";
+import {
+  EditorSelection,
+  EditorState,
+  type Extension,
+  type Range,
+  Transaction,
+} from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -33,7 +39,12 @@ import { tags } from "@lezer/highlight";
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { codeLanguage } from "@/lib/code-languages";
-import { CodeEditorFallback, type CodeEditorProps, codeEditorBoxClass } from "./code-editor";
+import {
+  CodeEditorFallback,
+  type CodeEditorProps,
+  CodeTextarea,
+  codeEditorBoxClass,
+} from "./code-editor";
 
 /** The code block's Shiki theme, by Lezer tag (colors in tokens.css, light and dark). */
 const shikiLook = HighlightStyle.define([
@@ -168,6 +179,8 @@ const LEAVE_KEYS = new Set(["Tab", "Shift", "Escape", "Control", "Alt", "Meta"])
  * Tab indents, so Esc hands Tab back to the page: the first Esc (kept from the host by
  * `data-escape="editor"`, see EditorSheet) lets Tab / Shift-Tab move on; any other key or a new
  * focus takes Tab back, and a second Esc reaches the host.
+ * Relies on Radix's Escape listener running first (capture phase on the document): it reads the
+ * attribute before this bubble-phase listener flips it.
  */
 function escapeHatch(view: EditorView) {
   const take = () => {
@@ -189,21 +202,35 @@ function escapeHatch(view: EditorView) {
   };
 }
 
-function extensions(
-  language: LanguageSupport,
-  indent: string,
-  readOnly: boolean,
-  described: string,
-  label: string | undefined,
-  hint: string | undefined,
-  onChange: (value: string) => void,
-): Extension {
+type Setup = {
+  language: LanguageSupport;
+  indent: string;
+  readOnly: boolean;
+  /** Id of the keyboard hint the content is described by. */
+  described: string;
+  label?: string;
+  hint?: string;
+  onChange: (value: string) => void;
+};
+
+function extensions({
+  language,
+  indent,
+  readOnly,
+  described,
+  label,
+  hint,
+  onChange,
+}: Setup): Extension {
   return [
     EditorState.readOnly.of(readOnly),
+    // Read-only: selectable and focusable, but no on-screen keyboard.
+    EditorView.editable.of(!readOnly),
     EditorState.tabSize.of(indent.length),
     indentUnit.of(indent),
     EditorView.contentAttributes.of({
       "aria-label": label ?? "Code",
+      ...(readOnly ? { tabindex: "0" } : {}),
       "aria-multiline": "true",
       ...(readOnly ? {} : { "aria-describedby": described }),
       spellcheck: "false",
@@ -245,6 +272,7 @@ export default function CodeEditorLive({
   const view = useRef<EditorView | null>(null);
   const described = useId();
   const [support, setSupport] = useState<LanguageSupport | null>(null);
+  const [failed, setFailed] = useState(false);
   const registry = codeLanguage(language);
   // The latest handler, without rebuilding the editor on every render.
   const changed = useRef(onChange);
@@ -252,9 +280,15 @@ export default function CodeEditorLive({
 
   useEffect(() => {
     let cancelled = false;
-    registry.editor().then((loaded) => {
-      if (!cancelled) setSupport(loaded);
-    });
+    registry.editor().then(
+      (loaded) => {
+        if (!cancelled) setSupport(loaded);
+      },
+      // The grammar's chunk did not load: a plain field, so typing still works.
+      () => {
+        if (!cancelled) setFailed(true);
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -267,9 +301,15 @@ export default function CodeEditorLive({
       parent: host.current,
       state: EditorState.create({
         doc: value,
-        extensions: extensions(support, registry.indent, readOnly, described, label, hint, (next) =>
-          changed.current?.(next),
-        ),
+        extensions: extensions({
+          language: support,
+          indent: registry.indent,
+          readOnly,
+          described,
+          label,
+          hint,
+          onChange: (next) => changed.current?.(next),
+        }),
       }),
     });
     view.current = editor;
@@ -285,9 +325,24 @@ export default function CodeEditorLive({
   useEffect(() => {
     const editor = view.current;
     if (!editor || editor.state.doc.toString() === value) return;
-    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: value } });
+    editor.dispatch({
+      changes: { from: 0, to: editor.state.doc.length, insert: value },
+      annotations: Transaction.addToHistory.of(false),
+    });
   }, [value]);
 
+  if (failed)
+    return (
+      <CodeTextarea
+        value={value}
+        onChange={onChange}
+        language={language}
+        readOnly={readOnly}
+        placeholder={hint}
+        className={className}
+        aria-label={label}
+      />
+    );
   if (!support)
     return <CodeEditorFallback value={value} placeholder={hint} className={className} />;
   return (

@@ -333,7 +333,7 @@ Every prose field: Pattern Rule/Why/Example/Trap, Template text fields, the Trac
 - Read-only (Demo): rendered, not editable.
 
 ## Code field (`CodeEditor`)
-A Template's code examples. Language: dropdown from `src/lib/code-languages.ts` (one entry per language: stored value, label, indent, grammar); Python only for now, stored as `python`. An unknown stored value stays selectable as typed.
+A Template's code examples. Language: dropdown from `src/lib/code-languages.ts` (one entry per language: stored value, label, indent, editor grammar; the display grammars stay in `CodeBlock`); Python only for now, stored as `python`. An unknown stored value stays selectable as typed.
 
 | Key | Does |
 |---|---|
