@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import { createColumnHelper, flexRender, tableFeatures, useTable } from "@tanstack/react-table";
 import { ArrowDownUp, MoreHorizontal, PanelRight, Plus, Trash2, X } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
@@ -64,7 +59,9 @@ export function attemptCell(attemptId: string, column: ColumnDef["id"]): HTMLEle
 const rowButton =
   "inline-flex size-6 shrink-0 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12";
 
-const helper = createColumnHelper<ProblemGroup>();
+// Only the core features: columns, headers and the core row model.
+const features = tableFeatures({});
+const helper = createColumnHelper<typeof features, ProblemGroup>();
 
 type Props = {
   groups: ProblemGroup[];
@@ -112,10 +109,10 @@ export function TrackerTable({
       ),
     [],
   );
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: groups,
     columns,
-    getCoreRowModel: getCoreRowModel(),
     getRowId: (group) => group.problem.id,
   });
 
