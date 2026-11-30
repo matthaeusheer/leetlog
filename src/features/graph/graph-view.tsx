@@ -598,7 +598,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
             setPlaying(false);
             setTime(Number(event.target.value));
           }}
-          // The filled part of the quiet gray track.
+          // The filled part of the gray track (Chromium and Safari; Firefox fills it itself).
           style={{ "--range-fill": `${fill}%` } as React.CSSProperties}
           className="range-quiet flex-1"
         />

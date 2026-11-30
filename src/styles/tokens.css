@@ -443,7 +443,7 @@
   cursor: pointer;
   &::-webkit-slider-runnable-track {
     height: 4px;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     background: linear-gradient(
       to right,
       var(--gray-8) var(--range-fill, 100%),
@@ -452,12 +452,12 @@
   }
   &::-moz-range-track {
     height: 4px;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     background: var(--gray-5);
   }
   &::-moz-range-progress {
     height: 4px;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     background: var(--gray-8);
   }
   &::-webkit-slider-thumb {
@@ -466,17 +466,17 @@
     height: 14px;
     margin-top: -5px;
     border: 2px solid var(--gray-1);
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     background: var(--gray-11);
-    transition: background-color 150ms ease-out;
+    transition: background-color 150ms var(--ease-out);
   }
   &::-moz-range-thumb {
     width: 10px;
     height: 10px;
     border: 2px solid var(--gray-1);
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     background: var(--gray-11);
-    transition: background-color 150ms ease-out;
+    transition: background-color 150ms var(--ease-out);
   }
   &:hover::-webkit-slider-thumb {
     background: var(--gray-12);

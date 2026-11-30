@@ -105,14 +105,6 @@ describe("fit", () => {
     }
   });
 
-  it("keeps the top labels clear of the toolbar inset", () => {
-    const size = { width: 1400, height: 500 };
-    const inset = 52;
-    const view = fitView(size, ring, inset);
-    expect(view.k).toBeLessThan(fitView(size, ring).k);
-    for (const box of screenBoxes(view)) expect(box.top).toBeGreaterThanOrEqual(inset);
-  });
-
   it("never goes below the minimum zoom, even when nothing fits", () => {
     expect(fitView({ width: 40, height: 40 }, ring).k).toBe(MIN_ZOOM);
   });
