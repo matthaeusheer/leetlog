@@ -174,7 +174,7 @@ The fuzzy search field of a list page (Tracker, Templates, Patterns, Graph), foc
 _Avoid_: Global search, command palette
 
 **Filter bar**:
-The row under a list page's title: Page search, then "Field is value" pills (the Topic filter everywhere, more on the Tracker), a Filter menu to add one, Clear and an "N of M" count. One design, used by all four list pages. The Tracker's also shows its Sort order when that is not the default. Templates, Patterns and Library add Collapse all / Expand all right of Filter.
+The row under a list page's title: Page search, then "Field is value" pills (the Topic filter everywhere, Kind on the Graph, more on the Tracker), a Filter menu to add one, Clear and an "N of M" count. One design, used by all four list pages. The Tracker's also shows its Sort order when that is not the default. Templates, Patterns and Library add Collapse all / Expand all right of Filter, the Graph Reset view.
 
 **Sort order**:
 The order of the Problems in the Tracker. The default is newest first: the Problem with the latest Attempt on top.

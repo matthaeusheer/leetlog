@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ListPageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
+import type { ChipOption } from "@/components/ui/chip-select";
 import {
   EMPTY_KNOWLEDGE_FILTERS,
   isFiltering,
@@ -22,9 +23,9 @@ import {
   type KnowledgeFilters,
 } from "@/features/knowledge/knowledge-filter-bar";
 import { cn } from "@/lib/cn";
-import { fuzzyScoreFields } from "@/lib/fuzzy";
 import type { EntityKind } from "@/lib/types";
 import { type GraphData, type GraphNode, visibleAt } from "./build";
+import { graphMatches } from "./filter";
 import { useGraphPrefetch } from "./prefetch";
 import {
   fit as fitView,
@@ -48,11 +49,11 @@ import {
 type SimNode = GraphNode & SimulationNodeDatum & { homeX: number; homeY: number; degree: number };
 type SimEdge = SimulationLinkDatum<SimNode> & { source: SimNode; target: SimNode; time: number };
 
-const KINDS: { kind: EntityKind; label: string }[] = [
-  { kind: "topic", label: "Topics" },
-  { kind: "template", label: "Templates" },
-  { kind: "pattern", label: "Patterns" },
-  { kind: "problem", label: "Problems" },
+/** The Filter bar's Kind options: what sits inside the ring (the topics are the ring). */
+const KIND_OPTIONS: ChipOption<EntityKind>[] = [
+  { value: "template", label: "Template", tint: null },
+  { value: "pattern", label: "Pattern", tint: null },
+  { value: "problem", label: "Problem", tint: null },
 ];
 
 function radius(node: SimNode) {
@@ -143,11 +144,9 @@ export function GraphView({ graph }: { graph: GraphData }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [kinds, setKinds] = useState<Set<EntityKind>>(new Set(KINDS.map((item) => item.kind)));
   const [hovered, setHovered] = useState<SimNode | null>(null);
   const [palette, setPalette] = useState<Palette | null>(null);
   const transform = useRef<Transform>({ x: 0, y: 0, k: 1 });
-  const toolbarRef = useRef<HTMLDivElement>(null);
   const [, redraw] = useState(0);
 
   const times = useMemo(() => {
@@ -230,22 +229,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
 
   const visible = useMemo(() => visibleAt(graph, time), [graph, time]);
   const [filters, setFilters] = useState<KnowledgeFilters>(EMPTY_KNOWLEDGE_FILTERS);
-  // Search and Topic filter: the nodes that stay on the graph. Topics stay on the ring while
-  // only searching, so the wheel keeps its shape.
-  const matches = useMemo(() => {
-    const query = filters.query.trim();
-    const keys = new Set<string>();
-    for (const node of nodes) {
-      const inTopic =
-        !filters.topics.length ||
-        (node.kind === "topic"
-          ? filters.topics.includes(node.id)
-          : node.topics.some((id) => filters.topics.includes(id)));
-      const named = !query || node.kind === "topic" || fuzzyScoreFields(query, node.title) > 0;
-      if (inTopic && named) keys.add(node.key);
-    }
-    return keys;
-  }, [nodes, filters]);
+  const matches = useMemo(() => graphMatches(nodes, filters), [nodes, filters]);
   const topicOptions = useMemo(
     () =>
       nodes
@@ -254,11 +238,11 @@ export function GraphView({ graph }: { graph: GraphData }) {
     [nodes],
   );
   const isShown = useCallback(
-    (node: SimNode) => kinds.has(node.kind) && visible.nodes.has(node.key) && matches.has(node.key),
-    [kinds, visible, matches],
+    (node: SimNode) => visible.nodes.has(node.key) && matches.has(node.key),
+    [visible, matches],
   );
 
-  const fit = useCallback(() => {
+  const fitCanvas = useCallback(() => {
     if (!size.width) return;
     // Measure the topic labels at full size, so the fit leaves room for all of them.
     const ctx = document.createElement("canvas").getContext("2d");
@@ -273,21 +257,18 @@ export function GraphView({ graph }: { graph: GraphData }) {
         r: radius(node),
         width: ctx?.measureText(node.title).width ?? 0,
       }));
-    // Keep the top labels clear of the floating toolbar.
-    const toolbar = toolbarRef.current;
-    const inset = toolbar ? toolbar.offsetTop + toolbar.offsetHeight : 0;
-    transform.current = fitView(size, labels, inset);
+    transform.current = fitView(size, labels);
     redraw((value) => value + 1);
   }, [size, nodes]);
   useEffect(() => {
-    fit();
+    fitCanvas();
     // Refit once the web font is in, since it sets the label widths.
     let live = true;
-    document.fonts?.ready.then(() => live && fit());
+    document.fonts?.ready.then(() => live && fitCanvas());
     return () => {
       live = false;
     };
-  }, [fit]);
+  }, [fitCanvas]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -465,22 +446,14 @@ export function GraphView({ graph }: { graph: GraphData }) {
     if (drag.current) drag.current.moved = true;
   };
 
-  const counts = Object.fromEntries(
-    KINDS.map(({ kind }) => [
-      kind,
-      nodes.filter(
-        (node) => node.kind === kind && visible.nodes.has(node.key) && matches.has(node.key),
-      ).length,
-    ]),
-  ) as Record<EntityKind, number>;
-  // Without the topic ring: what the filter leaves of what the replay and kinds show.
-  const countable = nodes.filter(
-    (node) => node.kind !== "topic" && kinds.has(node.kind) && visible.nodes.has(node.key),
-  );
+  // Without the topic ring: what the filter leaves of what the replay shows.
+  const countable = nodes.filter((node) => node.kind !== "topic" && visible.nodes.has(node.key));
   const totalCount = countable.length;
   const shownCount = countable.filter((node) => matches.has(node.key)).length;
   const hoveredTopic =
     hovered && hovered.kind !== "topic" ? byKey.get(`topic:${hovered.topics[0]}`) : null;
+  // How far the replay is, for the time bar's filled part (all of it when there is one moment).
+  const fill = times.max > times.min ? ((time - times.min) / (times.max - times.min)) * 100 : 100;
 
   return (
     <div className="flex h-viewport flex-col">
@@ -491,9 +464,26 @@ export function GraphView({ graph }: { graph: GraphData }) {
             filters={filters}
             onChange={setFilters}
             topicOptions={topicOptions}
+            kindOptions={KIND_OPTIONS}
             searchLabel="Search graph"
             placeholder="Search graph..."
             summary={isFiltering(filters) ? `${shownCount} of ${totalCount}` : null}
+            extra={
+              // The camera and the replay; the filters have Clear.
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setPlaying(false);
+                  setTime(times.max);
+                  setHovered(null);
+                  fitCanvas();
+                }}
+              >
+                <RotateCcw aria-hidden="true" strokeWidth={1.5} />
+                Reset view
+              </Button>
+            }
           />
         }
       />
@@ -508,7 +498,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
           aria-label="Knowledge graph. Use the list below for keyboard access."
           onPointerDown={(event) => {
             if (event.pointerType === "mouse" && event.button !== 0) return;
-            // Keep the gesture when the pointer crosses the toolbar or leaves the canvas.
+            // Keep the gesture when the pointer leaves the canvas.
             event.currentTarget.setPointerCapture(event.pointerId);
             const { sx, sy } = toWorld(event);
             pointers.current.set(event.pointerId, { x: sx, y: sy });
@@ -559,59 +549,6 @@ export function GraphView({ graph }: { graph: GraphData }) {
           }}
         />
 
-        <div
-          ref={toolbarRef}
-          className="absolute top-3 right-3 flex items-center gap-1 rounded-card border border-gray-6 bg-gray-2 p-1"
-        >
-          {KINDS.map(({ kind, label }) => {
-            const on = kinds.has(kind);
-            return (
-              <button
-                key={kind}
-                type="button"
-                aria-pressed={on}
-                aria-label={`${label} ${counts[kind]}`}
-                title={label}
-                onClick={() =>
-                  setKinds((current) => {
-                    const next = new Set(current);
-                    if (next.has(kind)) next.delete(kind);
-                    else next.add(kind);
-                    return next;
-                  })
-                }
-                className={cn(
-                  "flex h-8 items-center gap-2 rounded-control px-2 text-13 transition-colors duration-150 ease-out sm:px-3",
-                  on ? "bg-gray-4 text-gray-12" : "text-gray-10 hover:bg-gray-3 hover:text-gray-12",
-                )}
-              >
-                <Glyph kind={kind} />
-                <span className="hidden xl:inline">{label}</span>{" "}
-                <span className="hidden text-12 text-gray-11 tabular-nums sm:inline">
-                  {counts[kind]}
-                </span>
-              </button>
-            );
-          })}
-          <Button
-            variant="ghost"
-            className="px-2 sm:px-3"
-            aria-label="Reset view"
-            title="Reset view"
-            onClick={() => {
-              setPlaying(false);
-              setTime(times.max);
-              setKinds(new Set(KINDS.map((item) => item.kind)));
-              setFilters(EMPTY_KNOWLEDGE_FILTERS);
-              setHovered(null);
-              fit();
-            }}
-          >
-            <RotateCcw strokeWidth={1.5} />
-            <span className="hidden xl:inline">Reset view</span>
-          </Button>
-        </div>
-
         {hovered ? (
           <div className="pointer-events-none absolute top-3 left-3 flex max-w-popover animate-fade-in flex-col gap-1 rounded-card bg-gray-1 px-3 py-2 text-12 shadow-popover">
             <span className="font-medium text-13 text-gray-12">{hovered.title}</span>
@@ -641,7 +578,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
         </ul>
       </div>
 
-      <div className="flex items-center gap-3 border-gray-6 border-t px-4 py-3">
+      <div className="flex items-center gap-3 px-4 py-3">
         <Button
           variant="secondary"
           size="icon"
@@ -661,7 +598,9 @@ export function GraphView({ graph }: { graph: GraphData }) {
             setPlaying(false);
             setTime(Number(event.target.value));
           }}
-          className="h-1 flex-1 accent-accent"
+          // The filled part of the gray track (Chromium and Safari; Firefox fills it itself).
+          style={{ "--range-fill": `${fill}%` } as React.CSSProperties}
+          className="range-quiet flex-1"
         />
         <span className="w-col-sm text-right text-12 text-gray-11 tabular-nums">
           {new Date(time).toLocaleDateString("en-GB", {
@@ -672,17 +611,5 @@ export function GraphView({ graph }: { graph: GraphData }) {
         </span>
       </div>
     </div>
-  );
-}
-
-function Glyph({ kind }: { kind: EntityKind }) {
-  const fill = "var(--gray-10)";
-  return (
-    <svg viewBox="0 0 12 12" className="size-3 shrink-0" aria-hidden="true">
-      {kind === "topic" ? <circle cx={6} cy={6} r={5.5} fill={fill} /> : null}
-      {kind === "problem" ? <circle cx={6} cy={6} r={3} fill={fill} /> : null}
-      {kind === "template" ? <rect x={2} y={2} width={8} height={8} rx={1.5} fill={fill} /> : null}
-      {kind === "pattern" ? <path d="M6 1.5 L10.5 6 L6 10.5 L1.5 6 Z" fill={fill} /> : null}
-    </svg>
   );
 }

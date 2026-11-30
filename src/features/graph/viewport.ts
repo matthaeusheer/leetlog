@@ -95,15 +95,11 @@ const EDGE = 8; // screen px kept clear around the labels
 
 /**
  * The view that centres the wheel: the usual scale (ring plus a margin for
- * labels), shrunk on narrow canvases until no topic label is clipped or runs
- * under the top `inset` (the floating toolbar). Never below MIN_ZOOM, so a
- * canvas too small to fit everything still gets a usable view.
+ * labels), shrunk on narrow canvases until no topic label is clipped. Never
+ * below MIN_ZOOM, so a canvas too small to fit everything still gets a
+ * usable view.
  */
-export function fit(
-  size: { width: number; height: number },
-  labels: TopicLabel[],
-  inset = 0,
-): Transform {
+export function fit(size: { width: number; height: number }, labels: TopicLabel[]): Transform {
   const center = { x: size.width / 2, y: size.height / 2 };
   const fits = (k: number) =>
     labels.every((label) => {
@@ -111,7 +107,7 @@ export function fit(
       return (
         center.x + box.left * k >= EDGE &&
         center.x + box.right * k <= size.width - EDGE &&
-        center.y + box.top * k >= inset + EDGE &&
+        center.y + box.top * k >= EDGE &&
         center.y + box.bottom * k <= size.height - EDGE
       );
     });

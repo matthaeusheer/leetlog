@@ -433,6 +433,68 @@
   background-color: oklch(var(--tint-track-l) calc(var(--tint-track-c) * var(--k, 1)) var(--h, 0));
 }
 
+/* A quiet gray range slider (the Graph's time bar): a 4px track filled up to --range-fill
+   (set by the page), a gray-11 handle (over 3:1 on gray-1 in both modes) and the accent focus
+   ring around the handle only. */
+@utility range-quiet {
+  appearance: none;
+  height: 1rem;
+  background: transparent;
+  cursor: pointer;
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: linear-gradient(
+      to right,
+      var(--gray-8) var(--range-fill, 100%),
+      var(--gray-5) var(--range-fill, 100%)
+    );
+  }
+  &::-moz-range-track {
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: var(--gray-5);
+  }
+  &::-moz-range-progress {
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: var(--gray-8);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border: 2px solid var(--gray-1);
+    border-radius: var(--radius-full);
+    background: var(--gray-11);
+    transition: background-color 150ms var(--ease-out);
+  }
+  &::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--gray-1);
+    border-radius: var(--radius-full);
+    background: var(--gray-11);
+    transition: background-color 150ms var(--ease-out);
+  }
+  &:hover::-webkit-slider-thumb {
+    background: var(--gray-12);
+  }
+  &:hover::-moz-range-thumb {
+    background: var(--gray-12);
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 2px var(--accent-solid);
+  }
+  &:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 2px var(--accent-solid);
+  }
+}
+
 /* Marketing surface only: the testimonials wall's top and bottom fade. */
 @utility mask-fade-y {
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
