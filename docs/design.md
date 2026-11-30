@@ -102,7 +102,14 @@ Color is spent where it carries meaning, and only once per row:
 | Exception | What | Reduced motion |
 |---|---|---|
 | **Spotlight** (`Spotlight`, `spotlight-*`) | The hero lamp's light round the control, page dimmed ~2s; fixed canvas + dim layer, no layout change, no clicks, `aria-hidden` (details below) | Still `heat-3` ring while spotlit (box-shadow, keeps focus rings): 4px off, or 2px inset for `inside`; no dim |
-| **Log attempt morph** (`log-attempt-button.tsx`, web) | Button → search field in place, 150ms `ease-out`: width grows leftward from its right edge (up to `sheet`, never over the title), colors cross-fade, icon stays, focus in the field; results drop under it at its width. Esc, empty blur or a pick morph it back; blur with text keeps it, results hidden | No width animation: field shows and goes at once |
+| **Log attempt morph** (`log-attempt-button.tsx`, web) | Button → search field in place, 150ms `ease-out`: width grows leftward from its right edge (up to `sheet`, never over the title), colors cross-fade, icon stays, focus in the field; results drop under it at its width (see Log attempt results). Esc, empty blur or a pick morph it back; blur with text keeps it, results hidden | No width animation: field shows and goes at once |
+
+| Log attempt results (web field, phone Log sheet) | What |
+|---|---|
+| Empty | Every problem from LeetCode #1 up; yours in place with their count; custom ones last. Phone sheet: Your problems (recent) above it |
+| Paging | 40 rows, next 40 when scrolling or arrowing near the end (`useListWindow`) |
+| Typed | Matches: Your problems, then LeetCode, then "Add … as a custom problem" |
+| Enter | Web: the highlighted row (#1 on an empty list). Phone: best match, nothing while empty |
 
 | Spotlight part | What |
 |---|---|
@@ -113,6 +120,7 @@ Color is spent where it carries meaning, and only once per row:
 | Drawing | One canvas redrawn per frame (an exception to opacity/transform only), field at 2px, rAF until done |
 | Placement | `outside`: halo round the control, never over it, gone by 56px (primary buttons). `inside`: clipped to the control, fading inward (nav items, menu button) |
 | Timing | In 0.7s; swells twice (1.1s, 3s: quick up, slow back, like the hero lamp under the pointer) over the lamp's breath; out 3.9–4.9s |
+| End early | Gone at once, no fade, when its control is pressed or gets Enter / Space (`spotlightEndsOn`), or Log attempt opens by `/` |
 | Dim | 40% black: the control's box casting a page-wide shadow, so cutout = the control; eased in 0.4s, out 1.4–2s |
 
 | Where (0 saved Problems, not the Demo) | Spotlit control |
@@ -125,7 +133,7 @@ Color is spent where it carries meaning, and only once per row:
 lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 ## Layout
-- **Left vertical nav** (220px): wordmark (links to the public page, `/home`), six views with `g d / g t / g e / g p / g g / g l`, then user menu (Google profile picture, else the email's initial), theme toggle and collapse button at the bottom. Content column (`PageColumn`, max 72rem) to its right.
+- **Left vertical nav** (220px): wordmark (links to the public page, `/home`; so does the phone drawer's), six views with `g d / g t / g e / g p / g g / g l`, then user menu (Google profile picture, else the email's initial), theme toggle and collapse button at the bottom. Content column (`PageColumn`, max 72rem) to its right.
 - Icon-only rail: 56px, tooltips on items.
 
 | Width | Rail |

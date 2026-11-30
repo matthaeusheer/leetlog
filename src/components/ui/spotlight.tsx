@@ -8,6 +8,7 @@ import {
   controlBox,
   SPOTLIGHT_REACH,
   type SpotlightPlacement,
+  spotlightEndsOn,
   spotlightFrame,
   spotlightLight,
 } from "@/lib/spotlight";
@@ -22,29 +23,46 @@ const GRAIN = 0.3;
  * hugs the control for a few seconds (`spotlightFrame`, `spotlightLight` in lib/spotlight.ts):
  * patches of it drift round, it swells and eases, and it carries the lamp's paper grain; the rest
  * of the page dims for the first two seconds. Drawn in fixed layers over everything, so it
- * changes no layout and takes no click. Mount it again to run it again. Reduced motion: a still
- * ring (`data-spotlight-still` in tokens.css) for as long as it is mounted, no dim.
+ * changes no layout and takes no click. Pressing the control (or Enter / Space on it) ends it at
+ * once, with no fade (`spotlightEndsOn`). Mount it again to run it again. Reduced motion: a still
+ * ring (`data-spotlight-still` in tokens.css) while it lasts, no dim.
  */
 export function Spotlight({ placement = "outside" }: { placement?: SpotlightPlacement }) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const [reduced, setReduced] = useState<boolean | null>(null);
+  const [ended, setEnded] = useState(false);
 
   useEffect(() => {
     setTarget(anchor.current?.parentElement ?? null);
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
+  // Captured, so it ends before the control's own handler changes anything.
   useEffect(() => {
-    if (!target || !reduced) return;
+    if (!target || ended) return;
+    const end = (event: Event) => {
+      const key = event instanceof KeyboardEvent ? event.key : undefined;
+      if (spotlightEndsOn({ type: event.type, key })) setEnded(true);
+    };
+    target.addEventListener("pointerdown", end, true);
+    target.addEventListener("keydown", end, true);
+    return () => {
+      target.removeEventListener("pointerdown", end, true);
+      target.removeEventListener("keydown", end, true);
+    };
+  }, [target, ended]);
+
+  useEffect(() => {
+    if (!target || !reduced || ended) return;
     target.setAttribute("data-spotlight-still", placement);
     return () => target.removeAttribute("data-spotlight-still");
-  }, [target, reduced, placement]);
+  }, [target, reduced, placement, ended]);
 
   return (
     <>
       <span ref={anchor} hidden />
-      {target && reduced === false
+      {target && reduced === false && !ended
         ? createPortal(<Glow target={target} placement={placement} />, document.body)
         : null}
     </>

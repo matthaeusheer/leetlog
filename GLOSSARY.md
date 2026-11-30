@@ -29,7 +29,7 @@ The orange-tinted strip above an empty Dashboard while the user has no Problem: 
 _Avoid_: Welcome card, onboarding
 
 **Spotlight**:
-The landing lamp's warm, drifting, breathing glow round one control for a few seconds (outside a solid button, just inside a nav item), the rest of the page dimmed for the first two seconds, pointing at the next step toward the first Problem: the nav item a Get-started banner action names, then that page's create button ("Log attempt" on every Tracker visit while the user has no Problem). Ends when the user has a Problem. Never in the Demo.
+The landing lamp's warm, drifting, breathing glow round one control for a few seconds (outside a solid button, just inside a nav item), the rest of the page dimmed for the first two seconds, pointing at the next step toward the first Problem: the nav item a Get-started banner action names, then that page's create button ("Log attempt" on every Tracker visit while the user has no Problem). Stops at once when its control is used. Ends when the user has a Problem. Never in the Demo.
 _Avoid_: First-run hint (old name), tour, coach mark, beam
 
 **Heatmap**:

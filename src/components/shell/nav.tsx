@@ -96,10 +96,15 @@ function NavDrawer({ account, warm }: { account?: React.ReactNode; warm: boolean
         side="left"
         title="Menu"
         heading={
-          <span className="flex items-center gap-2 font-semibold text-16 tracking-tight">
+          // The public page, as the rail's brand; navigating closes the drawer.
+          <Link
+            href="/home"
+            prefetch={false}
+            className="-mx-2 flex h-tap items-center gap-2 rounded-control px-2 font-semibold text-16 tracking-tight"
+          >
             <Wordmark className="size-6" />
             LeetLog
-          </span>
+          </Link>
         }
         onCloseAutoFocus={(event) => {
           event.preventDefault();

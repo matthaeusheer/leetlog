@@ -20,9 +20,14 @@ import { Spotlight } from "@/components/ui/spotlight";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { difficultyTint } from "@/lib/enums";
-import { type LeetcodeProblem, loadLeetcodeCatalog } from "@/lib/knowledge/leetcode-catalog";
+import {
+  type LeetcodeProblem,
+  loadedLeetcodeCatalog,
+  loadLeetcodeCatalog,
+} from "@/lib/knowledge/leetcode-catalog";
 import type { Problem } from "@/lib/types";
 import { type Hit, problemHits } from "./problem-hits";
+import { useListWindow } from "./use-list-window";
 
 /** A pick returns whether it started a Draft attempt (false: the Problem limit stopped it). */
 type PickerProps = {
@@ -44,7 +49,8 @@ const easeOut = () => token("--ease-out") || "ease-out";
  * "+ Log attempt" in the Tracker's header (web; phones have the Log sheet). Activated, the button
  * morphs into the search field in place: it grows leftward from its right edge, keeps its icon and
  * takes the focus, with the results right under it. Esc, leaving it empty, or a pick morphs it
- * back. `/` opens it too (tracker-view.tsx). `data-log-attempt` marks the button.
+ * back. `/` opens it too (tracker-view.tsx). `data-log-attempt` marks the button. Opening it ends
+ * its Spotlight at once.
  */
 export function LogAttemptButton({
   ref,
@@ -77,6 +83,14 @@ export function LogAttemptButton({
   // The text it opened with; kept while it morphs back, so closing does not start it again.
   const [startQuery, setStartQuery] = useState(initialQuery);
   if (active && startQuery !== initialQuery) setStartQuery(initialQuery);
+  // Opened once (`/` included), the Spotlight is over for this visit.
+  const [opened, setOpened] = useState(active);
+  if (active && !opened) setOpened(true);
+
+  // Loaded ahead, so the list is there on the field's first frame.
+  useEffect(() => {
+    if (!disabled) void loadLeetcodeCatalog();
+  }, [disabled]);
 
   const done =
     <T,>(pick: (value: T) => boolean) =>
@@ -104,7 +118,7 @@ export function LogAttemptButton({
       >
         <Plus strokeWidth={1.5} />
         Log attempt
-        {spotlight ? <Spotlight /> : null}
+        {spotlight && !opened ? <Spotlight /> : null}
       </Button>
       {shown ? (
         <MorphField
@@ -167,8 +181,9 @@ function fieldLook(field: HTMLElement, width = field.getBoundingClientRect().wid
 
 /**
  * The open state: the field, laid over the button and anchored to its right edge, and the results
- * under it. Fuzzy-matches your problems and the LeetCode catalog (name or number). Your problem →
- * new attempt; catalog problem → created with number, difficulty, URL and topic; anything else →
+ * under it. Empty, it lists every problem from LeetCode #1 up (a page at a time); typed, it
+ * fuzzy-matches your problems and the LeetCode catalog (name or number). Your problem → new
+ * attempt; catalog problem → created with number, difficulty, URL and topic; anything else →
  * custom problem.
  */
 function MorphField({
@@ -195,7 +210,7 @@ function MorphField({
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [focused, setFocused] = useState(true);
-  const [catalog, setCatalog] = useState<LeetcodeProblem[]>([]);
+  const [catalog, setCatalog] = useState<LeetcodeProblem[]>(loadedLeetcodeCatalog);
   const field = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const morph = useRef<Animation | null>(null);
@@ -274,17 +289,20 @@ function MorphField({
     if (openSeq) inputRef.current?.focus();
   }, [openSeq]);
 
-  const {
-    mine,
-    catalog: fromCatalog,
-    custom,
-  } = useMemo(() => problemHits(query, problems, catalog), [query, problems, catalog]);
-  const hits = [...mine, ...fromCatalog];
-  const listed = open && focused && query.trim().length > 0;
+  const { browsing, hits, custom } = useMemo(
+    () => problemHits(query, problems, catalog),
+    [query, problems, catalog],
+  );
+  const page = useListWindow(hits, browsing);
+  const listed = open && focused && (hits.length > 0 || custom !== null);
   // cmdk hard-codes aria-expanded="true"; keep it truthful.
   useEffect(() => {
     inputRef.current?.setAttribute("aria-expanded", String(listed));
   }, [listed]);
+
+  // Typed: a handful of hits, in two groups.
+  const mine = browsing ? [] : hits.filter((hit) => hit.kind === "mine");
+  const fromCatalog = browsing ? [] : hits.filter((hit) => hit.kind === "catalog");
 
   const row = (hit: Hit) => {
     const difficulty = hit.kind === "mine" ? hit.problem.difficulty : hit.entry.difficulty;
@@ -314,7 +332,8 @@ function MorphField({
   return (
     <C
       shouldFilter={false}
-      loop
+      // Not while browsing: up from #1 would land on the last row rendered so far.
+      loop={!browsing}
       data-overlay
       className={cn("absolute top-0 right-0 z-50", !open && "pointer-events-none")}
       style={width ? { width } : undefined}
@@ -358,13 +377,22 @@ function MorphField({
         hidden={!listed}
         className="absolute top-full right-0 left-0 mt-1 animate-pop-in rounded-card bg-gray-1 shadow-popover"
       >
-        <CommandList onMouseDown={(event) => event.preventDefault()}>
-          {mine.length ? (
-            <CommandGroup heading="Your problems">{mine.map(row)}</CommandGroup>
-          ) : null}
-          {fromCatalog.length ? (
-            <CommandGroup heading="LeetCode">{fromCatalog.map(row)}</CommandGroup>
-          ) : null}
+        <CommandList ref={page.root} onMouseDown={(event) => event.preventDefault()}>
+          {browsing ? (
+            <CommandGroup>
+              {page.shown.map(row)}
+              <div ref={page.sentinel} aria-hidden />
+            </CommandGroup>
+          ) : (
+            <>
+              {mine.length ? (
+                <CommandGroup heading="Your problems">{mine.map(row)}</CommandGroup>
+              ) : null}
+              {fromCatalog.length ? (
+                <CommandGroup heading="LeetCode">{fromCatalog.map(row)}</CommandGroup>
+              ) : null}
+            </>
+          )}
           {custom ? (
             <CommandGroup heading={hits.length ? undefined : "No match"}>
               <CommandItem value="__custom" onSelect={() => onCreateCustom(custom)}>
