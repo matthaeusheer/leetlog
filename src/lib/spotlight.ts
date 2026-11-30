@@ -1,3 +1,5 @@
+import { breath, lampClock, shimmer } from "@/lib/lamp-glow";
+
 /**
  * The Get-started banner and the Spotlight (GLOSSARY.md): when they show, where the Spotlight
  * points next, and what one frame of it looks like. Pure; `components/ui/spotlight.tsx` draws it.
@@ -56,19 +58,25 @@ export function spotlightReducer(state: SpotlightState, event: SpotlightEvent): 
   }
 }
 
-/** ~3 laps over ~4.5 s, eased as a whole; the page dims for the first two seconds. */
-const LAPS = 3;
-const RUN_MS = 4500;
-const FADE_IN_MS = 250;
-const FADE_OUT_FROM_MS = 4200;
+/**
+ * The light lives ~4.9 s: in over 0.7 s, out from 3.9 s. On top of the lamp's breath it swells
+ * twice, like the hero's lamp when the pointer nears the mark: quickly up, slowly back. The page
+ * dims for the first two seconds.
+ */
+const FADE_IN_MS = 700;
+const FADE_OUT_FROM_MS = 3900;
 const DONE_MS = 4900;
+/** Brightness between swells, as the hero's lamp with no pointer (`GLOW_IDLE`). */
+const IDLE = 0.7;
+/** Each swell: its peak, how long it takes to rise and to settle (ms), and its height. */
+const SWELLS = [
+  { peak: 1100, rise: 450, fall: 800, height: 1 },
+  { peak: 3000, rise: 500, fall: 800, height: 0.85 },
+] as const;
 const DIM = 0.4;
 const DIM_IN_MS = 400;
 const DIM_OUT_FROM_MS = 1400;
 const DIM_DONE_MS = 2000;
-/** Share of the run that is linear: the light never stands still, even at the ends. */
-const LINEAR = 0.4;
-const PEAK_SPEED = LINEAR + ((1 - LINEAR) * Math.PI) / 2;
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 /** 0 → 1 with no jolt at either end. */
@@ -78,95 +86,140 @@ const smooth = (value: number) => {
 };
 
 export type SpotlightFrame = {
-  /** Laps travelled so far (0…3). */
-  laps: number;
-  /** The light's opacity. */
-  opacity: number;
+  /** Seconds on the lamp's clock: the patches of light drift on it. */
+  time: number;
+  /** The light's brightness, fades and swells included (0..1). */
+  intensity: number;
+  /** The lamp's breath, 0.8..1: multiplies the brightness. */
+  breath: number;
+  /** How far the swell has the halo reach out (0..1). */
+  swell: number;
+  /** Which side of the control is brighter, as an angle (radians, 0 = right, clockwise). */
+  lean: number;
   /** The dim layer's opacity over the rest of the page. */
   dim: number;
-  /** The glow's trail as a share of the ring: longer while the light is fast. */
-  tail: number;
   done: boolean;
 };
 
 export function spotlightFrame(ms: number): SpotlightFrame {
-  const t = clamp01(ms / RUN_MS);
-  const laps = LAPS * (LINEAR * t + ((1 - LINEAR) * (1 - Math.cos(Math.PI * t))) / 2);
-  const speed = (LINEAR + (((1 - LINEAR) * Math.PI) / 2) * Math.sin(Math.PI * t)) / PEAK_SPEED;
-  const opacity =
-    clamp01(ms / FADE_IN_MS) *
-    (1 - clamp01((ms - FADE_OUT_FROM_MS) / (DONE_MS - FADE_OUT_FROM_MS)));
+  const time = lampClock(ms);
+  const presence =
+    smooth(ms / FADE_IN_MS) * (1 - smooth((ms - FADE_OUT_FROM_MS) / (DONE_MS - FADE_OUT_FROM_MS)));
+  // Swells overlap as light does: each lifts what is left below full.
+  const swell =
+    1 -
+    SWELLS.reduce((rest, { peak, rise, fall, height }) => {
+      const width = ms < peak ? rise : fall;
+      return rest * (1 - height * Math.exp(-(((ms - peak) / width) ** 2)));
+    }, 1);
   const dim =
     DIM *
     smooth(ms / DIM_IN_MS) *
     (1 - smooth((ms - DIM_OUT_FROM_MS) / (DIM_DONE_MS - DIM_OUT_FROM_MS)));
-  return { laps, opacity, dim, tail: 0.12 + 0.18 * speed, done: ms >= DONE_MS };
+  return {
+    time,
+    intensity: presence * (IDLE + (1 - IDLE) * swell),
+    breath: breath(time),
+    swell,
+    // Wanders on two slow sines, like a pointer idling near the control.
+    lean: 2.4 + 1.4 * Math.sin(time * 0.55) + 0.5 * Math.sin(time * 1.1 + 2),
+    dim,
+    done: ms >= DONE_MS,
+  };
 }
+
+/**
+ * Where the light sits: `outside` a light or solid control (primary buttons), spilling onto the
+ * page round it; or `inside` a dark or ghost control (nav items, the menu button), held within
+ * it so it never reaches a neighbour.
+ */
+export type SpotlightPlacement = "outside" | "inside";
 
 type Rect = { left: number; top: number; width: number; height: number };
 
-/**
- * The ring a `gap` outside a control with corner `radius` (a negative `gap`: inside it), as a
- * closed SVG path starting at the top-left end of the top edge and going clockwise, its length
- * and its box.
- */
-export function roundedRect(rect: Rect, radius: number, gap: number) {
-  const x = rect.left - gap;
-  const y = rect.top - gap;
-  const width = rect.width + 2 * gap;
-  const height = rect.height + 2 * gap;
-  const r = Math.max(Math.min(Math.max(radius, 0) + gap, width / 2, height / 2), 0);
-  const right = x + width;
-  const bottom = y + height;
-  const arc = (toX: number, toY: number) => `A${r} ${r} 0 0 1 ${toX} ${toY}`;
-  const d = [
-    `M${x + r} ${y}`,
-    `H${right - r}`,
-    arc(right, y + r),
-    `V${bottom - r}`,
-    arc(right - r, bottom),
-    `H${x + r}`,
-    arc(x, bottom - r),
-    `V${y + r}`,
-    arc(x + r, y),
-    "Z",
-  ].join("");
-  const length = 2 * (width - 2 * r) + 2 * (height - 2 * r) + 2 * Math.PI * r;
-  return { d, length, box: { x, y, width, height, radius: r } };
+/** A control's box with its corner radius, capped at a pill. */
+export type ControlBox = { x: number; y: number; width: number; height: number; radius: number };
+
+export function controlBox(rect: Rect, radius: number): ControlBox {
+  const { left: x, top: y, width, height } = rect;
+  return { x, y, width, height, radius: Math.min(Math.max(radius, 0), width / 2, height / 2) };
 }
 
-export type Ring = ReturnType<typeof roundedRect>;
+/** Signed distance from a point to a control's rounded edge: positive outside, negative inside. */
+export function edgeDistance(px: number, py: number, box: ControlBox) {
+  const { x, y, width, height, radius } = box;
+  const qx = Math.abs(px - (x + width / 2)) - width / 2 + radius;
+  const qy = Math.abs(py - (y + height / 2)) - height / 2 + radius;
+  const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0));
+  return outside + Math.min(Math.max(qx, qy), 0) - radius;
+}
 
 /**
- * The point `distance` along a ring from its start, clockwise; wraps round in both directions,
- * so a light's tail can reach behind the start. Arc-length exact, so the light keeps its speed
- * round the corners.
+ * The light's falloffs, in px from the control's edge into the lit side: a tight rim, a halo
+ * that reaches further while the light swells, and (outside only) a faint wide wash; all of it
+ * gone by `reach`, so the canvas round the control never shows its own edge.
  */
-export function ringPoint({ box, length }: Ring, distance: number) {
-  const { x, y, width, height, radius: r } = box;
-  const right = x + width;
-  const bottom = y + height;
-  const across = width - 2 * r;
-  const down = height - 2 * r;
-  const corner = (Math.PI * r) / 2;
-  let s = ((distance % length) + length) % length;
-  const arc = (cx: number, cy: number, from: number) => {
-    const angle = from + s / (r || 1);
-    return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+const FALLOFF: Record<
+  SpotlightPlacement,
+  { rim: number; halo: number; haloSwell: number; wash: number; reach: number }
+> = {
+  outside: { rim: 2.5, halo: 10, haloSwell: 6, wash: 24, reach: 56 },
+  inside: { rim: 1.6, halo: 4.5, haloSwell: 3, wash: 0, reach: Number.POSITIVE_INFINITY },
+};
+/** How far outside the control the light reaches: the canvas's margin. */
+export const SPOTLIGHT_REACH = FALLOFF.outside.reach;
+/** How much brighter the side the light leans to is, and softer the far side (± share). */
+const FACING = 0.45;
+/** Peak strength of the rim, the halo and the wash, as the hero lamp's rim and halo. */
+const RIM = 0.95;
+const HALO = 0.5;
+const WASH = 0.16;
+/**
+ * The px per unit of the lamp's shimmer: a quarter of the control's height, within these bounds,
+ * so a control shows two or three patches along its length.
+ */
+const SHIMMER_UNIT = { min: 5, max: 9 } as const;
+
+export type SpotlightLight = {
+  /** The tight rim at the edge, 0..1. */
+  rim: number;
+  /** The halo spilling from it, 0..1. */
+  halo: number;
+};
+
+/**
+ * The Spotlight's light at a point (page px), after the hero's lamp (`lightAt` in
+ * features/landing/lamp-light.ts): it hugs the control's edge, patches of it drift round on the
+ * lamp's shimmer, and one side, wandering, is brighter. Points on the unlit side of the edge
+ * carry the edge's light, so the drawn field stays bright up to the edge; the canvas clips them.
+ */
+export function spotlightLight(
+  px: number,
+  py: number,
+  box: ControlBox,
+  placement: SpotlightPlacement,
+  frame: Pick<SpotlightFrame, "time" | "intensity" | "breath" | "swell" | "lean">,
+): SpotlightLight {
+  const strength = frame.intensity * frame.breath;
+  if (strength <= 0) return { rim: 0, halo: 0 };
+  const falloff = FALLOFF[placement];
+  const distance = edgeDistance(px, py, box);
+  const lit = Math.max(0, placement === "outside" ? distance : -distance);
+  // Gone by `reach`: no edge where the canvas ends.
+  const fade = 1 - smooth(lit / falloff.reach);
+  if (fade <= 0) return { rim: 0, halo: 0 };
+  const dx = px - (box.x + box.width / 2);
+  const dy = py - (box.y + box.height / 2);
+  // The side this point is on against the lean: +1 the bright side, -1 the far one.
+  const side =
+    (dx / (box.width / 2)) * Math.cos(frame.lean) + (dy / (box.height / 2)) * Math.sin(frame.lean);
+  const facing = 1 + FACING * Math.max(-1, Math.min(1, side));
+  const unit = Math.min(Math.max(box.height / 4, SHIMMER_UNIT.min), SHIMMER_UNIT.max);
+  const flicker = shimmer(dx / unit, dy / unit, frame.time);
+  const halo = falloff.halo + falloff.haloSwell * frame.swell;
+  const wash = falloff.wash ? WASH * Math.exp(-lit / falloff.wash) : 0;
+  return {
+    rim: Math.min(1, strength * fade * RIM * Math.exp(-lit / falloff.rim) * facing * flicker),
+    halo: Math.min(1, strength * fade * (HALO * Math.exp(-lit / halo) * facing * flicker + wash)),
   };
-  if (s <= across) return { x: x + r + s, y };
-  s -= across;
-  if (s <= corner) return arc(right - r, y + r, -Math.PI / 2);
-  s -= corner;
-  if (s <= down) return { x: right, y: y + r + s };
-  s -= down;
-  if (s <= corner) return arc(right - r, bottom - r, 0);
-  s -= corner;
-  if (s <= across) return { x: right - r - s, y: bottom };
-  s -= across;
-  if (s <= corner) return arc(x + r, bottom - r, Math.PI / 2);
-  s -= corner;
-  if (s <= down) return { x, y: bottom - r - s };
-  s -= down;
-  return arc(x + r, y + r, Math.PI);
 }

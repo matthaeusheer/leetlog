@@ -9,6 +9,8 @@
  * centre (the box's centre).
  */
 
+import { shimmer } from "@/lib/lamp-glow";
+
 type Rect = { x0: number; x1: number; y0: number; y1: number };
 
 /** The "L" (path M11 8.5v14.5h11, stroke 3.5, square caps), centred on (16.5, 15.75). */
@@ -48,8 +50,6 @@ const FULL_LEAN = 0.15;
  * shadow appears; it just warms up on one side.
  */
 const FACING = 0.5;
-/** How strongly patches of light swell and fade around the mark (± share). */
-const SHIMMER = 0.5;
 
 export type LightSample = {
   /** White light on the wall, 0..1. */
@@ -57,22 +57,6 @@ export type LightSample = {
   /** How lit a heatmap cell at this point is, 0..1. */
   cells: number;
 };
-
-/**
- * A slow, irregular field around 1 (1 ± SHIMMER): a few soft waves of
- * different sizes, directions and speeds, so patches along the mark light up
- * and fade while drifting around it, without an obvious rhythm. Averages 1,
- * so the overall brightness stays the same.
- */
-function shimmer(px: number, py: number, time: number) {
-  // Wavelengths of about 7–12 units, shorter than the L (about 18), so its
-  // parts light up separately.
-  const a = Math.sin(px * 0.62 + py * 0.21 + time * 0.83);
-  const b = Math.sin(px * -0.31 + py * 0.55 - time * 0.61 + 1.7);
-  const c = Math.sin((px + py) * 0.42 + time * 0.47 + 4.1);
-  const d = Math.sin(Math.hypot(px, py) * 0.85 - time * 1.05 + 0.6);
-  return 1 + SHIMMER * (0.32 * a + 0.26 * b + 0.22 * c + 0.2 * d);
-}
 
 /**
  * Light at (px, py) for a lamp leaned by (dx, dy) (the lamp's offset from

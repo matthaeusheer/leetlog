@@ -72,10 +72,10 @@
   --heat-2: oklch(0.81 0.11 58);
   --heat-3: oklch(0.71 0.15 52);
   --heat-4: oklch(0.6 0.17 45);
-  /* The Spotlight's light: the head stays warm, as white would vanish on the light page. */
-  --spotlight-core: var(--heat-4);
-  --spotlight-head: oklch(0.8 0.17 70);
-  --spotlight-glow: var(--heat-3);
+  /* The Spotlight's light (the hero lamp's, warmed: white would vanish on the light page):
+     its rim at the control's edge and the halo spilling from it. */
+  --spotlight-rim: oklch(0.7 0.17 52);
+  --spotlight-halo: oklch(0.82 0.12 64);
   /* The Get-started banner: a quiet orange surface mixed from the heat scale. */
   --get-started-bg: color-mix(in oklch, var(--heat-1) 35%, var(--gray-1));
   --get-started-border: color-mix(in oklch, var(--heat-2) 70%, var(--gray-1));
@@ -156,9 +156,8 @@
   --heat-2: oklch(0.5 0.12 52);
   --heat-3: oklch(0.66 0.16 55);
   --heat-4: oklch(0.8 0.15 65);
-  --spotlight-core: var(--heat-3);
-  --spotlight-head: oklch(0.98 0.02 85);
-  --spotlight-glow: var(--heat-4);
+  --spotlight-rim: oklch(0.97 0.03 85);
+  --spotlight-halo: var(--heat-4);
   --get-started-bg: color-mix(in oklch, var(--heat-1) 45%, var(--gray-1));
   --get-started-border: color-mix(in oklch, var(--heat-2) 70%, var(--gray-1));
 
@@ -596,28 +595,30 @@
   }
 }
 
-/* The Spotlight (GLOSSARY.md, components/ui/spotlight.tsx): a fixed overlay over everything,
-   never taking a click. Colours: `--spotlight-*`. */
-@utility spotlight-overlay {
+/* The Spotlight (GLOSSARY.md, components/ui/spotlight.tsx): fixed layers over everything, never
+   taking a click, placed on the control from script (size, transform, opacity). The dim is the
+   control's box casting a page-wide shadow, so exactly the control stays undimmed. The light is
+   a canvas; on the dark page it adds light (screen) rather than covering. Colours:
+   `--spotlight-*`. */
+@utility spotlight-dim {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 0;
+  left: 0;
   z-index: 60;
   pointer-events: none;
-  overflow: visible;
+  opacity: 0;
+  box-shadow: 0 0 0 200vmax oklch(0 0 0);
 }
-@utility spotlight-dim {
-  fill: oklch(0 0 0);
-}
-@utility spotlight-core {
-  stroke: var(--spotlight-core);
-}
-@utility spotlight-head {
-  stroke: var(--spotlight-head);
-}
-@utility spotlight-glow {
-  stroke: var(--spotlight-glow);
+@utility spotlight-light {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  .dark & {
+    mix-blend-mode: screen;
+  }
 }
 /* Reduced motion: a still ring for as long as the control is spotlit, where the light would run:
    a few px outside it, or just inside it (nav items). A shadow, not an outline, so the focus

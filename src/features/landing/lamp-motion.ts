@@ -1,3 +1,5 @@
+import { breath } from "@/lib/lamp-glow";
+
 /**
  * Where the hero's heatmap lamp should be, as one pure function of what the
  * visitor is doing. Coordinates are normalised to the hero (0..1, 0.5 = centre).
@@ -13,24 +15,6 @@ export type LampInput = {
 };
 
 export type Lamp = { x: number; y: number; intensity: number };
-
-/**
- * The lamp's pace: its clock (the breath, shimmer, drift and pops all run on
- * it) goes this much faster than the wall clock.
- */
-export const TEMPO = 1.5;
-
-/** Seconds on the lamp's clock after `elapsedMs` real milliseconds. */
-export function lampClock(elapsedMs: number) {
-  return (elapsedMs / 1000) * TEMPO;
-}
-
-/**
- * The light as a whole breathes between this share of its brightness and
- * full, on an irregular rhythm; the local shimmer around the mark is in
- * lamp-light.ts.
- */
-const BREATH = 0.8;
 
 /** How far the pointer may lean the lamp from centre, as a fraction of the hero. */
 const CLAMP_X = 0.15;
@@ -59,10 +43,7 @@ function nearness(pointer: { x: number; y: number }, reach: number) {
 
 export function lampTarget({ pointer, time, scroll, reducedMotion }: LampInput): Lamp {
   if (reducedMotion) return { x: 0.5, y: 0.5, intensity: 1 };
-  // Only the pointer moves the light; on its own it breathes, on two
-  // incommensurate sines so the rhythm never quite repeats.
-  const wave = 0.6 * Math.sin(time * 0.8 - Math.PI / 2) + 0.4 * Math.sin(time * 1.37 + 1);
-  const breath = BREATH + (1 - BREATH) * (0.5 + 0.5 * wave);
+  // Only the pointer moves the light; on its own it breathes (lib/lamp-glow.ts).
   // Near the mark the light leans toward the pointer's side; the pull fades
   // with distance, so a far pointer leaves the light at rest.
   const engaged = pointer ? nearness(pointer, LEAN_REACH) : 0;
@@ -76,6 +57,6 @@ export function lampTarget({ pointer, time, scroll, reducedMotion }: LampInput):
   return {
     x: 0.5 + leanX * presence,
     y: 0.5 + leanY * presence,
-    intensity: glow * breath * (DIM + (1 - DIM) * presence),
+    intensity: glow * breath(time) * (DIM + (1 - DIM) * presence),
   };
 }
