@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { applyGrain, canvas, grainTile } from "@/lib/lamp-grain";
+import { applyGrain, canvas, grainTile } from "@/lib/lamp-canvas";
+import { lampClock } from "@/lib/lamp-glow";
 import { LAMP_GRID, lampGridCells } from "./lamp-grid";
 import { lightAt } from "./lamp-light";
-import { type Lamp, type LampInput, lampClock, lampTarget } from "./lamp-motion";
+import { type Lamp, type LampInput, lampTarget } from "./lamp-motion";
 import {
   type Arrow,
   arrowLook,

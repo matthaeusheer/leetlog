@@ -1,4 +1,4 @@
-import { breathWave, lampClock, shimmer } from "@/lib/lamp-glow";
+import { breath, lampClock, shimmer } from "@/lib/lamp-glow";
 
 /**
  * The Get-started banner and the Spotlight (GLOSSARY.md): when they show, where the Spotlight
@@ -73,8 +73,6 @@ const SWELLS = [
   { peak: 1100, rise: 450, fall: 800, height: 1 },
   { peak: 3000, rise: 500, fall: 800, height: 0.85 },
 ] as const;
-/** The breath dips to this share of the brightness, as the hero's lamp. */
-const BREATH = 0.8;
 const DIM = 0.4;
 const DIM_IN_MS = 400;
 const DIM_OUT_FROM_MS = 1400;
@@ -92,7 +90,7 @@ export type SpotlightFrame = {
   time: number;
   /** The light's brightness, fades and swells included (0..1). */
   intensity: number;
-  /** The breath, 0.8..1: multiplies the brightness. */
+  /** The lamp's breath, 0.8..1: multiplies the brightness. */
   breath: number;
   /** How far the swell has the halo reach out (0..1). */
   swell: number;
@@ -121,7 +119,7 @@ export function spotlightFrame(ms: number): SpotlightFrame {
   return {
     time,
     intensity: presence * (IDLE + (1 - IDLE) * swell),
-    breath: BREATH + (1 - BREATH) * (0.5 + 0.5 * breathWave(time)),
+    breath: breath(time),
     swell,
     // Wanders on two slow sines, like a pointer idling near the control.
     lean: 2.4 + 1.4 * Math.sin(time * 0.55) + 0.5 * Math.sin(time * 1.1 + 2),
@@ -172,6 +170,15 @@ const FALLOFF: Record<
 export const SPOTLIGHT_REACH = FALLOFF.outside.reach;
 /** How much brighter the side the light leans to is, and softer the far side (± share). */
 const FACING = 0.45;
+/** Peak strength of the rim, the halo and the wash, as the hero lamp's rim and halo. */
+const RIM = 0.95;
+const HALO = 0.5;
+const WASH = 0.16;
+/**
+ * The px per unit of the lamp's shimmer: a quarter of the control's height, within these bounds,
+ * so a control shows two or three patches along its length.
+ */
+const SHIMMER_UNIT = { min: 5, max: 9 } as const;
 
 export type SpotlightLight = {
   /** The tight rim at the edge, 0..1. */
@@ -207,13 +214,12 @@ export function spotlightLight(
   const side =
     (dx / (box.width / 2)) * Math.cos(frame.lean) + (dy / (box.height / 2)) * Math.sin(frame.lean);
   const facing = 1 + FACING * Math.max(-1, Math.min(1, side));
-  // The lamp's patches, scaled so a control shows two or three of them along its length.
-  const unit = Math.min(Math.max(box.height / 4, 5), 9);
+  const unit = Math.min(Math.max(box.height / 4, SHIMMER_UNIT.min), SHIMMER_UNIT.max);
   const flicker = shimmer(dx / unit, dy / unit, frame.time);
   const halo = falloff.halo + falloff.haloSwell * frame.swell;
-  const wash = falloff.wash ? 0.16 * Math.exp(-lit / falloff.wash) : 0;
+  const wash = falloff.wash ? WASH * Math.exp(-lit / falloff.wash) : 0;
   return {
-    rim: Math.min(1, strength * fade * 0.95 * Math.exp(-lit / falloff.rim) * facing * flicker),
-    halo: Math.min(1, strength * fade * (0.5 * Math.exp(-lit / halo) * facing * flicker + wash)),
+    rim: Math.min(1, strength * fade * RIM * Math.exp(-lit / falloff.rim) * facing * flicker),
+    halo: Math.min(1, strength * fade * (HALO * Math.exp(-lit / halo) * facing * flicker + wash)),
   };
 }

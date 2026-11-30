@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { applyGrain, canvas, grainTile } from "@/lib/lamp-grain";
+import { applyGrain, canvas, grainTile } from "@/lib/lamp-canvas";
 import {
   type ControlBox,
   controlBox,
@@ -11,8 +11,6 @@ import {
   spotlightFrame,
   spotlightLight,
 } from "@/lib/spotlight";
-
-export type { SpotlightPlacement };
 
 /** CSS px per light-field sample; the field is upscaled smoothly, which also softens it. */
 const FIELD_STEP = 2;
@@ -59,6 +57,8 @@ type Rgb = [number, number, number];
 function tokenRgb(element: HTMLElement, name: string): Rgb {
   const probe = canvas(1, 1).getContext("2d", { willReadFrequently: true });
   if (!probe) return [255, 255, 255];
+  // A colour the canvas cannot read leaves this white, never black.
+  probe.fillStyle = "#fff";
   probe.fillStyle = getComputedStyle(element).getPropertyValue(name).trim() || "#fff";
   probe.fillRect(0, 0, 1, 1);
   const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
@@ -86,28 +86,41 @@ function Glow({ target, placement }: { target: HTMLElement; placement: Spotlight
     const margin = placement === "outside" ? SPOTLIGHT_REACH : 0;
     const field = canvas(1, 1);
     const fieldContext = field.getContext("2d");
+    // Made again only when the control's size changes, not every frame.
     let size = "";
+    let image: ImageData | null = null;
+    let shape = new Path2D();
     let start: number | null = null;
     let frame = 0;
 
+    /** Fits the layers to the control; returns the canvas's top-left, on whole px (crisp). */
     const place = (box: ControlBox) => {
-      const width = box.width + 2 * margin;
-      const height = box.height + 2 * margin;
-      const key = `${width}x${height}`;
+      const left = Math.floor(box.x - margin);
+      const top = Math.floor(box.y - margin);
+      // Whole px wide too, so one canvas px is one device px.
+      const width = Math.ceil(box.x + box.width + margin) - left;
+      const height = Math.ceil(box.y + box.height + margin) - top;
+      const key = `${width}x${height}x${box.x - left}x${box.y - top}x${box.width}x${box.height}`;
       if (key !== size) {
         size = key;
-        element.width = Math.max(1, Math.round(width * dpr));
-        element.height = Math.max(1, Math.round(height * dpr));
+        element.width = Math.round(width * dpr);
+        element.height = Math.round(height * dpr);
         element.style.width = `${width}px`;
         element.style.height = `${height}px`;
         field.width = Math.ceil(width / FIELD_STEP) + 1;
         field.height = Math.ceil(height / FIELD_STEP) + 1;
+        image = fieldContext?.createImageData(field.width, field.height) ?? null;
+        // Outside: never over the control itself. Inside: never past it, onto a neighbour.
+        shape = new Path2D();
+        if (placement === "outside") shape.rect(0, 0, width, height);
+        shape.roundRect(box.x - left, box.y - top, box.width, box.height, box.radius);
         shade.style.width = `${box.width}px`;
         shade.style.height = `${box.height}px`;
         shade.style.borderRadius = `${box.radius}px`;
       }
-      element.style.transform = `translate(${box.x - margin}px, ${box.y - margin}px)`;
+      element.style.transform = `translate(${left}px, ${top}px)`;
       shade.style.transform = `translate(${box.x}px, ${box.y}px)`;
+      return { left, top };
     };
 
     const draw = (now: number) => {
@@ -124,11 +137,10 @@ function Glow({ target, placement }: { target: HTMLElement; placement: Spotlight
       element.style.opacity = visible ? "1" : "0";
       if (visible && fieldContext) {
         const box = controlBox(rect, radius);
-        place(box);
+        const { left, top } = place(box);
+        if (!image) return;
+        image.data.fill(0);
         // The field, one sample per FIELD_STEP px, centred on its cell, in page px.
-        const image = fieldContext.createImageData(field.width, field.height);
-        const left = box.x - margin;
-        const top = box.y - margin;
         for (let y = 0; y < field.height; y++) {
           const py = top + (y + 0.5) * FIELD_STEP;
           for (let x = 0; x < field.width; x++) {
@@ -150,10 +162,6 @@ function Glow({ target, placement }: { target: HTMLElement; placement: Spotlight
         context.clearRect(0, 0, element.width, element.height);
         context.setTransform(dpr, 0, 0, dpr, 0, 0);
         context.save();
-        // Outside: never over the control itself. Inside: never past it, onto a neighbour.
-        const shape = new Path2D();
-        if (placement === "outside") shape.rect(0, 0, element.width / dpr, element.height / dpr);
-        shape.roundRect(margin, margin, box.width, box.height, box.radius);
         context.clip(shape, "evenodd");
         context.imageSmoothingQuality = "high";
         context.drawImage(field, 0, 0, field.width * FIELD_STEP, field.height * FIELD_STEP);

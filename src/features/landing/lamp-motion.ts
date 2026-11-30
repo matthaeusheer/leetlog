@@ -1,6 +1,4 @@
-import { breathWave } from "@/lib/lamp-glow";
-
-export { lampClock } from "@/lib/lamp-glow";
+import { breath } from "@/lib/lamp-glow";
 
 /**
  * Where the hero's heatmap lamp should be, as one pure function of what the
@@ -17,13 +15,6 @@ export type LampInput = {
 };
 
 export type Lamp = { x: number; y: number; intensity: number };
-
-/**
- * The light as a whole breathes between this share of its brightness and
- * full, on an irregular rhythm; the local shimmer around the mark is in
- * lamp-light.ts.
- */
-const BREATH = 0.8;
 
 /** How far the pointer may lean the lamp from centre, as a fraction of the hero. */
 const CLAMP_X = 0.15;
@@ -52,9 +43,7 @@ function nearness(pointer: { x: number; y: number }, reach: number) {
 
 export function lampTarget({ pointer, time, scroll, reducedMotion }: LampInput): Lamp {
   if (reducedMotion) return { x: 0.5, y: 0.5, intensity: 1 };
-  // Only the pointer moves the light; on its own it breathes.
-  const wave = breathWave(time);
-  const breath = BREATH + (1 - BREATH) * (0.5 + 0.5 * wave);
+  // Only the pointer moves the light; on its own it breathes (lib/lamp-glow.ts).
   // Near the mark the light leans toward the pointer's side; the pull fades
   // with distance, so a far pointer leaves the light at rest.
   const engaged = pointer ? nearness(pointer, LEAN_REACH) : 0;
@@ -68,6 +57,6 @@ export function lampTarget({ pointer, time, scroll, reducedMotion }: LampInput):
   return {
     x: 0.5 + leanX * presence,
     y: 0.5 + leanY * presence,
-    intensity: glow * breath * (DIM + (1 - DIM) * presence),
+    intensity: glow * breath(time) * (DIM + (1 - DIM) * presence),
   };
 }

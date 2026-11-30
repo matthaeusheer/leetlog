@@ -106,10 +106,14 @@ Color is spent where it carries meaning, and only once per row:
 
 | Spotlight part | What |
 |---|---|
-| Light | The hero lamp's, sized to a control (`spotlightLight`, `lib/spotlight.ts`): tight rim at the edge (`spotlight-rim`), halo spilling from it (`spotlight-halo`), faint wash outside; drifting patches (the lamp's `shimmer`, `lib/lamp-glow.ts`); one brighter side wandering round; the lamp's paper grain (`lib/lamp-grain.ts`). Dark: added as light (screen) |
+| Light | The hero lamp's, sized to the control (`spotlightLight`, `lib/spotlight.ts`) |
+| Shape | Tight rim at the edge (`spotlight-rim`), halo spilling from it (`spotlight-halo`), faint wash outside |
+| Movement | Drifting patches (lamp's `shimmer`, `lib/lamp-glow.ts`); brighter side wandering round |
+| Texture | Lamp's paper grain (`lib/lamp-canvas.ts`). Dark: added as light (screen) |
+| Drawing | One canvas redrawn per frame (an exception to opacity/transform only), field at 2px, rAF until done |
 | Placement | `outside`: halo round the control, never over it, gone by 56px (primary buttons). `inside`: clipped to the control, fading inward (nav items, menu button) |
-| Timing | In 0.7s; swells twice (1.1s, 3s: quick up, slow back, like the hero lamp under the pointer) over the lamp's breath; out 3.9–4.9s. One canvas, rAF until done |
-| Dim | 40% black, cutout = the control; eased in 0.4s, out 1.4–2s |
+| Timing | In 0.7s; swells twice (1.1s, 3s: quick up, slow back, like the hero lamp under the pointer) over the lamp's breath; out 3.9–4.9s |
+| Dim | 40% black: the control's box casting a page-wide shadow, so cutout = the control; eased in 0.4s, out 1.4–2s |
 
 | Where (0 saved Problems, not the Demo) | Spotlit control |
 |---|---|
@@ -251,7 +255,7 @@ Gradients, glassmorphism, emoji in the UI, colored section backgrounds (except t
 The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landing/`) and the login page. Always dark (`data-surface="marketing"`), modelled on vercel.com/home. Every rule above applies, with these exceptions, which exist **only** here:
 
 - **Light and fades.** Gradients are allowed only for these:
-  - the **heatmap lamp** behind the "L" mark on the hero and the login page (`HeatmapLamp`, a canvas, scaled to the mark): light modelled on a halo-lit sign, so it hugs the L's outline (a tight rim, a wider halo, a soft wash; `lightAt` in `src/features/landing/lamp-light.ts`; its shimmer, breath and grain are shared with the Spotlight: `src/lib/lamp-glow.ts`, `lamp-grain.ts`), with fine paper grain cut into the lit area. The same light reveals one GitHub-style year (53 × 7, the dashboard's cells and `heat-0`…`heat-4`) in a fixed, pre-filled pattern. Everything, empty squares included, fades into the background before the hero copy;
+  - the **heatmap lamp** behind the "L" mark on the hero and the login page (`HeatmapLamp`, a canvas, scaled to the mark): light modelled on a halo-lit sign, so it hugs the L's outline (a tight rim, a wider halo, a soft wash; `lightAt` in `src/features/landing/lamp-light.ts`; its shimmer, breath and grain are shared with the Spotlight: `src/lib/lamp-glow.ts`, `lamp-canvas.ts`), with fine paper grain cut into the lit area. The same light reveals one GitHub-style year (53 × 7, the dashboard's cells and `heat-0`…`heat-4`) in a fixed, pre-filled pattern. Everything, empty squares included, fades into the background before the hero copy;
   - the **edge fade** (`mask-fade-y`) at the top and bottom of the testimonials wall.
 
   Never on cards, buttons, sections or the app.

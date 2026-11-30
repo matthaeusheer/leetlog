@@ -35,10 +35,14 @@ export function shimmer(px: number, py: number, time: number) {
   return 1 + SHIMMER * (0.32 * a + 0.26 * b + 0.22 * c + 0.2 * d);
 }
 
+/** The light as a whole breathes between this share of its brightness and full. */
+const BREATH = 0.8;
+
 /**
- * The light's breath as a whole, -1..1: two incommensurate sines, so the rhythm never quite
- * repeats. Starts at its low point.
+ * The light's breath as a whole, BREATH..1, on two incommensurate sines, so the rhythm never
+ * quite repeats. Starts at its low point; multiplies the brightness.
  */
-export function breathWave(time: number) {
-  return 0.6 * Math.sin(time * 0.8 - Math.PI / 2) + 0.4 * Math.sin(time * 1.37 + 1);
+export function breath(time: number) {
+  const wave = 0.6 * Math.sin(time * 0.8 - Math.PI / 2) + 0.4 * Math.sin(time * 1.37 + 1);
+  return BREATH + (1 - BREATH) * (0.5 + 0.5 * wave);
 }

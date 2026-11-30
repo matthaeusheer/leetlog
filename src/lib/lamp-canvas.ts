@@ -1,6 +1,7 @@
 /**
- * The lamp's paper grain, shared by the landing hero's lamp and the Spotlight: a tile of fine
- * random alpha, eaten out of whatever a canvas has drawn. Browser only.
+ * Canvas helpers shared by the landing hero's lamp and the Spotlight: offscreen canvases, and the
+ * lamp's paper grain (a tile of fine random alpha, eaten out of whatever a canvas has drawn).
+ * Browser only.
  */
 
 /** A canvas of at least 1×1 device pixels. */
