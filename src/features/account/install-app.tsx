@@ -1,10 +1,10 @@
 import { ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 
-export type InstallStep = { platform: string; steps: readonly string[] };
+type InstallPath = { platform: string; steps: readonly string[] };
 
 /** Browser-native install paths (ADR 0017); docs/install.md lists the same. */
-export const INSTALL_STEPS: readonly InstallStep[] = [
+export const INSTALL_STEPS: readonly InstallPath[] = [
   { platform: "iPhone / iPad (Safari, Chrome, Brave)", steps: ["Share", "Add to Home Screen"] },
   { platform: "Android (Chrome, Brave)", steps: ["⋮", "Install app"] },
   { platform: "Desktop Chrome, Edge, Brave", steps: ["Install icon in the address bar"] },
@@ -20,7 +20,7 @@ export function InstallAppCard({ className }: { className?: string }) {
     <Card className={className}>
       <details className="group bg-card-body">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-card p-6 font-semibold group-open:pb-4 focus-visible:-outline-offset-2 text-16 text-gray-12 tracking-tight [&::-webkit-details-marker]:hidden">
-          <h2>Install app</h2>
+          Install app
           <ChevronDown
             aria-hidden
             className="size-4 shrink-0 text-gray-10 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"

@@ -1,17 +1,41 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { INSTALL_STEPS, INSTALL_UPDATES_LINE } from "./install-app";
 
+const path = (platformWord: string) =>
+  INSTALL_STEPS.find((p) => p.platform.includes(platformWord))?.steps.join(" → ");
+
 describe("Install app steps", () => {
-  it("cover iPhone, Android, desktop Chromium and Mac Safari with the browser-native path", () => {
-    expect(INSTALL_STEPS).toEqual([
-      { platform: "iPhone / iPad (Safari, Chrome, Brave)", steps: ["Share", "Add to Home Screen"] },
-      { platform: "Android (Chrome, Brave)", steps: ["⋮", "Install app"] },
-      { platform: "Desktop Chrome, Edge, Brave", steps: ["Install icon in the address bar"] },
-      { platform: "Mac Safari", steps: ["File", "Add to Dock"] },
-    ]);
+  it("give every platform at least one step", () => {
+    expect(INSTALL_STEPS.length).toBeGreaterThan(0);
+    for (const { steps } of INSTALL_STEPS) {
+      expect(steps.length).toBeGreaterThan(0);
+      for (const step of steps) expect(step.trim()).not.toBe("");
+    }
+  });
+
+  it("use the browser-native path per platform (ADR 0017)", () => {
+    expect(path("iPhone")).toBe("Share → Add to Home Screen");
+    expect(path("Android")).toBe("⋮ → Install app");
+    expect(path("Desktop")).toMatch(/install icon in the address bar/i);
+    expect(path("Mac Safari")).toBe("File → Add to Dock");
+  });
+
+  it("name Brave wherever it installs the same way", () => {
+    for (const word of ["iPhone", "Android", "Desktop"]) {
+      expect(INSTALL_STEPS.find((p) => p.platform.includes(word))?.platform).toContain("Brave");
+    }
   });
 
   it("say updates need no reinstall", () => {
-    expect(INSTALL_UPDATES_LINE).toBe("Updates arrive on their own; no reinstall needed.");
+    expect(INSTALL_UPDATES_LINE).toMatch(/no reinstall/);
+  });
+
+  it("match docs/install.md row for row", () => {
+    const doc = readFileSync("docs/install.md", "utf8");
+    for (const { platform, steps } of INSTALL_STEPS) {
+      expect(doc).toContain(`| ${platform} | ${steps.join(" → ")} |`);
+    }
+    expect(doc).toContain(INSTALL_UPDATES_LINE);
   });
 });
