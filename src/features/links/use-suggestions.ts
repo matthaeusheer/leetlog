@@ -12,9 +12,7 @@ export const chipIds = (list: Suggestions[keyof Suggestions], max = 3) =>
     .slice(0, max)
     .map((item) => item.id);
 
-/** An item's fields as one text for the matcher, empty ones left out. */
-export const joinFields = (...fields: (string | null | undefined)[]) =>
-  fields.filter((field) => field?.trim()).join("\n");
+export { joinFields } from "./suggest-input";
 
 /** Typing pauses this long before the suggestions follow. */
 const DEBOUNCE_MS = 400;

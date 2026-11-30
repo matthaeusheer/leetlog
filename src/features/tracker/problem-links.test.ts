@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { linkSummary } from "./problem-links";
+import { linkSummary, sameLinks } from "./problem-links";
+
+describe("sameLinks", () => {
+  const a = { kind: "template" as const, id: "1", title: "BFS" };
+  const b = { kind: "pattern" as const, id: "2", title: "Two pointers" };
+
+  it("holds for the same links, as new objects", () => {
+    expect(sameLinks([a, b], [{ ...a }, { ...b }])).toBe(true);
+  });
+
+  it("fails when one was added, removed or is still being stored", () => {
+    expect(sameLinks([a], [a, b])).toBe(false);
+    expect(sameLinks([a, b], [b])).toBe(false);
+    expect(sameLinks([a], [{ ...a, pending: true }])).toBe(false);
+  });
+});
 
 const link = (kind: "template" | "pattern" | "problem" | "topic", title: string) => ({
   kind,

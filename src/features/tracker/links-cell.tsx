@@ -6,13 +6,13 @@ import { useDemo } from "@/components/shell/demo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { KindLinkRows, useStoredLinks } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
-import { joinFields, useSuggestions } from "@/features/links/use-suggestions";
+import { useSuggestions } from "@/features/links/use-suggestions";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { ENTITY_KINDS } from "@/lib/entity-kinds";
 import type { Attempt, Problem } from "@/lib/types";
 import { cellTriggerClass } from "./cells";
-import { linkSummary, PROBLEM_LINK_ROWS, rowLinks } from "./problem-links";
+import { linkSummary, PROBLEM_LINK_ROWS, problemSuggestInput } from "./problem-links";
 
 /**
  * A Problem's Templates and Patterns in its Tracker row: the first as a small chip, then "+N"; a
@@ -72,12 +72,7 @@ export function LinksCell({
         )}
       </PopoverTrigger>
       <PopoverContent className="w-popover p-3" align="start">
-        <LinksEditor
-          problem={problem}
-          attempts={attempts}
-          initial={rowLinks(links)}
-          onChange={onChange}
-        />
+        <LinksEditor problem={problem} attempts={attempts} initial={links} onChange={onChange} />
       </PopoverContent>
     </Popover>
   );
@@ -96,21 +91,13 @@ function LinksEditor({
   onChange: (links: LinkedEntity[]) => void;
 }) {
   const state = useStoredLinks({ kind: "problem", id: problem.id }, initial, onChange);
-  const topics = problem.topic_id ? [problem.topic_id] : [];
-  const suggestions = useSuggestions({
-    kind: "problem",
-    id: problem.id,
-    title: problem.name,
-    text: joinFields(...attempts.map((attempt) => attempt.reflection)),
-    number: problem.leetcode_number,
-    topicIds: topics,
-    links: state.links.map(({ kind, id }) => ({ kind, id })),
-  });
+  const input = problemSuggestInput(problem, attempts, state.links);
+  const suggestions = useSuggestions(input);
   return (
     <KindLinkRows
       state={state}
       rows={PROBLEM_LINK_ROWS}
-      topics={topics}
+      topics={input.topicIds}
       suggestions={suggestions}
     />
   );

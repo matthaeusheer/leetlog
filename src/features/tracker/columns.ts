@@ -38,6 +38,11 @@ export const COLUMNS: ColumnDef[] = [
   { id: "reflection", header: "Reflection", width: null, scope: "attempt" },
 ];
 
+/** Each column's index, the second half of a cell's `data-cell="row:column"`. */
+export const COLUMN_INDEX = Object.fromEntries(
+  COLUMNS.map((column, index) => [column.id, index]),
+) as Record<ColumnDef["id"], number>;
+
 /** The last column, after the reflection: the "..." menu. */
 export const ACTIONS_WIDTH = "w-col-actions";
 /** The least the reflection keeps (part of `--spacing-table-min`). */

@@ -31,7 +31,7 @@ import {
 import { LogAttemptButton } from "./log-attempt-button";
 import { LogSheet, type LogSheetState, type LogTarget } from "./log-sheet";
 import { isPhone, type PhoneView, phoneViewClasses } from "./phone-view";
-import { type ProblemLinks, rowLinks } from "./problem-links";
+import { type ProblemLinks, rowLinks, sameLinks } from "./problem-links";
 import { PhoneViewToggle, ProblemList } from "./problem-list";
 import { ProblemSheet } from "./problem-sheet";
 import { formatSort, parseSort } from "./sort";
@@ -65,7 +65,13 @@ export function TrackerView({
   const [links, setLinks] = useState(initialLinks);
   const changeLinks = useCallback(
     (problemId: string, next: LinkedEntity[]) =>
-      setLinks((current) => ({ ...current, [problemId]: rowLinks(next) })),
+      setLinks((current) => {
+        const own = rowLinks(next);
+        // Opening Problem details reports what is already known: no re-render of every row.
+        return sameLinks(current[problemId] ?? [], own)
+          ? current
+          : { ...current, [problemId]: own };
+      }),
     [],
   );
   const demo = useDemo();

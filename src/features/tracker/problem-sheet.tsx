@@ -12,13 +12,13 @@ import { LazyMarkdown } from "@/components/ui/lazy-markdown";
 import { SuggestedTopicChip } from "@/features/knowledge/topic-picker";
 import { KindLinkRows, LinksSection, useStoredLinks } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
-import { chipIds, joinFields, useSuggestions } from "@/features/links/use-suggestions";
+import { chipIds, useSuggestions } from "@/features/links/use-suggestions";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { solveTint } from "@/lib/enums";
 import { type Attempt, leetcodeUrl, type Problem } from "@/lib/types";
-import { PROBLEM_LINK_ROWS } from "./problem-links";
+import { PROBLEM_LINK_ROWS, problemSuggestInput } from "./problem-links";
 import { DIFFICULTY_OPTIONS } from "./tracker-table";
 import type { TrackerStore } from "./use-tracker-store";
 
@@ -104,15 +104,7 @@ function SheetBody({
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const history = [...attempts].sort((a, b) => b.attempted_on.localeCompare(a.attempted_on));
-  const suggestions = useSuggestions({
-    kind: "problem",
-    id: problem.id,
-    title: problem.name,
-    text: joinFields(...history.map((attempt) => attempt.reflection)),
-    number: problem.leetcode_number,
-    topicIds: problem.topic_id ? [problem.topic_id] : [],
-    links: links.links.map(({ kind, id }) => ({ kind, id })),
-  });
+  const suggestions = useSuggestions(problemSuggestInput(problem, history, links.links));
   // One Topic: proposed only while it has none.
   const suggestedTopics = problem.topic_id
     ? []
