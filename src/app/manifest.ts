@@ -1,12 +1,14 @@
 import type { MetadataRoute } from "next";
+import { appBrand } from "@/lib/app-brand";
 
 // The app is dark by default and the marketing pages are dark-only: gray-1 from tokens.css.
 const DARK = "#111111";
 
 export default function manifest(): MetadataRoute.Manifest {
+  const { name } = appBrand();
   return {
-    name: "LeetLog",
-    short_name: "LeetLog",
+    name,
+    short_name: name,
     description:
       "The right way to LeetCode: problems, templates and patterns, linked and searchable.",
     id: "/",
