@@ -40,17 +40,25 @@ export async function loadLinks(supabase: ServerClient, ref: EntityRef): Promise
   );
 }
 
-/** The links of all items of one kind, by item id (for the Templates and Patterns cards). */
+/**
+ * The links of all items of one kind, by item id (for the Templates and Patterns cards, the
+ * Tracker's Links column). `to` keeps only links to those kinds.
+ */
 export async function loadLinksByOwner(
   supabase: ServerClient,
   kind: EntityKind,
+  to?: readonly EntityKind[],
 ): Promise<Map<string, LinkedEntity[]>> {
+  const others = to ? `.in.(${to.join(",")})` : null;
+  const filter = others
+    ? `and(a_kind.eq.${kind},b_kind${others}),and(b_kind.eq.${kind},a_kind${others})`
+    : `a_kind.eq.${kind},b_kind.eq.${kind}`;
   const rows: LinkRow[] = [];
   for (;;) {
     const { data, error } = await supabase
       .from("links")
       .select(LINK_COLUMNS)
-      .or(`a_kind.eq.${kind},b_kind.eq.${kind}`)
+      .or(filter)
       .order("id")
       .range(rows.length, rows.length + PAGE - 1);
     if (error) throw error;

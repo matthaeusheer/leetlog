@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ProblemName } from "@/components/ui/problem-name";
 import { Tooltip } from "@/components/ui/tooltip";
+import type { LinkedEntity } from "@/features/links/queries";
 import { cn } from "@/lib/cn";
 import { formatDateCompact } from "@/lib/dates";
 import {
@@ -32,8 +33,10 @@ import {
 } from "@/lib/enums";
 import type { Problem, Topic } from "@/lib/types";
 import { cellTriggerClass, InlineInputCell, ReflectionCell } from "./cells";
-import { ACTIONS_WIDTH, COLUMNS, type ColumnDef } from "./columns";
+import { ACTIONS_WIDTH, COLUMNS, type ColumnDef, sortable } from "./columns";
 import type { ProblemGroup } from "./grouping";
+import { LinksCell } from "./links-cell";
+import type { ProblemLinks } from "./problem-links";
 import { nextSort, type Sort } from "./sort";
 import { SortArrow } from "./sort-control";
 import { ownerOfProblem, unsavedRow } from "./tracker-state";
@@ -61,6 +64,8 @@ export function attemptCell(attemptId: string, column: ColumnDef["id"]): HTMLEle
   return document.querySelector(`tr[data-attempt="${attemptId}"] [data-cell$=":${index}"]`);
 }
 
+const NO_LINKS: LinkedEntity[] = [];
+
 const rowButton =
   "inline-flex size-6 shrink-0 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12";
 
@@ -80,6 +85,9 @@ type Props = {
   onDiscard: (attemptId: string) => void;
   /** The scrolling ancestor; only the blocks near its viewport are rendered. */
   scrollRef: RefObject<HTMLDivElement | null>;
+  /** Each Problem's Templates and Patterns, for the Links column, and changing them. */
+  links: ProblemLinks;
+  onLinksChange: (problemId: string, links: LinkedEntity[]) => void;
 };
 
 export function TrackerTable({
@@ -93,6 +101,8 @@ export function TrackerTable({
   onDone,
   onDiscard,
   scrollRef,
+  links,
+  onLinksChange,
 }: Props) {
   const demo = useDemo();
   const topicOptions = useMemo<ChipOption[]>(
@@ -136,11 +146,22 @@ export function TrackerTable({
     if (!cell) return;
     const [row, col] = cell.split(":").map(Number);
     const isProblemCell = COLUMNS[col].scope === "problem";
+    const cellAt = (r: number, c: number) =>
+      document.querySelector<HTMLButtonElement>(
+        `[data-cell="${COLUMNS[c].scope === "problem" ? (rowStarts[r] ?? r) : r}:${c}"]`,
+      );
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      // Past cells that are off (Links of a Problem not saved yet, the demo's).
+      const step = event.key === "ArrowRight" ? 1 : -1;
+      for (let c = col + step; c >= 0 && c < COLUMNS.length; c += step) {
+        const next = cellAt(row, c);
+        if (next && !next.disabled) return next.focus();
+      }
+      return;
+    }
     let nextRow = row;
-    let nextCol = col;
-    if (event.key === "ArrowRight") nextCol = Math.min(col + 1, COLUMNS.length - 1);
-    else if (event.key === "ArrowLeft") nextCol = Math.max(col - 1, 0);
-    else if (event.key === "ArrowDown") {
+    if (event.key === "ArrowDown") {
       if (isProblemCell) {
         // Jump past this group's rows.
         let probe = row;
@@ -150,9 +171,7 @@ export function TrackerTable({
     } else if (event.key === "ArrowUp") nextRow = Math.max(row - 1, 0);
     else return;
     event.preventDefault();
-    if (COLUMNS[nextCol].scope === "problem") nextRow = rowStarts[nextRow] ?? nextRow;
-    const next = document.querySelector<HTMLElement>(`[data-cell="${nextRow}:${nextCol}"]`);
-    next?.focus();
+    cellAt(nextRow, col)?.focus();
   }
 
   // Windowing: a power user's table is 1000+ rows, so only the blocks near the viewport
@@ -384,9 +403,23 @@ export function TrackerTable({
                   disabled={demo}
                 />
               </td>
+              {offset === 0 ? (
+                <td rowSpan={span} className={problemCell}>
+                  <div className="h-8">
+                    <LinksCell
+                      cell={`${r}:8`}
+                      problem={problem}
+                      attempts={attempts}
+                      links={links[problem.id] ?? NO_LINKS}
+                      onChange={(next) => onLinksChange(problem.id, next)}
+                      disabled={!hasDetails}
+                    />
+                  </div>
+                </td>
+              ) : null}
               <td className={cellClass}>
                 <ReflectionCell
-                  cell={`${r}:8`}
+                  cell={`${r}:9`}
                   readOnly={demo}
                   value={attempt.reflection}
                   onSave={(reflection) => store.patchAttempt(attempt.id, { reflection })}
@@ -516,7 +549,7 @@ export function TrackerTable({
                     id === "solvedBefore" && "border-r",
                   )}
                 >
-                  {id === "reflection" ? (
+                  {!sortable(id) ? (
                     flexRender(header.column.columnDef.header, header.getContext())
                   ) : (
                     <button

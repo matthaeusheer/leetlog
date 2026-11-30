@@ -1,7 +1,7 @@
 "use client";
 
 import { Link2, Plus, X } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { LinkPicker, type PickerKind, type PickerOption } from "@/components/ui/link-picker";
@@ -38,10 +38,16 @@ export type LinksState = {
 /**
  * Links + backlinks of a stored entity, saved as they change (optimistically, rolled back on a
  * failure). Pass `initial` from the server, or omit it to fetch on mount. The action's response
- * already carries the refreshed page, so nothing is fetched again here.
+ * already carries the refreshed page, so nothing is fetched again here. `onChange` hears every
+ * change once the links are known (a summary elsewhere on the page, such as the Tracker's).
  */
-export function useStoredLinks(self: EntityRef, initial?: LinkedEntity[]): LinksState {
+export function useStoredLinks(
+  self: EntityRef,
+  initial?: LinkedEntity[],
+  onChange?: (links: LinkedEntity[]) => void,
+): LinksState {
   const [links, setLinks] = useState<LinkedEntity[]>(initial ?? []);
+  const [loaded, setLoaded] = useState(initial !== undefined);
   const { notify } = useToast();
 
   const { kind, id } = self;
@@ -49,11 +55,19 @@ export function useStoredLinks(self: EntityRef, initial?: LinkedEntity[]): Links
   useEffect(() => {
     if (hasInitial) return;
     getLinks({ kind, id })
-      .then((result) =>
-        result.ok ? setLinks(result.data) : notify(`Links: ${result.error}`, "danger"),
-      )
+      .then((result) => {
+        if (!result.ok) return notify(`Links: ${result.error}`, "danger");
+        setLinks(result.data);
+        setLoaded(true);
+      })
       .catch(() => notify("Links could not be loaded.", "danger"));
   }, [hasInitial, kind, id, notify]);
+
+  const report = useRef(onChange);
+  report.current = onChange;
+  useEffect(() => {
+    if (loaded) report.current?.(links);
+  }, [loaded, links]);
 
   return {
     links,

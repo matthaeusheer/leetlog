@@ -10,6 +10,7 @@ import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spotlight } from "@/components/ui/spotlight";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
+import type { LinkedEntity } from "@/features/links/queries";
 import { limitState } from "@/lib/billing/limit";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
@@ -30,6 +31,7 @@ import {
 import { LogAttemptButton } from "./log-attempt-button";
 import { LogSheet, type LogSheetState, type LogTarget } from "./log-sheet";
 import { isPhone, type PhoneView, phoneViewClasses } from "./phone-view";
+import { type ProblemLinks, rowLinks } from "./problem-links";
 import { PhoneViewToggle, ProblemList } from "./problem-list";
 import { ProblemSheet } from "./problem-sheet";
 import { formatSort, parseSort } from "./sort";
@@ -47,6 +49,7 @@ export function TrackerView({
   topics,
   problems,
   attempts,
+  links: initialLinks,
   plan,
   userId,
 }: {
@@ -55,8 +58,16 @@ export function TrackerView({
   topics: Topic[];
   problems: Problem[];
   attempts: Attempt[];
+  links: ProblemLinks;
 }) {
   const [limitOpen, setLimitOpen] = useState(false);
+  // The Links column's, kept up to date by its popover and by Problem details.
+  const [links, setLinks] = useState(initialLinks);
+  const changeLinks = useCallback(
+    (problemId: string, next: LinkedEntity[]) =>
+      setLinks((current) => ({ ...current, [problemId]: rowLinks(next) })),
+    [],
+  );
   const demo = useDemo();
   const store = useTrackerStore(
     { problems, attempts },
@@ -455,6 +466,8 @@ export function TrackerView({
             onDone={finish}
             onDiscard={leaveByKey}
             scrollRef={scrollRef}
+            links={links}
+            onLinksChange={changeLinks}
           />
         ) : (
           <EmptyState
@@ -488,6 +501,7 @@ export function TrackerView({
         store={store}
         onLog={startLog}
         onEditAttempt={editInSheet}
+        onLinksChange={changeLinks}
         onClose={() => {
           setOpenProblemId(null);
           // Nothing else takes the focus back when the sheet was opened by a link.
