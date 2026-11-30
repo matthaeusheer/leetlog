@@ -3,7 +3,7 @@ import { LandingContainer } from "./landing-container";
 
 export type FaqItem = { question: string; answer: string };
 
-/** Answers follow GLOSSARY.md (Plans, Demo) and the pricing cards. */
+/** Answers follow GLOSSARY.md (Plans, Demo, Installed app) and the pricing cards. */
 export const FAQ: readonly FaqItem[] = [
   {
     question: "But... Why?",
@@ -43,6 +43,11 @@ export const FAQ: readonly FaqItem[] = [
     question: "Can I try LeetLog without an account?",
     answer:
       "Use Try the demo to explore the real app with a sample log. It is read-only and needs no sign-up.",
+  },
+  {
+    question: "Can I install LeetLog as an app?",
+    answer:
+      "Yes, install it from your browser with Add to Home Screen or Install app, no app store needed, and find the steps under Account → Install app once you log in.",
   },
   {
     question: "Is LeetLog affiliated with LeetCode?",
