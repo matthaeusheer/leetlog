@@ -19,8 +19,9 @@ export const BRAND = {
 export const SLOGAN = "The right way to LeetCode";
 
 /**
- * The "L" on a `tile` (brand tile by default). `bleed` fills the whole square (iOS and maskable icons crop
- * their own corners); otherwise it is a rounded tile as in `icon.svg`.
+ * The "L" on a `tile` (brand tile by default). `bleed` fills the whole square
+ * (iOS and maskable icons crop their own corners); otherwise it is a rounded
+ * tile as in `icon.svg`.
  */
 export function Mark({
   size,

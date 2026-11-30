@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { appBrand } from "./app-brand";
 
 describe("appBrand", () => {
-  it.each([{ VERCEL_ENV: "production" }, {}])("is LeetLog on the dark tile for %o", (env) => {
+  it.each([
+    ["Production", { VERCEL_ENV: "production" }],
+    ["local", {}],
+  ])("is LeetLog on the dark tile on %s", (_, env) => {
     expect(appBrand(env)).toEqual({ name: "LeetLog", tile: "#202020" });
   });
 
