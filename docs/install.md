@@ -1,13 +1,14 @@
 # Install the app
 
-From the browser, no app store ([ADR 0017](adr/0017-installed-app-without-service-worker.md)).
+From the browser, no app store ([ADR 0017](adr/0017-installed-app-without-service-worker.md)). Same steps in the app: Account → Install app.
 
 | Platform | Steps |
 |---|---|
-| iPhone / iPad, Safari | Share → Add to Home Screen |
-| Android, Chrome | ⋮ menu → Install app |
-| Desktop, Chrome / Edge | Install icon in the address bar |
-| macOS, Safari | File → Add to Dock |
+| iPhone / iPad (Safari, Chrome, Brave) | Share → Add to Home Screen |
+| Android (Chrome, Brave) | ⋮ → Install app |
+| Desktop Chrome, Edge, Brave | Install icon in the address bar |
+| Mac Safari | File → Add to Dock |
 
 - Test environment (`test.leetlog.dev`) and Production (`leetlog.dev`) install separately: **LeetLog Test** (red tile) and **LeetLog**.
 - No offline mode: no service worker.
+- Updates arrive on their own; no reinstall needed.
