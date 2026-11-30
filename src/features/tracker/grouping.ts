@@ -75,7 +75,7 @@ export function groupAttempts(problems: Problem[], attempts: Attempt[]): Problem
 
 /** What a Problem's row in the phone list says: its latest attempt and how many it has. */
 export function groupSummary(group: ProblemGroup): { last: Attempt; count: number } {
-  return { last: latest(group) as Attempt, count: group.attempts.length };
+  return { last: lastListed(group) as Attempt, count: group.attempts.length };
 }
 
 function attemptMatches(attempt: Attempt, filters: TrackerFilters) {
@@ -152,7 +152,8 @@ const SOLVED_RANK: Record<string, number> = {
   No: 4,
 };
 
-function latest(group: ProblemGroup): Attempt | undefined {
+/** The latest attempt listed: a filter may have hidden newer ones (see `latest`). */
+function lastListed(group: ProblemGroup): Attempt | undefined {
   return group.attempts[group.attempts.length - 1];
 }
 
@@ -162,7 +163,7 @@ function newest(attempt: Attempt) {
 }
 
 function sortValue(group: ProblemGroup, key: SortKey, topics: Map<string, Topic>) {
-  const last = latest(group);
+  const last = lastListed(group);
   switch (key) {
     case "name":
       return group.problem.name.toLowerCase();
@@ -250,6 +251,8 @@ export function trackerGroups({
 
   const liveProblem = problems.find((problem) => problem.id === draft.problem.id);
   const liveAttempt = attempts.find((attempt) => attempt.id === draft.attempt.id);
+  const live = (attempt: Attempt) =>
+    attempt.id === draft.attempt.id ? (liveAttempt ?? attempt) : attempt;
   return arrange(
     problems.map((problem) => (problem.id === draft.problem.id ? draft.problem : problem)),
     attempts.map((attempt) => (attempt.id === draft.attempt.id ? draft.attempt : attempt)),
@@ -257,11 +260,8 @@ export function trackerGroups({
     group.problem.id === draft.problem.id
       ? {
           problem: liveProblem ?? group.problem,
-          attempts: group.attempts.map((attempt) =>
-            attempt.id === draft.attempt.id ? (liveAttempt ?? attempt) : attempt,
-          ),
-          latest:
-            group.latest.id === draft.attempt.id ? (liveAttempt ?? group.latest) : group.latest,
+          attempts: group.attempts.map(live),
+          latest: live(group.latest),
         }
       : group,
   );

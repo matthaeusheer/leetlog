@@ -48,7 +48,7 @@ describe("Tracker column order", () => {
     const firstAttempt = COLUMNS.findIndex((column) => column.scope === "attempt");
     expect(COLUMNS.slice(0, firstAttempt).every((column) => column.scope === "problem")).toBe(true);
     expect(COLUMNS.slice(firstAttempt).every((column) => column.scope === "attempt")).toBe(true);
-    expect(COLUMNS[firstAttempt - 1].id).toBe(DIVIDER_AFTER);
+    expect(DIVIDER_AFTER).toBe("links");
   });
 
   it("asks Before? and says the full question in the tooltip", () => {

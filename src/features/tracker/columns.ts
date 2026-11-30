@@ -40,7 +40,8 @@ export const COLUMNS: ColumnDef[] = [
 ];
 
 /** The last problem column: the divider runs along its right edge. */
-export const DIVIDER_AFTER: ColumnDef["id"] = "links";
+export const DIVIDER_AFTER = COLUMNS.findLast((column) => column.scope === "problem")
+  ?.id as ColumnDef["id"];
 
 /** Each column's index, the second half of a cell's `data-cell="row:column"`. */
 export const COLUMN_INDEX = Object.fromEntries(

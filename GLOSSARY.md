@@ -17,7 +17,7 @@ An Attempt being logged that is not saved yet: the highlighted row in the Tracke
 _Avoid_: Empty attempt, placeholder, unsaved row
 
 **Redo date**:
-When a Problem is due again: its latest Attempt's redo date (`attempts.redo_on`), while a Draft attempt is logged the draft's. Due on and after that day until a newer Attempt is logged; the Dashboard lists it, the Tracker shows and edits it once per Problem.
+When a Problem is due again: its latest Attempt's redo date (`attempts.redo_on`), while a Draft attempt is logged the draft's. Due on and after that day until a newer Attempt is logged; the Dashboard lists it, the Tracker table shows and edits it once per Problem.
 _Avoid_: Review date, reminder
 
 **Sample Problem**:
