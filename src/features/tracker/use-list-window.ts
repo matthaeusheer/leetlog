@@ -8,12 +8,12 @@ const PAGE = 40;
 const AHEAD_PX = 240;
 
 /**
- * Renders a long list (the whole LeetCode catalog) a page at a time, so it opens at once: put
- * `sentinel` on an empty element after the last rendered row, inside the scrolling element given
- * as `root`. Scrolling or arrowing down toward it adds the next page. A new `resetKey` (another
- * query) starts from the first page again.
+ * Renders a long list (the whole LeetCode catalog) a page at a time, so it opens at once: render
+ * `shown`, put `root` on the scrolling element and `sentinel` on an empty element after the last
+ * row. Scrolling or arrowing down toward it adds the next page. A new `resetKey` (another query)
+ * starts from the first page again.
  */
-export function useListWindow(total: number, resetKey: unknown) {
+export function useListWindow<T>(items: T[], resetKey: unknown) {
   const [count, setCount] = useState(PAGE);
   const [key, setKey] = useState(resetKey);
   if (key !== resetKey) {
@@ -22,10 +22,11 @@ export function useListWindow(total: number, resetKey: unknown) {
   }
   const root = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
-  const more = count < total;
+  const more = count < items.length;
 
-  // Observed again after every page: still in reach (a tall list), the next one follows.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page re-observes the sentinel
+  // Observed again after every page (still in reach, the next one follows) and every reset (the
+  // sentinel may be a new element).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: count and key re-observe the sentinel
   useEffect(() => {
     const end = sentinel.current;
     if (!more || !end) return;
@@ -37,7 +38,7 @@ export function useListWindow(total: number, resetKey: unknown) {
     );
     observer.observe(end);
     return () => observer.disconnect();
-  }, [more, count]);
+  }, [more, count, key]);
 
-  return { count: Math.min(count, total), root, sentinel };
+  return { shown: more ? items.slice(0, count) : items, root, sentinel };
 }

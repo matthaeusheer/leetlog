@@ -102,7 +102,14 @@ Color is spent where it carries meaning, and only once per row:
 | Exception | What | Reduced motion |
 |---|---|---|
 | **Spotlight** (`Spotlight`, `spotlight-*`) | The hero lamp's light round the control, page dimmed ~2s; fixed canvas + dim layer, no layout change, no clicks, `aria-hidden` (details below) | Still `heat-3` ring while spotlit (box-shadow, keeps focus rings): 4px off, or 2px inset for `inside`; no dim |
-| **Log attempt morph** (`log-attempt-button.tsx`, web) | Button → search field in place, 150ms `ease-out`: width grows leftward from its right edge (up to `sheet`, never over the title), colors cross-fade, icon stays, focus in the field; results drop under it at its width: empty, every problem from LeetCode #1 up (yours in place, with their count; custom ones last), 40 rows at a time, more on scrolling or arrowing near the end; typed, the matches (Your problems, LeetCode). Esc, empty blur or a pick morph it back; blur with text keeps it, results hidden | No width animation: field shows and goes at once |
+| **Log attempt morph** (`log-attempt-button.tsx`, web) | Button → search field in place, 150ms `ease-out`: width grows leftward from its right edge (up to `sheet`, never over the title), colors cross-fade, icon stays, focus in the field; results drop under it at its width (see Log attempt results). Esc, empty blur or a pick morph it back; blur with text keeps it, results hidden | No width animation: field shows and goes at once |
+
+| Log attempt results (web field, phone Log sheet) | What |
+|---|---|
+| Empty | Every problem from LeetCode #1 up; yours in place with their count; custom ones last. Phone sheet: Your problems (recent) above it |
+| Paging | 40 rows, next 40 when scrolling or arrowing near the end (`useListWindow`) |
+| Typed | Matches: Your problems, then LeetCode, then "Add … as a custom problem" |
+| Enter | Web: the highlighted row (#1 on an empty list). Phone: best match, nothing while empty |
 
 | Spotlight part | What |
 |---|---|

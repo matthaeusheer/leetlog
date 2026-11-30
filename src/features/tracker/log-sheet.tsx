@@ -200,7 +200,7 @@ function PickStep({
     loadLeetcodeCatalog().then(setCatalog);
   }, []);
   const hits = useMemo(() => problemHits(query, problems, catalog), [query, problems, catalog]);
-  const page = useListWindow(hits.hits.length, hits.browsing);
+  const page = useListWindow(hits.hits, hits.browsing);
   const mine = hits.browsing ? [] : hits.hits.filter((hit) => hit.kind === "mine");
   const fromCatalog = hits.browsing ? [] : hits.hits.filter((hit) => hit.kind === "catalog");
 
@@ -280,9 +280,9 @@ function PickStep({
         {hits.browsing && recent.length ? (
           <Group heading="Your problems">{recent.map(problemRow)}</Group>
         ) : null}
-        {hits.browsing && page.count ? (
+        {hits.browsing && page.shown.length ? (
           <Group heading={recent.length ? "All problems" : undefined}>
-            {hits.hits.slice(0, page.count).map(hitRow)}
+            {page.shown.map(hitRow)}
           </Group>
         ) : null}
         <div ref={page.sentinel} aria-hidden />

@@ -293,7 +293,7 @@ function MorphField({
     () => problemHits(query, problems, catalog),
     [query, problems, catalog],
   );
-  const page = useListWindow(hits.length, browsing);
+  const page = useListWindow(hits, browsing);
   const listed = open && focused && (hits.length > 0 || custom !== null);
   // cmdk hard-codes aria-expanded="true"; keep it truthful.
   useEffect(() => {
@@ -380,7 +380,7 @@ function MorphField({
         <CommandList ref={page.root} onMouseDown={(event) => event.preventDefault()}>
           {browsing ? (
             <CommandGroup>
-              {hits.slice(0, page.count).map(row)}
+              {page.shown.map(row)}
               <div ref={page.sentinel} aria-hidden />
             </CommandGroup>
           ) : (

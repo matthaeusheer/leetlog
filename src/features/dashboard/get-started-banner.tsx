@@ -20,12 +20,8 @@ const secondary: Action[] = [
  */
 export function GetStartedBanner() {
   const spotlight = useSpotlight();
-  const action = ({ label, target }: Action) => (
-    <Button
-      key={target}
-      variant={target === primary.target ? "primary" : "secondary"}
-      onClick={() => spotlight?.point(target)}
-    >
+  const button = ({ label, target }: Action, variant: "primary" | "secondary") => (
+    <Button key={target} variant={variant} onClick={() => spotlight?.point(target)}>
       {label}
     </Button>
   );
@@ -34,8 +30,10 @@ export function GetStartedBanner() {
       <h2 className="font-semibold text-16 text-gray-12 tracking-tight">Welcome to LeetLog!</h2>
       {/* The two secondary actions wrap as one, so a narrow banner breaks after the primary. */}
       <div className="flex flex-wrap items-center gap-2">
-        {action(primary)}
-        <div className="flex flex-wrap items-center gap-2">{secondary.map(action)}</div>
+        {button(primary, "primary")}
+        <div className="flex flex-wrap items-center gap-2">
+          {secondary.map((action) => button(action, "secondary"))}
+        </div>
       </div>
     </Card>
   );
