@@ -11,7 +11,7 @@ import { Spotlight } from "@/components/ui/spotlight";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { useNavDrawer } from "./nav-drawer";
-import { isActive, NAV_ITEMS, type NavItem } from "./nav-items";
+import { goShortcut, isActive, NAV_ITEMS, type NavItem } from "./nav-items";
 import { railCookie } from "./rail";
 import { useGoShortcuts, useRailShortcut } from "./shortcuts";
 import { useSpotlight } from "./spotlight";
@@ -20,6 +20,26 @@ import { Wordmark } from "./wordmark";
 
 /** Idle delay before the data of the main pages is prefetched, so first paint is never competing. */
 const WARM_DELAY_MS = 1500;
+/** Hover or keyboard focus this long before a rail item names its page and keys. */
+const SHORTCUT_TOOLTIP_DELAY_MS = 600;
+
+/** "Go to Tracker  G then T": a rail item's one tooltip, labelled or icon-only. */
+function ShortcutHint({ label, keys }: { label: string; keys: string[] }) {
+  return (
+    <span className="flex items-center gap-2">
+      {label}
+      <span className="flex items-center gap-1 text-gray-9">
+        {keys.map((key, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed sequence in which G may repeat
+          <span key={index} className="contents">
+            {index > 0 ? "then" : null}
+            <Kbd onTooltip>{key}</Kbd>
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
 
 /**
  * A sidebar link that prefetches its page's data, not just its shell: for the main pages once
@@ -42,7 +62,8 @@ function NavLink({
 }) {
   const [intent, setIntent] = useState(false);
   const spotlight = useSpotlight();
-  return (
+  const shortcut = goShortcut(item);
+  const link = (
     <Link
       href={item.href}
       prefetch={intent || (warm && item.warm) ? true : null}
@@ -52,7 +73,7 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-center rounded-control transition-colors duration-150 ease-out",
+        "flex items-center rounded-control transition-colors duration-150 ease-out",
         drawer ? "h-tap gap-3 px-3 text-15" : "h-8 gap-2 px-2 text-14",
         active
           ? "bg-gray-5 font-medium text-gray-12"
@@ -60,20 +81,22 @@ function NavLink({
       )}
     >
       <item.icon className={drawer ? "size-5 shrink-0" : "size-4 shrink-0"} strokeWidth={1.5} />
-      {drawer ? (
-        <span>{item.label}</span>
-      ) : (
-        <>
-          <span className="hidden rail-wide:inline">{item.label}</span>
-          <span className="ml-auto hidden gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 rail-wide:flex">
-            <Kbd>g</Kbd>
-            <Kbd>{item.key}</Kbd>
-          </span>
-        </>
-      )}
+      {/* Icon-only rail: the name stays for screen readers; the tooltip shows it. */}
+      <span className={drawer ? undefined : "rail-narrow:sr-only"}>{item.label}</span>
       {/* After a Get-started banner action pointing at this page. */}
       {spotlight?.nav === item.href ? <Spotlight key={spotlight.run} placement="inside" /> : null}
     </Link>
+  );
+  // Phones (the drawer) have no hover and rarely a keyboard.
+  if (drawer) return link;
+  return (
+    <Tooltip
+      content={<ShortcutHint label={shortcut.label} keys={shortcut.keys} />}
+      side="right"
+      delay={SHORTCUT_TOOLTIP_DELAY_MS}
+    >
+      {link}
+    </Tooltip>
   );
 }
 
@@ -196,20 +219,9 @@ export function Nav({
         </div>
         <div className="hidden rail-wide:block">{brand}</div>
 
-        {NAV_ITEMS.map((item) => {
-          const active = isActive(pathname, item.href);
-          const link = <NavLink key={item.href} item={item} active={active} warm={warm} />;
-          return (
-            <div key={item.href} className="rail-wide:contents">
-              <div className="rail-wide:hidden">
-                <Tooltip content={item.label} side="right">
-                  {link}
-                </Tooltip>
-              </div>
-              <div className="hidden rail-wide:block">{link}</div>
-            </div>
-          );
-        })}
+        {NAV_ITEMS.map((item) => (
+          <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} warm={warm} />
+        ))}
 
         <div className="mt-auto flex flex-col gap-1 rail-wide:flex-row rail-wide:items-center">
           {userMenu}

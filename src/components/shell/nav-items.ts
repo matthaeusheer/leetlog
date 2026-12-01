@@ -29,3 +29,11 @@ export const NAV_ITEMS: NavItem[] = [
 export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/** What the rail's tooltip says about an item's `g` + key shortcut (`useGoShortcuts`). */
+export function goShortcut(item: NavItem) {
+  return {
+    label: `Go to ${item.label}`,
+    keys: ["G", item.key.toUpperCase()],
+  };
+}
