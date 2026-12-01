@@ -2,7 +2,7 @@
 
 import { ChevronLeft, Plus, Search, X } from "lucide-react";
 import { Dialog as D } from "radix-ui";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -377,12 +377,14 @@ function FormStep({
 
   // A saved Problem's links are saved at once, as everywhere; a new one's wait for its insert.
   const problemId = target.kind === "new" ? null : target.problem.id;
-  const [stored] = useState(() => problemId !== null && links.isSaved(problemId));
-  const [queuedBefore] = useState(() => (problemId && !stored ? links.queued(problemId) : []));
+  const [problemSaved] = useState(() => problemId !== null && links.isSaved(problemId));
+  const [queuedBefore] = useState(() =>
+    problemId && !problemSaved ? links.queued(problemId) : [],
+  );
   const [draftLinks, setDraftLinks] = useState<LinkedEntity[]>(
     () => initial?.links ?? queuedBefore,
   );
-  const linksChanged = !stored && !sameLinks(draftLinks, queuedBefore);
+  const linksChanged = !problemSaved && !sameLinks(draftLinks, queuedBefore);
   useEffect(
     () => onChange({ form, links: draftLinks }, changed || linksChanged),
     [form, draftLinks, changed, linksChanged, onChange],
@@ -402,7 +404,7 @@ function FormStep({
     problemSuggestInput(
       target.kind === "new"
         ? { name: target.name, leetcode_number: target.entry?.number ?? null, topic_id: null }
-        : stored
+        : problemSaved
           ? target.problem
           : { ...target.problem, id: undefined },
       [...others, { reflection: form.reflection }],
@@ -414,7 +416,7 @@ function FormStep({
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={(event) => {
         event.preventDefault();
-        onSave(form, stored ? null : draftLinks);
+        onSave(form, problemSaved ? null : draftLinks);
       }}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
@@ -494,10 +496,10 @@ function FormStep({
             className="min-h-32"
           />
         </div>
-        {stored && problemId ? (
+        {problemSaved && problemId ? (
           <StoredLinkRows
             problemId={problemId}
-            initial={links.stored[problemId] ?? []}
+            initial={links.byProblem[problemId] ?? []}
             onChange={links.onChange}
             suggestInput={suggestInput}
           />
@@ -537,11 +539,9 @@ function StoredLinkRows({
   onChange: (problemId: string, links: LinkedEntity[]) => void;
   suggestInput: (links: LinkedEntity[]) => SuggestInput;
 }) {
-  const report = useCallback(
-    (list: LinkedEntity[]) => onChange(problemId, list),
-    [onChange, problemId],
+  const state = useStoredLinks({ kind: "problem", id: problemId }, initial, (list) =>
+    onChange(problemId, list),
   );
-  const state = useStoredLinks({ kind: "problem", id: problemId }, initial, report);
   return <LinkRows state={state} suggestInput={suggestInput} />;
 }
 

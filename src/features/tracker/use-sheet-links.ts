@@ -2,16 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useToast } from "@/components/ui/toast";
-import { addLinks } from "@/features/links/actions";
+import { addLinks, removeLink } from "@/features/links/actions";
 import type { LinkedEntity } from "@/features/links/queries";
 import type { ProblemLinks } from "./problem-links";
 import { type QueuedLinks, queuedLinksDue } from "./queued-links";
 import { ownerOfProblem, type TrackerState } from "./tracker-state";
 
+const toRef = ({ kind, id }: LinkedEntity) => ({ kind, id });
+
 /** What the phone Log sheet needs to show and change a Problem's Template and Pattern links. */
 export type SheetLinks = {
   /** The Tracker's links of a saved Problem (its Links column). */
-  stored: ProblemLinks;
+  byProblem: ProblemLinks;
   /** A saved Problem's links changed: the Links column follows. */
   onChange: (problemId: string, links: LinkedEntity[]) => void;
   /** Whether the Problem is stored, so links to it can be saved at once. */
@@ -29,7 +31,7 @@ export type SheetLinks = {
  */
 export function useSheetLinks(
   store: { getState: () => TrackerState; subscribe: (listener: () => void) => () => void },
-  stored: ProblemLinks,
+  byProblem: ProblemLinks,
   onChange: (problemId: string, links: LinkedEntity[]) => void,
 ): SheetLinks {
   const { getState, subscribe } = store;
@@ -38,18 +40,25 @@ export function useSheetLinks(
   const report = useRef({ notify, onChange });
   report.current = { notify, onChange };
 
+  // What the queue has sent per Problem: a form opened before the insert landed may still drop one.
+  const sent = useRef(new Map<string, LinkedEntity[]>());
+
   const flush = useCallback(() => {
     const { send, drop } = queuedLinksDue(queue.current, getState());
     for (const problemId of drop) queue.current.delete(problemId);
     for (const problemId of send) {
       const links = queue.current.get(problemId) ?? [];
       queue.current.delete(problemId);
-      const refs = links.map(({ kind, id }) => ({ kind, id }));
-      addLinks({ kind: "problem", id: problemId }, refs)
+      const before = sent.current.get(problemId) ?? [];
+      sent.current.set(problemId, [...before, ...links]);
+      addLinks({ kind: "problem", id: problemId }, links.map(toRef))
         .catch(() => ({ ok: false as const, error: "the server could not be reached" }))
         .then((result) => {
-          if (result.ok) report.current.onChange(problemId, links);
-          else report.current.notify(`Links not saved: ${result.error}`, "danger");
+          if (result.ok)
+            return report.current.onChange(problemId, sent.current.get(problemId) ?? []);
+          // Named, so they can be linked again from the Links column.
+          const titles = links.map((link) => link.title).join(", ");
+          report.current.notify(`Not linked: ${titles}: ${result.error}`, "danger");
         });
     }
   }, [getState]);
@@ -58,16 +67,31 @@ export function useSheetLinks(
 
   return useMemo(
     () => ({
-      stored,
+      byProblem,
       onChange,
       isSaved: (problemId) => !ownerOfProblem(getState(), problemId),
       queued: (problemId) => queue.current.get(problemId) ?? [],
       queue: (problemId, links) => {
-        if (links.length) queue.current.set(problemId, links);
+        // Sent already while the form was open: send only what is new, unlink what was dropped.
+        const already = sent.current.get(problemId) ?? [];
+        const has = (list: LinkedEntity[], link: LinkedEntity) =>
+          list.some((item) => item.kind === link.kind && item.id === link.id);
+        const dropped = already.filter((link) => !has(links, link));
+        const fresh = links.filter((link) => !has(already, link));
+        if (dropped.length) {
+          sent.current.set(
+            problemId,
+            already.filter((link) => !dropped.includes(link)),
+          );
+          for (const link of dropped)
+            void removeLink({ kind: "problem", id: problemId }, toRef(link)).catch(() => {});
+          onChange(problemId, sent.current.get(problemId) ?? []);
+        }
+        if (fresh.length) queue.current.set(problemId, fresh);
         else queue.current.delete(problemId);
         flush();
       },
     }),
-    [getState, stored, onChange, flush],
+    [getState, byProblem, onChange, flush],
   );
 }
