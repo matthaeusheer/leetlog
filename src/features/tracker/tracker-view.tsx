@@ -43,6 +43,7 @@ import { TrackerTable } from "./tracker-table";
 import { UnsavedBar } from "./unsaved-bar";
 import { useDraftRow } from "./use-draft-row";
 import { useGoToRow } from "./use-go-to-row";
+import { useSheetLinks } from "./use-sheet-links";
 import { useTrackerStore } from "./use-tracker-store";
 import { useUrlParam } from "./use-url-param";
 
@@ -81,6 +82,7 @@ export function TrackerView({
     { userId, onLimitReached: () => setLimitOpen(true), readOnly: demo },
   );
   const { draft, unsaved } = store;
+  const sheetLinks = useSheetLinks(store, links, changeLinks);
   // What is not saved counts nowhere.
   const unsavedIds = useMemo(() => new Set(unsaved.map((row) => row.attempt.id)), [unsaved]);
   const newProblems = unsaved.filter((row) => row.newProblem).length;
@@ -216,32 +218,32 @@ export function TrackerView({
    * Save in the Log sheet: the same calls as the grid (docs/adr/0008). A new attempt is a draft
    * that is inserted with everything entered at once; a failed insert stays, marked, for Retry.
    */
-  const saveForm = (target: LogTarget, form: AttemptForm): boolean => {
+  const saveForm = (target: LogTarget, form: AttemptForm): string | null => {
     if (target.kind === "edit") {
       const { id } = target.attempt;
       const now = store.getState().attempts.find((attempt) => attempt.id === id);
-      if (!now) return true;
+      if (!now) return target.problem.id;
       const changes = attemptChanges(form, now);
       if (Object.keys(changes).length) store.patchAttempt(id, changes);
       else if (unsavedRow(store.getState(), id)) store.retryRow(id);
       markInList(target.problem.id);
-      return true;
+      return target.problem.id;
     }
     if (target.kind === "new" && blocked) {
       setLimitOpen(true);
-      return false;
+      return null;
     }
     const id =
       target.kind === "existing"
         ? logAttempt(target.problem.id)
         : logNewProblem(target.name, target.entry ? catalogFields(target.entry) : {});
     const row = id ? store.getState().attempts.find((attempt) => attempt.id === id) : undefined;
-    if (!id || !row) return false;
+    if (!id || !row) return null;
     const changes = attemptChanges(form, row);
     if (Object.keys(changes).length) store.patchAttempt(id, changes);
     finishDraft(id);
     markInList(row.problem_id);
-    return true;
+    return row.problem_id;
   };
 
   const finish = (attemptId: string) => {
@@ -528,6 +530,7 @@ export function TrackerView({
           if (blocked) setLimitOpen(true);
           return !blocked;
         }}
+        links={sheetLinks}
         onSave={saveForm}
       />
     </div>
