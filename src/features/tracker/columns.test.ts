@@ -37,7 +37,7 @@ describe("Tracker column widths", () => {
     expect(problem).toBeLessThanOrEqual(36.5);
   });
 
-  it("fit Redo and Date to a day and month (31.12.), at most 4rem", () => {
+  it("fit Redo and Date to a narrow date (31.12., another year 08.2025), at most 4rem", () => {
     for (const id of ["redo", "date"]) {
       expect(rem(COLUMNS.find((column) => column.id === id)?.width ?? "")).toBeLessThanOrEqual(4);
     }

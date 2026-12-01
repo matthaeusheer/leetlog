@@ -49,7 +49,9 @@ describe("limitNotice", () => {
 
   it("says when none are left, and by how many a lapsed user is over", () => {
     expect(limitNotice(limitState("free", 20))).toBe("No problems left on Free");
-    expect(limitNotice(limitState("free", 23))).toBe("23 problems, Free allows 20");
+    expect(limitNotice(limitState("free", 23))).toBe(
+      "23 problems, Free allows 20. Upgrade to add more",
+    );
   });
 });
 

@@ -3,7 +3,7 @@ import type { GutterDigits } from "@/lib/number-gutter";
 
 /** The number column's width for a number of digits (tokens.css). */
 const GUTTER: Record<GutterDigits, string> = {
-  0: "hidden",
+  0: "",
   1: "w-num-1",
   2: "w-num-2",
   3: "w-num-3",
@@ -29,12 +29,12 @@ export function ProblemName({
   nameClassName?: string;
   /** Reserve the number column even when there is no number (tables, lists). */
   align?: boolean;
-  /** Digits the number column makes room for; 0 leaves it out. */
+  /** Digits the number column makes room for; 0 keeps none (a number still shows). */
   digits?: GutterDigits;
 }) {
   return (
     <span className={cn("flex min-w-0 items-baseline gap-2", className)}>
-      {number || align ? (
+      {number || (align && digits > 0) ? (
         <span
           className={cn(
             "shrink-0 text-right font-mono text-12 text-gray-10 tabular-nums",

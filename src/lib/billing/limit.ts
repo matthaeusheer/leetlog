@@ -31,7 +31,7 @@ export function limitState(plan: string, problemCount: number): LimitState {
 export function limitNotice(state: LimitState): string | null {
   if (state.kind === "hidden" || state.kind === "ok") return null;
   if (state.kind === "lapsed-over-limit") {
-    return `${state.used} problems, Free allows ${state.limit}`;
+    return `${state.used} problems, Free allows ${state.limit}. Upgrade to add more`;
   }
   const left = state.limit - state.used;
   if (left === 0) return "No problems left on Free";
