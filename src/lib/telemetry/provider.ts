@@ -14,8 +14,8 @@
 
 export type TelemetryEvents = {
   sign_up: undefined;
-  /** A real sign-in: Google (auth callback), the dev sign-in form, or "View as persona". */
-  login: { method: "google" | "password" | "persona" };
+  /** A real sign-in: Google, Email code, the dev sign-in form, or "View as persona". */
+  login: { method: "google" | "email" | "password" | "persona" };
   checkout_started: { plan: "pro" | "lifetime" };
   plan_upgraded: { plan: "pro" | "lifetime" };
   web_vital: { name: string; value: number; rating?: string };

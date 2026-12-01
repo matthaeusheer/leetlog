@@ -343,7 +343,7 @@
       "id": 6,
       "type": "stat",
       "title": "Logins in Range",
-      "description": "Real Logins in the selected time range: Google and the dev sign-in form. Seeded accounts (Personas, Demo user) are left out. Persona Logins (\"View as persona\") are not counted; see Logins per Day by Method. Entering the Demo is not a Login.",
+      "description": "Real Logins in the selected time range: Google, Email code and the dev sign-in form. Seeded accounts (Personas, Demo user) are left out. Persona Logins (\"View as persona\") are not counted; see Logins per Day by Method. Entering the Demo is not a Login.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -834,7 +834,7 @@
       "id": 7,
       "type": "timeseries",
       "title": "Logins per Day by Method",
-      "description": "Logins per day (UTC) by method: Google (auth callback), Dev Form (the dev sign-in form) and Persona (\"View as persona\", a Seeded account). Recorded since the database telemetry provider was switched on.",
+      "description": "Logins per day (UTC) by method: Google (auth callback), Email code, Dev Form (the dev sign-in form) and Persona (\"View as persona\", a Seeded account). Recorded since the database telemetry provider was switched on.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
@@ -893,7 +893,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "select\n  $__timeGroupAlias(created_at, '1d', 0),\n  case props->>'method' when 'google' then 'Google' when 'password' then 'Dev Form'\n    when 'persona' then 'Persona' else props->>'method' end as metric,\n  count(*) as value\nfrom insights.events\nwhere name = 'login' and $__timeFilter(created_at)\ngroup by 1, 2\norder by 1",
+          "rawSql": "select\n  $__timeGroupAlias(created_at, '1d', 0),\n  case props->>'method' when 'google' then 'Google' when 'email' then 'Email code' when 'password' then 'Dev Form'\n    when 'persona' then 'Persona' else props->>'method' end as metric,\n  count(*) as value\nfrom insights.events\nwhere name = 'login' and $__timeFilter(created_at)\ngroup by 1, 2\norder by 1",
           "refId": "A"
         }
       ]

@@ -268,7 +268,7 @@ class BusinessDashboardTest(DashboardContract, unittest.TestCase):
 
     def test_login_methods_have_readable_names(self):
         sql = self.sql("Logins per Day by Method")
-        for name in ("'Google'", "'Dev Form'", "'Persona'"):
+        for name in ("'Google'", "'Email code'", "'Dev Form'", "'Persona'"):
             self.assertIn(name, sql)
 
 

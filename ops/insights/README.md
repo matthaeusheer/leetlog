@@ -5,7 +5,7 @@ LeetLog's dashboards in the agent VM's Grafana (`http://100.92.170.15:3900`, fol
 **LeetLog Business** has three sections:
 
 - **Users**: Users, Customers (Pro or Lifetime now), % Paying (Customers / Users), Sign-Ups in Range and Logins in Range; Sign-Ups per Day next to Sign-Ups (Cumulative); Users by Plan next to Free, Pro and Lifetime Users (Cumulative).
-- **Logins and Checkout**: Logins per Day by Method (Google, Dev Form, Persona) and the Checkout Funnel in Range (checkouts started against Plans upgraded, by Plan).
+- **Logins and Checkout**: Logins per Day by Method (Google, Email code, Dev Form, Persona) and the Checkout Funnel in Range (checkouts started against Plans upgraded, by Plan).
 - **Revenue**: Revenue in Range (per currency), Revenue per Day by Plan and the latest 20 Payments.
 
 Seeded accounts (the Personas and the Demo user) are left out of every user number and of Logins in Range (persona Logins are excluded there, and dev-form sign-ins as a Persona are not recorded as Logins at all); telemetry events carry no user, so the funnel cannot tell them apart. The cumulative graphs step up at the moment each account was created and include everything before the selected range, so they show the right total on any range, even the last hour. There is no plan history: each Plan graph counts the Users on that Plan **today** from the moment their account was created, so a later upgrade counts from then and a Lapsed user leaves the paid curves (each panel's description says so). The **Environment** selector switches between Test and Production. **Seeded Accounts in Revenue** (default Exclude) adds the Seeded accounts' Payments to the three Revenue panels: on Test, test purchases are usually made as a Persona.
