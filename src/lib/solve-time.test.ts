@@ -171,33 +171,29 @@ describe("trendShape", () => {
       (minutes) => 100 - minutes,
     );
 
-  it("draws one stretch through neighbouring buckets", () => {
-    const { stretches, markers } = shape([point(10, 2), point(20, 5), point(15, 1)]);
-    expect(stretches).toHaveLength(1);
-    expect(stretches[0].gap).toBe(false);
-    expect(stretches[0].line).toMatch(/^M0 90C.* 10 80C.* 20 85$/);
-    expect(stretches[0].band).toMatch(/^M0 88C.* 10 75C.* 20 84L20 86C.* 10 85C.* 0 92Z$/);
-    expect(markers).toEqual([2]);
+  it("draws one line and band through neighbouring buckets", () => {
+    const { line, band, dot } = shape([point(10, 2), point(20, 5), point(15, 1)]);
+    expect(line).toMatch(/^M0 90C.* 10 80C.* 20 85$/);
+    expect(band).toMatch(/^M0 88C.* 10 75C.* 20 84L20 86C.* 10 85C.* 0 92Z$/);
+    expect(dot).toBeNull();
   });
 
-  it("marks the stretch across empty buckets as a gap, joined to the rest", () => {
-    const { stretches, markers } = shape([point(10), point(20), null, null, point(30), point(25)]);
-    expect(stretches.map(({ gap }) => gap)).toEqual([false, true, false]);
-    expect(stretches[1].line).toMatch(/^M10 80C.* 40 70$/);
-    expect(markers).toEqual([5]);
+  it("bridges empty buckets: one unbroken line from the first solve to the last", () => {
+    const { line, band } = shape([null, point(10), point(20), null, null, point(30), point(25)]);
+    expect(line).toMatch(/^M10 90C.* 20 80C.* 50 70C.* 60 75$/);
+    expect(line?.match(/M/g)).toHaveLength(1);
+    expect(band?.match(/M/g)).toHaveLength(1);
   });
 
-  it("marks a bucket that stands alone, at the start, in the middle or at the end", () => {
-    expect(shape([point(1), null, point(2), null, null, point(3)]).markers).toEqual([0, 2, 5]);
-    expect(shape([point(1), point(2), null, null]).markers).toEqual([1]);
-    expect(shape([null, point(1), null])).toEqual({ stretches: [], markers: [1] });
-    expect(shape([null, null])).toEqual({ stretches: [], markers: [] });
+  it("shows a series with a single solve as a dot, and nothing without one", () => {
+    expect(shape([null, point(12), null])).toEqual({ line: null, band: null, dot: 1 });
+    expect(shape([null, null])).toEqual({ line: null, band: null, dot: null });
   });
 
   it("never draws beyond the values it joins", () => {
     const values = [10, 10, 50, 5, 5, 30, 12];
-    const [{ line }] = shape(values.map((value) => point(value))).stretches;
-    const drawn = line.split("C").slice(1);
+    const { line } = shape(values.map((value) => point(value)));
+    const drawn = (line ?? "").split("C").slice(1);
     expect(drawn).toHaveLength(6);
     drawn.forEach((curve, index) => {
       const [, y1, , y2] = curve.split(" ").map(Number);

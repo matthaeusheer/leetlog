@@ -25,16 +25,16 @@ describe("capture-showcase arguments", () => {
     );
   });
 
-  it("reads the options and defaults to Lulu", () => {
-    expect(parseArgs(["http://127.0.0.1:1"]).persona).toBe("lulu@leetlog.test");
+  it("reads the options and defaults to Peter", () => {
+    expect(parseArgs(["http://127.0.0.1:1"]).persona).toBe("peter@leetlog.test");
     const options = parseArgs([
       "--persona",
-      "peter@leetlog.test",
+      "lulu@leetlog.test",
       "http://127.0.0.1:1",
       "--shots",
       "x",
     ]);
-    expect([options.persona, options.shotDir]).toEqual(["peter@leetlog.test", "x"]);
+    expect([options.persona, options.shotDir]).toEqual(["lulu@leetlog.test", "x"]);
     expect(() => parseArgs(["http://127.0.0.1:1", "--nope"])).toThrow(/unknown/);
   });
 });

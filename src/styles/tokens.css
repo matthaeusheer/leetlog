@@ -356,6 +356,9 @@
   --container-dialog: 32rem;
   --container-palette: 40rem;
   --container-landing: 75rem; /* landing pages' content column */
+  /* Landing showcase frame: as wide as the screen's height allows, so the whole 3:2 frame
+     fits under the nav (4rem) with its address bar and room to spare (5rem). */
+  --container-showcase: calc((100dvh - 9rem) * 1.5);
 
   /* Radius */
   --radius-*: initial;

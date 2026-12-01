@@ -12,7 +12,7 @@ import {
   SHOWCASE_VIEWS,
 } from "./showcase-data";
 
-/** The frame's width at full landing width: 75rem column minus 2 × 2rem gutter. */
+/** The frame's widest: the 75rem column minus 2 × 2rem gutter (narrower on short screens). */
 const MEDIA_SIZES = "(min-width: 75rem) 71rem, 100vw";
 
 /** A minimal browser window: hairline border, three neutral dots, an address pill. */
@@ -113,6 +113,7 @@ export function Showcase() {
       <LandingContainer>
         <div
           ref={sectionRef}
+          className="mx-auto max-w-showcase"
           onPointerEnter={() => setHeld(true)}
           onPointerLeave={() => setHeld(false)}
           onFocusCapture={() => setHeld(true)}

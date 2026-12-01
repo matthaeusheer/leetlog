@@ -20,6 +20,13 @@ describe("showcase", () => {
     }
   });
 
+  it("is no taller than 3:2, which the frame's height-capped width is built on", () => {
+    const tokens = readFileSync("src/styles/tokens.css", "utf8");
+    const ratio = tokens.match(/--container-showcase: calc\(\(100dvh - [\d.]+rem\) \* ([\d.]+)\)/);
+    expect(ratio).toBeTruthy();
+    for (const view of SHOWCASE_VIEWS) expect(view.width / view.height).toBe(Number(ratio?.[1]));
+  });
+
   it("wraps around when turning", () => {
     expect(nextIndex(0, 2)).toBe(1);
     expect(nextIndex(1, 2)).toBe(0);

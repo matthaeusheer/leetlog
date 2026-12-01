@@ -11,7 +11,12 @@ const DEMO_PORT = "3000";
  * this machine, and port 3000 needs the explicit flag.
  */
 export function parseArgs(argv) {
-  const options = { persona: "lulu@leetlog.test", shotDir: null, allowDemoPort: false, base: null };
+  const options = {
+    persona: "peter@leetlog.test",
+    shotDir: null,
+    allowDemoPort: false,
+    base: null,
+  };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
