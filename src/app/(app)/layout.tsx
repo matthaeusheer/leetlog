@@ -10,7 +10,7 @@ import { UserMenu } from "@/components/shell/user-menu";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { avatarUrl } from "@/lib/auth/avatar";
-import { DEMO_BANNER_HEIGHT } from "@/lib/demo/config";
+import { cn } from "@/lib/cn";
 import { defaultDisplayName } from "@/lib/settings/display-name";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -49,10 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <ConfirmProvider>
           <div
             data-surface="app"
-            className="flex min-h-screen-safe flex-col"
-            style={
-              demo ? ({ "--demo-banner-h": DEMO_BANNER_HEIGHT } as React.CSSProperties) : undefined
-            }
+            className={cn("flex min-h-screen-safe flex-col", demo && "demo-shell")}
           >
             {demo ? <DemoBanner /> : null}
             <a

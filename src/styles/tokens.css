@@ -450,9 +450,20 @@
 
 /* Tint utilities: set --h (and --k) via tintStyle(), see src/lib/tints.ts. */
 /* Full viewport height of the app area: the status bar inset and the demo banner (when shown,
-   set as --demo-banner-h on the app shell) take their own height out. */
+   set as --demo-banner-h by `demo-shell`) take their own height out. */
 @utility h-viewport {
   height: calc(100dvh - var(--safe-top) - var(--demo-banner-h, 0px));
+}
+/* The app shell in the demo: sets the demo banner's height. Phones get two rows (label, then
+   buttons), so the buttons sit below the blur iOS draws under its compact top bar. */
+@utility demo-shell {
+  --demo-banner-h: 4.75rem;
+  @media (width >= 40rem) {
+    --demo-banner-h: 2rem;
+  }
+}
+@utility h-demo-banner {
+  height: var(--demo-banner-h);
 }
 /* A page shell at least one screen tall, below the status bar inset the body pads out. */
 @utility min-h-screen-safe {
