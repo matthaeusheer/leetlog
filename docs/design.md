@@ -120,6 +120,14 @@ Color is spent where it carries meaning, and only once per row:
 | Typed | Matches: Your problems, then LeetCode, then "Add … as a custom problem" |
 | Enter | Web: the highlighted row (#1 on an empty list). Phone: best match, nothing while empty |
 
+| Phone Log sheet form | What |
+|---|---|
+| Fields | Date, Minutes, Solved?, Redo, Reflection, then Templates and Patterns rows (`KindLinkRows touch`) |
+| Link rows | Chips, "+" picker, Suggested chips (follow the reflection as typed); all 44px (`tap`); chips do not open their item |
+| Saved Problem | Links saved at once, Links column follows |
+| New Problem | Links held in the form, sent after its insert, also after a retry (`useSheetLinks`); a failed link is a toast, the attempt stays |
+| Demo | Rows read-only |
+
 | Spotlight part | What |
 |---|---|
 | Light | The hero lamp's, sized to the control (`spotlightLight`, `lib/spotlight.ts`) |

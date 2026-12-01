@@ -34,14 +34,17 @@ export function linkSummary(links: LinkedEntity[]): { first: LinkedEntity | null
   return { first: own[0] ?? null, more: Math.max(own.length - 1, 0) };
 }
 
-/** A Problem as the matcher reads it for its Suggested links (Problem details, the Links cell). */
+/**
+ * A Problem as the matcher reads it for its Suggested links (Problem details, the Links cell, the
+ * Log sheet). A new Problem, not saved yet, has no id.
+ */
 export const problemSuggestInput = (
-  problem: Problem,
-  attempts: Attempt[],
+  problem: Pick<Problem, "name" | "leetcode_number" | "topic_id"> & { id?: string },
+  attempts: Pick<Attempt, "reflection">[],
   links: LinkedEntity[],
 ): SuggestInput => ({
   kind: "problem",
-  id: problem.id,
+  ...(problem.id ? { id: problem.id } : {}),
   title: problem.name,
   text: joinFields(...attempts.map((attempt) => attempt.reflection)),
   number: problem.leetcode_number,

@@ -12,12 +12,15 @@ export function LinkGroupList({
   group,
   className,
   trailing,
+  touch = false,
   children,
 }: {
   group: LinkGroup;
   className?: string;
   /** A last list item, after "+N" (a row's picker). */
   trailing?: ReactNode;
+  /** "+N" and "Show less" as 44px tap targets (a phone form). */
+  touch?: boolean;
   children: (links: LinkGroup["all"]) => ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -28,7 +31,10 @@ export function LinkGroupList({
       aria-expanded={expanded}
       aria-label={expanded ? `Show less, ${label}` : `+${more} more, ${label}`}
       onClick={() => setExpanded((value) => !value)}
-      className="rounded-chip text-13 text-gray-11 tabular-nums hover:text-gray-12 hover:underline"
+      className={cn(
+        "rounded-chip text-gray-11 tabular-nums hover:text-gray-12 hover:underline",
+        touch ? "min-h-tap px-2 text-14" : "text-13",
+      )}
     >
       {expanded ? "Show less" : `+${more}`}
     </button>

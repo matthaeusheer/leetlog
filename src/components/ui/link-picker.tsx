@@ -23,6 +23,7 @@ export function LinkPicker({
   kinds = ALL_KINDS,
   compact = false,
   suggested = [],
+  touch = false,
 }: {
   /** Results, or why there are none (signed out, offline). */
   onSearch: (
@@ -38,6 +39,8 @@ export function LinkPicker({
   compact?: boolean;
   /** Suggested links: a "Suggested" group on top until the user types. */
   suggested?: PickerOption[];
+  /** In a phone form: the "+" is a bordered 44px button, the options 44px rows. */
+  touch?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -95,7 +98,12 @@ export function LinkPicker({
     >
       <PopoverTrigger asChild>
         {compact ? (
-          <Button size="icon-sm" variant="ghost" aria-label={label}>
+          <Button
+            size="icon-sm"
+            variant={touch ? "secondary" : "ghost"}
+            className={touch ? "size-tap" : undefined}
+            aria-label={label}
+          >
             <Plus strokeWidth={1.5} />
           </Button>
         ) : (
@@ -126,7 +134,7 @@ export function LinkPicker({
             {top.length ? (
               <CommandGroup heading="Suggested">
                 {top.map((option) => (
-                  <PickerItem key={keyOf(option)} option={option} onSelect={pick} />
+                  <PickerItem key={keyOf(option)} option={option} onSelect={pick} touch={touch} />
                 ))}
               </CommandGroup>
             ) : null}
@@ -136,7 +144,7 @@ export function LinkPicker({
               return (
                 <CommandGroup key={kind} heading={single && !top.length ? undefined : label}>
                   {items.map((option) => (
-                    <PickerItem key={keyOf(option)} option={option} onSelect={pick} />
+                    <PickerItem key={keyOf(option)} option={option} onSelect={pick} touch={touch} />
                   ))}
                 </CommandGroup>
               );
@@ -152,13 +160,19 @@ export function LinkPicker({
 function PickerItem({
   option,
   onSelect,
+  touch,
 }: {
   option: PickerOption;
   onSelect: (option: PickerOption) => void;
+  touch: boolean;
 }) {
   const Icon = ENTITY_KINDS.find(({ kind }) => kind === option.kind)?.icon ?? Link2;
   return (
-    <CommandItem value={`${option.kind}:${option.id}`} onSelect={() => onSelect(option)}>
+    <CommandItem
+      value={`${option.kind}:${option.id}`}
+      onSelect={() => onSelect(option)}
+      className={touch ? "min-h-tap text-14" : undefined}
+    >
       <Icon strokeWidth={1.5} />
       <span className="truncate">{option.title}</span>
       {option.detail ? (
