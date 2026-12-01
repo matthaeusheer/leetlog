@@ -68,7 +68,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Start the local Supabase stack (migrations and seed)
-        # The tests use only Postgres, Auth and the REST API; the rest is left out to start faster.
-        run: supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,postgres-meta
+        # The tests use Postgres, Auth, the REST API and Mailpit (Email code); the rest is left out
+        # to start faster.
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,postgres-meta
       - name: Database tests
         run: pnpm test:db
