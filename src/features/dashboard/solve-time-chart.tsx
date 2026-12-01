@@ -19,25 +19,19 @@ import { useChartTooltip } from "./chart-tooltip";
 /** The drawing is 100 x 100 and stretches to the box; strokes keep their width. */
 const SIZE = 100;
 
-/** Second channel beside the colour (docs/design.md): the ski-run order. */
-const SHAPE: Record<Difficulty, React.ReactNode> = {
-  Easy: <circle r={4} />,
-  Medium: <rect x={-3.5} y={-3.5} width={7} height={7} rx={1} />,
-  Hard: <rect x={-3.5} y={-3.5} width={7} height={7} rx={1} transform="rotate(45)" />,
-};
-
-function Marker({ difficulty, ring = "none" }: { difficulty: Difficulty; ring?: string }) {
+/** The hover box's key for a difficulty: a short piece of its line. */
+function Swatch({ difficulty }: { difficulty: Difficulty }) {
   return (
-    <svg
-      viewBox="-8 -8 16 16"
-      className="block size-4"
-      fill={tintColor(difficultyTint[difficulty], "line")}
-      stroke={ring}
-      strokeWidth={4}
-      paintOrder="stroke"
-      aria-hidden="true"
-    >
-      {SHAPE[difficulty]}
+    <svg viewBox="0 0 12 4" className="block h-1 w-3 shrink-0" aria-hidden="true">
+      <line
+        x1={1}
+        x2={11}
+        y1={2}
+        y2={2}
+        stroke={tintColor(difficultyTint[difficulty], "line")}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -71,7 +65,7 @@ function BucketValues({ trend, index }: { trend: SolveTimeTrend; index: number }
       <span>{dates(trend.buckets[index])}</span>
       {solvedIn(trend.series, index).map(({ difficulty, point }) => (
         <span key={difficulty} className="flex items-center gap-2">
-          <Marker difficulty={difficulty} />
+          <Swatch difficulty={difficulty} />
           <span className="flex-1">{difficulty}</span>
           <span className="font-medium">{minutes(point.median)}</span>
           <span className="w-12 text-right opacity-60">{point.count > 1 ? range(point) : ""}</span>
@@ -112,7 +106,7 @@ export function SolveTimeChart({ trend }: { trend: SolveTimeTrend }) {
   const lines = series.map(({ difficulty, points }) => ({
     difficulty,
     points,
-    band: tintColor(difficultyTint[difficulty]),
+    tint: tintColor(difficultyTint[difficulty]),
     color: tintColor(difficultyTint[difficulty], "line"),
     ...trendShape(points, x, y),
   }));
@@ -188,42 +182,39 @@ export function SolveTimeChart({ trend }: { trend: SolveTimeTrend }) {
               />
             )}
             <g clipPath={`url(#${clip})`}>
-              {lines.map(({ difficulty, band: fill, stretches }) =>
-                stretches.map(({ gap, band }) => (
-                  <path
-                    key={`${difficulty} ${band}`}
-                    d={band}
-                    fill={fill}
-                    fillOpacity={gap ? 0.09 : 0.15}
-                  />
-                )),
+              {lines.map(({ difficulty, tint, band }) =>
+                band ? <path key={difficulty} d={band} fill={tint} fillOpacity={0.15} /> : null,
               )}
-              {lines.map(({ difficulty, color, stretches }) =>
-                stretches.map(({ gap, line }) => (
+              {lines.map(({ difficulty, color, line }) =>
+                line ? (
                   <path
-                    key={`${difficulty} ${line}`}
+                    key={difficulty}
                     d={line}
                     stroke={color}
-                    strokeWidth={gap ? 1 : 2}
-                    strokeOpacity={gap ? 0.5 : 1}
+                    strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
                   />
-                )),
+                ) : null,
               )}
             </g>
           </svg>
-          {lines.map(({ difficulty, points, markers }) =>
+          {/* Dots only where a line alone can't show the value: a difficulty solved in one
+              bucket only, and the bucket under the pointer, tied to the hover box. */}
+          {lines.map(({ difficulty, color, points, dot }) =>
             points.map((point, index) =>
-              point && (index === active || markers.includes(index)) ? (
+              point && (index === dot || index === active) ? (
                 <span
                   key={`${difficulty} ${buckets[index].from}`}
-                  className="-translate-x-1/2 -translate-y-1/2 absolute"
-                  style={{ left: `${x(index)}%`, top: `${Math.max(y(point.median), 0)}%` }}
-                >
-                  <Marker difficulty={difficulty} ring="var(--gray-1)" />
-                </span>
+                  className="-translate-x-1/2 -translate-y-1/2 absolute size-2 rounded-full ring-2 ring-gray-1"
+                  style={{
+                    left: `${x(index)}%`,
+                    top: `${Math.max(y(point.median), 0)}%`,
+                    background: color,
+                  }}
+                  aria-hidden="true"
+                />
               ) : null,
             ),
           )}

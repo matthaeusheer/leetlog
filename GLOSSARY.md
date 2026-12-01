@@ -41,7 +41,7 @@ The minutes of an Attempt, unless its outcome is No (giving up is not a solve). 
 _Avoid_: Duration, attempt time
 
 **Solve time trend**:
-The dashboard's chart under Recent: one line per difficulty of the median Solve time in two-week buckets over the last 14 weeks, the last bucket ending today, on a lighter band from the 10th to the 90th percentile. Buckets without a solve have no point. Its only text is the caption "Median solve time", months and minutes.
+The dashboard's chart under Recent: one line per difficulty of the median Solve time in two-week buckets over the last 14 weeks, the last bucket ending today, on a lighter band from the 10th to the 90th percentile. Lines only, no markers. A bucket without a solve is bridged: the line joins the solves on either side, unbroken; a difficulty solved in one bucket only is a dot. Its only text is the caption "Median solve time", months and minutes.
 _Avoid_: Median chart, speed graph
 
 **Active day**:

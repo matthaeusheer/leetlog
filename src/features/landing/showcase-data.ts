@@ -1,7 +1,7 @@
 /**
  * The landing page's "See it in action" carousel: what it shows, how fast it
  * turns, and the quote under it. Every view is a screenshot of a signed-in test user (not the Demo, which shows its banner),
- * captured by `scripts/capture-showcase.mjs` (a signed-in persona, dark theme, 1440x1180 at 1.5x).
+ * captured by `scripts/capture-showcase.mjs` (Peter, dark theme, 1440x960 at 2x).
  */
 
 export type ShowcaseView = {
@@ -19,17 +19,17 @@ export const SHOWCASE_VIEWS: readonly ShowcaseView[] = [
     id: "dashboard",
     label: "Dashboard",
     src: "/landing/showcase-dashboard.webp",
-    alt: "The LeetLog dashboard: solved problems by difficulty, a month-by-month activity heatmap, progress per topic, recent attempts and the median solve time per difficulty",
-    width: 2160,
-    height: 1770,
+    alt: "The LeetLog dashboard: a year of practice days, progress per topic, recent attempts and the median solve time per difficulty, falling over the weeks",
+    width: 2880,
+    height: 1920,
   },
   {
     id: "graph",
     label: "Graph",
     src: "/landing/showcase-graph.webp",
     alt: "The LeetLog graph: topics, patterns, templates and problems connected around a ring of topics",
-    width: 2160,
-    height: 1770,
+    width: 2880,
+    height: 1920,
   },
 ];
 
@@ -42,7 +42,7 @@ export const SHOWCASE_INTERVAL_MS = 6000;
  */
 export const SHOWCASE_QUOTE = {
   text: "Nailing LeetCode is about Patterns, Templates and applying them. Don't be a headless chicken.",
-  author: "LeetLog Creator",
+  author: "Your LeetLog Creator",
 } as const;
 
 /** The index after `index`, wrapping around. */
