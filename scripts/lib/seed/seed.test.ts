@@ -94,10 +94,9 @@ describe("generateLog", () => {
     expect(paced.problems).toEqual(plain.problems);
     paced.attempts.forEach((attempt, index) => {
       const factor = 0.5 + (1.5 * attempt.ago) / 40;
-      expect(attempt.minutes).toBeCloseTo(
-        Math.max(4, plain.attempts[index].minutes * factor),
-        -0.5,
-      );
+      // Both round to whole minutes, at different steps: at most a minute and a half apart.
+      const expected = Math.max(4, plain.attempts[index].minutes * factor);
+      expect(Math.abs(attempt.minutes - expected)).toBeLessThanOrEqual(1.5);
     });
     expect(paced.attempts.some((a) => a.ago === 40)).toBe(true);
     expect(paced.attempts.some((a) => a.ago === 0)).toBe(true);

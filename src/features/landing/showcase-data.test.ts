@@ -20,7 +20,7 @@ describe("showcase", () => {
     }
   });
 
-  it("is no taller than 3:2, which the frame's height-capped width is built on", () => {
+  it("is 3:2, the ratio the frame's height-capped width (tokens.css) is built on", () => {
     const tokens = readFileSync("src/styles/tokens.css", "utf8");
     const ratio = tokens.match(/--container-showcase: calc\(\(100dvh - [\d.]+rem\) \* ([\d.]+)\)/);
     expect(ratio).toBeTruthy();

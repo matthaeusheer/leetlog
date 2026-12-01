@@ -200,23 +200,24 @@ export function SolveTimeChart({ trend }: { trend: SolveTimeTrend }) {
               )}
             </g>
           </svg>
-          {/* A difficulty solved in one bucket only has no line to show it: a small dot does. */}
-          {lines.map(({ difficulty, color, points, dot }) => {
-            if (dot === null) return null;
-            const point = points[dot];
-            return point ? (
-              <span
-                key={difficulty}
-                className="-translate-x-1/2 -translate-y-1/2 absolute size-2 rounded-full"
-                style={{
-                  left: `${x(dot)}%`,
-                  top: `${Math.max(y(point.median), 0)}%`,
-                  background: color,
-                }}
-                aria-hidden="true"
-              />
-            ) : null;
-          })}
+          {/* Dots only where a line alone can't show the value: a difficulty solved in one
+              bucket only, and the bucket under the pointer, tied to the hover box. */}
+          {lines.map(({ difficulty, color, points, dot }) =>
+            points.map((point, index) =>
+              point && (index === dot || index === active) ? (
+                <span
+                  key={`${difficulty} ${buckets[index].from}`}
+                  className="-translate-x-1/2 -translate-y-1/2 absolute size-2 rounded-full ring-2 ring-gray-1"
+                  style={{
+                    left: `${x(index)}%`,
+                    top: `${Math.max(y(point.median), 0)}%`,
+                    background: color,
+                  }}
+                  aria-hidden="true"
+                />
+              ) : null,
+            ),
+          )}
           {buckets.map((bucket, index) => (
             <div
               key={bucket.from}

@@ -296,6 +296,8 @@ export const PERSONAS: Persona[] = [
       ],
     },
     profile: {
+      // Picked by trying seeds: with this one his chart falls steadily for every difficulty
+      // (a test checks it) and no day has more than three Attempts.
       seed: "persona-peter-3627",
       phases: [
         // Warm-up, before the chart's 14 weeks: the basics.

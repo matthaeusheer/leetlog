@@ -7,9 +7,8 @@ export const PERSONA_SEED_PATH = "supabase/seed.sql";
 
 /**
  * Session setting that limits `supabase/seed.sql` to one persona (by email), so one
- * persona can be re-seeded on the shared local stack without touching the others:
- * `psql -1 -c "set leetlog.only_persona = 'peter@leetlog.test'" -f supabase/seed.sql`.
- * Unset or empty: every persona.
+ * persona can be re-seeded on the shared local stack without touching the others
+ * (command in the `supabase/seed.sql` header). Unset or empty: every persona.
  */
 export const ONLY_PERSONA_SETTING = "leetlog.only_persona";
 

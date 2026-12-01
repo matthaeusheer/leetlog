@@ -70,7 +70,15 @@ Custom topics (Python, Complexity, …) are neutral until given a hue.
 One orange hue, 5 steps (`--heat-0` … `--heat-4`): light → dark on the light surface, dark → bright on the dark one.
 
 ### Lines: the solve time trend
-Under Recent (`SolveTimeChart`): one 2px line per difficulty in its `line` tint (`--tint-line-*`: darker than `solid` on light so a thin line keeps 3:1), over its own band in the `solid` tint (10th to 90th percentile, 15 percent opacity). The y axis stops at 1.5 times the highest median (30 to 180 minutes); anything above is clipped. Its text (`text-12`, `gray-10`) is the caption "Median solve time" above it, months and minutes; gridlines are `gray-3` hairlines. The difficulty words in the Recent rows are its legend. Lines only, no markers: the hover box names each difficulty beside a short piece of its line. Buckets without a solve are bridged at full weight (one unbroken line and band per difficulty); a difficulty with a single solved bucket is a small dot; without any data there is no chart.
+Under Recent (`SolveTimeChart`):
+- One 2px line per difficulty, `line` tint (`--tint-line-*`: darker than `solid` on light, so a thin line keeps 3:1).
+- Band behind it: `solid` tint, 10th to 90th percentile, 15 percent opacity.
+- Lines only, no markers. Dots only for a difficulty with one solved bucket, and on the hovered bucket.
+- Buckets without a solve: bridged at full weight, one unbroken line and band per difficulty.
+- Y axis: up to 1.5 × the highest median (30 to 180 min); above is clipped.
+- Text (`text-12`, `gray-10`): caption "Median solve time", months, minutes. Gridlines: `gray-3` hairlines.
+- Legend: the difficulty words in the Recent rows; the hover box names each difficulty beside a short piece of its line.
+- No data: no chart.
 
 ### How much color, where
 Color is spent where it carries meaning, and only once per row:
@@ -316,15 +324,37 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 
 **Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#product-shot`, only when signed out and the demo is off) pills on the left; signed in, just "Open app" (with `DEMO_ENABLED`, a "Try the demo" pill (`/demo`) replaces "See it in action"; the landing nav gets the same link from `sm`; the showcase below keeps `#product-shot`), the app icon's "L" without its box in the centre (solid black, no rim, lit from behind by the heatmap lamp), the pitch on the right in `gray-12` as four short stacked lines ("Explore patterns. / Build templates. / Connect it all. / Become a LeetCode mastermind."). Below `lg` it is one screen tall (`min-h-hero-screen`) and stacks: headline at the top, the mark in the middle of the screen, then the pills and the pitch. No logo strip.
 
-**Landing showcase** (no heading, `aria-label="Product tour"`, `src/features/landing/showcase.tsx`, content in `showcase-data.ts`): the Dashboard and the Graph in one browser frame, then a dot per view and a quote. The views are stacked in one grid cell and cross-fade (500ms), so the frame never changes size (explicit `width`/`height`, `next/image`, lazy). It turns every 6s (`SHOWCASE_INTERVAL_MS`) only while it is on screen, the tab is visible, nothing inside is hovered or focused, and `prefers-reduced-motion` is off; picking a view by hand restarts the interval. The dots are a `tablist` (`role="tab"`, `aria-label="Show the Dashboard"`, arrow keys / Home / End). The quote is `SHOWCASE_QUOTE`, a placeholder ("Your LeetLog Creator"): one object to swap, e.g. for a NeetCode-creator quote later. The frame is 3:2 and as wide as the screen's height allows (`max-w-showcase`: `(100dvh - 9rem) × 1.5`, at most the column), so it fits under the nav on a 1280x800 or 1440x900 laptop.
+**Landing showcase** (no heading, `aria-label="Product tour"`, `src/features/landing/showcase.tsx`, content in `showcase-data.ts`): the Dashboard and the Graph in one browser frame, then a dot per view and a quote.
+- Views stacked in one grid cell, cross-fade (500ms): the frame never changes size (explicit `width`/`height`, `next/image`, lazy).
+- Turns every 6s (`SHOWCASE_INTERVAL_MS`) only while on screen, tab visible, nothing inside hovered or focused, motion allowed; picking a view restarts the interval.
+- Dots: a `tablist` (`role="tab"`, `aria-label="Show the Dashboard"`, arrow keys / Home / End).
+- Quote: `SHOWCASE_QUOTE`, a placeholder ("Your LeetLog Creator"); one object to swap.
+- Frame: 3:2, as wide as the screen's height allows (`max-w-showcase` = `(100dvh − 4rem nav − 5rem room) × 1.5`, at most the column): fits a 1280x800 or 1440x900 laptop.
 
-The images show a real signed-in user, not the Demo (whose banner and "Create account" button are not what the product looks like): Peter, one of the seeded test personas (display name "Peter" in the user menu, solve times for Easy, Medium and Hard falling and converging over the 14 weeks: the profile's `pace`). Re-capture them after the persona data or the app UI changes, with a dev or production server built with `NEXT_PUBLIC_DEV_LOGIN=true` (`pnpm demo:serve`, or `next dev` with `ALLOWED_EMAILS` empty) on the local stack:
+Images: a real signed-in user, not the Demo (its banner and "Create account" are not the product).
+- Persona: Peter (display name "Peter"; Easy, Medium and Hard solve times falling and converging over the 14 weeks: the profile's `pace`).
+- Re-capture after persona data or app UI changes: a server with `NEXT_PUBLIC_DEV_LOGIN=true` (`pnpm demo:serve`, or `next dev` with `ALLOWED_EMAILS` empty) on the local stack. With `next dev` use `localhost`: it blocks its dev resources for `127.0.0.1`.
+- Only Peter's profile changed: re-seed just him with `leetlog.only_persona` (command in the `supabase/seed.sql` header).
 
 ```
 node scripts/capture-showcase.mjs http://localhost:<port> [--persona peter@leetlog.test] [--shots <dir>]
 ```
 
-It signs in through the login page's persona button, forces the dark theme through the app's own `leetlog-theme` setting, captures a 1440x960 viewport (3:2) at 2x (2880x1920), scrolls the Dashboard so its heatmap card is at the top (Topics, Recent and the Solve time trend below it; it fails if the chart is not wholly in view), and writes `public/landing/showcase-dashboard.webp` and `showcase-graph.webp` (WebP quality 80, about 130 and 70 KB). Only the framework's dev badge is hidden. The URL is required and must be 127.0.0.1 or localhost (port 3000, the demo server, needs `--allow-demo-port`); both images are rendered and checked (no demo banner, a user menu) before either is written, and they are replaced all or nothing, in this repo whatever the current directory. Peter is the default persona (`--persona` takes another). After changing only his profile, re-seed just him on the shared local stack: `psql -1 -c "set leetlog.only_persona = 'peter@leetlog.test'" -f supabase/seed.sql` (`supabase/seed.sql`, header). Use `http://localhost:<port>` with `next dev`: it blocks its dev resources for `127.0.0.1`. Both views have the same size, so the frame never shifts. The Graph layout is deterministic (seeded start positions, 300 fixed ticks); the Dashboard shows relative dates, the streak and the year, so the same day, the same data and the same sharp version give the same bytes. A dev server caches optimised images in `.next/dev/cache/images`: delete it to see replaced files. Look at the images before committing.
+| Step | What |
+|---|---|
+| Sign in | Login page persona button (default Peter, `--persona` for another) |
+| Theme | Dark, through the app's `leetlog-theme` setting |
+| Viewport | 1440x960 (3:2) at 2x: 2880x1920 |
+| Dashboard | Scrolled so the heatmap card is at the top: Topics, Recent, Solve time trend below; fails if the chart is not wholly in view |
+| Hidden | Only the framework's dev badge |
+| Checks | No demo banner, a user menu; both views rendered before either is written |
+| Output | `public/landing/showcase-dashboard.webp`, `showcase-graph.webp` (WebP 80, about 130 and 70 KB), all or nothing, in this repo whatever the current directory |
+| URL | Required; 127.0.0.1 or localhost; port 3000 (the demo server) needs `--allow-demo-port` |
+
+- Same size for both views: the frame never shifts.
+- Deterministic: Graph seeded, 300 fixed ticks; Dashboard shows relative dates, streak and year, so same day + same data + same sharp = same bytes.
+- A dev server caches optimised images in `.next/dev/cache/images`: delete it to see replaced files.
+- Look at the images before committing.
 
 ## Primitives (`src/components/ui/`)
 | Primitive | Notes |
