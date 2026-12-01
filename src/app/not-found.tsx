@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 /** 404 for unknown URLs and `notFound()` calls. Next adds noindex automatically. */
 export default function NotFound() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-dialog flex-col items-start justify-center gap-4 px-4">
+    <div className="mx-auto flex min-h-screen-safe max-w-dialog flex-col items-start justify-center gap-4 px-4">
       <Wordmark className="size-6" />
       <p className="font-mono text-12 text-gray-9">404</p>
       <h1 className="font-semibold text-20 text-gray-12 tracking-tight">Page not found</h1>

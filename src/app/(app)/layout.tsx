@@ -49,7 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <ConfirmProvider>
           <div
             data-surface="app"
-            className="flex min-h-dvh flex-col"
+            className="flex min-h-screen-safe flex-col"
             style={
               demo ? ({ "--demo-banner-h": DEMO_BANNER_HEIGHT } as React.CSSProperties) : undefined
             }

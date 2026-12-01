@@ -18,6 +18,7 @@ Status: accepted.
 | Per environment | Test environment and PR previews: name **LeetLog Test**, red tile icons. Production: **LeetLog**. Picked at build time from `isTestEnvironment()`. |
 | Separation | Different origins (`test.leetlog.dev`, `leetlog.dev`) → separate installs; the manifest `id` stays `/`. |
 | iOS | Apple web-app meta (standalone, title per environment), apple-touch-icon per environment. |
+| Status bar | `black-translucent` + `viewport-fit=cover`; pages start below the safe-area inset, a dark strip covers it (`--safe-*`, tokens.css). Installed iPhones drew under the status bar with `black` too (#339). |
 
 ## Considered options
 

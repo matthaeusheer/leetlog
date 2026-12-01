@@ -82,6 +82,16 @@
 
   --shadow-color: rgb(0 0 0 / 0.12);
 
+  /* Behind the Installed app's see-through status bar (white text): dark in both modes, as
+     the app background's theme color. */
+  --status-bar: #111111;
+  /* The device's safe-area insets (status bar, notch, home indicator); zero in a browser tab
+     and wherever the device has none. One place, so a test can simulate a phone's. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
   /* Two-tone cards (Account, Settings): lighter body, darker footer */
   --card-body: var(--gray-1);
   --card-footer: var(--gray-3);
@@ -328,7 +338,7 @@
   /* Hero min height: most of the viewport below the nav (h-16). */
   --spacing-hero: calc(85dvh - 4rem);
   /* Below lg: the hero is one screen below the nav, with the mark in its middle. */
-  --spacing-hero-screen: calc(100dvh - 4rem);
+  --spacing-hero-screen: calc(100dvh - 4rem - var(--safe-top));
   --spacing-hero-mark: 20rem;
   --spacing-hero-mark-sm: 12rem;
   --spacing-login-mark: 8rem;
@@ -382,10 +392,22 @@
   :root:has([data-surface="app"]) {
     font-size: 110%;
   }
+  /* The Installed app on iOS draws under the status bar (viewport-fit=cover): every page starts
+     below it, keeps clear of the landscape notch, and a solid strip covers what scrolls under
+     the status bar, so nothing there looks faded or takes a tap meant for a control. */
   body {
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
     background: var(--gray-1);
     font-size: 0.875rem;
     line-height: 1.25rem;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 40;
+    height: var(--safe-top);
+    background: var(--status-bar);
   }
   *,
   ::before,
@@ -413,10 +435,18 @@
 }
 
 /* Tint utilities: set --h (and --k) via tintStyle(), see src/lib/tints.ts. */
-/* Full viewport height of the app area: the demo banner (when shown) takes its own height
-   out, set as --demo-banner-h on the app shell. */
+/* Full viewport height of the app area: the status bar inset and the demo banner (when shown,
+   set as --demo-banner-h on the app shell) take their own height out. */
 @utility h-viewport {
-  height: calc(100dvh - var(--demo-banner-h, 0px));
+  height: calc(100dvh - var(--safe-top) - var(--demo-banner-h, 0px));
+}
+/* A page shell at least one screen tall, below the status bar inset the body pads out. */
+@utility min-h-screen-safe {
+  min-height: calc(100dvh - var(--safe-top));
+}
+/* Sticky headers stick below the status bar inset, not under it. */
+@utility top-safe {
+  top: var(--safe-top);
 }
 
 /* Header actions keep clear of the Test ribbon's sash: zero unless <html data-test-env>
@@ -428,16 +458,16 @@
 /* Edge sheets keep their header, close button and last field clear of the notch, the status
    bar and the home indicator (zero where the device has no such inset). */
 @utility pt-safe {
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--safe-top);
 }
 @utility pb-safe {
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--safe-bottom);
 }
 @utility pl-safe {
-  padding-left: env(safe-area-inset-left);
+  padding-left: var(--safe-left);
 }
 @utility pr-safe {
-  padding-right: env(safe-area-inset-right);
+  padding-right: var(--safe-right);
 }
 
 @utility tint-chip {
