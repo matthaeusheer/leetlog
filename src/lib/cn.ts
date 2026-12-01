@@ -17,6 +17,7 @@ const twMerge = extendTailwindMerge({
         "table-min",
         "cell",
         "reflection-max",
+        "row-done",
         "section",
         "hero",
         { hero: ["mark", "mark-sm"] },

@@ -22,7 +22,7 @@ import { ProblemName } from "@/components/ui/problem-name";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { LinkedEntity } from "@/features/links/queries";
 import { cn } from "@/lib/cn";
-import { formatDateCompact } from "@/lib/dates";
+import { formatDate, formatDateNarrow, todayIso } from "@/lib/dates";
 import {
   DIFFICULTIES,
   type Difficulty,
@@ -73,6 +73,10 @@ export function attemptCell(attemptId: string, column: ColumnDef["id"]): HTMLEle
 }
 
 const NO_LINKS: LinkedEntity[] = [];
+
+/** The whole date, as a tooltip where the narrow Date and Redo cells leave its day out. */
+const narrowDateTitle = (iso: string | null) =>
+  iso && iso.slice(0, 4) !== todayIso().slice(0, 4) ? formatDate(iso) : undefined;
 
 const rowButton =
   "inline-flex size-6 shrink-0 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12";
@@ -356,7 +360,8 @@ export function TrackerTable({
                         dueHighlight
                         className={cellTriggerClass}
                         value={latest.redo_on}
-                        format={formatDateCompact}
+                        format={formatDateNarrow}
+                        title={narrowDateTitle(latest.redo_on)}
                         onChange={(value) => store.patchAttempt(latest.id, { redo_on: value })}
                         cell={`${r}:${COLUMN_INDEX.redo}`}
                         disabled={demo}
@@ -383,7 +388,8 @@ export function TrackerTable({
                   ariaLabel="Date"
                   className={cellTriggerClass}
                   value={attempt.attempted_on}
-                  format={formatDateCompact}
+                  format={formatDateNarrow}
+                  title={narrowDateTitle(attempt.attempted_on)}
                   onChange={(value) =>
                     value && store.patchAttempt(attempt.id, { attempted_on: value })
                   }
@@ -421,7 +427,8 @@ export function TrackerTable({
                   disabled={demo}
                 />
               </td>
-              <td className={cellClass}>
+              {/* Its ring ends where Done or Retry, floating over it, begin. */}
+              <td className={cn(cellClass, pinned && "pr-row-done")}>
                 <ReflectionCell
                   cell={`${r}:${COLUMN_INDEX.reflection}`}
                   readOnly={demo}

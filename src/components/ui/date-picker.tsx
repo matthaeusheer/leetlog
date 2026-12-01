@@ -34,6 +34,8 @@ type DatePickerProps = {
   format?: (iso: string) => string;
   /** Visible but not editable (read-only demo). */
   disabled?: boolean;
+  /** The trigger's tooltip, e.g. the whole date when `format` shortens it. */
+  title?: string;
 };
 
 /** Compact date picker. Values are ISO `YYYY-MM-DD` strings; display is `DD.MM.YYYY`. */
@@ -50,6 +52,7 @@ export function DatePicker({
   cell,
   format = formatDate,
   disabled = false,
+  title,
 }: DatePickerProps) {
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -80,7 +83,7 @@ export function DatePicker({
         data-cell={cell}
         disabled={disabled}
         aria-disabled={disabled || undefined}
-        title={disabled ? DEMO_DISABLED_HINT : undefined}
+        title={disabled ? DEMO_DISABLED_HINT : title}
         className={cn(
           disabled && "cursor-not-allowed",
           "flex min-w-0 items-center text-left text-13 tabular-nums outline-none",

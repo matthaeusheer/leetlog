@@ -39,6 +39,15 @@ export function formatDateCompact(iso: string, today: string = todayIso()): stri
   return iso.slice(0, 4) === today.slice(0, 4) ? formatDateShort(iso) : formatDate(iso);
 }
 
+/**
+ * `DD.MM.` in the current year, `MM.YYYY` in any other: the Tracker's narrow Date and Redo columns,
+ * which show the whole date in a tooltip then (docs/design.md, "Dates and years").
+ */
+export function formatDateNarrow(iso: string, today: string = todayIso()): string {
+  const [year, month] = iso.split("-");
+  return year === today.slice(0, 4) ? formatDateShort(iso) : `${month}.${year}`;
+}
+
 /** `Nov. 20th`: month abbreviation and day with ordinal suffix. */
 export function formatDayOrdinal(iso: string): string {
   const date = parseIsoDate(iso);

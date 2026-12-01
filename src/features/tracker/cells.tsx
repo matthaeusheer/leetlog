@@ -143,7 +143,7 @@ export function InlineInputCell({
 
 /**
  * Truncated reflection; click opens one live Markdown box to write it in, which grows with the
- * text up to `max-h-reflection-max` and then scrolls.
+ * text up to `reflection-max` and then scrolls, sooner where the window has less room.
  */
 export function ReflectionCell({
   value,
@@ -177,12 +177,16 @@ export function ReflectionCell({
         <span className="sr-only">Reflection: </span>
         <span className="truncate">{value ?? ""}</span>
       </PopoverTrigger>
-      <PopoverContent className="flex w-sheet flex-col gap-2 p-3" align="end">
+      <PopoverContent
+        className="flex max-h-popover-room w-sheet flex-col gap-2 overflow-y-auto p-3"
+        align="end"
+        collisionPadding={8}
+      >
         <MarkdownEditor
           autoFocus={!readOnly}
           readOnly={readOnly}
           aria-label="Reflection"
-          className="min-h-24 max-h-reflection-max"
+          className="min-h-24 max-h-reflection-room"
           value={draft}
           onChange={setDraft}
           onKeyDown={(event) => {

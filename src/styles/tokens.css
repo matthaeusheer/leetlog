@@ -316,7 +316,7 @@
   /* Tracker columns: compact data columns, the reflection takes the rest. */
   --spacing-cell: 0.375rem; /* a Tracker cell's side padding */
   --spacing-col-name: 14rem;
-  --spacing-col-date: 5.25rem; /* 31.12.2025 */
+  --spacing-col-date: 4rem; /* 31.12. */
   --spacing-col-topic: 8rem;
   --spacing-col-difficulty: 4.5rem;
   --spacing-col-time: 2.5rem;
@@ -324,9 +324,10 @@
   --spacing-col-solved: 7rem;
   --spacing-col-links: 6rem; /* one truncated chip, then +N */
   --spacing-col-actions: 2rem; /* the "..." menu; Done and Retry float over the reflection */
+  --spacing-row-done: 4rem; /* how far Done or Retry reach into the reflection */
   --spacing-col-reflection: 6.5rem; /* least width of the reflection */
   /* Sum of the columns above (columns.test.ts checks it); 74rem before the compact Tracker. */
-  --spacing-table-min: 64.5rem;
+  --spacing-table-min: 62rem;
   /* The reflection editor grows with its text up to this, then scrolls. */
   --spacing-reflection-max: 20rem;
   /* A code example's editor: at least 6 lines, grows to about 20, then scrolls. */
@@ -449,6 +450,19 @@
 /* Sticky headers stick below the status bar inset, not under it. */
 @utility top-safe {
   top: var(--safe-top);
+}
+
+/* A popover never taller than the room Radix measured beside its trigger. */
+@utility max-h-popover-room {
+  max-height: var(--radix-popover-content-available-height);
+}
+/* The Tracker's reflection editor inside it: up to `reflection-max`, less where the window leaves
+   less room beside the cell, minus the popover's padding and Save row. */
+@utility max-h-reflection-room {
+  max-height: min(
+    --theme(--spacing-reflection-max),
+    calc(var(--radix-popover-content-available-height, 100dvh) - 4.5rem)
+  );
 }
 
 /* Header actions keep clear of the Test ribbon's sash: zero unless <html data-test-env>
