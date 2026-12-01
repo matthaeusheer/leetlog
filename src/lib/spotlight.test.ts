@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   controlBox,
   edgeDistance,
+  firstProblemSaved,
   initialSpotlight,
   SPOTLIGHT_REACH,
   showGetStartedBanner,
@@ -9,6 +10,7 @@ import {
   spotlightFrame,
   spotlightLight,
   spotlightReducer,
+  spotlightsCreateFirstLog,
   spotlightsLogAttempt,
 } from "./spotlight";
 
@@ -29,6 +31,39 @@ describe("spotlightsLogAttempt", () => {
     expect(spotlightsLogAttempt({ problemCount: 0, demo: false })).toBe(true);
     expect(spotlightsLogAttempt({ problemCount: 2, demo: false })).toBe(false);
     expect(spotlightsLogAttempt({ problemCount: 0, demo: true })).toBe(false);
+  });
+});
+
+describe("spotlightsCreateFirstLog", () => {
+  it("spotlights Create your first log on every Dashboard visit", () => {
+    expect(spotlightsCreateFirstLog(initialSpotlight("/"))).toBe(true);
+  });
+  it("gives way once a banner action spotlights a nav item", () => {
+    const state = spotlightReducer(initialSpotlight("/"), { type: "banner", target: "/patterns" });
+    expect(spotlightsCreateFirstLog(state)).toBe(false);
+  });
+  it("runs again on the next visit to the Dashboard", () => {
+    const banner = spotlightReducer(initialSpotlight("/"), { type: "banner", target: "/tracker" });
+    const go = (state: typeof banner, pathname: string) =>
+      spotlightReducer(state, { type: "pathname", pathname });
+    expect(spotlightsCreateFirstLog(go(go(banner, "/tracker"), "/"))).toBe(true);
+  });
+});
+
+describe("firstProblemSaved", () => {
+  it("is the moment the saved Problem count goes from 0 to 1", () => {
+    expect(firstProblemSaved({ before: 0, after: 1, demo: false })).toBe(true);
+  });
+  it("is not a later save, nor a page that loads with Problems already saved", () => {
+    expect(firstProblemSaved({ before: 1, after: 2, demo: false })).toBe(false);
+    expect(firstProblemSaved({ before: 1, after: 1, demo: false })).toBe(false);
+  });
+  it("is not a deletion, nor nothing saved yet", () => {
+    expect(firstProblemSaved({ before: 1, after: 0, demo: false })).toBe(false);
+    expect(firstProblemSaved({ before: 0, after: 0, demo: false })).toBe(false);
+  });
+  it("never in the Demo", () => {
+    expect(firstProblemSaved({ before: 0, after: 1, demo: true })).toBe(false);
   });
 });
 
@@ -79,6 +114,26 @@ describe("spotlightReducer", () => {
     const banner = spotlightReducer(onDashboard, { type: "banner", target: "/patterns" });
     const away = go(go(banner, "/patterns"), "/");
     expect(go(away, "/patterns")).toMatchObject({ nav: null, arrival: null });
+  });
+
+  it("the first saved Problem spotlights the Dashboard nav item", () => {
+    const onTracker = initialSpotlight("/tracker");
+    const state = spotlightReducer(onTracker, { type: "first-saved" });
+    expect(state).toMatchObject({ nav: "/", arrival: null });
+    expect(state.run).not.toBe(onTracker.run);
+  });
+
+  it("the Dashboard's Spotlight hands nothing on when the Dashboard is reached", () => {
+    const saved = spotlightReducer(initialSpotlight("/tracker"), { type: "first-saved" });
+    expect(go(saved, "/")).toMatchObject({ nav: null, arrival: null });
+  });
+
+  it("spotlights the Dashboard only once, even if the first Problem is deleted and saved again", () => {
+    const once = go(
+      go(spotlightReducer(initialSpotlight("/tracker"), { type: "first-saved" }), "/"),
+      "/tracker",
+    );
+    expect(spotlightReducer(once, { type: "first-saved" })).toBe(once);
   });
 
   it("opening the create button ends the hand-off", () => {

@@ -125,8 +125,10 @@ Color is spent where it carries meaning, and only once per row:
 
 | Where (0 saved Problems, not the Demo) | Spotlit control |
 |---|---|
+| Dashboard (every visit) | Create your first log (`outside`), until a banner action |
 | Dashboard, after a Get-started banner action | That page's nav item (rail, expanded or collapsed); phones: menu button, then the item in the drawer |
 | Tracker (every visit) | Log attempt; phones: Log |
+| Tracker, the moment the first Problem is saved (0 → 1 in that visit; once per app load, not on reload) | Dashboard nav item; phones: menu button, then the item in the drawer |
 | Templates / Patterns (only arriving from the banner, once) | New template / New pattern |
 
 ## Icons

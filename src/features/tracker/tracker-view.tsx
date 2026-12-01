@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { ListPageHeader } from "@/components/shell/page-header";
+import { useFirstProblemSpotlight } from "@/components/shell/spotlight";
 import { Button } from "@/components/ui/button";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -87,6 +88,7 @@ export function TrackerView({
   const limit = limitState(plan, savedProblems);
   // Spotlights Log attempt until the first Problem is saved (gone at once, in the same visit).
   const spotlight = spotlightsLogAttempt({ problemCount: savedProblems, demo });
+  useFirstProblemSpotlight(savedProblems, demo);
   const withValues = useMemo(
     () => new Set(unsaved.filter((row) => row.status !== "untouched").map((row) => row.attempt.id)),
     [unsaved],

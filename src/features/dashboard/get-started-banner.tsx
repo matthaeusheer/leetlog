@@ -3,7 +3,8 @@
 import { useSpotlight } from "@/components/shell/spotlight";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { SpotlightTarget } from "@/lib/spotlight";
+import { Spotlight } from "@/components/ui/spotlight";
+import { type SpotlightTarget, spotlightsCreateFirstLog } from "@/lib/spotlight";
 
 type Action = { label: string; target: SpotlightTarget };
 
@@ -15,14 +16,19 @@ const secondary: Action[] = [
 
 /**
  * The Get-started banner (GLOSSARY.md) above the empty Dashboard: a quiet orange surface, the
- * welcome, and the actions below it. An action does not navigate: it spotlights that page's nav
- * item (phones: the menu button), so the user learns where it lives.
+ * welcome, and the actions below it. "Create your first log" is spotlit on arrival. An action
+ * does not navigate: it spotlights that page's nav item (phones: the menu button), so the user
+ * learns where it lives.
  */
 export function GetStartedBanner() {
   const spotlight = useSpotlight();
   const button = ({ label, target }: Action, variant: "primary" | "secondary") => (
     <Button key={target} variant={variant} onClick={() => spotlight?.point(target)}>
       {label}
+      {/* On every visit, until an action hands the Spotlight to a nav item. */}
+      {variant === "primary" && spotlight && spotlightsCreateFirstLog(spotlight) ? (
+        <Spotlight />
+      ) : null}
     </Button>
   );
   return (
