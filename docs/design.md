@@ -97,7 +97,7 @@ Color is spent where it carries meaning, and only once per row:
 - Breakpoints: unchanged. Sizes in this doc: at 100%.
 
 ## Spacing
-4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `col-xs/sm/md/lg` (table columns). Tracker: `col-*` per column, `cell` (6px cell padding), `table-min` (their sum, checked by `columns.test.ts`), `reflection-max` (the reflection editor's height cap).
+4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `col-xs/sm/md/lg` (table columns). Tracker: `col-*` per column, `cell` (6px cell padding), `table-min` (their sum, checked by `columns.test.ts`; fits 1280px beside the nav), `reflection-max` (the reflection editor's height cap), `num-1…4` (LeetCode number gutter in `ch`).
 
 ## Radius
 `rounded-chip` 4px · `rounded-control` 6px (inputs, buttons) · `rounded-card` 8px (cards, popovers, dialogs).
@@ -215,6 +215,9 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
   | Tracker Links column | Templates, Patterns | popover from the cell (`links-cell.tsx`) |
 
   - Tracker columns: Name, Topic, Difficulty, Before?, Redo, Links (the Problem, merged over its rows) | divider | Date, Min, Solved?, Reflection (each Attempt). Redo: the Problem's Redo date (its latest Attempt's), highlighted once due.
+  - Tracker widths: each column fits its widest value or header, nothing more; Reflection takes the rest. Number gutter: as wide as the widest LeetCode number listed (`gutterDigits`), none when no Problem has one. Topic chip compact (`px-1`) in cells.
+  - Draft row: Done, then its shortcut in plain grey (`⌘↵`, `Ctrl↵` off Mac), no box; Reflection ends before them (`row-done`).
+  - Problem limit line (Free): only when nearing (≥15), at or over the limit: "3 problems left on Free" + Upgrade (`limitNotice`). No bare count.
   - Tracker Links column: narrow, merged over the Problem's rows, last before the divider. Cell: first Template (else Pattern) as a small chip, then "+N"; none: a quiet "+" on hover/focus. Summaries come with the Tracker's data in one query; Suggested links only once the popover opens. Off for a Problem not saved yet; Demo: read-only, off when empty.
   - Picker before typing: a "Suggested" group, then same-Topic items, then most recently updated (`orderSuggestions`). Typing searches that kind only.
   - The Links section under them lists any other kind (a template's Topic links); no link shows twice.

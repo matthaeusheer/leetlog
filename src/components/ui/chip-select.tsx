@@ -97,7 +97,12 @@ export function ChipSelect<V extends string>({
       >
         {ariaLabel ? <span className="sr-only">{ariaLabel}: </span> : null}
         {selected ? (
-          <Chip tint={selected.tint} appearance={appearance}>
+          <Chip
+            tint={selected.tint}
+            appearance={appearance}
+            // Compact in a table cell: the Topic column fits "Arrays & Hashing".
+            className={variant === "cell" && appearance === "chip" ? "px-1" : undefined}
+          >
             {selected.label}
           </Chip>
         ) : (

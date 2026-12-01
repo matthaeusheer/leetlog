@@ -7,7 +7,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { ArrowDownUp, MoreHorizontal, PanelRight, Plus, Trash2, X } from "lucide-react";
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
@@ -31,6 +31,7 @@ import {
   type SolveStatus,
   solveTint,
 } from "@/lib/enums";
+import { type GutterDigits, gutterDigits } from "@/lib/number-gutter";
 import type { Problem, Topic } from "@/lib/types";
 import { cellTriggerClass, InlineInputCell, ReflectionCell } from "./cells";
 import {
@@ -140,6 +141,12 @@ export function TrackerTable({
     getCoreRowModel: getCoreRowModel(),
     getRowId: (group) => group.problem.id,
   });
+
+  // The LeetCode number gutter: no wider than the widest number listed.
+  const digits = useMemo(
+    () => gutterDigits(groups.map((group) => group.problem.leetcode_number)),
+    [groups],
+  );
 
   // Row index → first row of its group, for arrow-key navigation over rowSpans.
   const { rowStarts, rowCount } = useMemo(() => {
@@ -275,6 +282,7 @@ export function TrackerTable({
                         <NameButton
                           cell={`${r}:${COLUMN_INDEX.name}`}
                           problem={problem}
+                          digits={digits}
                           onOpen={() => onOpenProblem(problem.id)}
                         />
                       ) : (
@@ -284,7 +292,11 @@ export function TrackerTable({
                           ariaLabel="Problem name"
                           value={problem.name}
                           display={
-                            <ProblemName name={problem.name} number={problem.leetcode_number} />
+                            <ProblemName
+                              name={problem.name}
+                              number={problem.leetcode_number}
+                              digits={digits}
+                            />
                           }
                           onSave={(name) =>
                             name.trim() && store.patchProblem(problem.id, { name: name.trim() })
@@ -450,7 +462,7 @@ export function TrackerTable({
                     // Done and Retry are wider than the column: they float over the reflection.
                     pinned
                       ? cn(
-                          "absolute inset-y-0 right-1 pl-2",
+                          "absolute inset-y-0 right-1 pl-1",
                           isDraft ? "bg-highlight" : "bg-danger-subtle",
                         )
                       : "opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100",
@@ -508,14 +520,17 @@ export function TrackerTable({
                     </DropdownMenu>
                   )}
                   {isDraft ? (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      title="Done (Ctrl+Enter)"
-                      onClick={() => onDone(attempt.id)}
-                    >
-                      Done
-                    </Button>
+                    <>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        aria-keyshortcuts="Meta+Enter Control+Enter"
+                        onClick={() => onDone(attempt.id)}
+                      >
+                        Done
+                      </Button>
+                      <DoneShortcut />
+                    </>
                   ) : failed ? (
                     <Button
                       size="sm"
@@ -608,6 +623,19 @@ export function TrackerTable({
   );
 }
 
+const noSubscription = () => () => {};
+const onMac = () => /mac|iphone|ipad/i.test(navigator.platform);
+
+/** Done's shortcut, right of it: plain grey keys, no box. The server renders Ctrl↵. */
+function DoneShortcut() {
+  const mac = useSyncExternalStore(noSubscription, onMac, () => false);
+  return (
+    <span aria-hidden="true" className="font-sans text-12 text-gray-10">
+      {mac ? "⌘↵" : "Ctrl↵"}
+    </span>
+  );
+}
+
 /**
  * A saved Problem's name: one click (or Enter) opens its details, where it is renamed. The full
  * name shows in a tooltip only when the cell cuts it off.
@@ -615,10 +643,12 @@ export function TrackerTable({
 function NameButton({
   cell,
   problem,
+  digits,
   onOpen,
 }: {
   cell: string;
   problem: Problem;
+  digits: GutterDigits;
   onOpen: () => void;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -644,6 +674,7 @@ function NameButton({
         <ProblemName
           name={problem.name}
           number={problem.leetcode_number}
+          digits={digits}
           nameClassName="group-hover/name:underline"
         />
       </button>
