@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Wordmark } from "@/components/shell/wordmark";
 import { GlowMark } from "@/features/landing/glow-mark";
 import { LandingContainer } from "@/features/landing/landing-container";
+import { InviteOnlyNotice } from "./invite-only-notice";
 import { LoginForm } from "./login-form";
 import { loginView, param } from "./login-view";
 
@@ -22,9 +23,9 @@ export async function generateMetadata({
 }
 
 /**
- * Log in and sign up: one page, one Google button; `?mode=signup` only changes
- * the heading. Dark-only like the landing (`data-surface="marketing"`, see
- * LandingShell), with the lamp-lit mark above a centred form.
+ * Log in and sign up: one page with Google, then Email code (email, then a 6-digit code in
+ * place, ADR 0018); `?mode=signup` only changes the heading. Dark-only like the landing
+ * (`data-surface="marketing"`, see LandingShell), with the lamp-lit mark above a centred form.
  */
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams;
@@ -58,19 +59,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
           </div>
 
           {view.notice?.kind === "not_allowed" ? (
-            <output className="flex flex-col gap-1 rounded-card border border-gray-6 bg-gray-2 p-4">
-              <p className="font-medium text-14 text-gray-12">This site is invite-only</p>
-              <p className="text-13 text-gray-11">
-                Your account isn't on the invite list. Email{" "}
-                <a
-                  href="mailto:support@leetlog.dev"
-                  className="text-accent-text underline underline-offset-2"
-                >
-                  support@leetlog.dev
-                </a>{" "}
-                to request access.
-              </p>
-            </output>
+            <InviteOnlyNotice />
           ) : view.notice?.kind === "error" ? (
             <p
               role="alert"

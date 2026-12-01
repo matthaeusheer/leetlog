@@ -7,6 +7,7 @@ import { Input, Label } from "@/components/ui/input";
 import { safeNext as toSafeNext } from "@/lib/auth/safe-next";
 import { DEV_PASSWORD, DEV_PERSONAS } from "@/lib/dev-personas";
 import { track } from "@/lib/telemetry";
+import { EmailCodeForm } from "./email-code-form";
 
 /**
  * The browser Supabase client is about 70 kB gzipped and only needed once someone signs in, so it
@@ -14,7 +15,10 @@ import { track } from "@/lib/telemetry";
  */
 const loadSupabase = () => import("@/lib/supabase/client").then((module) => module.createClient());
 
-/** The Google button and its error, then `children` (the mode switch link), then the dev login if enabled. */
+/**
+ * The Google button and its error, an "or" divider, the Email code block, then `children` (the
+ * mode switch link), then the dev login if enabled.
+ */
 export function LoginForm({
   next,
   devLogin,
@@ -88,6 +92,14 @@ export function LoginForm({
           {error}
         </p>
       ) : null}
+
+      <div className="flex items-center gap-3 text-12 text-gray-11">
+        <span aria-hidden="true" className="h-px flex-1 bg-gray-6" />
+        or
+        <span aria-hidden="true" className="h-px flex-1 bg-gray-6" />
+      </div>
+
+      <EmailCodeForm next={next} disabled={pending !== null} />
 
       {children}
 
