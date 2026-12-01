@@ -219,8 +219,12 @@ _Avoid_: Test account, fake user
 A new account: its first successful sign-in.
 _Avoid_: Registration, new user
 
+**Email code**:
+A sign-in route: the user types their email, receives a one-time code and enters it on the same page. No password and no link. The first one is the Sign-up; there is no separate registration. One account per email address: Google and Email code with the same address reach the same account. While `ALLOWED_EMAILS` is set, an address not on it gets no code.
+_Avoid_: Magic link, passwordless login, email login, OTP
+
 **Login**:
-A successful sign-in by any route (Google, the dev sign-in form, "View as persona"). Entering the Demo is not a Login. Counted per sign-in, not per person.
+A successful sign-in by any route (Google, Email code, the dev sign-in form, "View as persona"). Entering the Demo is not a Login. Counted per sign-in, not per person.
 _Avoid_: Session, visit
 
 **Customer**:
