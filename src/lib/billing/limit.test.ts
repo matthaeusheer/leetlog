@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLimitError, limitState, NEARING_FROM, PROBLEM_LIMIT } from "./limit";
+import { isLimitError, limitNotice, limitState, NEARING_FROM, PROBLEM_LIMIT } from "./limit";
 
 describe("limitState", () => {
   it("shows nothing to Pro and Lifetime, whatever the count", () => {
@@ -32,6 +32,24 @@ describe("limitState", () => {
   it("is lapsed-over-limit for a Free user with more than 20 Problems", () => {
     expect(limitState("free", 21)).toEqual({ kind: "lapsed-over-limit", used: 21, limit: 20 });
     expect(limitState("free", 35).kind).toBe("lapsed-over-limit");
+  });
+});
+
+describe("limitNotice", () => {
+  it("says nothing well under the limit: a bare count reads like paging", () => {
+    expect(limitNotice(limitState("free", 0))).toBeNull();
+    expect(limitNotice(limitState("free", 14))).toBeNull();
+    expect(limitNotice(limitState("pro", 20))).toBeNull();
+  });
+
+  it("counts down the problems left once nearing the limit", () => {
+    expect(limitNotice(limitState("free", 15))).toBe("5 problems left on Free");
+    expect(limitNotice(limitState("free", 19))).toBe("1 problem left on Free");
+  });
+
+  it("says when none are left, and by how many a lapsed user is over", () => {
+    expect(limitNotice(limitState("free", 20))).toBe("No problems left on Free");
+    expect(limitNotice(limitState("free", 23))).toBe("23 problems, Free allows 20");
   });
 });
 

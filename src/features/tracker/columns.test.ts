@@ -24,6 +24,19 @@ describe("Tracker column widths", () => {
     expect(rem("w-table-min")).toBeLessThanOrEqual(74 * 0.84);
   });
 
+  it("fit a 1280px window beside the nav, so the Tracker never scrolls sideways there", () => {
+    // The app is at 110% (1rem = 17.6px); the nav is 13.75rem.
+    expect(rem("w-table-min")).toBeLessThanOrEqual(1280 / 17.6 - 13.75);
+  });
+
+  it("give the problem side at most 36.5rem, 40rem before #346: the attempt side gets the rest", () => {
+    const problem = COLUMNS.filter((column) => column.scope === "problem").reduce(
+      (sum, column) => sum + rem(column.width ?? ""),
+      0,
+    );
+    expect(problem).toBeLessThanOrEqual(36.5);
+  });
+
   it("fit Redo and Date to a day and month (31.12.), at most 4rem", () => {
     for (const id of ["redo", "date"]) {
       expect(rem(COLUMNS.find((column) => column.id === id)?.width ?? "")).toBeLessThanOrEqual(4);

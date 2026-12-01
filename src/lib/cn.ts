@@ -21,6 +21,7 @@ const twMerge = extendTailwindMerge({
         "section",
         "hero",
         { hero: ["mark", "mark-sm"] },
+        { num: ["1", "2", "3", "4"] },
         {
           col: [
             "xs",
