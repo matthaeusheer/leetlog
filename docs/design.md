@@ -153,7 +153,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 | Shortcut tooltip | |
 |---|---|
-| Opens | 600ms hover or keyboard focus (not on click); next item at once while one is open |
+| Opens | 600ms hover or keyboard focus (not on click); hovering on to the next item: at once |
 | Closes | leave, blur, Escape, click |
 | Where | rail only; not the phone drawer |
 | Why | the one exception to "Tooltips only on data": teaches the `g` keys without cluttering the items |
@@ -290,7 +290,8 @@ Never a two-digit year (`22.11.25` reads like two days). No year headings: the T
 - Settings, Theme card (every width, the only control on phones): Dark / Light / System, saves on change.
 
 ## Overlays
-Tooltips: a dark pill in both themes (`gray-12` in light; `gray-3` with a `gray-6` border in dark), 12px text. Tooltips render in a portal with fixed positioning and are clamped to the viewport, so scroll containers never clip them (`useChartTooltip`).
+- Tooltips: dark pill in both themes (light `gray-12`; dark `gray-3` + `gray-6` border), 12px (`TOOLTIP_SURFACE`).
+- Portal, fixed, clamped to the viewport: scroll containers never clip them (`useChartTooltip`).
 
 ## Banned
 Gradients, glassmorphism, emoji in the UI, colored section backgrounds (except the Get-started banner: `get-started` fill + border, mixed from `heat-1`/`heat-2`), card shadows, centered hero layouts (the exceptions for gradient and centring: [Marketing surface](#marketing-surface); in the app only the Spotlight's glow, see [Motion](#motion)), and **arbitrary Tailwind values** (`p-[13px]`, `text-[#fff]`). `scripts/check-arbitrary.mjs` fails CI on arbitrary values outside `tokens.css`. Arbitrary *variants* (`data-[state=open]:`) are allowed.

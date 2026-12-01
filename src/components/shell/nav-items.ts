@@ -35,6 +35,5 @@ export function goShortcut(item: NavItem) {
   return {
     label: `Go to ${item.label}`,
     keys: ["G", item.key.toUpperCase()],
-    ariaKeyShortcuts: `g ${item.key}`,
   };
 }

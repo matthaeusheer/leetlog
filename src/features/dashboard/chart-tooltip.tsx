@@ -2,6 +2,7 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TOOLTIP_SURFACE } from "@/components/ui/tooltip";
 
 type State = { x: number; y: number; content: React.ReactNode } | null;
 
@@ -62,7 +63,7 @@ function Tooltip({ x, y, content }: { x: number; y: number; content: React.React
     <div
       ref={ref}
       role="tooltip"
-      className="pointer-events-none fixed z-50 max-w-popover rounded-control border border-gray-12 bg-gray-12 px-2 py-1 text-12 text-gray-1 shadow-popover dark:border-gray-6 dark:bg-gray-3 dark:text-gray-12"
+      className={`pointer-events-none fixed z-50 max-w-popover shadow-popover ${TOOLTIP_SURFACE}`}
       style={{
         left: position?.left ?? x,
         top: position?.top ?? y,

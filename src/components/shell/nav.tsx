@@ -33,9 +33,7 @@ function ShortcutHint({ label, keys }: { label: string; keys: string[] }) {
           // biome-ignore lint/suspicious/noArrayIndexKey: a fixed sequence in which G may repeat
           <span key={index} className="contents">
             {index > 0 ? "then" : null}
-            <Kbd className="h-5 min-w-5 border-gray-11 bg-gray-12 text-gray-1 dark:border-gray-7 dark:bg-gray-4 dark:text-gray-12">
-              {key}
-            </Kbd>
+            <Kbd onTooltip>{key}</Kbd>
           </span>
         ))}
       </span>
@@ -74,7 +72,6 @@ function NavLink({
       onTouchStart={() => setIntent(true)}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
-      aria-keyshortcuts={drawer ? undefined : shortcut.ariaKeyShortcuts}
       className={cn(
         "flex items-center rounded-control transition-colors duration-150 ease-out",
         drawer ? "h-tap gap-3 px-3 text-15" : "h-8 gap-2 px-2 text-14",

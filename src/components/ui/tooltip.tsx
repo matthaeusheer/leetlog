@@ -6,6 +6,10 @@ import { cn } from "@/lib/cn";
 
 export const TooltipProvider = T.Provider;
 
+/** Every tooltip's pill, the chart's too: dark in both themes, bordered on the dark page. */
+export const TOOLTIP_SURFACE =
+  "rounded-control border border-gray-12 bg-gray-12 px-2 py-1 text-12 text-gray-1 dark:border-gray-6 dark:bg-gray-3 dark:text-gray-12";
+
 export function Tooltip({
   content,
   children,
@@ -74,8 +78,7 @@ export function Tooltip({
         <T.Content
           side={side}
           sideOffset={4}
-          // A dark pill in both themes: bordered on the dark page.
-          className="z-50 animate-fade-in rounded-control border border-gray-12 bg-gray-12 px-2 py-1 text-12 text-gray-1 dark:border-gray-6 dark:bg-gray-3 dark:text-gray-12"
+          className={cn("z-50 animate-fade-in", TOOLTIP_SURFACE)}
         >
           {content}
         </T.Content>

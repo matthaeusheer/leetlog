@@ -12,12 +12,11 @@ describe("goShortcut", () => {
     expect(goShortcut(item("/tracker"))).toEqual({
       label: "Go to Tracker",
       keys: ["G", "T"],
-      ariaKeyShortcuts: "g t",
     });
   });
 
   it("uses the page's own key, even when it is G again", () => {
     expect(goShortcut(item("/graph")).keys).toEqual(["G", "G"]);
-    expect(goShortcut(item("/templates")).ariaKeyShortcuts).toBe("g e");
+    expect(goShortcut(item("/templates")).keys).toEqual(["G", "E"]);
   });
 });
