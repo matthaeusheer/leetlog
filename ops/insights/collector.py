@@ -1,8 +1,10 @@
 """LeetLog Insights collector (stdlib only): probes and Supabase metrics into VictoriaMetrics.
 
 Every INSIGHTS_INTERVAL_SECONDS (default 60) it
-  * probes GET <app>/login on Test (with the Vercel protection bypass header) and
-    Production, and pushes leetlog_probe_up / _status_code / _duration_seconds;
+  * every INSIGHTS_PROBE_INTERVAL_SECONDS (default 600) only: probes GET <app>/login on
+    Test (with the Vercel protection bypass header) and Production, and pushes
+    leetlog_probe_up / _status_code / _duration_seconds. Rarer than the rest because
+    each probe runs the app's proxy and renders /login on Vercel (Fluid Active CPU);
   * pulls each configured Supabase project's Prometheus metrics endpoint
     (Test always; Production only when its URL and secret key are configured) and
     pushes them with an env label;
@@ -35,7 +37,7 @@ USER_AGENT = "leetlog-insights-probe"
 # Environment -> the app's base URL; /login is probed on each.
 APPS = {
     "test": "https://leetlog-test.vercel.app",
-    "prod": "https://leetlog-prod.vercel.app",
+    "prod": "https://leetlog.dev",
 }
 PROBE_PATH = "/login"
 # Families that only describe the exporters themselves; everything else is kept.
@@ -77,6 +79,8 @@ class Config:
     victoriametrics: str
     interval: float
     timeout: float
+    # Seconds between Site probes (each one costs Vercel CPU, so rarer than `interval`).
+    probe_interval: float = 600.0
     # Environment -> the plan's database size quota in bytes (only where one is set).
     size_limits: dict[str, int] = field(default_factory=dict)
     # Names of settings that were set but invalid (their values are never logged).
@@ -119,6 +123,7 @@ def load_config(env: dict[str, str]) -> Config:
         victoriametrics=env.get("INSIGHTS_VICTORIAMETRICS_URL", "http://127.0.0.1:8428").rstrip("/"),
         interval=float(env.get("INSIGHTS_INTERVAL_SECONDS", "60")),
         timeout=float(env.get("INSIGHTS_TIMEOUT_SECONDS", "10")),
+        probe_interval=float(env.get("INSIGHTS_PROBE_INTERVAL_SECONDS", "600")),
         size_limits=size_limits,
         invalid_settings=invalid,
     )
@@ -233,9 +238,10 @@ def log(message: str) -> None:
     print(message, flush=True)
 
 
-def run_once(config: Config, failing: dict[str, str]) -> None:
-    """One collection cycle. `failing` maps failing jobs to their problem, so each
-    failure, change of problem and recovery is logged once, not every minute."""
+def run_once(config: Config, failing: dict[str, str], probe: bool = True) -> None:
+    """One collection cycle; `probe` says whether the Site probes are due this cycle.
+    `failing` maps failing jobs to their problem, so each failure, change of problem
+    and recovery is logged once, not every minute."""
 
     def report(job: str, problem: str | None) -> None:
         if problem is None:
@@ -247,13 +253,13 @@ def run_once(config: Config, failing: dict[str, str]) -> None:
 
     # The plan limits are configuration: pushed every cycle, with or without a Supabase key.
     lines = [size_limit_lines(config.size_limits)]
-    for probe in config.probes:
-        result = run_probe(probe, config.timeout)
+    for target in config.probes if probe else []:
+        result = run_probe(target, config.timeout)
         lines.append(probe_lines(result))
         if result.up:  # so the data age also rises while a probe keeps failing
-            lines.append(success_line("probe", probe.env, time.time()))
+            lines.append(success_line("probe", target.env, time.time()))
         report(
-            f"probe {probe.env}/{probe.target}",
+            f"probe {target.env}/{target.target}",
             None if result.up else f"down (status {result.status_code})",
         )
     try:
@@ -283,7 +289,8 @@ def startup_messages(config: Config) -> list[str]:
     limits = ", ".join(config.size_limits) or "none"
     messages = [
         f"collector started: {len(config.probes)} probes, Supabase metrics for {envs}, "
-        f"database size limit for {limits}, every {config.interval:g} s"
+        f"database size limit for {limits}, every {config.interval:g} s "
+        f"(probes every {config.probe_interval:g} s)"
     ]
     if not any(p.headers for p in config.probes):
         messages.append("no Vercel bypass secret: the Test probe will see Deployment Protection (401)")
@@ -299,10 +306,14 @@ def main() -> int:
     for message in startup_messages(config):
         log(message)
     failing: dict[str, str] = {}
+    next_probe = time.monotonic()
     while not stop.is_set():
         started = time.monotonic()
+        probe = started >= next_probe
+        if probe:
+            next_probe = started + config.probe_interval
         try:
-            run_once(config, failing)
+            run_once(config, failing, probe)
         except Exception as error:  # noqa: BLE001 - one bad cycle must not stop the loop
             log(f"cycle failed: {describe(error)}")
         stop.wait(max(1.0, config.interval - (time.monotonic() - started)))

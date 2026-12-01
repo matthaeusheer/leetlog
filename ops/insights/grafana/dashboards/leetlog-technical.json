@@ -1,7 +1,7 @@
 {
   "title": "LeetLog Technical",
   "uid": "leetlog-technical",
-  "description": "Is LeetLog up, fast and healthy? Availability and Response Time from the Site probe (an anonymous request for /login once a minute from the agent VM), Web Vitals and App errors recorded by the app, and the Supabase project's Auth and database health for the selected Environment. Data: VictoriaMetrics (fed by leetlog-insights-collector) and the Environment's insights views. Source: leetlog ops/insights.",
+  "description": "Is LeetLog up, fast and healthy? Availability and Response Time from the Site probe (an anonymous request for /login every 10 minutes from the agent VM), Web Vitals and App errors recorded by the app, and the Supabase project's Auth and database health for the selected Environment. Data: VictoriaMetrics (fed by leetlog-insights-collector) and the Environment's insights views. Source: leetlog ops/insights.",
   "tags": ["leetlog", "insights"],
   "editable": false,
   "graphTooltip": 1,
@@ -69,7 +69,7 @@
       "id": 1,
       "type": "stat",
       "title": "Availability (24 h)",
-      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. Share of the last 24 hours' Site probes that got a 2xx or 3xx answer within 10 s. Always the last 24 hours, whatever the time range.",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) every 10 minutes from the agent VM; no account or cookies. Share of the last 24 hours' Site probes that got a 2xx or 3xx answer within 10 s. Always the last 24 hours, whatever the time range.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -141,7 +141,7 @@
       "id": 32,
       "type": "stat",
       "title": "Last Status Code",
-      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. The HTTP status of the latest Site probe: green for 2xx or 3xx (redirects are not followed), red otherwise; \"Timeout or No Answer\" when no answer came within 10 s.",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) every 10 minutes from the agent VM; no account or cookies. The HTTP status of the latest Site probe: green for 2xx or 3xx (redirects are not followed), red otherwise; \"Timeout or No Answer\" when no answer came within 10 s.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -228,7 +228,7 @@
       "id": 33,
       "type": "stat",
       "title": "Downtime in Range",
-      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. Time with a failed Site probe in the selected time range: the number of failed probes (no 2xx or 3xx within 10 s) times the collector's default 60 s interval. 0 means every probe that ran succeeded; minutes without a probe (collector not running) are not counted.",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) every 10 minutes from the agent VM; no account or cookies. Time with a failed Site probe in the selected time range: the number of failed probes (no 2xx or 3xx within 10 s) times the collector's default 600 s probe interval. 0 means every probe that ran succeeded; time without a probe (collector not running) are not counted.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -283,7 +283,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time(leetlog_probe_up{env=\"$env\"}[$__range])) - sum(sum_over_time(leetlog_probe_up{env=\"$env\"}[$__range]))) * 60",
+          "expr": "(sum(count_over_time(leetlog_probe_up{env=\"$env\"}[$__range])) - sum(sum_over_time(leetlog_probe_up{env=\"$env\"}[$__range]))) * 600",
           "legendFormat": "__auto",
           "refId": "A",
           "instant": true,
@@ -295,7 +295,7 @@
       "id": 34,
       "type": "state-timeline",
       "title": "Site Probe Results",
-      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. Up (green) is a 2xx or 3xx answer within 10 s, Down (red) anything else. Gaps mean the collector did not run.",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) every 10 minutes from the agent VM; no account or cookies. Up (green) is a 2xx or 3xx answer within 10 s, Down (red) anything else. Gaps mean the collector did not run.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -397,7 +397,7 @@
       "id": 2,
       "type": "stat",
       "title": "Response Time p95",
-      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. 95th percentile of the Site probe's full response time over the selected time range.",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) every 10 minutes from the agent VM; no account or cookies. 95th percentile of the Site probe's full response time over the selected time range.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -682,7 +682,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "Response Time",
-      "description": "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the agent VM; no account or cookies. Each Site probe's full response time (timeout 10 s) and the 95th percentile over the last hour. Gaps mean the collector did not run.",
+      "description": "Site probe: an anonymous request for the public sign-in page (/login) every 10 minutes from the agent VM; no account or cookies. Each Site probe's full response time (timeout 10 s) and the 95th percentile over the last hour. Gaps mean the collector did not run.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -1988,7 +1988,7 @@
           "id": 11,
           "type": "timeseries",
           "title": "Collector Data Age",
-          "description": "Seconds since the collector last succeeded, per job (probe, supabase). It runs every 60 s; a rising line means it stopped (systemctl status leetlog-insights-collector). Production's supabase job only exists once a Production key is configured.",
+          "description": "Seconds since the collector last succeeded, per job (probe, supabase). Supabase every 60 s, the probe every 600 s (a sawtooth up to 10 min is normal); a line rising past that means it stopped (systemctl status leetlog-insights-collector). Production's supabase job only exists once a Production key is configured.",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
