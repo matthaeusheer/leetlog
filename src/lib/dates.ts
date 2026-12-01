@@ -36,7 +36,12 @@ export function formatDateShort(iso: string): string {
 
 /** `DD.MM.` in the current year, `DD.MM.YYYY` in any other (docs/design.md, "Dates and years"). */
 export function formatDateCompact(iso: string, today: string = todayIso()): string {
-  return iso.slice(0, 4) === today.slice(0, 4) ? formatDateShort(iso) : formatDate(iso);
+  return isOtherYear(iso, today) ? formatDate(iso) : formatDateShort(iso);
+}
+
+/** Whether a date falls in another year than today. */
+export function isOtherYear(iso: string, today: string = todayIso()): boolean {
+  return iso.slice(0, 4) !== today.slice(0, 4);
 }
 
 /**
@@ -45,7 +50,7 @@ export function formatDateCompact(iso: string, today: string = todayIso()): stri
  */
 export function formatDateNarrow(iso: string, today: string = todayIso()): string {
   const [year, month] = iso.split("-");
-  return year === today.slice(0, 4) ? formatDateShort(iso) : `${month}.${year}`;
+  return isOtherYear(iso, today) ? `${month}.${year}` : formatDateShort(iso);
 }
 
 /** `Nov. 20th`: month abbreviation and day with ordinal suffix. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chipFilter, typeAheadKey } from "./type-ahead";
+import { CLEAR_VALUE, chipFilter, typeAheadKey } from "./type-ahead";
 
 /** The options in the order the dropdown lists them once filtered, as cmdk ranks them. */
 const ranked = (labels: string[], search: string) =>
@@ -33,10 +33,14 @@ describe("chipFilter", () => {
     expect(ranked(SOLVED, "q")).toEqual([]);
   });
 
-  it("matches Clear by its keywords too, after any label", () => {
-    expect(chipFilter("Clear", "n", ["none"])).toBeGreaterThan(0);
-    expect(chipFilter("No", "n")).toBeGreaterThan(chipFilter("Clear", "n", ["none"]));
-    expect(chipFilter("Clear", "x", ["none"])).toBe(0);
+  it("matches Clear only by its keywords, after any label", () => {
+    const clear = (search: string) => chipFilter(CLEAR_VALUE, search, ["clear", "none"]);
+    expect(clear("n")).toBeGreaterThan(0);
+    expect(clear("cl")).toBeGreaterThan(0);
+    expect(chipFilter("No", "n")).toBeGreaterThan(clear("n"));
+    expect(chipFilter("Combinatorics", "c")).toBeGreaterThan(clear("c"));
+    expect(clear("_")).toBe(0);
+    expect(clear("x")).toBe(0);
   });
 
   it("keeps every option while nothing is typed", () => {
@@ -61,6 +65,11 @@ describe("typeAheadKey", () => {
     }
     expect(key("k", { metaKey: true })).toBeNull();
     expect(key("y", { ctrlKey: true })).toBeNull();
-    expect(key("y", { altKey: true })).toBeNull();
+    expect(key("y", { altKey: true, metaKey: true })).toBeNull();
+  });
+
+  it("takes a letter typed with AltGr or Option", () => {
+    expect(key("ą", { ctrlKey: true, altKey: true })).toBe("ą");
+    expect(key("ø", { altKey: true })).toBe("ø");
   });
 });

@@ -15,7 +15,7 @@ import {
   CommandList,
 } from "./command";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
-import { chipFilter, typeAheadKey } from "./type-ahead";
+import { CLEAR_VALUE, chipFilter, typeAheadKey } from "./type-ahead";
 
 export type ChipOption<V extends string = string> = { value: V; label: string; tint: Tint };
 
@@ -139,8 +139,8 @@ export function ChipSelect<V extends string>({
               ))}
               {clearable && value !== null ? (
                 <CommandItem
-                  value="Clear"
-                  keywords={["none"]}
+                  value={CLEAR_VALUE}
+                  keywords={["clear", "none"]}
                   onSelect={() => {
                     onChange(null);
                     setOpen(false);

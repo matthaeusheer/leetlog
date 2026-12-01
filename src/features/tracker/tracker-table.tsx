@@ -22,7 +22,7 @@ import { ProblemName } from "@/components/ui/problem-name";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { LinkedEntity } from "@/features/links/queries";
 import { cn } from "@/lib/cn";
-import { formatDate, formatDateNarrow, todayIso } from "@/lib/dates";
+import { formatDate, formatDateNarrow, isOtherYear } from "@/lib/dates";
 import {
   DIFFICULTIES,
   type Difficulty,
@@ -76,7 +76,7 @@ const NO_LINKS: LinkedEntity[] = [];
 
 /** The whole date, as a tooltip where the narrow Date and Redo cells leave its day out. */
 const narrowDateTitle = (iso: string | null) =>
-  iso && iso.slice(0, 4) !== todayIso().slice(0, 4) ? formatDate(iso) : undefined;
+  iso && isOtherYear(iso) ? formatDate(iso) : undefined;
 
 const rowButton =
   "inline-flex size-6 shrink-0 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12";
