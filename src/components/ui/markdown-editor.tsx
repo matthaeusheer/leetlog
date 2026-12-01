@@ -17,7 +17,7 @@ export type MarkdownEditorProps = {
   placeholder?: string;
   id?: string;
   autoFocus?: boolean;
-  /** On the field box: height limits, e.g. `max-h-reflection-max`. */
+  /** On the field box: height limits, e.g. `max-h-reflection-room`. */
   className?: string;
   /** Bubbles from the text: hosts read ⌘↵ here. */
   onKeyDown?: React.KeyboardEventHandler<HTMLElement>;

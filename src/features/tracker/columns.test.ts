@@ -19,9 +19,15 @@ describe("Tracker column widths", () => {
     expect(sum).toBeCloseTo(rem("w-table-min"));
   });
 
-  it("make the table at least 12% narrower than the 74rem before the compact Tracker", () => {
-    // 20% before the Links column (#310), which costs a narrow 6rem.
-    expect(rem("w-table-min")).toBeLessThanOrEqual(74 * 0.88);
+  it("make the table at least 16% narrower than the 74rem before the compact Tracker", () => {
+    // 20% before the Links column (#310), which costs a narrow 6rem; narrower Redo and Date (#336).
+    expect(rem("w-table-min")).toBeLessThanOrEqual(74 * 0.84);
+  });
+
+  it("fit Redo and Date to a day and month (31.12.), at most 4rem", () => {
+    for (const id of ["redo", "date"]) {
+      expect(rem(COLUMNS.find((column) => column.id === id)?.width ?? "")).toBeLessThanOrEqual(4);
+    }
   });
 
   it("keep the Links column narrow at most 6rem", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateCompact, formatDayFull, formatDayOrdinal } from "./dates";
+import { formatDateCompact, formatDateNarrow, formatDayFull, formatDayOrdinal } from "./dates";
 
 describe("formatDayOrdinal", () => {
   it("writes the month and the day with an ordinal suffix", () => {
@@ -21,6 +21,17 @@ describe("formatDateCompact", () => {
     expect(formatDateCompact("2026-01-01", "2026-11-22")).toBe("01.01.");
     expect(formatDateCompact("2025-12-31", "2026-01-01")).toBe("31.12.2025");
     expect(formatDateCompact("2027-01-05", "2026-11-22")).toBe("05.01.2027");
+  });
+});
+
+describe("formatDateNarrow", () => {
+  it("is the day and month in the current year", () => {
+    expect(formatDateNarrow("2026-01-01", "2026-11-22")).toBe("01.01.");
+  });
+
+  it("is the month and the whole year in any other, never a two-digit year", () => {
+    expect(formatDateNarrow("2025-12-31", "2026-01-01")).toBe("12.2025");
+    expect(formatDateNarrow("2027-01-05", "2026-11-22")).toBe("01.2027");
   });
 });
 

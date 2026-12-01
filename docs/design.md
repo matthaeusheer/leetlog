@@ -41,7 +41,8 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 | 12 | Primary text |
 
 - **Accent** (blue): `accent` (solid), `accent-text`, `accent-subtle`. Focus rings, selection, links. Nothing else.
-  - Tracker cells: one indicator for every cell, a 2px inset `accent` ring, on keyboard focus and while its picker or editor is open (`cellTriggerClass`, `cellRingClass`).
+  - Tracker cells: one indicator for every cell, a 2px inset `accent` ring, on keyboard focus and while its picker or editor is open (`cellTriggerClass`, `cellRingClass`). Never under Done/Retry: on their row the Reflection ends where they begin (`row-done`).
+  - Dropdown cells (Topic, Difficulty, Before?, Solved?): a letter typed on the focused cell opens it with that letter searched; best match preselected (`y` + Enter = Yes). Plain focus opens nothing; `g` + key needs the focus off the cell.
 - **Semantic states**: `danger`, `danger-subtle`, `warning` (overdue dates). Never used for data.
 - Every color has a light value (`:root`) and a dark value (`.dark` on `<html>`).
 
@@ -248,7 +249,8 @@ Day first, as `DD.MM.YYYY`. Stored as ISO days without a time; "today" is the vi
 
 | Where | Format | Why |
 |---|---|---|
-| Lists and dense columns (Tracker Date and Redo, filter pills) | `22.11.` in the current year, `22.11.2025` in any other (`formatDateCompact`) | The year appears exactly when it differs from what one assumes |
+| Lists and dense columns (filter pills, Dashboard) | `22.11.` in the current year, `22.11.2025` in any other (`formatDateCompact`) | The year appears exactly when it differs from what one assumes |
+| Tracker Date and Redo (narrow) | `22.11.` in the current year, `11.2025` in any other, then the whole date in the tooltip (`formatDateNarrow`) | Columns sized for `31.12.`; the year still shows when it differs |
 | A date on its own (sheet, pickers, tooltips) | always with the year (`formatDate`, `formatDayFull`) | Nothing around it implies one |
 | Heatmap | one calendar year at a time, chosen in its dropdown | The year is the frame |
 
