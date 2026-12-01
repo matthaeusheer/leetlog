@@ -157,7 +157,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
   const [playing, setPlaying] = useState(false);
 
   // Layout once for the whole graph, so the replay grows in place.
-  const { nodes, edges, byKey } = useMemo(() => {
+  const { nodes, edges } = useMemo(() => {
     const anchors = topicPositions(graph.nodes);
     const simNodes: SimNode[] = graph.nodes.map((node) => {
       const homes = node.topics.map((id) => anchors.get(id)).filter(Boolean) as {
@@ -213,7 +213,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
       .force("y", forceY<SimNode>((node) => node.homeY).strength(0.2))
       .stop();
     for (let tick = 0; tick < 300; tick++) simulation.tick();
-    return { nodes: simNodes, edges: simEdges as SimEdge[], byKey: index };
+    return { nodes: simNodes, edges: simEdges as SimEdge[] };
   }, [graph]);
 
   const neighbors = useMemo(() => {
@@ -450,8 +450,6 @@ export function GraphView({ graph }: { graph: GraphData }) {
   const countable = nodes.filter((node) => node.kind !== "topic" && visible.nodes.has(node.key));
   const totalCount = countable.length;
   const shownCount = countable.filter((node) => matches.has(node.key)).length;
-  const hoveredTopic =
-    hovered && hovered.kind !== "topic" ? byKey.get(`topic:${hovered.topics[0]}`) : null;
   // How far the replay is, for the time bar's filled part (all of it when there is one moment).
   const fill = times.max > times.min ? ((time - times.min) / (times.max - times.min)) * 100 : 100;
 
@@ -548,24 +546,6 @@ export function GraphView({ graph }: { graph: GraphData }) {
             setView(zoomAt(transform.current, { x: sx, y: sy }, Math.exp(-event.deltaY * 0.0015)));
           }}
         />
-
-        {hovered ? (
-          <div className="pointer-events-none absolute top-3 left-3 flex max-w-popover animate-fade-in flex-col gap-1 rounded-card bg-gray-1 px-3 py-2 text-12 shadow-popover">
-            <span className="font-medium text-13 text-gray-12">{hovered.title}</span>
-            <span className="text-gray-11">
-              {hovered.kind === "topic"
-                ? `${hovered.problemCount ?? 0} problems`
-                : [hovered.kind[0].toUpperCase() + hovered.kind.slice(1), hoveredTopic?.title]
-                    .filter(Boolean)
-                    .join(" · ")}
-            </span>
-            {neighbors.get(hovered.key)?.size ? (
-              <span className="text-gray-10 tabular-nums">
-                {neighbors.get(hovered.key)?.size} links
-              </span>
-            ) : null}
-          </div>
-        ) : null}
 
         <ul className="sr-only">
           {nodes.filter(isShown).map((node) => (

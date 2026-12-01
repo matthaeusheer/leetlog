@@ -1,6 +1,6 @@
 # Install the app
 
-From the browser, no app store ([ADR 0017](adr/0017-installed-app-without-service-worker.md)). Same steps in the app: Account → Install app.
+From the browser, no app store ([ADR 0017](adr/0017-installed-app-without-service-worker.md)). Same steps in the app: Settings → Install app.
 
 | Platform | Steps |
 |---|---|

@@ -13,7 +13,7 @@ Status: accepted.
 | Piece | Choice |
 |---|---|
 | Install path | Browser-native: Chrome/Edge "Install app", Safari Share → Add to Home Screen. No in-app install button. |
-| In-app guidance | Text steps only, collapsed: Account → Install app. |
+| In-app guidance | Text steps only, collapsed: Settings → Install app. |
 | Service worker | None. No offline mode. |
 | Per environment | Test environment and PR previews: name **LeetLog Test**, red tile icons. Production: **LeetLog**. Picked at build time from `isTestEnvironment()`. |
 | Separation | Different origins (`test.leetlog.dev`, `leetlog.dev`) → separate installs; the manifest `id` stays `/`. |

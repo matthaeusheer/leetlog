@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { AvatarCard } from "@/features/settings/avatar-card";
 import { DisplayNameCard } from "@/features/settings/display-name-card";
 import { GoalCard } from "@/features/settings/goal-card";
+import { InstallAppCard } from "@/features/settings/install-app";
 import { ThemeCard } from "@/features/settings/theme-card";
 import { avatarUrl } from "@/lib/auth/avatar";
 import { defaultDisplayName } from "@/lib/settings/display-name";
@@ -47,6 +48,7 @@ export default async function SettingsPage() {
       <Card className="mt-4">
         <ThemeCard />
       </Card>
+      <InstallAppCard className="mt-4" />
     </PageColumn>
   );
 }

@@ -3,7 +3,6 @@ import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
 import { DeleteAccountDialog } from "@/features/account/delete-account-dialog";
-import { InstallAppCard } from "@/features/account/install-app";
 import { PersonaSwitcher } from "@/features/account/persona-switcher";
 import { BillingButtons } from "@/features/billing/billing-buttons";
 import { isPersonaAdmin } from "@/lib/auth/persona-env";
@@ -94,7 +93,6 @@ export default async function AccountPage({
           </CardBody>
         </Card>
       ) : null}
-      <InstallAppCard className="mt-4" />
       <Card className="mt-4">
         <CardBody
           title="Danger zone"
