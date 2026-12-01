@@ -47,7 +47,7 @@ export const FAQ: readonly FaqItem[] = [
   {
     question: "Can I install LeetLog as an app?",
     answer:
-      "Yes, install it from your browser with Add to Home Screen or Install app, no app store needed, and find the steps under Account → Install app once you log in.",
+      "Yes, install it from your browser with Add to Home Screen or Install app, no app store needed, and find the steps under Settings → Install app once you log in.",
   },
   {
     question: "Is LeetLog affiliated with LeetCode?",
