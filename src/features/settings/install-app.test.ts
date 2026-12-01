@@ -58,3 +58,18 @@ describe("Install app card", () => {
     expect(html).toContain("Share → Add to Home Screen");
   });
 });
+
+describe("Install app placement", () => {
+  const settings = readFileSync("src/app/(app)/settings/page.tsx", "utf8");
+  const account = readFileSync("src/app/(app)/account/page.tsx", "utf8");
+
+  it("ends the Settings page", () => {
+    const jsx = settings.slice(settings.indexOf("return ("));
+    expect(jsx.indexOf("<InstallAppCard")).toBeGreaterThan(jsx.indexOf("<ThemeCard"));
+    expect(jsx.slice(jsx.indexOf("<InstallAppCard"))).not.toMatch(/<Card\b/);
+  });
+
+  it("is gone from Account", () => {
+    expect(account).not.toContain("InstallAppCard");
+  });
+});
