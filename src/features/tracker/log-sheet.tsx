@@ -112,7 +112,7 @@ export function LogSheet({
       <D.Portal>
         <D.Content
           aria-describedby={undefined}
-          className="fixed inset-0 z-50 flex animate-fade-in flex-col bg-gray-1 text-gray-12 outline-none sm:hidden"
+          className="fixed inset-0 z-50 flex animate-fade-in flex-col bg-gray-1 pt-safe pb-safe text-gray-12 outline-none sm:hidden"
         >
           <div className="flex h-12 shrink-0 items-center gap-1 border-gray-6 border-b px-1">
             {state?.step === "form" && state.back ? (

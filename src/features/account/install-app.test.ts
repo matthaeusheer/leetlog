@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { INSTALL_STEPS, INSTALL_UPDATES_LINE } from "./install-app";
+import { INSTALL_STEPS, INSTALL_UPDATES_LINE, InstallAppCard } from "./install-app";
 
 const path = (platformWord: string) =>
   INSTALL_STEPS.find((p) => p.platform.includes(platformWord))?.steps.join(" → ");
@@ -37,5 +39,22 @@ describe("Install app steps", () => {
       expect(doc).toContain(`| ${platform} | ${steps.join(" → ")} |`);
     }
     expect(doc).toContain(INSTALL_UPDATES_LINE);
+  });
+});
+
+describe("Install app card", () => {
+  const html = renderToStaticMarkup(createElement(InstallAppCard));
+  const summary = html.slice(html.indexOf("<summary"), html.indexOf("</summary>"));
+
+  it("shows the title and the one-line description while collapsed", () => {
+    expect(summary).toContain("Install app");
+    expect(summary).toContain(
+      "Installation instructions to install LeetLog as a native app on your device.",
+    );
+  });
+
+  it("keeps the steps behind the expand", () => {
+    expect(summary).not.toContain("Add to Home Screen");
+    expect(html).toContain("Share → Add to Home Screen");
   });
 });

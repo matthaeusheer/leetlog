@@ -14,16 +14,23 @@ export const INSTALL_STEPS: readonly InstallPath[] = [
 /** No service worker, so an Installed app always loads the latest version. */
 export const INSTALL_UPDATES_LINE = "Updates arrive on their own; no reinstall needed.";
 
+/** Under the title, also while collapsed; the steps stay behind the expand. */
+const INSTALL_DESCRIPTION =
+  "Installation instructions to install LeetLog as a native app on your device.";
+
 /** Collapsed by default: native `<details>`, like the landing FAQ rows. */
 export function InstallAppCard({ className }: { className?: string }) {
   return (
     <Card className={className}>
       <details className="group bg-card-body">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-card p-6 font-semibold group-open:pb-4 focus-visible:-outline-offset-2 text-16 text-gray-12 tracking-tight [&::-webkit-details-marker]:hidden">
-          Install app
+        <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-card p-6 group-open:pb-4 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="font-semibold text-16 text-gray-12 tracking-tight">Install app</span>
+            <span className="text-14 text-gray-11">{INSTALL_DESCRIPTION}</span>
+          </span>
           <ChevronDown
             aria-hidden
-            className="size-4 shrink-0 text-gray-10 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            className="mt-1 size-4 shrink-0 text-gray-10 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
             strokeWidth={1.5}
           />
         </summary>
