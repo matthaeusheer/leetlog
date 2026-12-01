@@ -19,6 +19,33 @@ export function showGetStartedBanner({ problemCount, demo }: FirstRun) {
 export const spotlightsLogAttempt: (firstRun: FirstRun) => boolean = showGetStartedBanner;
 
 /**
+ * The banner's "Create your first log" is spotlit on every Dashboard visit (the banner shows only
+ * while no Problem is saved), until a banner action hands the Spotlight to a nav item.
+ */
+export function spotlightsCreateFirstLog(state: Pick<SpotlightState, "nav">) {
+  return state.nav === null;
+}
+
+/**
+ * The first Problem was just saved in the Tracker: its saved count went from 0 to 1 in this
+ * visit, which opened with none (`opened`). So never on a reload, nor when a failed delete puts
+ * the only Problem back.
+ */
+export function firstProblemSaved({
+  opened,
+  before,
+  after,
+  demo,
+}: {
+  opened: number;
+  before: number;
+  after: number;
+  demo: boolean;
+}) {
+  return opened === 0 && before === 0 && after > 0 && !demo;
+}
+
+/**
  * Whether an event on the spotlit control ends its Spotlight at once (no fade out): a press, or
  * Enter / Space on it. Only reaching it (hover, Tab) leaves it glowing.
  */
@@ -30,37 +57,48 @@ export function spotlightEndsOn(event: { type: string; key?: string }) {
 /** The pages a Get-started banner action points at. */
 export type SpotlightTarget = "/tracker" | "/templates" | "/patterns";
 
+/** The nav items a Spotlight points at: a banner action's page, or the Dashboard. */
+export type SpotlightNav = SpotlightTarget | "/";
+
 export type SpotlightState = {
   pathname: string;
-  /** The nav item spotlit after a banner action, until the next navigation. */
-  nav: SpotlightTarget | null;
-  /** The page reached through that nav item: its create button is spotlit once. */
+  /** The nav item spotlit (banner action, first saved Problem), until the next navigation. */
+  nav: SpotlightNav | null;
+  /** The page reached through a banner action's nav item: its create button is spotlit once. */
   arrival: SpotlightTarget | null;
-  /** Changes with every banner action, so the Spotlight runs again. */
+  /** Changes with every nav Spotlight, so it runs again. */
   run: number;
+  /** The first saved Problem has spotlit the Dashboard: never again while the app is open. */
+  firstSaved: boolean;
 };
 
 export type SpotlightEvent =
   | { type: "banner"; target: SpotlightTarget }
   | { type: "pathname"; pathname: string }
   /** The spotlit create button was used. */
-  | { type: "used" };
+  | { type: "used" }
+  /** The first Problem was saved in the Tracker (`firstProblemSaved`). */
+  | { type: "first-saved" };
 
 export function initialSpotlight(pathname: string): SpotlightState {
-  return { pathname, nav: null, arrival: null, run: 0 };
+  return { pathname, nav: null, arrival: null, run: 0, firstSaved: false };
 }
 
 export function spotlightReducer(state: SpotlightState, event: SpotlightEvent): SpotlightState {
   switch (event.type) {
     case "banner":
       return { ...state, nav: event.target, arrival: null, run: state.run + 1 };
+    case "first-saved":
+      if (state.firstSaved) return state;
+      return { ...state, nav: "/", arrival: null, run: state.run + 1, firstSaved: true };
     case "pathname":
       if (event.pathname === state.pathname) return state;
       return {
         ...state,
         pathname: event.pathname,
         nav: null,
-        arrival: state.nav === event.pathname ? state.nav : null,
+        // The Dashboard has no create button to hand on to.
+        arrival: state.nav !== "/" && state.nav === event.pathname ? state.nav : null,
       };
     case "used":
       return state.arrival ? { ...state, arrival: null } : state;

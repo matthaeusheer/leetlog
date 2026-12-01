@@ -125,9 +125,14 @@ Color is spent where it carries meaning, and only once per row:
 
 | Where (0 saved Problems, not the Demo) | Spotlit control |
 |---|---|
+| Dashboard (every visit) | Create your first log, until a banner action |
 | Dashboard, after a Get-started banner action | That page's nav item (rail, expanded or collapsed); phones: menu button, then the item in the drawer |
 | Tracker (every visit) | Log attempt; phones: Log |
 | Templates / Patterns (only arriving from the banner, once) | New template / New pattern |
+
+| Where (the first Problem saved, not the Demo) | Spotlit control |
+|---|---|
+| Tracker: saved count 0 → 1 in a visit that opened with 0; once per app load, not on reload | Dashboard nav item; phones: menu button, then the item in the drawer |
 
 ## Icons
 lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
