@@ -25,8 +25,7 @@ export function GetStartedBanner() {
   const button = ({ label, target }: Action, variant: "primary" | "secondary") => (
     <Button key={target} variant={variant} onClick={() => spotlight?.point(target)}>
       {label}
-      {/* On every visit, until an action hands the Spotlight to a nav item. */}
-      {variant === "primary" && spotlight && spotlightsCreateFirstLog(spotlight) ? (
+      {target === primary.target && spotlight && spotlightsCreateFirstLog(spotlight) ? (
         <Spotlight />
       ) : null}
     </Button>

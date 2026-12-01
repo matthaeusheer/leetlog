@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useReducer, useRef } from "react";
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   firstProblemSaved,
   initialSpotlight,
@@ -16,7 +16,7 @@ type SpotlightActions = {
   /** The spotlit create button was used: the hand-off is over. */
   used: () => void;
   /** The first Problem was saved: spotlight the Dashboard nav item, once. */
-  saved: () => void;
+  firstSave: () => void;
 };
 
 type SpotlightContext = SpotlightState & SpotlightActions;
@@ -38,7 +38,7 @@ export function SpotlightProvider({ children }: { children: React.ReactNode }) {
     () => ({
       point: (target) => dispatch({ type: "banner", target }),
       used: () => dispatch({ type: "used" }),
-      saved: () => dispatch({ type: "first-saved" }),
+      firstSave: () => dispatch({ type: "first-saved" }),
     }),
     [],
   );
@@ -56,10 +56,13 @@ export function useSpotlight() {
  * on a page that loads with Problems already saved.
  */
 export function useFirstProblemSpotlight(savedProblems: number, demo: boolean) {
-  const saved = useSpotlight()?.saved;
+  const firstSave = useSpotlight()?.firstSave;
+  const [opened] = useState(savedProblems);
   const before = useRef(savedProblems);
   useEffect(() => {
-    if (firstProblemSaved({ before: before.current, after: savedProblems, demo })) saved?.();
+    if (firstProblemSaved({ opened, before: before.current, after: savedProblems, demo })) {
+      firstSave?.();
+    }
     before.current = savedProblems;
-  }, [savedProblems, demo, saved]);
+  }, [opened, savedProblems, demo, firstSave]);
 }

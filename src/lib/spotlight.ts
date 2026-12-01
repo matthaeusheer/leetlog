@@ -28,18 +28,21 @@ export function spotlightsCreateFirstLog(state: Pick<SpotlightState, "nav">) {
 
 /**
  * The first Problem was just saved in the Tracker: its saved count went from 0 to 1 in this
- * visit. A page that loads with Problems already saved never counts.
+ * visit, which opened with none (`opened`). So never on a reload, nor when a failed delete puts
+ * the only Problem back.
  */
 export function firstProblemSaved({
+  opened,
   before,
   after,
   demo,
 }: {
+  opened: number;
   before: number;
   after: number;
   demo: boolean;
 }) {
-  return before === 0 && after > 0 && !demo;
+  return opened === 0 && before === 0 && after > 0 && !demo;
 }
 
 /**

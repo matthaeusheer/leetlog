@@ -51,19 +51,25 @@ describe("spotlightsCreateFirstLog", () => {
 });
 
 describe("firstProblemSaved", () => {
+  // A visit that opened with no saved Problem.
+  const fresh = { opened: 0, demo: false };
+
   it("is the moment the saved Problem count goes from 0 to 1", () => {
-    expect(firstProblemSaved({ before: 0, after: 1, demo: false })).toBe(true);
+    expect(firstProblemSaved({ ...fresh, before: 0, after: 1 })).toBe(true);
   });
-  it("is not a later save, nor a page that loads with Problems already saved", () => {
-    expect(firstProblemSaved({ before: 1, after: 2, demo: false })).toBe(false);
-    expect(firstProblemSaved({ before: 1, after: 1, demo: false })).toBe(false);
+  it("is not a later save", () => {
+    expect(firstProblemSaved({ ...fresh, before: 1, after: 2 })).toBe(false);
   });
   it("is not a deletion, nor nothing saved yet", () => {
-    expect(firstProblemSaved({ before: 1, after: 0, demo: false })).toBe(false);
-    expect(firstProblemSaved({ before: 0, after: 0, demo: false })).toBe(false);
+    expect(firstProblemSaved({ ...fresh, before: 1, after: 0 })).toBe(false);
+    expect(firstProblemSaved({ ...fresh, before: 0, after: 0 })).toBe(false);
+  });
+  it("is never in a visit that opened with Problems saved: a reload, a failed delete put back", () => {
+    expect(firstProblemSaved({ opened: 1, before: 1, after: 1, demo: false })).toBe(false);
+    expect(firstProblemSaved({ opened: 1, before: 0, after: 1, demo: false })).toBe(false);
   });
   it("never in the Demo", () => {
-    expect(firstProblemSaved({ before: 0, after: 1, demo: true })).toBe(false);
+    expect(firstProblemSaved({ opened: 0, before: 0, after: 1, demo: true })).toBe(false);
   });
 });
 
