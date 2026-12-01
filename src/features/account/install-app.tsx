@@ -15,7 +15,7 @@ export const INSTALL_STEPS: readonly InstallPath[] = [
 export const INSTALL_UPDATES_LINE = "Updates arrive on their own; no reinstall needed.";
 
 /** Under the title, also while collapsed; the steps stay behind the expand. */
-export const INSTALL_DESCRIPTION =
+const INSTALL_DESCRIPTION =
   "Installation instructions to install LeetLog as a native app on your device.";
 
 /** Collapsed by default: native `<details>`, like the landing FAQ rows. */

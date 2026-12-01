@@ -82,8 +82,8 @@
 
   --shadow-color: rgb(0 0 0 / 0.12);
 
-  /* Behind the Installed app's see-through status bar (white text): dark in both modes, as
-     the app background's theme color. */
+  /* Behind the Installed app's see-through status bar (white text): one value for both modes,
+     a deliberate exception, as the white text needs it dark. APP_BACKGROUND in app-brand.ts. */
   --status-bar: #111111;
   /* The device's safe-area insets (status bar, notch, home indicator); zero in a browser tab
      and wherever the device has none. One place, so a test can simulate a phone's. */
@@ -336,7 +336,7 @@
   /* Marketing surface (landing + login only) */
   --spacing-section: 6rem; /* wide vertical gap between landing sections */
   /* Hero min height: most of the viewport below the nav (h-16). */
-  --spacing-hero: calc(85dvh - 4rem);
+  --spacing-hero: calc(85dvh - 4rem - var(--safe-top));
   /* Below lg: the hero is one screen below the nav, with the mark in its middle. */
   --spacing-hero-screen: calc(100dvh - 4rem - var(--safe-top));
   --spacing-hero-mark: 20rem;
@@ -394,7 +394,8 @@
   }
   /* The Installed app on iOS draws under the status bar (viewport-fit=cover): every page starts
      below it, keeps clear of the landscape notch, and a solid strip covers what scrolls under
-     the status bar, so nothing there looks faded or takes a tap meant for a control. */
+     the status bar, so nothing there looks faded. The strip sits above sheets and dialogs (z-50)
+     too, so a light sheet never turns the status bar text white on white; it takes no taps. */
   body {
     padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
     background: var(--gray-1);
@@ -405,8 +406,9 @@
     content: "";
     position: fixed;
     inset: 0 0 auto;
-    z-index: 40;
+    z-index: 60;
     height: var(--safe-top);
+    pointer-events: none;
     background: var(--status-bar);
   }
   *,

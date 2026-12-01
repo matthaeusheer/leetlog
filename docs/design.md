@@ -254,6 +254,18 @@ Day first, as `DD.MM.YYYY`. Stored as ISO days without a time; "today" is the vi
 
 Never a two-digit year (`22.11.25` reads like two days). No year headings: the Tracker can be sorted by anything. Streaks, redo dates and trends run across New Year; only the Heatmap and its "active days" belong to a year.
 
+## Safe area (Installed app)
+`viewport-fit=cover`, status bar `black-translucent` (ADR 0017): the page reaches under the status bar, notch and home indicator.
+
+| Token / utility | Does |
+|---|---|
+| `--safe-top/right/bottom/left` | The device insets (`env()`), zero in a browser tab. The one place to read them |
+| `body` padding | Starts every page below the top inset, clear of the landscape notch |
+| `body::before` (`--status-bar`, #111 in both modes) | Solid strip behind the white status bar text, above sheets (z-60), click-through |
+| `h-viewport`, `min-h-screen-safe` | Full height minus the top inset (and the demo banner) |
+| `top-safe` | Sticky headers stick below the inset |
+| `pt-safe` / `pb-safe` / `pl-safe` / `pr-safe` | Full-screen sheets keep clear of the insets |
+
 ## Theme
 - Dark by default; stored per browser.
 - Rail toggle (from 640px): cycles dark → light → system.
@@ -289,8 +301,8 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 | `text-48` / `text-64` | 48px / 64px | Headline (phone / `xl`) |
 | `tracking-display` | -0.045em | Headline tracking |
 | `py-section` (`spacing-section`) | 96px | Wide vertical gap between landing sections |
-| `min-h-hero` (`spacing-hero`) | 85dvh minus the nav | Hero height from `lg` |
-| `min-h-hero-screen` (`spacing-hero-screen`) | 100dvh minus the nav | Hero height below `lg` |
+| `min-h-hero` (`spacing-hero`) | 85dvh minus the nav and the top inset | Hero height from `lg` |
+| `min-h-hero-screen` (`spacing-hero-screen`) | 100dvh minus the nav and the top inset | Hero height below `lg` |
 | `size-hero-mark` / `size-hero-mark-sm` | 320px / 192px | The hero "L" mark (`lg` / phone) |
 | `max-w-landing` (`container-landing`) | 75rem | `LandingContainer`, the landing content column |
 | `size-login-mark` | 128px | The login page's "L" mark |
