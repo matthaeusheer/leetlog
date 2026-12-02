@@ -17,6 +17,19 @@ import { describe, expect, it } from "vitest";
  */
 const READ_ONLY = new Set(["getLinks", "searchEntities", "suggestLinks"]);
 
+/**
+ * Sign-in actions, exempt from both checks above: they run signed out by design, so there is no
+ * user to require, and in the Demo signing in ends the Demo instead of writing as it (ADR 0018,
+ * ADR 0001). Keyed by file, so the exemption covers only these exports. Review before adding: an
+ * entry talks to Supabase Auth only, never to user data (no `.from(`, `.rpc(`, admin client).
+ */
+const SIGN_IN: Record<string, readonly string[]> = {
+  "src/app/login/email-code-actions.ts": ["sendEmailCode", "verifyEmailCode"],
+};
+
+const relative = (path: string) => path.slice(process.cwd().length + 1);
+const isSignIn = (path: string, name: string) => SIGN_IN[relative(path)]?.includes(name) ?? false;
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -49,18 +62,19 @@ describe("Server Actions and the demo", () => {
     expect(fn?.body.includes("requireWritableUser(")).toBe(false);
   });
 
-  it.each(serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]))(
+  it.each(serverFiles.map((path) => [relative(path), path]))(
     "%s guards every write",
     (_label, path) => {
       const source = readFileSync(path as string, "utf8");
       const unguarded = exportedFunctions(source)
-        .filter((fn) => !READ_ONLY.has(fn.name) && !fn.body.includes("requireWritableUser("))
+        .filter((fn) => !READ_ONLY.has(fn.name) && !isSignIn(path as string, fn.name))
+        .filter((fn) => !fn.body.includes("requireWritableUser("))
         .map((fn) => fn.name);
       expect(unguarded).toEqual([]);
     },
   );
 
-  it.each(serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]))(
+  it.each(serverFiles.map((path) => [relative(path), path]))(
     "%s exports only plain functions the checker can see",
     (_label, path) => {
       const source = readFileSync(path as string, "utf8");
@@ -70,10 +84,11 @@ describe("Server Actions and the demo", () => {
     },
   );
 
-  it.each(serverFiles.map((path) => [path.slice(process.cwd().length + 1), path]))(
+  it.each(serverFiles.map((path) => [relative(path), path]))(
     "%s checks the session before touching the database",
     (_label, path) => {
       const late = exportedFunctions(readFileSync(path as string, "utf8"))
+        .filter((fn) => !isSignIn(path as string, fn.name))
         .filter((fn) => {
           const guard = fn.body.search(/requireWritableUser\(|readableUser\(/);
           const use = fn.body.search(/\bsupabase\b|\.from\(|admin|\.rpc\(/);
@@ -100,6 +115,19 @@ describe("Server Actions and the demo", () => {
       expect(fn?.body, `${name} writes`).not.toMatch(
         /\.(insert|update|upsert|delete)\(|\.rpc\(\s*["'](?!search)/,
       );
+    }
+  });
+
+  it("keeps the sign-in exemption to existing actions that touch no user data", () => {
+    for (const [file, names] of Object.entries(SIGN_IN)) {
+      const path = serverFiles.find((candidate) => relative(candidate) === file);
+      expect(path, `${file} is not a use-server file`).toBeDefined();
+      const fns = exportedFunctions(readFileSync(path as string, "utf8"));
+      for (const name of names) {
+        const fn = fns.find((candidate) => candidate.name === name);
+        expect(fn, `${name} no longer exists`).toBeDefined();
+        expect(fn?.body, `${name} touches user data`).not.toMatch(/\.from\(|\.rpc\(|\badmin\b/);
+      }
     }
   });
 });
