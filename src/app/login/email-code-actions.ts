@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { afterSignIn } from "@/lib/auth/after-sign-in";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
 import { safeNext } from "@/lib/auth/safe-next";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createSessionlessClient } from "@/lib/supabase/server";
 import { captureError } from "@/lib/telemetry/server";
 
 /** Email code sign-in (ADR 0018): both steps run here, so the session cookie is set server-side. */
@@ -47,8 +47,8 @@ export async function sendEmailCode(email: unknown): Promise<SendEmailCodeResult
   if (!address) return { kind: "invalid_email" };
   if (!isAllowed(address)) return { kind: "not_allowed" };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithOtp({
+  // Sessionless: sending starts no session here, and leaves no PKCE verifier cookie behind.
+  const { error } = await createSessionlessClient().auth.signInWithOtp({
     email: address,
     options: { shouldCreateUser: true },
   });

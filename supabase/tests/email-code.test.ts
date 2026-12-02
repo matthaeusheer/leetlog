@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, describe, expect, it } from "vitest";
@@ -41,6 +42,9 @@ describe("Email code", () => {
 
     const { data: profile } = await client.from("profiles").select("user_id").single();
     expect(profile).toEqual({ user_id: user.id });
+    // No provider picture: the user menu falls back to the generated Avatar.
+    expect(user.user_metadata).not.toHaveProperty("avatar_url");
+    expect(user.user_metadata).not.toHaveProperty("picture");
     const counts: Record<string, number | null> = {};
     for (const table of ["topics", "templates", "patterns"] as const) {
       const { count } = await client.from(table).select("*", { count: "exact", head: true });
@@ -72,5 +76,44 @@ describe("Email code", () => {
 
     const { user } = await signInByCode(email);
     expect(user.id).toBe(data.user.id);
+  });
+
+  it("defaults the Display Name to the email's local part, lowercased and URL-safe (ADR 0010)", async () => {
+    const unique = randomUUID().slice(0, 6);
+    const { client } = await signInByCode(`Ada.Lovelace.${unique}@example.test`);
+    const { data } = await client.from("profiles").select("username").single();
+    expect(data?.username).toBe(`ada-lovelace-${unique}`);
+  });
+
+  it("as the server actions do it: the session lands in cookies, no PKCE verifier is left", async () => {
+    const email = freshEmail();
+    const since = new Date();
+    // sendEmailCode: the sessionless client (implicit flow).
+    const sender = createClient<Database>(url, publishableKey, {
+      auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false },
+    });
+    expect((await sender.auth.signInWithOtp({ email })).error).toBeNull();
+    const token = await latestEmailCode(email, { since });
+
+    // verifyEmailCode: the cookie client (@supabase/ssr), with the request's cookies in a jar.
+    const jar = new Map<string, string>();
+    const server = createServerClient<Database>(url, publishableKey, {
+      cookies: {
+        getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+        setAll: (cookies) => {
+          for (const { name, value } of cookies) {
+            if (value) jar.set(name, value);
+            else jar.delete(name);
+          }
+        },
+      },
+    });
+    const { data, error } = await server.auth.verifyOtp({ email, token, type: "email" });
+    expect(error).toBeNull();
+    if (data.user) userIds.push(data.user.id);
+
+    const names = [...jar.keys()];
+    expect(names.some((name) => /^sb-.+-auth-token(\.\d+)?$/.test(name))).toBe(true);
+    expect(names.filter((name) => name.includes("code-verifier"))).toEqual([]);
   });
 });

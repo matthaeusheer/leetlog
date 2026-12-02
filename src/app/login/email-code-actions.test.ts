@@ -4,7 +4,9 @@ const signInWithOtp = vi.fn();
 const verifyOtp = vi.fn();
 const signOut = vi.fn(async () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { signInWithOtp, verifyOtp, signOut } }),
+  // Sending goes through the sessionless client only; the cookie client would leave a PKCE cookie.
+  createSessionlessClient: () => ({ auth: { signInWithOtp } }),
+  createClient: async () => ({ auth: { verifyOtp, signOut } }),
 }));
 const { track, captureError } = vi.hoisted(() => ({ track: vi.fn(), captureError: vi.fn() }));
 vi.mock("@/lib/telemetry/server", () => ({ captureError, track }));

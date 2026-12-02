@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
-import type { User } from "@supabase/supabase-js";
+import { createClient as createPlainClient, type User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -37,6 +37,22 @@ export async function createClient() {
 }
 
 export type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * A client with no session and no cookies, for Auth calls that start nothing in this browser
+ * (sending an Email code). Implicit flow: the cookie client above always uses PKCE, whose
+ * `signInWithOtp` would leave a code-verifier cookie behind that a code typed in never uses.
+ */
+export function createSessionlessClient() {
+  return createPlainClient<Database>(supabaseUrl(), supabasePublishableKey(), {
+    auth: {
+      flowType: "implicit",
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
 
 export type Viewer = {
   kind: ViewerKind;
