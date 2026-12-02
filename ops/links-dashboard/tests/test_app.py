@@ -11,7 +11,7 @@ from links import TILES
 ICONS = Path(__file__).resolve().parent.parent / "static" / "icons"
 
 REPO = "https://github.com/matthaeusheer/leetlog"
-VM = "http://100.92.170.15:3900"
+VM = "http://192.0.2.10:3900"  # BIND_HOST from conftest.py
 
 # The spec's tiles and links (issues #183, #184, #202), written out independently of links.py.
 EXPECTED = {

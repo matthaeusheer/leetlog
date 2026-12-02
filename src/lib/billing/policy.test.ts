@@ -89,8 +89,8 @@ describe("appOrigin", () => {
     );
   });
   it("uses the request host only outside production", () => {
-    expect(appOrigin({ host: "100.92.170.15:3010", proto: "http", production: false })).toBe(
-      "http://100.92.170.15:3010",
+    expect(appOrigin({ host: "192.0.2.10:3010", proto: "http", production: false })).toBe(
+      "http://192.0.2.10:3010",
     );
     expect(() => appOrigin({ host: "evil.test", production: true })).toThrow();
   });
