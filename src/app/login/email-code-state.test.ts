@@ -177,6 +177,20 @@ describe("code entry", () => {
     expect(state.result).toEqual({ kind: "wrong_code" });
   });
 
+  it("a rate-limited check keeps the code step and the code, with the countdown unchanged", () => {
+    const before = codeStep({ type: "code_changed", code: "123456" });
+    const state = codeStep(
+      { type: "code_changed", code: "123456" },
+      { type: "verify" },
+      { type: "verify_result", result: { kind: "rate_limited" } },
+    );
+    expect(state.step).toBe("code");
+    expect(state.code).toBe("123456");
+    expect(state.pending).toBeNull();
+    expect(state.result).toEqual({ kind: "rate_limited" });
+    expect(state.resendAt).toBe(before.resendAt);
+  });
+
   it("an expired code makes Resend code available at once", () => {
     const state = codeStep(
       { type: "code_changed", code: "123456" },

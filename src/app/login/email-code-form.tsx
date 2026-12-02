@@ -9,8 +9,8 @@ import {
   type VerifyEmailCodeResult,
   verifyEmailCode,
 } from "./email-code-actions";
+import { CODE_LENGTH } from "./email-code-config";
 import {
-  CODE_LENGTH,
   type EmailCodeAction,
   type EmailCodeState,
   emailCodeReducer,
@@ -151,7 +151,7 @@ export function EmailCodeForm({ next, disabled = false }: { next?: string; disab
           type="text"
           inputMode="numeric"
           autoComplete="one-time-code"
-          pattern="[0-9]*"
+          pattern={`[0-9]{${CODE_LENGTH}}`}
           maxLength={CODE_LENGTH}
           autoFocus
           value={state.code}
@@ -162,7 +162,7 @@ export function EmailCodeForm({ next, disabled = false }: { next?: string; disab
           readOnly={state.pending !== null}
           aria-invalid={state.result?.kind === "wrong_code" || undefined}
           aria-describedby={error ? ERROR_ID : undefined}
-          className="h-10 text-center font-mono text-20 sm:text-20"
+          className="h-10 text-center font-mono sm:text-16"
         />
       </div>
       {errorText}

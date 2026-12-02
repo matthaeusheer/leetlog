@@ -231,8 +231,8 @@ secure_password_change = false
 max_frequency = "60s"
 # Number of characters used in the email OTP.
 otp_length = 6
-# Number of seconds before the email OTP expires. Email code: 10 minutes. The server action's
-# expired-vs-wrong check (src/app/login/email-code-actions.ts) assumes the same.
+# Number of seconds before the email OTP expires. Email code: 10 minutes.
+# Email code: otp_length and otp_expiry mirror src/app/login/email-code-config.ts (a test checks).
 otp_expiry = 600
 
 # Use a production-ready SMTP server

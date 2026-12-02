@@ -42,3 +42,4 @@ flowchart LR
 - Sign-in depends on mail delivery: SMTP outage = Email code down.
 - Adding a magic link or password later needs its own ADR.
 - Changing email address is out of scope.
+- Seeded accounts (`@leetlog.test`) record no Sign-up or Login on any route, Google included: the business numbers leave them out anyway.

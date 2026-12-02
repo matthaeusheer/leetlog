@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { safeNext as toSafeNext } from "@/lib/auth/safe-next";
-import { DEV_PASSWORD, DEV_PERSONAS } from "@/lib/dev-personas";
+import { DEV_PASSWORD, DEV_PERSONAS, isSeededEmail } from "@/lib/dev-personas";
 import { track } from "@/lib/telemetry";
 import { EmailCodeForm } from "./email-code-form";
 
@@ -67,7 +67,7 @@ export function LoginForm({
     }
     // A beacon: it survives the navigation below and never delays it. Personas (@leetlog.test)
     // are Seeded accounts, which business numbers leave out, so their sign-ins are not Logins.
-    if (!email.trim().toLowerCase().endsWith("@leetlog.test")) {
+    if (!isSeededEmail(email)) {
       void track("login", { method: "password" });
     }
     router.replace(safeNext);

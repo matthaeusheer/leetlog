@@ -1,4 +1,6 @@
+import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 import type { SendEmailCodeResult, VerifyEmailCodeResult } from "./email-code-actions";
+import { CODE_LENGTH } from "./email-code-config";
 
 /** The email block on /login (Email code, ADR 0018): email entry, then code entry in place. */
 export type EmailCodeState = {
@@ -29,11 +31,6 @@ export type EmailCodeAction =
 /** The client's wait before "Resend code" (Supabase's own limit is the same, ADR 0018). */
 export const RESEND_COOLDOWN_MS = 60_000;
 
-export const CODE_LENGTH = 6;
-
-/** The same format check as the server, so an obvious typo gets an error before any request. */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export const initialEmailCodeState: EmailCodeState = {
   step: "email",
   email: "",
@@ -43,8 +40,6 @@ export const initialEmailCodeState: EmailCodeState = {
   resendAt: 0,
   sentTo: "",
 };
-
-const normalize = (email: string) => email.trim().toLowerCase();
 
 /** Whole seconds until "Resend code" is available, 0 once it is. */
 export function resendSecondsLeft(state: EmailCodeState, now: number): number {
@@ -58,10 +53,14 @@ export function emailCodeReducer(state: EmailCodeState, action: EmailCodeAction)
     case "email_changed":
       return { ...state, email: action.email, result: null };
     case "send":
-      if (!EMAIL.test(state.email.trim())) return { ...state, result: { kind: "invalid_email" } };
+      // The server's own check, so an obvious typo gets an error before any request.
+      if (!isValidEmail(state.email)) return { ...state, result: { kind: "invalid_email" } };
       // Back from "Use a different email" with the same address: its code still works, and
       // Supabase would refuse a new one this soon.
-      if (normalize(state.email) === state.sentTo && resendSecondsLeft(state, action.now) > 0) {
+      if (
+        normalizeEmail(state.email) === state.sentTo &&
+        resendSecondsLeft(state, action.now) > 0
+      ) {
         return { ...state, step: "code", result: null };
       }
       return { ...state, pending: "send", result: null };
@@ -78,7 +77,7 @@ export function emailCodeReducer(state: EmailCodeState, action: EmailCodeAction)
           pending: null,
           result: null,
           resendAt: now + RESEND_COOLDOWN_MS,
-          sentTo: normalize(state.email),
+          sentTo: normalizeEmail(state.email),
         };
       }
       const resendAt = result.kind === "rate_limited" ? now + RESEND_COOLDOWN_MS : state.resendAt;

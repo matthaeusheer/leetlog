@@ -1,12 +1,8 @@
 import { DEMO_COOKIE } from "@/lib/demo/config";
+import { isSeededEmail } from "@/lib/dev-personas";
 import { isNewAccount } from "@/lib/telemetry/funnel";
 import { track } from "@/lib/telemetry/server";
-import { isEmailAllowed, parseAllowlist } from "./allowlist";
-
-/** Seeded accounts sign in with `@leetlog.test` addresses (same rule as `insights.users`). */
-export function isSeededEmail(email: string | null | undefined): boolean {
-  return Boolean(email?.trim().toLowerCase().endsWith("@leetlog.test"));
-}
+import { isAllowedEmail } from "./allowlist";
 
 export type AfterSignIn = { ok: true } | { ok: false; reason: "not_allowed" };
 
@@ -26,7 +22,7 @@ export async function afterSignIn({
   method: "google" | "email";
   cookies: { delete: (name: string) => unknown };
 }): Promise<AfterSignIn> {
-  if (!isEmailAllowed(user?.email, parseAllowlist(process.env.ALLOWED_EMAILS))) {
+  if (!isAllowedEmail(user?.email)) {
     await supabase.auth.signOut();
     return { ok: false, reason: "not_allowed" };
   }

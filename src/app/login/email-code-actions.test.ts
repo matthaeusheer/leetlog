@@ -11,12 +11,16 @@ vi.mock("@/lib/supabase/server", () => ({
 const { track, captureError } = vi.hoisted(() => ({ track: vi.fn(), captureError: vi.fn() }));
 vi.mock("@/lib/telemetry/server", () => ({ captureError, track }));
 
-// The request's cookies: what the browser sent, and what the action sets or deletes.
-const jar = new Map<string, string>();
+// The browser's cookies: what the action sets or deletes, dropped once their maxAge has passed.
+const jar = new Map<string, { value: string; expiresAt: number }>();
 vi.mock("next/headers", () => ({
   cookies: async () => ({
-    get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
-    set: (name: string, value: string) => jar.set(name, value),
+    get: (name: string) => {
+      const cookie = jar.get(name);
+      return cookie && Date.now() < cookie.expiresAt ? { name, value: cookie.value } : undefined;
+    },
+    set: (name: string, value: string, options?: { maxAge?: number }) =>
+      jar.set(name, { value, expiresAt: Date.now() + (options?.maxAge ?? Infinity) * 1000 }),
     delete: (name: string) => jar.delete(name),
   }),
 }));
@@ -61,7 +65,7 @@ describe("sendEmailCode", () => {
     expect(signInWithOtp).not.toHaveBeenCalled();
   });
 
-  it("reports Supabase's email rate limit as rate_limited, not as an App error", async () => {
+  it("reports Supabase's rate limits as rate_limited, and as App errors of their own source", async () => {
     for (const error of [
       authError("over_email_send_rate_limit", 429),
       authError("over_request_rate_limit", 429),
@@ -69,7 +73,10 @@ describe("sendEmailCode", () => {
       signInWithOtp.mockResolvedValueOnce({ data: {}, error });
       expect(await sendEmailCode("a@b.c")).toEqual({ kind: "rate_limited" });
     }
-    expect(captureError).not.toHaveBeenCalled();
+    expect(captureError.mock.calls.map(([, context]) => context)).toEqual([
+      { source: "email-code-rate-limit" },
+      { source: "email-code-rate-limit" },
+    ]);
   });
 
   it("treats Supabase's own address check as an invalid email", async () => {
@@ -85,7 +92,13 @@ describe("sendEmailCode", () => {
 });
 
 describe("verifyEmailCode", () => {
-  const sentAgo = (ms: number) => jar.set("ll_code_sent", String(Date.now() - ms));
+  const rejected = () => ({ data: {}, error: authError("otp_expired", 403) });
+  /** Sends a code to `email` at 10:00, then sets the clock to `minutes` later. */
+  async function sentMinutesAgo(minutes: number, email = "a@b.c") {
+    vi.useFakeTimers({ now: new Date("2026-12-01T10:00:00Z") });
+    await sendEmailCode(email);
+    vi.setSystemTime(new Date(Date.parse("2026-12-01T10:00:00Z") + minutes * MINUTE));
+  }
 
   it("signs in and returns where to go", async () => {
     expect(await verifyEmailCode("a@b.c", "123456", "/tracker")).toEqual({
@@ -104,7 +117,7 @@ describe("verifyEmailCode", () => {
   });
 
   it("ends the Demo", async () => {
-    jar.set("ll_demo", "1");
+    jar.set("ll_demo", { value: "1", expiresAt: Infinity });
     await verifyEmailCode("a@b.c", "123456", "/");
     expect(jar.has("ll_demo")).toBe(false);
   });
@@ -143,16 +156,34 @@ describe("verifyEmailCode", () => {
   });
 
   it("calls a rejected code wrong while the last one sent is still fresh", async () => {
-    sentAgo(2 * MINUTE);
-    verifyOtp.mockResolvedValueOnce({ data: {}, error: authError("otp_expired", 403) });
+    await sentMinutesAgo(2);
+    verifyOtp.mockResolvedValueOnce(rejected());
     expect(await verifyEmailCode("a@b.c", "000000")).toEqual({ kind: "wrong_code" });
     expect(captureError).not.toHaveBeenCalled();
   });
 
   it("calls a rejected code expired once 10 minutes have passed since it was sent", async () => {
-    sentAgo(11 * MINUTE);
-    verifyOtp.mockResolvedValueOnce({ data: {}, error: authError("otp_expired", 403) });
+    await sentMinutesAgo(11);
+    verifyOtp.mockResolvedValueOnce(rejected());
     expect(await verifyEmailCode("a@b.c", "123456")).toEqual({ kind: "expired" });
+  });
+
+  it("still calls it expired hours later, whatever the case of the address", async () => {
+    await sentMinutesAgo(5 * 60);
+    verifyOtp.mockResolvedValueOnce(rejected());
+    expect(await verifyEmailCode(" A@B.C ", "123456")).toEqual({ kind: "expired" });
+  });
+
+  it("does not judge one address by a code sent to another", async () => {
+    await sentMinutesAgo(11, "b@b.c");
+    verifyOtp.mockResolvedValueOnce(rejected());
+    expect(await verifyEmailCode("a@b.c", "123456")).toEqual({ kind: "wrong_code" });
+  });
+
+  it("forgets when the code went out after a day", async () => {
+    await sentMinutesAgo(25 * 60);
+    verifyOtp.mockResolvedValueOnce(rejected());
+    expect(await verifyEmailCode("a@b.c", "123456")).toEqual({ kind: "wrong_code" });
   });
 
   it("remembers when the code went out: rejected 11 minutes after sending means expired", async () => {
@@ -187,12 +218,21 @@ describe("verifyEmailCode", () => {
     expect(track).not.toHaveBeenCalled();
   });
 
-  it("reports rate limits and other failures without signing in", async () => {
+  it("reports a rate limit as rate_limited, and as an App error of its own source", async () => {
     verifyOtp.mockResolvedValueOnce({ data: {}, error: authError("over_request_rate_limit", 429) });
-    expect(await verifyEmailCode("a@b.c", "123456")).toEqual({ kind: "error" });
+    expect(await verifyEmailCode("a@b.c", "123456")).toEqual({ kind: "rate_limited" });
+    expect(captureError.mock.calls.map(([, context]) => context)).toEqual([
+      { source: "email-code-rate-limit" },
+    ]);
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("reports any other failure as an App error without signing in", async () => {
     verifyOtp.mockResolvedValueOnce({ data: {}, error: authError("unexpected_failure", 500) });
     expect(await verifyEmailCode("a@b.c", "123456")).toEqual({ kind: "error" });
-    expect(captureError).toHaveBeenCalledTimes(1);
+    expect(captureError.mock.calls.map(([, context]) => context)).toEqual([
+      { source: "email-code-verify" },
+    ]);
     expect(track).not.toHaveBeenCalled();
   });
 

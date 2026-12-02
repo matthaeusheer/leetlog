@@ -218,9 +218,13 @@ Set in the dashboard by you, not by the deploy (why: below). Management API fiel
   | Sign-ups and sign-ins (code sends) | 30 | `rate_limit_otp` |
   | Token verifications (code checks) | 30 | `rate_limit_verify` |
 
-- Symptom: everyone at once gets "Too many codes requested" (send) or a generic error (code check); neither is reported as an App error.
+- Symptom: everyone at once gets "Too many codes requested" (send and code check).
+- Seen on: Technical dashboard, App Errors per Hour by Source, source `email-code-rate-limit`.
 - Until fixed: raise both limits on the project (Authentication, Rate Limits) to what the beta needs.
-- Fix (follow-up issue): forward the visitor's IP. Supabase Auth (v2.194 in the local stack) has a setting `security_sb_forwarded_for_enabled` (default off) and reads an `Sb-Forwarded-For` header when it is on. Confirm with Supabase docs or support how it is trusted (which key the request must carry), then send the client IP from the server actions and turn the setting on.
+- Fix (follow-up issue): forward the visitor's IP.
+  - Supabase Auth (v2.194 locally): setting `security_sb_forwarded_for_enabled` (default off) reads an `Sb-Forwarded-For` header.
+  - Confirm with Supabase docs or support how that header is trusted (which key the request must carry).
+  - Then send the client IP from the server actions and turn the setting on.
 
 **6.5 Support inbox** _Support inbox_
 
