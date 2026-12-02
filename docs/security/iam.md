@@ -8,7 +8,7 @@ Who and what can reach LeetLog's accounts, services and data, and what stops eve
 |---|---|---|---|
 | Owner (personal GitHub account) | Admin of the repo, merges pull requests, owns the Vercel team, the Supabase organisation "LeetLog Org", the Stripe account and the Google Cloud project | each service | – |
 | Agent (`matthaeusheer-bot` on the agent VM) | Push branches, open pull requests, set repository and Environment secrets and variables. Not admin: cannot create Environments or change branch rules. Keeps operator copies of the secrets on the agent VM ([secrets.md](secrets.md)) | GitHub, repository collaborators (write) | removing the collaborator and revoking its tokens |
-| Deploy workflows (GitHub Actions) | Deploy to Vercel, migrate and seed the database of their Environment | Environment `test`: branch `main`. Environment `production`: tags `v*` and branch `main` (for Nightly Export and Demo Reset) | the Environment's branch rules, or the repository variable `DEPLOY_ENABLED` |
+| Deploy workflows (GitHub Actions) | Deploy to Vercel, migrate and seed the database of their Environment | Environment `test`: branch `main`. Environment `production`: tags `v*` and branch `main` (for Demo Reset) | the Environment's branch rules, or the repository variable `DEPLOY_ENABLED` |
 | The app on Vercel | Read and write every row with the Supabase secret key (server code only: Stripe webhook, account deletion, billing, settings); call Stripe | Vercel environment variables | rotating the key ([secrets.md](secrets.md)) |
 | Stripe | Call `/api/stripe/webhook`, signed with the endpoint's signing secret; on Test also with the Vercel bypass secret in the URL | Stripe, Developers, Webhooks | disabling the endpoint |
 | Grafana on the agent VM (`insights_grafana_test`, `insights_grafana_prod`) | Select the views in the `insights` schema (no emails, no ids), nothing else; read-only, 15 s statement timeout | `ops/insights/insights_ops.py create-login`, membership in the no-login role `insights_reader` (migration `20261227000000_insights_users.sql`) | `drop role insights_grafana_<env>;` |
@@ -37,6 +37,25 @@ Database roles: `anon` has no table privileges, `authenticated` gets select/inse
 | Persona sign-in form (`NEXT_PUBLIC_DEV_LOGIN`) | yes | never |
 
 `ALLOWED_EMAILS` only guards the UI. A signed-in user calling the API directly is stopped by RLS, which is the real boundary.
+
+## Public repository: who can write to it
+
+Agents read issues, comments and PRs, and the agent VM holds the operator secrets. Only collaborators may write there.
+
+| Control | Setting | Notes |
+|---|---|---|
+| Issues, comments, PRs | interaction limit `collaborators_only`, 6 months | expires: renew every 6 months |
+| Workflows on fork PRs | approval for all external contributors | fork PRs get no secrets anyway (`pull_request`) |
+| Agent labels (`ready-for-agent`) | only collaborators can label | – |
+| Forks | cannot be disabled on a personal public repo | a fork cannot write here; with the limit on, it cannot open a PR |
+
+Apply right after making the repo public (private repos refuse both):
+
+```sh
+gh api -X PUT repos/matthaeusheer/leetlog/interaction-limits -f limit=collaborators_only -f expiry=six_months
+gh api -X PUT repos/matthaeusheer/leetlog/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors
+gh api repos/matthaeusheer/leetlog/interaction-limits --jq .expires_at   # renewal date
+```
 
 ## Add or remove a beta tester
 

@@ -48,7 +48,7 @@ Then raise the minimum versions in `pyproject.toml` if you want them recorded th
 
 ## Deploy on the agent VM (systemd)
 
-The service runs at **http://100.92.170.15:3910**, bound to the VM's Tailscale IP only.
+The service runs at **http://<vm-tailscale-ip>:3910**, bound to the VM's Tailscale IP only.
 
 Install or update from a checkout of up-to-date `main` (as a user in the `docker` group with sudo):
 

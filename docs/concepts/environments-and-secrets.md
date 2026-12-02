@@ -30,7 +30,8 @@ flowchart LR
     pr["branch push"] -->|Preview vars| preview --> test[(Test project)]
     main["merge to main"] -->|deploy-test.yml| testsite --> test
     rel["publish Release"] -->|deploy-production.yml| prodsite --> prod[(Prod project)]
-    nightly["export.yml / demo-reset.yml"] -->|SUPABASE_DB_URL| prod
+    nightly["demo-reset.yml"] -->|SUPABASE_DB_URL| prod
+    keep["keep-alive.yml"] -->|SUPABASE_DB_URL| test
 ```
 
 ## `.env*` precedence (Next.js)

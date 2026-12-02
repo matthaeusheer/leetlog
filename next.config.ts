@@ -21,8 +21,11 @@ const nextConfig: NextConfig = {
     : {}),
   // The floating dev badge sits on top of bottom-left controls (graph replay).
   devIndicators: false,
-  // Allow the dev server (HMR) to be opened via the agent-vm Tailscale IP.
-  allowedDevOrigins: ["100.92.170.15"],
+  // Extra hostnames that may open the dev server (HMR), e.g. the agent VM's Tailscale IP.
+  allowedDevOrigins: (process.env.ALLOWED_DEV_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   // 90 for the landing screenshots: small UI text blurs at the default 75.
   images: { qualities: [...IMAGE_QUALITIES], formats: ["image/avif", "image/webp"] },
   async redirects() {

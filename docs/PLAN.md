@@ -145,7 +145,7 @@ The schema follows handover §3, with these changes:
 ```
 leetlog/
   devbox.json            # nodejs (LTS), pnpm, supabase-cli; scripts: dev, db, types, check
-  .github/workflows/     # ci.yml (biome, tsc, vitest, build) · export.yml (nightly CSV → exports/)
+  .github/workflows/     # ci.yml (biome, tsc, vitest, build); deploy-*.yml, keep-alive.yml, demo-reset.yml
   supabase/              # config.toml, migrations/, seed scripts
   scripts/               # import-sheet.ts, seed-knowledge.ts, seed-neetcode.ts
   docs/design.md         # the design system, the source of truth

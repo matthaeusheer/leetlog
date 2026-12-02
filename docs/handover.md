@@ -33,7 +33,7 @@ Multiple users, mobile app, AI features, executing code, Anki export (maybe late
 - **Markdown** rendering: `react-markdown` + **Shiki** for code highlighting (Python by default)
 - Deploy on **Vercel**
 - **Auth:** single user. Supabase Auth with a magic link, sign-ups disabled, RLS restricted to the authenticated owner.
-- Note: Supabase may pause inactive free-tier projects. The nightly export job (section 7) probably keeps it active; verify against the current terms.
+- Note: Supabase may pause inactive free-tier projects. `.github/workflows/keep-alive.yml` pings Test nightly (see `docs/runbook-ops.md`).
 
 ---
 
@@ -210,10 +210,10 @@ Every entity page shows what links to it ("Used in 3 problems · 2 insights").
 
 ---
 
-## 7. Nightly CSV export
+## 7. Nightly CSV export (removed)
 
-- A **GitHub Action** on a schedule (nightly) connects using a `SUPABASE_DB_URL` secret, runs `psql "\copy (select …) to 'exports/<table>.csv' csv header"` for every table (attempts exported **joined** with problem name and topic, so it reads like the sheet), and commits to the repo's `exports/` folder.
-- This also serves as a versioned backup. (Supabase `pg_cron` can't write files, which is why it's an Action.)
+- Superseded: the nightly export Action is gone; no user data in GitHub.
+- Backups now: [`runbook-ops.md`](runbook-ops.md).
 
 ---
 
