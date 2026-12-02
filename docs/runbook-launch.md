@@ -86,7 +86,7 @@ where user_id = (select id from auth.users where email = 'YOU@EXAMPLE.COM');
 **3.1 Domain and HTTPS** _Domain and DNS_
 
 - [ ] Add `leetlog.dev` and `www.leetlog.dev` in Vercel (Project, Settings, Domains). Mark `leetlog.dev` as primary; Vercel then redirects `www` to it (308).
-- [ ] Add `test.leetlog.dev` as well, assigned to no Git branch (the pipeline points it at each Test deployment with `vercel alias`). Add its DNS record the same way.
+- [ ] Do **not** add `test.leetlog.dev` to the project: a project domain without a branch is a Production domain, so every Release would take it over (and Vercel refuses `main`, the Production branch, for a Preview domain). The Test deploy points it at each Test deployment through the alias API; the deploy fails if it is a project domain. Add only its DNS record, the same way.
 - [ ] Add the DNS records Vercel shows at your registrar (typically `A 76.76.21.21` for the apex and `CNAME cname.vercel-dns.com` for `www`; use the values Vercel displays, they win). See `docs/ops/dns-and-email.md`.
 - [ ] Wait for the certificate (Vercel shows "Valid Configuration"). Vercel redirects http to https by itself.
 - [ ] `curl -sI http://leetlog.dev/home` answers a 308 to `https://leetlog.dev/home`; `curl -sI https://www.leetlog.dev/home` answers a redirect to the apex.

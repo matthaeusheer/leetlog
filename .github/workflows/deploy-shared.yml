@@ -25,6 +25,10 @@ on:
         description: The public URL the deployment is served on
         type: string
         required: true
+      test_url:
+        description: The Test site's URL; its host must be an alias only, never a project domain
+        type: string
+        required: true
       preflight:
         description: Arguments for pnpm preflight (target, url, demo)
         type: string
@@ -70,6 +74,24 @@ jobs:
         with:
           version: ${{ env.SUPABASE_CLI }}
       - run: pnpm install --frozen-lockfile
+
+      # A Test host listed among the project's domains is a Production domain to Vercel:
+      # every Release would take it over (docs/runbook-launch.md, 3.1). Checked before the
+      # build, so a Release stops before it moves the Test site.
+      - name: Test domain is an alias only
+        env:
+          TEST_URL: ${{ inputs.test_url }}
+        run: |
+          set -euo pipefail
+          host="${TEST_URL#https://}"
+          code=$(printf 'Authorization: Bearer %s\n' "$VERCEL_TOKEN" |
+            curl -sS -o /dev/null -w '%{http_code}' -H @- \
+            "https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}/domains/${host}?teamId=${VERCEL_ORG_ID}")
+          case "$code" in
+            404) echo "${host} is not a project domain." ;;
+            200) echo "::error::${host} is a domain of the Vercel project, so a Release takes it over. Remove it there (docs/runbook-launch.md, 3.1)."; exit 1 ;;
+            *) echo "::error::Vercel answered ${code} when looking up ${host}."; exit 1 ;;
+          esac
 
       - name: Check
         if: ${{ inputs.check }}
