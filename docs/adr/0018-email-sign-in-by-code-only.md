@@ -18,7 +18,7 @@ Status: accepted.
 | Same email via Google | Same account (Supabase links verified identities by email). |
 | Code | 6 digits, 10 min expiry, resend after 60 s, one-time-code autofill. |
 | Allowlist | Checked in a server action **before** sending: an address not on the list gets no code and no auth user. |
-| Mail | Supabase custom SMTP via Resend, from `noreply@leetlog.dev`, per environment. Template in `supabase/templates/`, pushed by the CLI deploy (ADR 0012). |
+| Mail | Supabase custom SMTP via Resend, from `noreply@leetlog.dev`, per environment. Template in `supabase/templates/`; the owner sets it and the auth settings in each hosted project (amended: the deploy does not push auth config, see `docs/runbook-launch.md` step 6). |
 | Abuse | Supabase rate limits + allowlist. CAPTCHA once sign-ups open. |
 
 ```mermaid

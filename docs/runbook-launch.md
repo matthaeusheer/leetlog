@@ -61,7 +61,7 @@ The deploy pipeline applies them for you (`supabase db push` against the environ
 **2.5 Sign-ups** _Open sign-ups_
 
 - [ ] Authentication, Sign In / Providers: **Allow new users to sign up** is on.
-- [ ] Email provider: if you only want Google sign-in, disable the email provider (the login page only offers Google).
+- [ ] Email provider: keep it on. Email code sign-in needs it (step 6).
 
 **2.6 Rate limits and CAPTCHA** _Rate limiting / abuse_
 
@@ -157,12 +157,74 @@ Sign-in goes through Supabase's Google provider (`provider: "google"`).
 
 ## 6. Email _Transactional email_
 
-Supabase's built-in mailer is rate-limited and meant for testing; configure your own SMTP before launch. The templates and records are in `docs/ops/dns-and-email.md`.
+Email code sign-in ([ADR 0018](adr/0018-email-sign-in-by-code-only.md)) depends on it. Without custom SMTP, Supabase's built-in mailer reaches only project team addresses, about 2 emails per hour. Do it for **Test first** (before the Email code PR merges), then Production. Records: `docs/ops/dns-and-email.md`.
 
-- [ ] Choose a provider (Resend, Postmark or Amazon SES) and add `leetlog.dev` as a sending domain.
-- [ ] Add the SPF, DKIM and DMARC records at your DNS host (see the template in `docs/ops/dns-and-email.md`); wait until the provider shows "verified".
-- [ ] Supabase, Authentication, SMTP Settings: sender `noreply@leetlog.dev`, name `LeetLog`, plus the provider's SMTP host, port, user and password.
-- [ ] **Support inbox** _Support inbox_: create `support@leetlog.dev` (mailbox or forward to your own address); send it a test mail. The login and legal pages already show this address.
+```mermaid
+flowchart LR
+  A[Server action] -->|signInWithOtp| B[Supabase Auth] -->|SMTP| C[Resend] -->|noreply@leetlog.dev| D[Inbox]
+```
+
+**6.1 Resend and DNS** (once, shared by both projects)
+
+- [ ] Resend: add the domain `leetlog.dev`.
+- [ ] DNS: the SPF, DKIM and DMARC records Resend shows (shape in `docs/ops/dns-and-email.md`); wait for "verified".
+- [ ] Resend: one API key per environment (`leetlog-test`, `leetlog-prod`), permission "Sending access", domain `leetlog.dev`. It goes straight into Supabase, nowhere else.
+
+**6.2 Supabase auth settings** (per project: test, then production)
+
+Set in the dashboard by you, not by the deploy (why: below). Management API field names in brackets, for finding the setting.
+
+| Dashboard page | Setting | Value |
+|---|---|---|
+| Authentication, Emails, SMTP Settings | custom SMTP | on |
+| | Sender email / name | `noreply@leetlog.dev` / `LeetLog` (`smtp_admin_email`, `smtp_sender_name`) |
+| | Host / port | `smtp.resend.com` / `465` (`smtp_host`, `smtp_port`) |
+| | Username / password | `resend` / the environment's Resend API key (`smtp_user`, `smtp_pass`) |
+| | Minimum interval per user | 60 s (`smtp_max_frequency`) |
+| Authentication, Sign In / Providers, Email | Email provider | on |
+| | Confirm email | leave on |
+| | Email OTP length | 6 (`mailer_otp_length`) |
+| | Email OTP expiration | 600 s (`mailer_otp_exp`) |
+| Authentication, Emails, Templates: **Magic link** | subject | `Your LeetLog code: {{ .Token }}` (`mailer_subjects_magic_link`) |
+| | body | contents of `supabase/templates/email-code.html` (`mailer_templates_magic_link_content`) |
+| Authentication, Emails, Templates: **Confirm signup** | subject + body | the same two (`mailer_subjects_confirmation`, `mailer_templates_confirmation_content`) |
+| Authentication, Rate Limits | emails sent per hour | well above expected sign-ups per hour, e.g. 100 (`rate_limit_email_sent`) |
+
+- Both templates: with Confirm email on, a **new** user gets "Confirm signup", an existing one "Magic link". Same code email either way.
+- Template body = the repo file, verbatim. A change to the file means pasting it again on both projects.
+- The local stack gets the same values from `supabase/config.toml`.
+
+**Why the dashboard and not `supabase config push` in the deploy**
+
+| `config push` would | Risk |
+|---|---|
+| need `SUPABASE_ACCESS_TOKEN` in Actions | an account-wide Management API token, where the deploy today has only the database URL |
+| push the whole `[auth]` block of `config.toml` | local values (`site_url` = localhost, local redirect URLs, Confirm email off, local rate limits) overwrite the hosted ones unless every one is mirrored in `[remotes.*]` |
+| run on every deploy | settings that change about once a year |
+
+**6.3 Check** (per project)
+
+- [ ] `/login` → "Continue with email" with your own address → the email arrives from `noreply@leetlog.dev`, subject `Your LeetLog code: 123456`, in the inbox (not spam).
+- [ ] Gmail "Show original": SPF, DKIM and DMARC all PASS.
+- [ ] Typing the code signs you in; Insights shows the Login with `method: "email"`.
+
+**6.4 Rate limits (open risk)** _Rate limiting / abuse_
+
+- Both server actions call Supabase Auth **from the server**, so Supabase sees Vercel's IP for every visitor.
+- The per-IP limits then act as app-wide limits:
+
+  | Limit (5 min, per IP) | Default | Field |
+  |---|---|---|
+  | Sign-ups and sign-ins (code sends) | 30 | `rate_limit_otp` |
+  | Token verifications (code checks) | 30 | `rate_limit_verify` |
+
+- Symptom: everyone at once gets "Too many codes requested" (send) or a generic error (code check); neither is reported as an App error.
+- Until fixed: raise both limits on the project (Authentication, Rate Limits) to what the beta needs.
+- Fix (follow-up issue): forward the visitor's IP. Supabase Auth (v2.194 in the local stack) has a setting `security_sb_forwarded_for_enabled` (default off) and reads an `Sb-Forwarded-For` header when it is on. Confirm with Supabase docs or support how it is trusted (which key the request must carry), then send the client IP from the server actions and turn the setting on.
+
+**6.5 Support inbox** _Support inbox_
+
+- [ ] Create `support@leetlog.dev` (mailbox or forward to your own address); send it a test mail. The login and legal pages already show this address.
 
 ## 7. Legal and processors
 
@@ -232,6 +294,11 @@ A project-scoped Vercel token (`vcp_…`) is enough: the Test alias goes through
 - [ ] Open `https://test.leetlog.dev`, sign in with a Persona from the dev sign-in form, and check the deployment in Vercel shows its commit and branch.
 - [ ] Supabase (test project): Google provider on with the same OAuth client, and add `https://<test-ref>.supabase.co/auth/v1/callback` to the client's redirect URIs.
 - [ ] Optionally set `ALLOWED_EMAILS` for the Preview scope so strangers cannot sign in to Test.
+
+**10.5 E2E as a required check** _(story 47 of #356)_
+
+- [ ] Once the repository has rulesets (GitHub Pro, or public; [ADR 0014](adr/0014-dependency-updates-merged-by-renovate-and-the-fix-agent.md) explains why it has none today): Settings, Rules, a ruleset on `main` requiring the checks `Lint, typecheck, test, build`, `Database tests` and `E2E tests`.
+- Until then nothing blocks a red merge by hand. The Renovate merge gate already refuses any PR whose checks are not all SUCCESS, `E2E tests` included, and "Deploy to Test" deploys only after CI (with E2E) passed.
 
 **Preflight on the Test environment** (from your own machine): `VERCEL_AUTOMATION_BYPASS_SECRET=... pnpm preflight --target test --url https://test.leetlog.dev`. With `--url` and no `--env-file` it checks only the deployed site; add `--env-file` to check a variables file as well.
 
