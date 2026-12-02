@@ -50,3 +50,6 @@ exports/*
 
 # python
 __pycache__/
+
+# E2E suite: screenshots, traces, report (CI uploads them as an artifact)
+/e2e-results/

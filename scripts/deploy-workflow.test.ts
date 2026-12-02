@@ -182,9 +182,39 @@ describe("CI database tests", () => {
       action: text.match(/uses: (supabase\/setup-cli@[0-9a-f]{40})/)?.[1],
       version: text.match(/SUPABASE_CLI: "([^"]+)"/)?.[1],
     });
-    expect(pin(job).action).toBeDefined();
-    expect(pin(job).version).toBeDefined();
-    expect(pin(job)).toEqual(pin(shared));
+    // The version is pinned once for the whole workflow, the action in the job.
+    const ciPin = { action: pin(job).action, version: pin(ci).version };
+    expect(ciPin.action).toBeDefined();
+    expect(ciPin.version).toBeDefined();
+    expect(ciPin).toEqual(pin(shared));
+  });
+});
+
+describe("CI E2E tests", () => {
+  const job = jobOf(ci, "e2e");
+
+  it("starts the local stack with Mailpit, installs Chromium, then runs the suite", () => {
+    order(
+      job,
+      "uses: supabase/setup-cli@",
+      "playwright install --with-deps chromium",
+      "supabase start",
+      "run: pnpm e2e",
+    );
+    const start = job.match(/supabase start[^\n]*/)?.[0] ?? "";
+    expect(start).not.toContain("mailpit");
+  });
+
+  it("uploads the screenshots, traces and report on every run, passed or failed", () => {
+    expect(job).toMatch(/if: \$\{\{ always\(\) \}\}\s+uses: actions\/upload-artifact@/);
+    expect(job).toContain("path: e2e-results/");
+  });
+
+  it("uses the same Supabase CLI setup as the Database tests", () => {
+    const action = (text: string) => text.match(/uses: (supabase\/setup-cli@[0-9a-f]{40})/)?.[1];
+    expect(action(job)).toBeDefined();
+    expect(action(job)).toBe(action(jobOf(ci, "db-tests")));
+    expect(job).toMatch(/version: \$\{\{ env\.SUPABASE_CLI \}\}/);
   });
 });
 

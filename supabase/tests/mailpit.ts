@@ -1,7 +1,7 @@
 /**
  * Reads the emails the local Supabase stack "sent" from Mailpit's HTTP API. Shared by the
  * database tests and the E2E suite. `MAILPIT_URL` overrides the local default (config.toml
- * `[local_smtp] port`); `pnpm test:db` exports it from `supabase status`.
+ * `[local_smtp] port`); `pnpm test:db` and `pnpm e2e` export it from `supabase status`.
  */
 export const mailpitUrl = (): string => process.env.MAILPIT_URL || "http://127.0.0.1:55324";
 
