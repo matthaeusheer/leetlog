@@ -18,7 +18,7 @@
 
 <br /><br />
 
-<img src="docs/assets/tour.gif" alt="Tour: landing page, log in, dashboard, logging an attempt in the tracker, knowledge graph" width="800" />
+<img src="docs/assets/tour.gif" alt="Tour: dashboard, logging an attempt in the tracker, knowledge graph" width="800" />
 
 </div>
 
