@@ -44,7 +44,8 @@
     },
     "domains": {
       "next": "recommended",
-      "react": "recommended"
+      "react": "recommended",
+      "playwright": "none"
     }
   },
   "assist": {
@@ -55,6 +56,10 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["e2e/**", "playwright.config.ts"],
+      "linter": { "domains": { "playwright": "recommended" } }
+    },
     {
       "includes": ["renovate.json"],
       "formatter": { "enabled": false }

@@ -1,4 +1,5 @@
 import { DEV_PERSONAS } from "@/lib/dev-personas";
+import { normalizeEmail } from "./email";
 
 export type SwitchDecision =
   | { ok: true }
@@ -6,7 +7,7 @@ export type SwitchDecision =
 
 /** Exactly one of the persona list's emails (case-insensitive); no other address qualifies. */
 export function isPersonaEmail(email: string): boolean {
-  const normalized = email.trim().toLowerCase();
+  const normalized = normalizeEmail(email);
   return DEV_PERSONAS.some((p) => p.email === normalized);
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginView, param } from "./login-view";
+import { emailCodeNotice, loginView, param } from "./login-view";
 
 describe("loginView", () => {
   it("defaults to log in, linking to sign up", () => {
@@ -52,6 +52,46 @@ describe("loginView", () => {
   it("drops an unsafe next from the switch link", () => {
     expect(loginView({ next: "//evil.com" }).switchHref).toBe("/login?mode=signup");
     expect(loginView({ next: "https://evil.com" }).switchHref).toBe("/login?mode=signup");
+  });
+});
+
+describe("emailCodeNotice", () => {
+  it("shows nothing once a code is sent or accepted", () => {
+    expect(emailCodeNotice({ kind: "sent" })).toBeNull();
+    expect(emailCodeNotice({ kind: "ok", next: "/" })).toBeNull();
+  });
+
+  it("not_allowed is the same invite-only notice as the Google route", () => {
+    expect(emailCodeNotice({ kind: "not_allowed" })).toEqual({ kind: "not_allowed" });
+  });
+
+  it("explains each Email code failure", () => {
+    expect(emailCodeNotice({ kind: "invalid_email" })).toEqual({
+      kind: "error",
+      message: "Enter a valid email address.",
+    });
+    expect(emailCodeNotice({ kind: "rate_limited" })).toEqual({
+      kind: "error",
+      message: "Too many codes requested, try again in a few minutes.",
+    });
+    expect(emailCodeNotice({ kind: "wrong_code" })).toEqual({
+      kind: "error",
+      message: "That code isn't right. Check it and try again.",
+    });
+    expect(emailCodeNotice({ kind: "expired" })).toEqual({
+      kind: "error",
+      message: "That code has expired. Send a new one.",
+    });
+    expect(emailCodeNotice({ kind: "error" })).toEqual({
+      kind: "error",
+      message: "Something went wrong.",
+    });
+  });
+
+  it("gives /login?error= the same messages", () => {
+    for (const kind of ["expired", "wrong_code", "rate_limited"] as const) {
+      expect(loginView({ error: kind }).notice).toEqual(emailCodeNotice({ kind }));
+    }
   });
 });
 

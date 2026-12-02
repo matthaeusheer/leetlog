@@ -45,6 +45,8 @@ pnpm import:sheet path/to/tracker.csv   # import a Google Sheet export
                                         #  have `devbox run setup` / `pnpm seed:local` do it)
 pnpm seed:neetcode                      # add the NeetCode 150 catalog (typeahead + coverage)
 devbox run check                        # Biome, token guard, tsc, Vitest
+devbox run -- pnpm test:db              # database tests (local stack)
+devbox run -- pnpm e2e                  # E2E suite: production build + Playwright (docs/testing/e2e.md)
 ```
 
 ## Deploy (Supabase + Google + Vercel)

@@ -1,3 +1,5 @@
+import { normalizeEmail } from "@/lib/auth/email";
+
 /**
  * Seeded local test users, one per Plan state (see `supabase/seed.sql`; keep in sync).
  * Only the local dev sign-in form uses these (`NEXT_PUBLIC_DEV_LOGIN=true`).
@@ -45,3 +47,11 @@ export const DEV_PERSONAS = [
     displayName: "Newton New",
   },
 ] as const;
+
+/**
+ * Seeded accounts (the Personas, and anything else seeded) sign in with `@leetlog.test`
+ * addresses; business numbers leave them out (same rule as `insights.users`).
+ */
+export function isSeededEmail(email: string | null | undefined): boolean {
+  return normalizeEmail(email).endsWith("@leetlog.test");
+}

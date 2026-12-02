@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
-import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
+import { afterSignIn } from "@/lib/auth/after-sign-in";
 import { safeNext } from "@/lib/auth/safe-next";
-import { DEMO_COOKIE } from "@/lib/demo/config";
 import { createClient } from "@/lib/supabase/server";
-import { isNewAccount } from "@/lib/telemetry/funnel";
-import { captureError, track } from "@/lib/telemetry/server";
+import { captureError } from "@/lib/telemetry/server";
 
 /** OAuth (PKCE) redirect target: exchanges the code for a session cookie. */
 export async function GET(request: Request) {
@@ -23,15 +21,13 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}/login?error=exchange_failed${retry}`);
   }
 
-  if (!isEmailAllowed(data.user?.email, parseAllowlist(process.env.ALLOWED_EMAILS))) {
-    await supabase.auth.signOut();
-    return NextResponse.redirect(`${origin}/login?error=not_allowed`);
-  }
-
-  if (isNewAccount(data.user?.created_at)) await track("sign_up");
-  await track("login", { method: "google" });
-  // Signing in ends the demo.
   const response = NextResponse.redirect(`${origin}${next}`);
-  response.cookies.delete(DEMO_COOKIE);
+  const outcome = await afterSignIn({
+    supabase,
+    user: data.user,
+    method: "google",
+    cookies: response.cookies,
+  });
+  if (!outcome.ok) return NextResponse.redirect(`${origin}/login?error=not_allowed`);
   return response;
 }
