@@ -44,9 +44,16 @@ next-env.d.ts
 # git worktrees
 .worktrees/
 
-# nightly export: only exports/README.md is tracked; backups are workflow artifacts
-exports/*
-!exports/README.md
+# user data: tracker sheets, exports, backups never go in git
+*.csv
+*.tsv
+*.xlsx
+*.sql.gz
+*.dump
+*.age
+backup*.sql
+exports/
+backups/
 
 # python
 __pycache__/

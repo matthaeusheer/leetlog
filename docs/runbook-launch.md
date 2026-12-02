@@ -176,8 +176,8 @@ Supabase's built-in mailer is rate-limited and meant for testing; configure your
 **8.1 Backups** _Backups_
 
 - [ ] Supabase, Database, Backups: on the Pro tier daily backups are on by default; consider the PITR add-on if you want point-in-time recovery.
-- [ ] Take a manual backup before each Release that carries a migration which drops or rewrites data (Dashboard backup, or `supabase db dump -f backup.sql` against the linked project).
-- [ ] The nightly export (`.github/workflows/export.yml`) writes Production's tables, without the Demo user and the Personas, to a 14-day workflow artifact (never to git). It runs only while `DEPLOY_ENABLED` is `true`. Add the `BACKUP_AGE_RECIPIENT` secret to the `production` Environment to encrypt it; see [`runbook-ops.md`](runbook-ops.md).
+- [ ] Take a manual backup before each Release that carries a migration which drops or rewrites data (Dashboard backup, or `supabase db dump -f ~/backups/leetlog-$(date +%F).sql` against the linked project: outside the repo).
+- [ ] No backup leaves Supabase through GitHub: any extra copy (planned, not built yet) is pulled by the agent VM ([`runbook-ops.md`](runbook-ops.md)).
 
 **8.2 Analytics** _Analytics_
 
@@ -220,7 +220,7 @@ A project-scoped Vercel token (`vcp_…`) is enough: the Test alias goes through
 | Environment | Deployment branches and tags | Secrets |
 |---|---|---|
 | `test` | selected branches: `main` | `SUPABASE_DB_URL` (test project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `VERCEL_AUTOMATION_BYPASS_SECRET` |
-| `production` | selected tags: `v*`, and the branch `main` (the nightly export and demo reset run on `main`; only a published Release ever deploys) | `SUPABASE_DB_URL` (production project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `PERSONA_PASSWORD` |
+| `production` | selected tags: `v*`, and the branch `main` (the demo reset runs on `main`; only a published Release ever deploys) | `SUPABASE_DB_URL` (production project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `PERSONA_PASSWORD` |
 
 - Test Personas keep the repo's dev password (`leetlog-dev-password`); Production Personas get `PERSONA_PASSWORD` (a long random value). Never set a Persona password anywhere else.
 - Each environment has its own database, so give the Demo user an email and password per environment (`demo@leetlog.dev` is fine on both).

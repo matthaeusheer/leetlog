@@ -42,7 +42,7 @@ Detailed steps are in `docs/runbook-launch.md` (from #34) unless another doc is 
 - [ ] Transactional email: provider, SPF/DKIM/DMARC, Supabase SMTP, `support@leetlog.dev`. Runbook section 6.
 - [ ] Open sign-ups: Supabase "Allow new users to sign up" on; unset `ALLOWED_EMAILS` in Vercel; run `docs/ops/beta-users.sql` (#33) to make yourself Lifetime.
 - [ ] Demo rollout: set `DEMO_*` env vars, `DEMO_RESET_ENABLED` repo variable, Vercel firewall rule on `/demo`. `docs/runbook-demo.md` (from #32).
-- [ ] Backups: enable Supabase backups/PITR; set `BACKUP_AGE_RECIPIENT` (#41); decide whether to purge old `exports/*.csv` from git history. `docs/runbook-ops.md` (from #41).
+- [ ] Backups: enable Supabase backups/PITR; extra copy pulled by the agent VM (not built yet). `docs/runbook-ops.md`.
 - [ ] Auth rate limits in Supabase; CAPTCHA only after the login form supports it. Runbook 2.6.
 - [ ] Run `pnpm preflight --env-file .env.production.local --url https://leetlog.dev --demo <on|off>` until no FAIL. Runbook section 12.
 
@@ -68,7 +68,6 @@ Detailed steps are in `docs/runbook-launch.md` (from #34) unless another doc is 
 
 - [ ] In-app CSV import and/or seeded example templates for new accounts (asked for by the first-run package, not built; #42).
 - [ ] Whether to keep any sign-up gate (recommended: none, Free is capped at 20 Problems).
-- [ ] Purge history of `exports/*.csv`: optional, only your own data is in there.
 
 ## 4. Known open concerns
 
