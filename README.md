@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://leetlog.dev"><img src="docs/assets/hero.gif" alt="LeetLog: LeetCode done right. Explore patterns, build templates, connect it all." width="800" /></a>
+<a href="https://leetlog.dev"><picture><source srcset="docs/assets/hero.avif" type="image/avif" /><img src="docs/assets/hero.gif" alt="LeetLog: LeetCode done right. Explore patterns, build templates, connect it all." width="800" /></picture></a>
 
 <p>
   <a href="https://github.com/matthaeusheer/leetlog/actions/workflows/deploy-test.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/matthaeusheer/leetlog/deploy-test.yml?branch=main&style=for-the-badge&label=build" alt="Build status" /></a>
@@ -18,7 +18,7 @@
 
 <br /><br />
 
-<img src="docs/assets/tour.gif" alt="Tour: dashboard, logging an attempt in the tracker, knowledge graph" width="800" />
+<picture><source srcset="docs/assets/tour.avif" type="image/avif" /><img src="docs/assets/tour.gif" alt="Tour: dashboard, logging an attempt in the tracker, knowledge graph" width="800" /></picture>
 
 </div>
 
