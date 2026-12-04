@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
 import { DeleteAccountDialog } from "@/features/account/delete-account-dialog";
 import { PersonaSwitcher } from "@/features/account/persona-switcher";
+import { ConnectedAgents } from "@/features/agents/connected-agents";
+import { loadConnectedAgents } from "@/features/agents/queries";
 import { BillingButtons } from "@/features/billing/billing-buttons";
 import { isPersonaAdmin } from "@/lib/auth/persona-env";
 import { billingView } from "@/lib/billing/policy";
 import { DEV_PERSONAS } from "@/lib/dev-personas";
+import { MCP_PATH, publicOrigin } from "@/lib/mcp/oauth";
+import { oauthServerEnabled } from "@/lib/mcp/supabase-auth";
 import { isStripeTestMode } from "@/lib/stripe/mode";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -31,6 +36,11 @@ export default async function AccountPage({
     .select("plan, stripe_customer_id, current_period_end")
     .eq("user_id", user.id)
     .maybeSingle();
+  const [agents, agentsOffered] = await Promise.all([
+    loadConnectedAgents(supabase),
+    oauthServerEnabled(),
+  ]);
+  const mcpUrl = `${publicOrigin("https://leetlog.dev", await headers())}${MCP_PATH}`;
   const view = billingView(profile ?? { plan: "free", stripe_customer_id: null });
   const isAdmin = isPersonaAdmin(user.email);
   const notice = checkout ? CHECKOUT_MESSAGES[checkout] : undefined;
@@ -84,6 +94,21 @@ export default async function AccountPage({
           </Button>
         </CardFooter>
       </Card>
+      {agentsOffered || agents.length ? (
+        <Card className="mt-4">
+          <CardBody
+            title="Connected agents"
+            description={
+              <>
+                Let Claude or another agent read and change your log: add{" "}
+                <code className="font-mono text-13 text-gray-12">{mcpUrl}</code> as an MCP server.
+              </>
+            }
+          >
+            <ConnectedAgents agents={agents} />
+          </CardBody>
+        </Card>
+      ) : null}
       {isAdmin ? (
         <Card className="mt-4">
           <CardBody title="View as persona">

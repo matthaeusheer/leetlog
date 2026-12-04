@@ -2,6 +2,9 @@ import { safeNext } from "./safe-next";
 
 // /api/stripe/webhook is called by Stripe, never by a signed-in user; it authenticates by signature.
 // /api/telemetry takes beacons from any page, signed in or out; it checks the Origin instead.
+// The MCP endpoint and the OAuth front (ADR 0018) are called by Agent clients without cookies:
+// /api/mcp checks the Bearer token itself, the rest are Supabase Auth's. The consent page is not
+// public: it needs the signed-in user.
 const PUBLIC_PATHS = [
   "/home",
   "/privacy",
@@ -13,6 +16,10 @@ const PUBLIC_PATHS = [
   "/auth/signout",
   "/api/stripe/webhook",
   "/api/telemetry",
+  "/api/mcp",
+  "/api/oauth",
+  "/oauth/authorize",
+  "/.well-known",
   // Demo entry, exit and "unavailable" page. `/demo` itself answers 404 while the flag is off.
   "/demo",
 ];
