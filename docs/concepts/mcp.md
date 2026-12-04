@@ -8,12 +8,13 @@
 
 | Environment | Client | Command / step |
 |---|---|---|
-| Local (agent VM) | Claude Code on your laptop | `claude mcp add --transport http leetlog-local http://100.92.170.15:<port>/api/mcp` |
+| Local (agent VM) | Claude Code on your laptop | `ssh -N -L <port>:localhost:<port> agent-vm`, then `claude mcp add --scope user --transport http leetlog-local http://localhost:<port>/api/mcp` |
 | Test | Claude Code | `claude mcp add --transport http leetlog-test https://test.leetlog.dev/api/mcp --header "x-vercel-protection-bypass: <VERCEL_AUTOMATION_BYPASS_SECRET>"` |
 | Production | Claude app | Settings, Connectors, Add custom connector, `https://leetlog.dev/api/mcp` |
 | Production | Claude Code | `claude mcp add --transport http leetlog https://leetlog.dev/api/mcp` |
 
 - Then `/mcp` in Claude Code, Authenticate: the browser opens the consent page.
+- Claude Code sends tokens only over HTTPS or to `localhost`: hence the SSH tunnel for the agent VM.
 - Local from another machine: start the dev server with `NEXT_PUBLIC_SUPABASE_URL=http://100.92.170.15:55321`, else the browser looks for Supabase on its own `127.0.0.1`. Sign in with the dev form (a persona); Google sign-in only works on `localhost`.
 - Test in the Claude app: not possible (Vercel Authentication; the app sends no headers).
 
