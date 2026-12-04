@@ -14,6 +14,7 @@
 | Production | Claude Code | `claude mcp add --transport http leetlog https://leetlog.dev/api/mcp` |
 
 - Then `/mcp` in Claude Code, Authenticate: the browser opens the consent page.
+- Local from another machine: start the dev server with `NEXT_PUBLIC_SUPABASE_URL=http://100.92.170.15:55321`, else the browser looks for Supabase on its own `127.0.0.1`. Sign in with the dev form (a persona); Google sign-in only works on `localhost`.
 - Test in the Claude app: not possible (Vercel Authentication; the app sends no headers).
 
 ## Tools
