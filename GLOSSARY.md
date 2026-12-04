@@ -183,6 +183,24 @@ The row under a list page's title: Page search, then "Field is value" pills (the
 **Sort order**:
 The order of the Problems in the Tracker. The default is newest first: the Problem with the latest Attempt on top.
 
+## Agents
+
+**Agent**:
+An AI assistant (Claude in the app, Claude Code) that reads and changes a user's log through the MCP server, acting as that user with the same rules: their rows only, the Problem limit, never the Demo. See ADR 0018.
+_Avoid_: Bot, integration, AI
+
+**MCP server**:
+LeetLog's endpoint for Agents (`/api/mcp`): tools to search, read, create, change, link and delete Problems, Attempts, Templates, Patterns and their links, plus Suggested links and Gaps. No Library, Settings or billing.
+_Avoid_: API (there is no general API)
+
+**Connection**:
+A user's permission for one Agent client, given once on the consent page ("Allow") and listed under Connected agents on the Account page until revoked. Revoking stops the Agent at its next request.
+_Avoid_: Grant, token, integration
+
+**Gap**:
+Something the user has not connected yet, found for an Agent: a Problem with Attempts but no Template or Pattern linked, a Template without a Problem, a Pattern without any link.
+_Avoid_: Orphan, missing link
+
 ## Deployment
 
 **Test environment**:
