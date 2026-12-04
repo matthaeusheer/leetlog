@@ -13,16 +13,20 @@ import { ITEM_KINDS, id, READ_ONLY } from "./schema";
 const PAGE = 1000;
 const MAX_PAGES = 10;
 
+/** Set when a read stopped at MAX_PAGES: the Gaps may then be wrong, and the answer says so. */
+type Read<Row> = Row[] & { truncated?: boolean };
+
 async function allRows<Row>(
   page: (from: number, to: number) => PromiseLike<{ data: Row[] | null; error: unknown }>,
-): Promise<Row[]> {
-  const rows: Row[] = [];
+): Promise<Read<Row>> {
+  const rows: Read<Row> = [];
   for (let index = 0; index < MAX_PAGES; index++) {
     const { data, error } = await page(rows.length, rows.length + PAGE - 1);
     if (error) throw error;
     rows.push(...(data ?? []));
-    if ((data?.length ?? 0) < PAGE) break;
+    if ((data?.length ?? 0) < PAGE) return rows;
   }
+  rows.truncated = true;
   return rows;
 }
 
@@ -160,15 +164,19 @@ export function registerDiscoverTools(server: McpServer, ctx: McpContext) {
               .range(from, to),
           ),
         ]);
-        return ok(
-          findGaps({
+        const truncated = [problems, attempts, templates, patterns, links].some(
+          (rows) => rows.truncated,
+        );
+        return ok({
+          ...findGaps({
             problems,
             attempted: new Set(attempts.map((row) => row.problem_id)),
             templates,
             patterns,
             links,
           }),
-        );
+          ...(truncated ? { truncated: "Too much to read at once: some Gaps may be wrong." } : {}),
+        });
       } catch (error) {
         return dbFail(error as { message: string });
       }

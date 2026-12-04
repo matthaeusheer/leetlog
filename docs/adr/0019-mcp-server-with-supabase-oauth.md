@@ -14,11 +14,11 @@ The owner wants an Agent (Claude in the app or Claude Code) to read and change t
 | Sign-in | Supabase Auth's OAuth 2.1 server, dynamic client registration, PKCE |
 | Origin | LeetLog fronts the authorization server: metadata, `/oauth/authorize`, `/api/oauth/token`, `/api/oauth/register` on its own origin, passed on to Supabase |
 | Consent | Our page `/oauth/consent`: signed-in, allowlisted, never the Demo |
-| Token check | Every request asks Auth (`getUser`): a revoked Connection stops at once |
+| Token check | Only tokens issued to an OAuth client (`client_id`); every request asks Auth (`getUser`), so a revoked Connection stops at once |
 | Data access | The Agent's token is the user's: RLS, the Problem limit and text limits apply unchanged |
 | Writes | Partial patches. Templates and Patterns need the `version` read before (as the Editor does), so an edit in the app is never overwritten |
-| Deletes | Marked destructive, so the client asks the user first |
-| Revoking | Account page lists Connected agents with Revoke |
+| Updates, deletes, unlink | Marked destructive, so the client asks the user first |
+| Revoking | Account page lists Connected agents with Revoke; the card shows only where the OAuth server is on |
 | Plans | Every Plan |
 | Out | Library, Settings, billing, export, Topic changes |
 

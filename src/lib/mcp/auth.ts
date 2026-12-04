@@ -14,13 +14,25 @@ export function bearerToken(headers: Headers): string | null {
 
 /**
  * Who an Agent's request acts for: the token's user, asked of Auth on every request so a revoked
- * Connection stops at once (ADR 0019). Every query then carries the token, so RLS scopes it to
+ * Connection stops at once (ADR 0019). Only tokens issued to an OAuth client count. Every query then carries the token, so RLS scopes it to
  * that user exactly as in the app. Null for no, a bad or an expired token, an address off the
  * allowlist, and the Demo user.
  */
+/** The `client_id` claim: present only on tokens issued to an OAuth client (a Connection). */
+export function tokenClientId(token: string): string | null {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString());
+    return typeof payload.client_id === "string" && payload.client_id ? payload.client_id : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function authenticate(headers: Headers): Promise<McpContext | null> {
   const token = bearerToken(headers);
-  if (!token) return null;
+  // Only a Connection's token: a browser session's would act unseen by Connected agents. The
+  // claim is trusted once Auth has verified the token below.
+  if (!token || !tokenClientId(token)) return null;
   const supabase = createClient<Database>(supabaseUrl(), supabasePublishableKey(), {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
