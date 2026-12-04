@@ -1,5 +1,6 @@
 import "server-only";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
+import { readLimited } from "@/lib/telemetry/ingest";
 
 /** Supabase Auth's base URL, as the server reaches it. */
 export const authBase = () => `${supabaseUrl()}/auth/v1`;
@@ -21,8 +22,9 @@ export async function forwardPost(request: Request, path: string): Promise<Respo
   if (Number(request.headers.get("content-length") ?? 0) > MAX_FORWARD_BYTES) {
     return Response.json({ error: "invalid_request" }, { status: 413 });
   }
-  const body = await request.text();
-  if (body.length > MAX_FORWARD_BYTES) {
+  // Capped while reading: a chunked body declares no length.
+  const body = await readLimited(request.body, MAX_FORWARD_BYTES);
+  if (body === null) {
     return Response.json({ error: "invalid_request" }, { status: 413 });
   }
   const headers: Record<string, string> = {};
@@ -43,4 +45,21 @@ export async function forwardPost(request: Request, path: string): Promise<Respo
       "cache-control": "no-store",
     },
   });
+}
+
+/**
+ * Whether this environment's Supabase project has the OAuth server on (a dashboard switch on Test
+ * and Production): without it no Agent can connect, so the app does not offer it. Asked at most
+ * every five minutes.
+ */
+export async function oauthServerEnabled(): Promise<boolean> {
+  try {
+    const answer = await fetch(`${authBase()}/.well-known/oauth-authorization-server`, {
+      headers: authHeaders(),
+      next: { revalidate: 300 },
+    });
+    return answer.ok;
+  } catch {
+    return false;
+  }
 }

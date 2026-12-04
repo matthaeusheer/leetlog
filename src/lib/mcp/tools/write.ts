@@ -169,6 +169,10 @@ export function registerWriteTools(server: McpServer, ctx: McpContext) {
       annotations: WRITES,
     },
     async ({ template_id, title, code, language }) => {
+      // The foreign key ignores RLS: only the user's own Template may get the example.
+      if (!(await refsExist(ctx.supabase, [{ kind: "template", id: template_id }]))) {
+        return fail("No Template with that id.");
+      }
       const { data: last, error: readError } = await ctx.supabase
         .from("code_examples")
         .select("position")
@@ -320,7 +324,11 @@ export function registerWriteTools(server: McpServer, ctx: McpContext) {
             topic_id: id.nullable().optional(),
           })
           .optional(),
-        attempted_on: date.optional().describe("YYYY-MM-DD; today (UTC) by default."),
+        attempted_on: date
+          .optional()
+          .describe(
+            "The user's local date, YYYY-MM-DD. Without it: today in UTC, which may not be the user's day.",
+          ),
         time_taken_min: z.number().int().min(0).max(10_000).nullable().optional(),
         solved: z.enum(SOLVE_STATUSES).nullable().optional(),
         reflection: markdown(),
@@ -330,6 +338,10 @@ export function registerWriteTools(server: McpServer, ctx: McpContext) {
     },
     async ({ problem_id, problem, ...fields }) => {
       if (!problem_id === !problem) return fail("Give either problem_id or problem.");
+      // The foreign key ignores RLS: only the user's own Problem may get the Attempt.
+      if (problem_id && !(await refsExist(ctx.supabase, [{ kind: "problem", id: problem_id }]))) {
+        return fail("No Problem with that id.");
+      }
       let existing = problem_id ?? null;
       if (!existing && problem?.leetcode_number) {
         const { data } = await ctx.supabase
