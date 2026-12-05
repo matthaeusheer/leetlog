@@ -24,6 +24,11 @@ export function limitState(plan: string, problemCount: number): LimitState {
   return { kind: "ok", ...base };
 }
 
+/** Whether a new Problem may be created; only that is ever blocked, and the database is the real gate. */
+export function canCreateProblem(state: LimitState): boolean {
+  return state.kind !== "at-limit" && state.kind !== "lapsed-over-limit";
+}
+
 /**
  * The Problem limit line in the Tracker: only once it matters (nearing, at or over the limit).
  * A bare "9 of 20" well under it reads like paging.
