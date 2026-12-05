@@ -1,0 +1,522 @@
+"""The Code Insights core against the spec's definitions (docs/specs/code-insights-grill.md).
+
+Fixtures are tiny hand-made histories; expected values are worked out by hand.
+"""
+
+import base64
+import contextlib
+import http.server
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.parse
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+import code_insights as ci  # noqa: E402
+
+
+def at(text):
+    return datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
+
+
+def ms(text):
+    return int(at(text).timestamp() * 1000)
+
+
+NOW = at("2026-12-05T10:00:00")
+
+
+def deploy(ref, commit, *statuses):
+    """A Production deployment with (state, time) statuses, newest first as GitHub lists them."""
+    return ci.Deployment(ref=ref, commit=commit, statuses=tuple((s, at(t)) for s, t in statuses))
+
+
+def samples(deployments=(), prs=(), incidents=(), contains=lambda deploy, merge: False, now=NOW):
+    return ci.dora_samples(deployments, prs, incidents, contains, now)
+
+
+def series(emitted, name, **labels):
+    """{timestamp_ms: value} of one series."""
+    return {s.timestamp_ms: s.value for s in emitted if s.name == name and dict(s.labels) == labels}
+
+
+def at_now(emitted, name):
+    """The series' sample at run time (None when absent)."""
+    return series(emitted, name).get(ms("2026-12-05T10:00:00"))
+
+
+class DeploymentsPerDayTest(unittest.TestCase):
+    def test_counts_attempts_per_utc_day_by_result(self):
+        result = samples(
+            [
+                deploy("v1.0.0", "a", ("FAILURE", "2026-12-01T12:00:00"), ("IN_PROGRESS", "2026-12-01T11:59:00")),
+                deploy("v1.0.0", "a", ("SUCCESS", "2026-12-01T15:00:00")),
+                deploy("v1.0.1", "b", ("SUCCESS", "2026-12-01T23:59:59")),
+                deploy("v1.0.2", "c", ("SUCCESS", "2026-12-02T00:00:00")),
+            ]
+        )
+        success = series(result, "leetlog_code_deployments", result="success")
+        failure = series(result, "leetlog_code_deployments", result="failure")
+        self.assertEqual(success[ms("2026-12-01T00:00:00")], 2)
+        self.assertEqual(success[ms("2026-12-02T00:00:00")], 1)
+        self.assertEqual(failure[ms("2026-12-01T00:00:00")], 1)
+        self.assertEqual(failure[ms("2026-12-02T00:00:00")], 0)
+
+    def test_grid_is_90_utc_days_ending_today(self):
+        success = series(samples(), "leetlog_code_deployments", result="success")
+        self.assertEqual(len(success), 90)
+        self.assertEqual(min(success), ms("2026-09-07T00:00:00"))
+        self.assertEqual(max(success), ms("2026-12-05T00:00:00"))
+        self.assertEqual(set(success.values()), {0})
+
+
+    def test_ignores_main_ref_deployments_and_attempts_without_a_final_result(self):
+        result = samples(
+            [
+                deploy("main", "m", ("SUCCESS", "2026-12-01T03:00:00")),  # Nightly Export / Demo Reset
+                deploy("v1.0.0", "a", ("IN_PROGRESS", "2026-12-01T12:00:00")),
+                deploy("v1.0.0", "a", ("INACTIVE", "2026-12-01T13:00:00")),
+                deploy("release-x", "x", ("SUCCESS", "2026-12-01T14:00:00")),
+            ]
+        )
+        for kind in ("success", "failure"):
+            self.assertEqual(set(series(result, "leetlog_code_deployments", result=kind).values()), {0}, kind)
+
+    def test_a_success_later_marked_inactive_still_counts_at_its_success_time(self):
+        result = samples(
+            [deploy("v1.0.0", "a", ("INACTIVE", "2026-12-03T09:00:00"), ("SUCCESS", "2026-12-01T15:00:00"))]
+        )
+        success = series(result, "leetlog_code_deployments", result="success")
+        self.assertEqual(success[ms("2026-12-01T00:00:00")], 1)
+        self.assertEqual(sum(success.values()), 1)
+
+
+class ReleasesDeployedTest(unittest.TestCase):
+    def test_counts_each_release_once_at_its_first_success_over_trailing_30_days(self):
+        result = samples(
+            [
+                deploy("v1.0.0", "a", ("FAILURE", "2026-11-01T12:00:00")),
+                deploy("v1.0.0", "a", ("SUCCESS", "2026-11-01T15:00:00")),
+                deploy("v1.0.0", "a", ("SUCCESS", "2026-11-10T15:00:00")),  # re-run of the same Release
+                deploy("v1.0.1", "b", ("SUCCESS", "2026-12-04T15:00:00")),
+                deploy("v1.0.2", "c", ("FAILURE", "2026-12-05T08:00:00")),  # never succeeded
+            ]
+        )
+        releases = series(result, "leetlog_code_releases_deployed_30d")
+        self.assertEqual(at_now(result, "leetlog_code_releases_deployed_30d"), 1)  # v1.0.0 left the window
+        self.assertEqual(releases[ms("2026-12-01T00:00:00")], 1)  # (Nov 1, Dec 1]: v1.0.0
+        self.assertEqual(releases[ms("2026-11-01T00:00:00")], 0)  # before v1.0.0's first success
+        self.assertEqual(releases[ms("2026-11-30T00:00:00")], 1)
+        self.assertEqual(len(releases), 91)  # 90 midnights plus now
+
+
+def incident(number, created, closed=None):
+    return ci.Incident(number=number, created_at=at(created), closed_at=at(closed) if closed else None)
+
+
+class ChangeFailureRateTest(unittest.TestCase):
+    def test_failed_attempts_over_all_attempts_in_the_window(self):
+        result = samples(
+            [
+                deploy("v1.0.0", "a", ("FAILURE", "2026-12-01T12:00:00")),
+                deploy("v1.0.0", "a", ("SUCCESS", "2026-12-01T15:00:00")),
+                deploy("v1.0.1", "b", ("SUCCESS", "2026-12-03T15:00:00")),
+                deploy("v0.9.0", "z", ("FAILURE", "2026-10-01T15:00:00")),  # outside the window at now
+            ]
+        )
+        self.assertEqual(at_now(result, "leetlog_code_failed_deployments_30d"), 1)
+        self.assertAlmostEqual(at_now(result, "leetlog_code_change_failure_ratio_30d"), 1 / 3)
+
+    def test_ratio_is_absent_without_deployments_but_failures_read_zero(self):
+        result = samples([deploy("v0.9.0", "z", ("FAILURE", "2026-10-01T15:00:00"))])
+        self.assertIsNone(at_now(result, "leetlog_code_change_failure_ratio_30d"))
+        self.assertEqual(at_now(result, "leetlog_code_failed_deployments_30d"), 0)
+        ratio = series(result, "leetlog_code_change_failure_ratio_30d")
+        self.assertEqual(ratio[ms("2026-10-02T00:00:00")], 1)
+        self.assertNotIn(ms("2026-09-30T00:00:00"), ratio)
+
+    def test_an_incident_fails_the_latest_successful_deployment_before_it_was_opened(self):
+        result = samples(
+            [
+                deploy("v1.0.0", "a", ("SUCCESS", "2026-12-01T15:00:00")),
+                deploy("v1.0.1", "b", ("FAILURE", "2026-12-02T08:00:00")),
+                deploy("v1.0.1", "b", ("SUCCESS", "2026-12-03T15:00:00")),
+            ],
+            incidents=[
+                incident(7, "2026-12-02T10:00:00", "2026-12-02T12:00:00"),  # -> v1.0.0
+                incident(8, "2026-12-02T11:00:00"),  # also v1.0.0: one Failed deployment
+                incident(9, "2026-11-01T00:00:00"),  # before any deployment: nothing to blame
+            ],
+        )
+        self.assertEqual(at_now(result, "leetlog_code_failed_deployments_30d"), 2)  # v1.0.0 and v1.0.1's failure
+        self.assertAlmostEqual(at_now(result, "leetlog_code_change_failure_ratio_30d"), 2 / 3)
+
+
+class RecoveryTimeTest(unittest.TestCase):
+    def test_a_failed_attempt_recovers_at_the_next_successful_deployment(self):
+        result = samples(
+            [
+                deploy("v1.0.0", "a", ("FAILURE", "2026-12-01T12:00:00")),
+                deploy("v1.0.0", "a", ("SUCCESS", "2026-12-01T15:00:00")),
+            ]
+        )
+        recovery = series(result, "leetlog_code_recovery_time_seconds_30d")
+        self.assertEqual(at_now(result, "leetlog_code_recovery_time_seconds_30d"), 3 * 3600)
+        self.assertNotIn(ms("2026-12-01T00:00:00"), recovery)  # not recovered yet at that time
+        self.assertEqual(recovery[ms("2026-12-02T00:00:00")], 3 * 3600)
+
+    def test_an_incident_recovers_when_its_issue_is_closed_and_the_median_is_taken(self):
+        result = samples(
+            [
+                deploy("v1.0.0", "a", ("SUCCESS", "2026-12-01T15:00:00")),
+                deploy("v1.0.1", "b", ("FAILURE", "2026-12-03T08:00:00")),
+                deploy("v1.0.1", "b", ("SUCCESS", "2026-12-03T09:00:00")),
+            ],
+            incidents=[incident(7, "2026-12-02T10:00:00", "2026-12-02T12:00:00")],
+        )
+        # the Incident: opened -> closed, 2 h; the failed attempt: 1 h; median 1.5 h
+        self.assertEqual(at_now(result, "leetlog_code_recovery_time_seconds_30d"), 1.5 * 3600)
+
+    def test_open_incidents_and_failures_without_a_later_success_are_unrecovered(self):
+        result = samples(
+            [
+                deploy("v1.0.0", "a", ("SUCCESS", "2026-12-01T15:00:00")),
+                deploy("v1.0.1", "b", ("FAILURE", "2026-12-03T08:00:00")),
+            ],
+            incidents=[
+                incident(7, "2026-12-02T10:00:00", "2026-12-02T12:00:00"),
+                incident(8, "2026-12-02T11:00:00"),  # same deployment, still open
+            ],
+        )
+        self.assertIsNone(at_now(result, "leetlog_code_recovery_time_seconds_30d"))
+        self.assertEqual(series(result, "leetlog_code_recovery_time_seconds_30d"), {})
+        self.assertEqual(at_now(result, "leetlog_code_failed_deployments_30d"), 2)
+
+
+def pr(number, first_commit, merge_commit, merged="2026-11-30T00:00:00"):
+    return ci.PullRequest(
+        number=number,
+        author="matthaeusheer-bot",
+        created_at=at(first_commit),
+        merged_at=at(merged),
+        merge_commit=merge_commit,
+        first_commit_at=at(first_commit),
+    )
+
+
+class LeadTimeTest(unittest.TestCase):
+    # git ancestry: the Release commit -> the merge commits it contains
+    HISTORY = {"r1": {"m1"}, "r2": {"m1", "m2", "m3"}}
+
+    @staticmethod
+    def contains(deploy_commit, merge_commit):
+        return merge_commit in LeadTimeTest.HISTORY.get(deploy_commit, set())
+
+    def test_median_from_first_commit_to_the_first_successful_deployment_containing_the_merge(self):
+        result = samples(
+            [
+                deploy("v1.0.0", "r1", ("SUCCESS", "2026-12-01T12:00:00")),
+                deploy("v1.0.1", "r2", ("FAILURE", "2026-12-02T09:00:00")),  # failures deliver nothing
+                deploy("v1.0.1", "r2", ("SUCCESS", "2026-12-02T12:00:00")),
+                deploy("v1.0.1", "r2", ("SUCCESS", "2026-12-04T12:00:00")),  # re-run: not first
+            ],
+            prs=[
+                pr(1, "2026-12-01T10:00:00", "m1"),  # v1.0.0: 2 h (not again with v1.0.1)
+                pr(2, "2026-12-01T12:00:00", "m2"),  # v1.0.1: 24 h
+                pr(3, "2026-12-02T08:00:00", "m3"),  # v1.0.1: 4 h
+                pr(4, "2026-12-02T08:00:00", "m4"),  # never deployed
+            ],
+            contains=self.contains,
+        )
+        lead = series(result, "leetlog_code_lead_time_seconds_30d")
+        self.assertEqual(at_now(result, "leetlog_code_lead_time_seconds_30d"), 4 * 3600)  # of 2, 24, 4 h
+        self.assertEqual(lead[ms("2026-12-02T00:00:00")], 2 * 3600)  # only PR 1 deployed by then
+        self.assertNotIn(ms("2026-12-01T00:00:00"), lead)  # nothing deployed yet: absent
+
+    def test_prs_without_a_merge_commit_are_skipped(self):
+        result = samples(
+            [deploy("v1.0.0", "r1", ("SUCCESS", "2026-12-01T12:00:00"))],
+            prs=[pr(1, "2026-12-01T10:00:00", None)],
+            contains=lambda deploy, merge: True,
+        )
+        self.assertIsNone(at_now(result, "leetlog_code_lead_time_seconds_30d"))
+
+
+class ExpositionTest(unittest.TestCase):
+    def test_prometheus_lines_carry_millisecond_timestamps(self):
+        text = ci.prometheus_text(
+            [
+                ci.Sample("leetlog_code_deployments", (("result", "success"),), 1764547200000, 2),
+                ci.Sample("leetlog_code_change_failure_ratio_30d", (), 1764928800000, 0.25),
+            ]
+        )
+        self.assertEqual(
+            text,
+            'leetlog_code_deployments{result="success"} 2 1764547200000\n'
+            "leetlog_code_change_failure_ratio_30d 0.25 1764928800000\n",
+        )
+
+
+class ParseGitHubTest(unittest.TestCase):
+    def test_deployments(self):
+        node = {
+            "ref": {"name": "v0.0.1"},
+            "commitOid": "a46f5a69",
+            "statuses": {"nodes": [{"state": "FAILURE", "createdAt": "2026-11-23T12:18:54Z"}]},
+        }
+        self.assertEqual(
+            ci.parse_deployment(node),
+            ci.Deployment("v0.0.1", "a46f5a69", (("FAILURE", at("2026-11-23T12:18:54")),)),
+        )
+        self.assertEqual(ci.parse_deployment({**node, "ref": None}).ref, "")  # tag deleted
+
+    def test_pull_requests(self):
+        node = {
+            "number": 12,
+            "createdAt": "2026-11-21T10:00:00Z",
+            "mergedAt": "2026-11-21T12:00:00Z",
+            "author": {"login": "renovate"},
+            "mergeCommit": {"oid": "m12"},
+            "commits": {"nodes": [{"commit": {"authoredDate": "2026-11-21T09:30:00+01:00"}}]},
+        }
+        self.assertEqual(
+            ci.parse_pull_request(node),
+            ci.PullRequest(12, "renovate", at("2026-11-21T10:00:00"), at("2026-11-21T12:00:00"), "m12", at("2026-11-21T08:30:00")),
+        )
+        bare = ci.parse_pull_request({**node, "author": None, "mergeCommit": None, "commits": {"nodes": []}})
+        self.assertEqual((bare.author, bare.merge_commit, bare.first_commit_at), ("", None, at("2026-11-21T10:00:00")))
+
+    def test_incidents(self):
+        self.assertEqual(
+            ci.parse_incident({"number": 3, "createdAt": "2026-12-01T00:00:00Z", "closedAt": None}),
+            ci.Incident(3, at("2026-12-01T00:00:00"), None),
+        )
+
+
+class FakeServer:
+    """GitHub GraphQL and VictoriaMetrics on one local port, recording every request."""
+
+    def __init__(self, pages):
+        self.pages = pages  # query keyword -> list of reply pages, or an int HTTP status
+        self.requests = []
+        fake = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):  # noqa: N802
+                body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+                fake.requests.append((self.path, dict(self.headers), body))
+                status, reply = 204, b""
+                if self.path.endswith("/delete_series"):
+                    status = fake.pages.get("delete", 204)
+                if self.path == "/graphql":
+                    payload = json.loads(body)
+                    kind = next(k for k in fake.pages if k in payload["query"])
+                    pages = fake.pages[kind]
+                    if isinstance(pages, int):
+                        status = pages
+                    else:
+                        index = int(payload["variables"]["after"] or 0)
+                        page = {"nodes": pages[index], "pageInfo": {"hasNextPage": index + 1 < len(pages), "endCursor": str(index + 1)}}
+                        status, reply = 200, json.dumps({"data": {"repository": {"page": page}}}).encode()
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(reply)))
+                self.end_headers()
+                self.wfile.write(reply)
+
+            def log_message(self, *args):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def paths(self):
+        return [path for path, _, _ in self.requests]
+
+
+def git(cwd, *args):
+    env = {"PATH": os.environ["PATH"], "HOME": cwd, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "init.defaultBranch=main"]
+    return subprocess.run(["git", *identity, *args], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+
+class RunnerTest(unittest.TestCase):
+    """One run against a fake GitHub, a fake VictoriaMetrics and a tiny real git repository."""
+
+    TOKEN = "ghs_s3cret-token"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        origin = os.path.join(self.tmp.name, "origin")
+        os.makedirs(origin)
+        git(origin, "init", "--quiet")
+        git(origin, "commit", "--quiet", "--allow-empty", "-m", "first")
+        self.merge = git(origin, "rev-parse", "HEAD")
+        git(origin, "commit", "--quiet", "--allow-empty", "-m", "release")
+        self.release = git(origin, "rev-parse", "HEAD")
+        git(origin, "tag", "v1.0.0")
+        git(origin, "commit", "--quiet", "--allow-empty", "-m", "later")
+        self.later = git(origin, "rev-parse", "HEAD")
+        self.origin = origin
+        self.state = os.path.join(self.tmp.name, "state")
+        os.makedirs(self.state)
+
+    def start(self, pages):
+        fake = FakeServer(pages)
+        self.addCleanup(fake.close)
+        config = ci.Config(
+            token=self.TOKEN,
+            victoriametrics=fake.url,
+            state_dir=self.state,
+            graphql_url=fake.url + "/graphql",
+            repo_url="file://" + self.origin,
+        )
+        return fake, config
+
+    def github(self):
+        deployment = {
+            "ref": {"name": "v1.0.0"},
+            "commitOid": self.release,
+            "statuses": {"nodes": [{"state": "SUCCESS", "createdAt": "2026-12-01T12:00:00Z"}]},
+        }
+        def pr(number, oid):
+            return {
+                "number": number,
+                "createdAt": "2026-12-01T09:00:00Z",
+                "mergedAt": "2026-12-01T10:00:00Z",
+                "author": {"login": "matthaeusheer"},
+                "mergeCommit": {"oid": oid},
+                "commits": {"nodes": [{"commit": {"authoredDate": "2026-12-01T08:00:00Z"}}]},
+            }
+        return {
+            "deployments(": [[deployment], []],  # two pages: the cursor is followed
+            "pullRequests(": [[pr(1, self.merge)], [pr(2, self.later)]],
+            "issues(": [[]],
+        }
+
+    def run_quietly(self, config, now=NOW):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = ci.run(config, now)
+        return code, output.getvalue()
+
+    @staticmethod
+    def writes(fake):
+        return [(path, body) for path, _, body in fake.requests if path != "/graphql"]
+
+    def test_imports_a_new_generation_then_deletes_every_other_then_records_success(self):
+        fake, config = self.start(self.github())
+        code, output = self.run_quietly(config)
+        self.assertEqual(code, 0, output)
+        writes = self.writes(fake)
+        self.assertEqual(
+            [path for path, _ in writes],
+            [
+                "/api/v1/import/prometheus",
+                "/internal/force_flush",  # so the delete also finds series imported seconds ago
+                "/api/v1/admin/tsdb/delete_series",
+                "/api/v1/import/prometheus",
+            ],
+        )
+        gen = str(ms("2026-12-05T10:00:00"))
+        self.assertEqual(
+            urllib.parse.parse_qs(writes[2][1]), {"match[]": [f'{{__name__=~"leetlog_code_.*",gen!="{gen}"}}']}
+        )
+        grid = writes[0][1]
+        # PR 1 (first commit 08:00) is in v1.0.0 (deployed 12:00); PR 2's merge came later
+        self.assertIn(f'leetlog_code_lead_time_seconds_30d{{gen="{gen}"}} 14400 {ms("2026-12-05T10:00:00")}\n', grid)
+        self.assertIn(f'leetlog_code_releases_deployed_30d{{gen="{gen}"}} 1 {ms("2026-12-05T10:00:00")}\n', grid)
+        self.assertIn(f'leetlog_code_deployments{{result="success",gen="{gen}"}} 1 {ms("2026-12-01T00:00:00")}\n', grid)
+        self.assertTrue(all(line.startswith("leetlog_code_") for line in grid.splitlines()))
+        self.assertEqual(writes[3][1], f'leetlog_collector_last_success_timestamp{{job="code"}} {NOW.timestamp():.3f}\n')
+        self.assertIn("new generation", output)
+
+    def test_an_unchanged_history_only_appends_the_run_time_samples_to_its_generation(self):
+        fake, config = self.start(self.github())
+        self.assertEqual(self.run_quietly(config)[0], 0)
+        fake.requests.clear()
+        later = at("2026-12-05T10:15:00")
+        code, output = self.run_quietly(config, later)
+        self.assertEqual(code, 0, output)
+        writes = self.writes(fake)
+        self.assertEqual([path for path, _ in writes], ["/api/v1/import/prometheus"] * 2)  # no delete
+        gen = str(ms("2026-12-05T10:00:00"))
+        lines = writes[0][1].splitlines()
+        self.assertEqual(len(lines), 4)  # the gauges at run time; no recovery time without failures
+        self.assertTrue(all(f'{{gen="{gen}"}}' in line and line.endswith(f" {ms('2026-12-05T10:15:00')}") for line in lines))
+        self.assertIn("appended", output)
+        self.assertTrue(os.path.isdir(os.path.join(self.state, "leetlog.git")))  # the mirror was reused
+
+    def test_a_changed_history_starts_a_new_generation(self):
+        fake, config = self.start(self.github())
+        self.assertEqual(self.run_quietly(config)[0], 0)
+        fake.requests.clear()
+        code, _ = self.run_quietly(config, at("2026-12-06T00:15:00"))  # a new day: the grid moved
+        self.assertEqual(code, 0)
+        self.assertIn("/api/v1/admin/tsdb/delete_series", [path for path, _ in self.writes(fake)])
+
+    def test_a_failed_delete_is_retried_with_a_new_generation_next_run(self):
+        fake, config = self.start(self.github())
+        fake.pages["delete"] = 500
+        code, output = self.run_quietly(config)
+        self.assertEqual((code, output.strip()), (1, "write to VictoriaMetrics failed: HTTP 500"))
+        del fake.pages["delete"]
+        fake.requests.clear()
+        self.assertEqual(self.run_quietly(config, at("2026-12-05T10:15:00"))[0], 0)
+        self.assertIn("/api/v1/admin/tsdb/delete_series", [path for path, _ in self.writes(fake)])
+
+    def test_a_failed_fetch_writes_nothing_and_never_logs_the_token(self):
+        pages = {**self.github(), "issues(": 502}
+        fake, config = self.start(pages)
+        code, output = self.run_quietly(config)
+        self.assertEqual(code, 1)
+        self.assertEqual(set(fake.paths()), {"/graphql"})
+        self.assertEqual(output.strip(), "fetch failed, nothing written: HTTP 502")
+        self.assertNotIn(self.TOKEN, output)
+
+    def test_a_failed_git_fetch_writes_nothing(self):
+        fake, config = self.start(self.github())
+        config = ci.Config(**{**config.__dict__, "repo_url": "file://" + self.tmp.name + "/missing"})
+        code, output = self.run_quietly(config)
+        self.assertEqual(code, 1)
+        self.assertEqual(set(fake.paths()), {"/graphql"})
+        self.assertEqual(output.strip(), "fetch failed, nothing written: git fetch failed (exit 128)")
+
+    def test_the_token_goes_to_github_as_a_header_and_to_git_only_through_the_environment(self):
+        fake, config = self.start(self.github())
+        self.run_quietly(config)
+        graphql = [headers for path, headers, _ in fake.requests if path == "/graphql"]
+        self.assertTrue(all(h["Authorization"] == f"bearer {self.TOKEN}" for h in graphql))
+        env = ci.git_env(self.TOKEN)
+        self.assertEqual((env["GIT_CONFIG_COUNT"], env["GIT_CONFIG_KEY_0"]), ("1", "http.extraHeader"))
+        expected = base64.b64encode(f"x-access-token:{self.TOKEN}".encode()).decode()
+        self.assertEqual(env["GIT_CONFIG_VALUE_0"], f"Authorization: Basic {expected}")
+
+
+class LoadConfigTest(unittest.TestCase):
+    def test_defaults(self):
+        config = ci.load_config({"INSIGHTS_GITHUB_TOKEN": "t", "STATE_DIRECTORY": "/var/lib/leetlog-code-insights"})
+        self.assertEqual(
+            (config.victoriametrics, config.state_dir, config.repo_url),
+            ("http://127.0.0.1:8428", "/var/lib/leetlog-code-insights", "https://github.com/matthaeusheer/leetlog.git"),
+        )
+
+    def test_a_missing_token_is_an_error_naming_only_the_setting(self):
+        with self.assertRaisesRegex(ci.FetchError, "^INSIGHTS_GITHUB_TOKEN is not set$"):
+            ci.load_config({"INSIGHTS_GITHUB_TOKEN": " "})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -13,8 +13,8 @@ DASHBOARDS = os.path.join(os.path.dirname(__file__), "..", "grafana", "dashboard
 
 # Title Case (spec #202): every word capitalized except these, unless first; both parts
 # of a hyphenated word capitalized; abbreviations keep their usual form.
-SMALL_WORDS = {"a", "an", "the", "and", "or", "by", "in", "of", "on", "per", "to", "vs"}
-ABBREVIATIONS = {"p75", "p95", "h"}
+SMALL_WORDS = {"a", "an", "the", "and", "or", "by", "for", "in", "of", "on", "per", "to", "vs"}
+ABBREVIATIONS = {"p75", "p95", "h", "d"}
 
 
 def load(name):
@@ -448,6 +448,140 @@ class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
         database = dict(self.EXPECTED)["Database"]
         for title in {title for title, *_ in database} | {"Auth Responses by Status Class", "Auth Sign-In Responses"}:
             self.assertIn(NEEDS_PROD_KEY, self.panel(title)["description"], title)
+
+
+# The spec's metric contract (#401): the Code Insights dashboard queries nothing else.
+CODE_METRICS = {
+    "leetlog_code_deployments",
+    "leetlog_code_releases_deployed_30d",
+    "leetlog_code_lead_time_seconds_30d",
+    "leetlog_code_change_failure_ratio_30d",
+    "leetlog_code_recovery_time_seconds_30d",
+    "leetlog_code_failed_deployments_30d",
+    "leetlog_code_lines",
+    "leetlog_code_prs_merged",
+    "leetlog_code_prs_merged_30d",
+    "leetlog_code_pr_size_lines_30d",
+    "leetlog_code_prs_by_size_30d",
+    "leetlog_code_pr_cycle_time_seconds_30d",
+    "leetlog_code_prs_open",
+    "leetlog_code_pr_oldest_open_age_seconds",
+    "leetlog_code_pipeline_success_ratio_30d",
+    "leetlog_code_pipeline_duration_seconds_30d",
+    "leetlog_collector_last_success_timestamp",
+}
+
+
+class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
+    FILE = "leetlog-code-insights.json"
+    UID = "leetlog-code"
+    TITLE = "LeetLog Code Insights"
+    EXPECTED = [
+        (
+            "DORA",
+            [
+                ("Deployment Frequency (30 d)", 0, 6, 5),
+                ("Lead Time for Changes (30 d)", 6, 6, 5),
+                ("Change Failure Rate (30 d)", 12, 6, 5),
+                ("Failed Deployment Recovery Time (30 d)", 18, 6, 5),
+                ("Production Deployments per Day", 0, 8, 8),
+                ("Lead Time and Recovery Time (Trailing 30 d)", 8, 8, 8),
+                ("Change Failure Rate (Trailing 30 d)", 16, 8, 8),
+            ],
+        ),
+        # Delivery (#403) and Codebase (#404) come here, before the Collector row.
+        ("Collector", [("Code Data Age", 0, 24, 8)]),
+    ]
+    # Title -> (metric, unit, threshold steps from the grill doc's DORA tiers, no-data text)
+    TILES = {
+        "Deployment Frequency (30 d)": (
+            "leetlog_code_releases_deployed_30d",
+            "short",
+            [("red", None), ("orange", 1), ("blue", 4), ("green", 30)],
+            "No Deployments",
+        ),
+        "Lead Time for Changes (30 d)": (
+            "leetlog_code_lead_time_seconds_30d",
+            "s",
+            [("green", None), ("blue", 86400), ("orange", 7 * 86400), ("red", 30 * 86400)],
+            "No Deployments",
+        ),
+        # <= 5 % is Elite: the next tier starts just above it
+        "Change Failure Rate (30 d)": (
+            "leetlog_code_change_failure_ratio_30d",
+            "percentunit",
+            [("green", None), ("blue", 0.0501), ("orange", 0.1001), ("red", 0.1501)],
+            "No Deployments",
+        ),
+        "Failed Deployment Recovery Time (30 d)": (
+            "leetlog_code_recovery_time_seconds_30d",
+            "s",
+            [("green", None), ("blue", 3600), ("orange", 86400), ("red", 7 * 86400)],
+            "No Failures",
+        ),
+    }
+
+    def panel(self, title):
+        return next(p for p in all_panels(self.dashboard) if p["title"] == title)
+
+    def exprs(self, panel):
+        return [t["expr"] for t in panel["targets"]]
+
+    def test_defaults_to_30_days_refreshing_every_15_minutes(self):
+        self.assertEqual(self.dashboard["time"], {"from": "now-30d", "to": "now"})
+        self.assertEqual(self.dashboard["refresh"], "15m")
+        self.assertEqual(self.dashboard["tags"], ["leetlog", "insights"])
+
+    def test_collector_row_is_collapsed_and_dora_is_not(self):
+        rows = {p["title"]: p["collapsed"] for p in self.dashboard["panels"] if p["type"] == "row"}
+        self.assertEqual(rows, {"DORA": False, "Collector": True})
+
+    def test_every_panel_reads_victoriametrics_and_only_contract_metrics(self):
+        for panel in all_panels(self.dashboard):
+            self.assertEqual(panel["datasource"]["uid"], "victoriametrics", panel["title"])
+            for target in panel["targets"]:
+                self.assertEqual(target["datasource"]["uid"], "victoriametrics", panel["title"])
+                for name in re.findall(r"\bleetlog_[a-z0-9_]+", target["expr"]):
+                    self.assertIn(name, CODE_METRICS, panel["title"])
+
+    def test_dora_tiles_show_the_last_value_coloured_by_tier(self):
+        for title, (metric, unit, steps, no_value) in self.TILES.items():
+            panel = self.panel(title)
+            defaults = panel["fieldConfig"]["defaults"]
+            self.assertEqual(panel["type"], "stat", title)
+            self.assertEqual(self.exprs(panel), [f"max without (gen) (last_over_time({metric}[2d]))"], title)
+            self.assertTrue(panel["targets"][0]["instant"], title)
+            self.assertEqual(defaults["unit"], unit, title)
+            self.assertEqual([(s["color"], s["value"]) for s in defaults["thresholds"]["steps"]], steps, title)
+            self.assertEqual(defaults["noValue"], no_value, title)
+            self.assertRegex(panel["description"], r"DORA tiers: Elite .+, High .+, Medium .+, Low .+\.$", title)
+            self.assertIn("last 30 days", panel["description"], title)
+
+    def test_deployments_per_day_are_stacked_daily_bars_by_result(self):
+        panel = self.panel("Production Deployments per Day")
+        custom = panel["fieldConfig"]["defaults"]["custom"]
+        self.assertEqual((custom["drawStyle"], custom["stacking"]["mode"], panel["interval"]), ("bars", "normal", "1d"))
+        self.assertEqual(
+            self.exprs(panel),
+            [
+                'max without (gen) (leetlog_code_deployments{result="success"})',
+                'max without (gen) (leetlog_code_deployments{result="failure"})',
+            ],
+        )
+
+    def test_code_metrics_are_read_across_generations(self):
+        # The collector writes each changed history under a new gen label and deletes the
+        # older ones right after; max without (gen) hides the moment both exist.
+        for panel in all_panels(self.dashboard):
+            for expr in self.exprs(panel):
+                if "leetlog_code_" in expr:
+                    self.assertTrue(expr.startswith("max without (gen) ("), (panel["title"], expr))
+
+    def test_data_age_reads_the_code_job(self):
+        self.assertEqual(
+            self.exprs(self.panel("Code Data Age")),
+            ['time() - max(leetlog_collector_last_success_timestamp{job="code"})'],
+        )
 
 
 if __name__ == "__main__":

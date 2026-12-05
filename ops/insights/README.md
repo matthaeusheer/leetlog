@@ -24,6 +24,21 @@ The **Site probe** is the collector's anonymous request for the public sign-in p
 
 Logins, App errors, Web Vitals and the funnel events are recorded only where the app runs with `NEXT_PUBLIC_TELEMETRY_PROVIDER=database` (Test: Vercel Preview variable; see `docs/specs/p09-error-boundaries-telemetry.md`). Until then, and before the migration has run, those panels show "No data" or an error mark.
 
+**LeetLog Code Insights** (uid `leetlog-code`, default last 30 days): how LeetLog's code reaches users. Decisions: [ADR 0020](../../docs/adr/0020-code-insights-rewritten-into-victoriametrics.md), definitions: [`docs/specs/code-insights-grill.md`](../../docs/specs/code-insights-grill.md).
+
+| Row | Panels |
+|---|---|
+| **DORA** | Four tiles over the last 30 days, coloured by DORA tier (Elite green, High blue, Medium orange, Low red): Deployment Frequency, Lead Time for Changes, Change Failure Rate, Failed Deployment Recovery Time. Below: Production Deployments per Day, Lead Time and Recovery Time, Change Failure Rate (trailing 30 d per day) |
+| Delivery, Codebase | Follow (#403, #404) |
+| **Collector** (collapsed) | Code Data Age |
+
+### Recording an Incident
+
+- Breakage in Production that users could notice, after a successful deploy → open a GitHub issue with the label **`incident`**.
+- It fails the latest successful Production deployment before the issue was opened (Change Failure Rate).
+- Closing the issue = recovered (Recovery Time runs from opening to close; open = unrecovered).
+- Not for ordinary bugs. A failed deploy counts by itself; no issue needed.
+
 ## Data flow
 
 ```
@@ -59,6 +74,33 @@ leetlog-insights-collector.service (every 60 s, probes every 600 s, collector.py
 
 `leetlog_probe_up` is 1 for a 2xx or 3xx answer within 10 s (redirects are not followed). `leetlog_collector_last_success_timestamp{job,env}` marks each job (`probe`, `supabase`) that worked. Errors are logged as one short line per job without URLs or keys (`journalctl -u leetlog-insights-collector`).
 
+The Code Insights dashboard is fed by its own collector:
+
+```
+leetlog-code-insights.timer (2 min after boot, then every 15 min)
+  leetlog-code-insights.service (oneshot, code_insights.py, stdlib Python + git)
+    GitHub GraphQL: deployments in environment production, merged PRs, issues labelled incident
+    git fetch main + tags -> bare repo /var/lib/leetlog-code-insights/leetlog.git (ancestry)
+    -> computes leetlog_code_* for UTC midnights over 90 days, plus now
+    -> POST 127.0.0.1:8428
+         history changed: /api/v1/import/prometheus (the whole grid, label gen=<run ms>),
+                          /internal/force_flush, /api/v1/admin/tsdb/delete_series {__name__=~"leetlog_code_.*",gen!="<run ms>"}
+         unchanged:       /api/v1/import/prometheus (only the samples at now, same gen)
+       then leetlog_collector_last_success_timestamp{job="code"}
+         -> Grafana data source "VictoriaMetrics" (queries: max without (gen) (...)) -> LeetLog Code Insights
+```
+
+| Rule | Why |
+|---|---|
+| A changed history is imported as a new generation (`gen` label), then older generations are deleted | VictoriaMetrics keeps duplicate samples (appending double-counts), and series deleted and imported again lose samples later (seen on v1.156) |
+| Unchanged history: only the samples at now are added | Fewer new series; the history changes about daily (new day, deploy, PR) |
+| Dashboards read `max without (gen) (...)` | Hides the moment two generations exist |
+| A failed GitHub or git fetch writes nothing, exits 1 | Old data stays; Code Data Age rises |
+| Token: GraphQL header and `GIT_CONFIG_*` variables only | Never in argv, logs or the git config |
+| `MemoryMax=300M`, DynamicUser, state dir only | Hardened like the collector; git needs more memory |
+
+Logs: `journalctl -u leetlog-code-insights` (one line per run: what it wrote, or why it failed). Run now: `sudo systemctl start leetlog-code-insights`.
+
 ## Files
 
 | In the repo | On the VM |
@@ -71,6 +113,10 @@ leetlog-insights-collector.service (every 60 s, probes every 600 s, collector.py
 | `collector.py` | `/opt/leetlog-insights/collector.py` (644) |
 | `systemd/leetlog-insights-collector.service` | `/etc/systemd/system/leetlog-insights-collector.service` |
 | | `/etc/leetlog-insights/collector.env` (root, 600): the collector's keys |
+| `code_insights.py` | `/opt/leetlog-insights/code_insights.py` (644) |
+| `systemd/leetlog-code-insights.{service,timer}` | `/etc/systemd/system/` |
+| | `/etc/leetlog-insights/code-insights.env` (root, 600): `INSIGHTS_GITHUB_TOKEN` |
+| | `/var/lib/leetlog-code-insights/` (the service's own state): the bare git repo, `generation.json` (current generation, history digest) |
 
 `secrets.env` holds, per environment (`TEST`, `PROD`): `INSIGHTS_<ENV>_DB_HOST`, `_PORT`, `_NAME`, `_USER`, `_PASSWORD`, and optionally `_SSLMODE` (default `require`). An environment without a host and password is **not wired up**: its data source points at the placeholder host `not-wired-up.invalid`, so it stays in the Environment selector and its panels show "No data" with an error mark. agent-vm's own Grafana files are never changed; the script only reads Grafana's address and admin login from `/etc/agent-vm-monitoring/grafana.env` to reload provisioning.
 
@@ -120,13 +166,29 @@ The Production probe needs nothing (it loads the public `/login`). **Production'
 
 After rotating a key in an operator file, re-run `sudo ops/insights/install.sh`. Check the collector with `systemctl status leetlog-insights-collector` and `journalctl -u leetlog-insights-collector` (one line per failure and recovery, no URLs or keys); its memory is capped at 30 MB.
 
+## The Code Insights token
+
+| | |
+|---|---|
+| Setting | `INSIGHTS_GITHUB_TOKEN` in `/etc/leetlog-insights/code-insights.env` (root, 600) |
+| Seeded by | `install.sh`: the sudo user's `gh auth token` (the bot's), only when the file has no value; never printed |
+| Kept | Any existing value (re-running `install.sh` does not overwrite it) |
+| Optional | `INSIGHTS_VICTORIAMETRICS_URL` (default `http://127.0.0.1:8428`) |
+
+⚠ **Follow-up for the owner**: replace the copied bot token with a fine-grained read-only token for `matthaeusheer/leetlog` (Contents, Pull requests, Deployments, Issues, Actions: read):
+
+```sh
+sudo editor /etc/leetlog-insights/code-insights.env   # INSIGHTS_GITHUB_TOKEN=<token>
+sudo systemctl start leetlog-code-insights            # check: journalctl -u leetlog-code-insights
+```
+
 ## Uninstall
 
 ```sh
 sudo ops/insights/install.sh --uninstall
 ```
 
-Removes LeetLog's dashboards, folder, data sources and password files from Grafana and the VM, and stops and removes the collector (metrics already in VictoriaMetrics stay until their retention ends). `secrets.env` and `collector.env` are kept. To remove a login from a database: `drop role insights_grafana_<env>;`.
+Removes LeetLog's dashboards, folder, data sources and password files from Grafana and the VM, and stops and removes both collectors and the Code Insights git mirror (metrics already in VictoriaMetrics stay until their retention ends). `secrets.env`, `collector.env` and `code-insights.env` are kept. To remove a login from a database: `drop role insights_grafana_<env>;`.
 
 ## Tests
 

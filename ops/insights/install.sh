@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Install (or remove) LeetLog's Insights dashboards in the agent VM's Grafana and
-# the collector service that feeds the Technical dashboard.
+# Install (or remove) LeetLog's Insights dashboards in the agent VM's Grafana, the
+# collector service that feeds the Technical dashboard and the Code Insights collector
+# (service + 15-minute timer) that feeds the Code Insights dashboard.
 #
 #   sudo ops/insights/install.sh              install or update; safe to re-run
-#   sudo ops/insights/install.sh --uninstall  remove LeetLog's Grafana files and the collector
+#   sudo ops/insights/install.sh --uninstall  remove LeetLog's Grafana files and both collectors
 #
 # Only LeetLog's own files are written: /etc/leetlog-insights/,
 # /etc/grafana/provisioning/{datasources,dashboards}/leetlog.yaml, /opt/leetlog-insights/
-# and /etc/systemd/system/leetlog-insights-collector.service. agent-vm's files are
+# and /etc/systemd/system/leetlog-{insights-collector,code-insights}.*. agent-vm's files are
 # read (Grafana's address and admin login) but never changed.
 set -euo pipefail
 
@@ -24,6 +25,9 @@ COLLECTOR_ENV="$ETC/collector.env"
 COLLECTOR_DIR="${LEETLOG_INSIGHTS_OPT:-/opt/leetlog-insights}"
 UNIT=leetlog-insights-collector.service
 UNIT_FILE="/etc/systemd/system/$UNIT"
+CODE_ENV="$ETC/code-insights.env"
+CODE_SERVICE=leetlog-code-insights.service
+CODE_TIMER=leetlog-code-insights.timer
 # The operator's KEY=VALUE files (parsed, never sourced): those of the sudo user.
 OPERATOR_HOME="$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)"
 
@@ -103,6 +107,7 @@ EOF
 
   reload_grafana datasources dashboards
   install_collector
+  install_code_insights
   log "Done: open the LeetLog folder in Grafana"
 }
 
@@ -126,6 +131,65 @@ install_collector() {
   else
     echo "$UNIT failed to start: journalctl -u $UNIT" >&2
     return 1
+  fi
+}
+
+# INSIGHTS_GITHUB_TOKEN for the Code Insights collector: kept when the file has a value
+# (e.g. the owner's fine-grained read-only token), else copied from the sudo user's
+# `gh auth token`. The token only travels through variables and files, never argv or output.
+seed_code_token() {
+  if [[ ! -e "$CODE_ENV" ]]; then
+    install -m 600 -o root -g root /dev/null "$CODE_ENV"
+  fi
+  chown root:root "$CODE_ENV"
+  chmod 600 "$CODE_ENV"
+  if [[ -n "$(env_value "$CODE_ENV" INSIGHTS_GITHUB_TOKEN)" ]]; then
+    log "Code Insights token: keeping the value in $CODE_ENV"
+    return 0
+  fi
+  local token=""
+  if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]]; then
+    token="$(sudo -H -u "$SUDO_USER" gh auth token 2>/dev/null || true)"
+  fi
+  if [[ -z "$token" ]]; then
+    echo "No GitHub token for Code Insights: run as the operator (sudo) after gh auth login, or put INSIGHTS_GITHUB_TOKEN=<token> into $CODE_ENV" >&2
+    return 1
+  fi
+  local tmp="$CODE_ENV.new"
+  install -m 600 -o root -g root /dev/null "$tmp"
+  {
+    grep -v '^INSIGHTS_GITHUB_TOKEN=' "$CODE_ENV" || true
+    printf 'INSIGHTS_GITHUB_TOKEN=%s\n' "$token"
+  } >"$tmp"
+  mv -f "$tmp" "$CODE_ENV"
+  log "Code Insights token: copied ${SUDO_USER}'s gh token into $CODE_ENV"
+}
+
+install_code_insights() {
+  log "Code Insights collector into $COLLECTOR_DIR, units $CODE_SERVICE and $CODE_TIMER"
+  seed_code_token
+  install -d -m 755 -o root -g root "$COLLECTOR_DIR"
+  install -m 644 -o root -g root "$HERE/code_insights.py" "$COLLECTOR_DIR/code_insights.py"
+  install -m 644 -o root -g root "$HERE/systemd/$CODE_SERVICE" "/etc/systemd/system/$CODE_SERVICE"
+  install -m 644 -o root -g root "$HERE/systemd/$CODE_TIMER" "/etc/systemd/system/$CODE_TIMER"
+  systemctl daemon-reload
+  systemctl enable --quiet --now "$CODE_TIMER"
+  log "First Code Insights run (clones the repository; up to a minute)"
+  if systemctl start "$CODE_SERVICE"; then
+    log "$CODE_SERVICE ran (journalctl -u $CODE_SERVICE); the timer repeats it every 15 minutes"
+  else
+    echo "$CODE_SERVICE failed: journalctl -u $CODE_SERVICE (the timer retries in 15 minutes)" >&2
+  fi
+}
+
+uninstall_code_insights() {
+  log "Removing the Code Insights collector (its metrics stay until their retention ends)"
+  if [[ -e "/etc/systemd/system/$CODE_TIMER" || -e "/etc/systemd/system/$CODE_SERVICE" ]]; then
+    systemctl disable --now --quiet "$CODE_TIMER" || true
+    systemctl stop "$CODE_SERVICE" || true
+    systemctl clean --what=state "$CODE_SERVICE" || true # the git mirror
+    rm -f "/etc/systemd/system/$CODE_TIMER" "/etc/systemd/system/$CODE_SERVICE"
+    systemctl daemon-reload
   fi
 }
 
@@ -165,8 +229,9 @@ EOF
   reload_grafana datasources
   rm -f "$DATASOURCES_YAML"
   rm -rf "$PASSWORD_DIR"
+  uninstall_code_insights
   uninstall_collector
-  log "Done. $SECRETS and $COLLECTOR_ENV are kept (logins and keys); delete them if you no longer need them."
+  log "Done. $SECRETS, $COLLECTOR_ENV and $CODE_ENV are kept (logins, keys, token); delete them if you no longer need them."
 }
 
 case "${1:-}" in

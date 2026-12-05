@@ -1,0 +1,13 @@
+# Installed by ops/insights/install.sh to /etc/systemd/system/. Runs leetlog-code-insights.service
+# two minutes after boot and every 15 minutes after its last run.
+[Unit]
+Description=LeetLog Code Insights collector every 15 minutes
+Documentation=https://github.com/matthaeusheer/leetlog/tree/main/ops/insights
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
