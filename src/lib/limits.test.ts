@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { COLUMN_LIMITS, friendlyDbError, TOO_LONG_ERROR } from "./limits";
 
 describe("COLUMN_LIMITS", () => {
-  it("matches the text_limits migration exactly", () => {
-    const sql = readFileSync(
-      new URL("../../supabase/migrations/20261126000001_text_limits.sql", import.meta.url),
-      "utf8",
-    );
+  it("matches the limits in the migrations exactly", () => {
+    const sql = ["20261126000001_text_limits.sql", "20261231000000_submissions.sql"]
+      .map((name) =>
+        readFileSync(new URL(`../../supabase/migrations/${name}`, import.meta.url), "utf8"),
+      )
+      .join("\n");
     const fromSql: Record<string, number> = {};
     for (const m of sql.matchAll(/\('(\w+)',\s*'(\w+)',\s*(\d+)\)/g)) {
       fromSql[`${m[1]}.${m[2]}`] = Number(m[3]);

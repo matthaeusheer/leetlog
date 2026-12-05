@@ -7,6 +7,8 @@ export const EXPORT_TABLES = {
     "id, name, leetcode_number, url, topic_id, difficulty, solved_before, catalog_position, created_at, updated_at",
   attempts:
     "id, problem_id, attempted_on, time_taken_min, redo_on, review_on, solved, reflection, created_at, updated_at",
+  submissions:
+    "id, attempt_id, submitted_at, site, external_id, status, language, code, runtime_ms, memory_kb, runtime_percentile, memory_percentile, passed_tests, total_tests, failed_input, actual_output, expected_output, error_message, created_at",
   templates:
     "id, name, slug, topic_id, signals, data_structures, time_complexity, space_complexity, variations, pitfalls, why_note, created_at, updated_at",
   code_examples: "id, template_id, title, language, code, position, created_at",

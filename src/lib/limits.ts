@@ -1,7 +1,8 @@
 /**
  * Maximum lengths of user-written text, enforced by check constraints in
- * supabase/migrations/20261126000001_text_limits.sql (the database is the
- * authority; limits.test.ts fails if this list and the migration drift).
+ * supabase/migrations/20261126000001_text_limits.sql and, for Submissions,
+ * 20261231000000_submissions.sql (the database is the authority; limits.test.ts
+ * fails if this list and the migrations drift).
  */
 export const COLUMN_LIMITS: Record<string, number> = {
   "topics.name": 200,
@@ -24,6 +25,13 @@ export const COLUMN_LIMITS: Record<string, number> = {
   "patterns.why": 20000,
   "patterns.example": 20000,
   "patterns.trap": 20000,
+  "submissions.external_id": 100,
+  "submissions.language": 50,
+  "submissions.code": 65536,
+  "submissions.failed_input": 8000,
+  "submissions.actual_output": 8000,
+  "submissions.expected_output": 8000,
+  "submissions.error_message": 8000,
 };
 
 export const TOO_LONG_ERROR = "That text is too long. Please shorten it and try again.";

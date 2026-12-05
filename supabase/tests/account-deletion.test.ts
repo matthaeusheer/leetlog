@@ -9,6 +9,7 @@ const USER_TABLES = [
   "topics",
   "problems",
   "attempts",
+  "submissions",
   "templates",
   "code_examples",
   "patterns",
@@ -37,7 +38,21 @@ describe("account deletion", () => {
         .select("id")
         .single(),
     );
-    await must(db.from("attempts").insert({ problem_id: problem.id }).select("id").single());
+    const attempt = await must(
+      db.from("attempts").insert({ problem_id: problem.id }).select("id").single(),
+    );
+    await must(
+      db
+        .from("submissions")
+        .insert({
+          attempt_id: attempt.id,
+          submitted_at: new Date().toISOString(),
+          site: "leetcode",
+          status: "accepted",
+        })
+        .select("id")
+        .single(),
+    );
     const template = await must(
       db.from("templates").insert({ name: "Deletion template" }).select("id").single(),
     );
