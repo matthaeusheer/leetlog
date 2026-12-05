@@ -51,12 +51,16 @@ const ownPages = chrome.runtime.getURL("");
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
   // Only the Extension itself: its pages and its content scripts.
   if (sender.id !== chrome.runtime.id) return false;
+  // The panel (an Extension page), not a content script inside another site's page.
+  const fromPanel = sender.url?.startsWith(ownPages) ?? false;
   if (isStateMessage(message)) {
+    // Only a Save in the panel marks a problem saved.
+    if (message.type === "saved" && !fromPanel) return false;
     remember(message).then(sendResponse, () => sendResponse(null));
     return true;
   }
-  // LeetLog is asked by the Extension's own pages (the panel) only, never a content script.
-  if (!isMessage(message) || !sender.url?.startsWith(ownPages)) return false;
+  // LeetLog is asked by the panel only.
+  if (!isMessage(message) || !fromPanel) return false;
   askLeetlog(message, { origin: __LEETLOG_URL__, fetch: (url, init) => fetch(url, init) }).then(
     sendResponse,
   );

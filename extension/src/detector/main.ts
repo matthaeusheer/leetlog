@@ -4,23 +4,10 @@
  * submission to the content script. The page's calls behave exactly as before: the wrappers
  * return the original results, read clones, and swallow their own errors.
  */
-import type { ProblemSite } from "@/lib/extension/problem-facts";
-import { type Accepted, createDetector } from "./submissions";
+import { siteOfOrigin } from "../sites";
+import { type Accepted, createDetector, parseJson as parse } from "./submissions";
 
-const site: ProblemSite | null =
-  location.hostname === "leetcode.com"
-    ? "leetcode"
-    : location.hostname === "neetcode.io"
-      ? "neetcode"
-      : null;
-
-function parse(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
+const site = siteOfOrigin(location.origin);
 
 function report(accepted: Accepted | null) {
   if (!accepted) return;

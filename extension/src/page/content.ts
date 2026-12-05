@@ -1,13 +1,15 @@
 /**
- * The content script on LeetCode and NeetCode problem pages (isolated world): knows the page's
+ * The content script on LeetCode and NeetCode (isolated world): knows the problem page's
  * problem, counts its Active time, notes an opened solution, and opens the Log panel drawer on an
  * Accepted submission reported by the detector (`detector/main.ts`).
  */
 import { todayIso } from "@/lib/dates";
 import type { ProblemFacts, ProblemSite } from "@/lib/extension/problem-facts";
-import { draftKey } from "../panel/log-form";
+import { isObject } from "../is-object";
+import { draftKey } from "../problem-key";
 import { opensOnAccept, type ProblemState, prefillOf } from "../problem-state";
 import type { StateMessage, TabProblem } from "../protocol";
+import { isProblemSite } from "../sites";
 import { type Clock, startClock, takeSeconds, turned } from "./active-time";
 import { createDrawer } from "./drawer";
 import { type ProblemPage, pageOf, resolveFacts } from "./problem-page";
@@ -48,43 +50,56 @@ function factsOf(page: ProblemPage): Promise<ProblemFacts> {
 }
 
 const visible = () => document.visibilityState === "visible";
+const currentPage = () => pageOf(location.origin, location.pathname);
 
-/** The problem this tab is on now, its key once its facts are known, and its clock. */
-let current: { page: ProblemPage; key: string | null; facts: ProblemFacts | null } | null = null;
+/** The problem this tab is on now, and its key once its facts are known. */
+let current: { page: ProblemPage; key: string | null } | null = null;
+/** Active time on `current`; seconds before its key is known wait on it. */
 let clock: Clock = startClock(visible(), Date.now());
 /** Keys this page saw an Accepted submission for (the popup's Solved? guess). */
 const accepted = new Set<string>();
 
-/** Hands the counted seconds to the problem they were counted on. */
+/** Hands the counted seconds to the current problem. */
 async function flush() {
-  // Until the problem is known, the seconds wait on the clock.
   if (!current?.key) return;
   const [seconds, next] = takeSeconds(clock, Date.now());
   clock = next;
   if (seconds > 0) await tell({ type: "active-time", key: current.key, seconds });
 }
 
+/** Counting starts again: another problem, no problem, or its Attempt was saved. */
+const restartClock = () => {
+  clock = startClock(visible(), Date.now());
+};
+
 async function onLocation() {
-  const page = pageOf(location.hostname, location.pathname);
-  if (page && current && page.slug === current.page.slug) {
+  const page = currentPage();
+  if (page && current && page.slug === current.page.slug && page.site === current.page.site) {
     current.page = page;
   } else {
-    // Another problem (single-page navigation): the time so far belongs to the one before.
-    flush();
-    current = page ? { page, key: null, facts: null } : null;
+    // Another problem (single-page navigation), or none: the time so far belongs to the one
+    // before (lost if it was never known).
+    void flush();
+    restartClock();
+    current = page ? { page, key: null } : null;
     if (!page) return;
     const facts = await factsOf(page);
-    if (current?.page.slug !== page.slug) return;
-    current.facts = facts;
+    if (current?.page.slug !== page.slug || current.page.site !== page.site) return;
     current.key = draftKey(facts);
   }
-  if (current?.key && current.page.solutions) tell({ type: "saw-solutions", key: current.key });
+  if (current?.key && current.page.solutions)
+    void tell({ type: "saw-solutions", key: current.key });
 }
 
-const drawer = createDrawer();
+const drawer = createDrawer({
+  // Saved in the drawer: what was counted until now went into that Attempt.
+  onSaved: (key) => {
+    if (current?.key === key) restartClock();
+  },
+});
 
 async function onAccepted(site: ProblemSite, slug: string) {
-  if (site !== pageOf(location.hostname, location.pathname)?.site) return;
+  if (site !== currentPage()?.site) return;
   const facts = await factsOf({ site, slug, solutions: false });
   const key = draftKey(facts);
   accepted.add(key);
@@ -97,18 +112,16 @@ async function onAccepted(site: ProblemSite, slug: string) {
 
 window.addEventListener("message", (event) => {
   // Only the detector, from this very page.
-  if (event.source !== window || event.origin !== location.origin) return;
-  const data: unknown = event.data;
-  if (typeof data !== "object" || data === null) return;
-  const { source, type, site, slug } = data as Record<string, unknown>;
+  if (event.source !== window || event.origin !== location.origin || !isObject(event.data)) return;
+  const { source, type, site, slug } = event.data;
   if (source !== "leetlog-detector" || type !== "accepted") return;
-  if ((site !== "leetcode" && site !== "neetcode") || typeof slug !== "string" || !slug) return;
-  onAccepted(site, slug);
+  if (!isProblemSite(site) || typeof slug !== "string" || !slug) return;
+  void onAccepted(site, slug);
 });
 
 // The toolbar popup asks which problem this page is about.
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
-  if (sender.id !== chrome.runtime.id || (message as { type?: unknown })?.type !== "problem")
+  if (sender.id !== chrome.runtime.id || !isObject(message) || message.type !== "problem")
     return false;
   (async (): Promise<TabProblem | null> => {
     const page = current?.page;
@@ -125,22 +138,20 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 
 document.addEventListener("visibilitychange", () => {
   clock = turned(clock, visible(), Date.now());
-  if (!visible()) flush();
+  if (!visible()) void flush();
 });
-window.addEventListener("pagehide", flush);
+window.addEventListener("pagehide", () => void flush());
 setInterval(() => {
-  if (visible()) flush();
+  if (visible()) void flush();
 }, FLUSH_MS);
 
 // LeetCode and NeetCode are single-page apps: follow the URL.
 let href = location.href;
-setInterval(() => {
+const followUrl = () => {
   if (location.href === href) return;
   href = location.href;
-  onLocation();
-}, URL_POLL_MS);
-window.addEventListener("popstate", () => {
-  href = location.href;
-  onLocation();
-});
-onLocation();
+  void onLocation();
+};
+setInterval(followUrl, URL_POLL_MS);
+window.addEventListener("popstate", followUrl);
+void onLocation();
