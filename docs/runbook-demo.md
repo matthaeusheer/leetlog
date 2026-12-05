@@ -17,7 +17,7 @@ Design: [`specs/demo-mode.md`](specs/demo-mode.md). Terms: **Demo**, **Demo user
 1. Merge with `DEMO_ENABLED` unset in production. Nothing changes for users.
 2. Apply the migrations (`supabase db push`).
 3. Create the Demo user and its data once, from a shell that has `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_DB_URL`, `DEMO_USER_EMAIL` and `DEMO_USER_PASSWORD` set: `./scripts/seed-demo.sh`.
-4. Set `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` and `DEMO_ENABLED=true` on a Vercel **preview** deployment; open `/demo` and click through every page (or `node scripts/demo-smoke.mjs <preview url>`).
+4. Set `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` and `DEMO_ENABLED=true` on the Test environment (Vercel **Preview**, branch `main`); open `/demo` and click through every page (or `node scripts/demo-smoke.mjs <Test url>`).
 5. Set the same three variables in production and redeploy, then set the `DEMO_RESET_ENABLED` repository variable to `true`.
 6. Add the Vercel firewall rule on `/demo`, and tick "Demo view" in `docs/LAUNCH.md`.
 
