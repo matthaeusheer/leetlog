@@ -123,6 +123,8 @@ class DashboardContract:
     def test_every_panel_has_a_description_and_no_data_text(self):
         for panel in all_panels(self.dashboard):
             self.assertTrue(panel.get("description", "").strip(), panel["title"])
+            if panel["type"] == "text":  # static Markdown: no data to be missing
+                continue
             self.assertTrue(
                 panel["fieldConfig"]["defaults"].get("noValue", "").strip(), panel["title"]
             )
@@ -517,7 +519,7 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
                 ("PRs by Size (30 d)", 18, 6, 8),
             ],
         ),
-        ("Collector", [("Code Data Age", 0, 24, 8)]),
+        ("Collector", [("How It Runs", 0, 24, 7), ("Code Data Age", 0, 24, 8)]),
     ]
     # Title -> (metric, unit, threshold steps from the grill doc's DORA tiers, no-data text)
     TILES = {
@@ -552,7 +554,7 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
         return next(p for p in all_panels(self.dashboard) if p["title"] == title)
 
     def exprs(self, panel):
-        return [t["expr"] for t in panel["targets"]]
+        return [t["expr"] for t in panel.get("targets", [])]
 
     def test_defaults_to_30_days_refreshing_every_15_minutes(self):
         self.assertEqual(self.dashboard["time"], {"from": "now-30d", "to": "now"})
@@ -565,11 +567,23 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
 
     def test_every_panel_reads_victoriametrics_and_only_contract_metrics(self):
         for panel in all_panels(self.dashboard):
+            if panel["type"] == "text":  # How It Runs: no query
+                continue
             self.assertEqual(panel["datasource"]["uid"], "victoriametrics", panel["title"])
             for target in panel["targets"]:
                 self.assertEqual(target["datasource"]["uid"], "victoriametrics", panel["title"])
                 for name in re.findall(r"\bleetlog_[a-z0-9_]+", target["expr"]):
                     self.assertIn(name, CODE_METRICS, panel["title"])
+
+    def test_says_where_its_data_comes_from(self):
+        # the collector is a systemd timer on the VM: the dashboard must point at it, not leave it to memory
+        links = {link["title"]: link["url"] for link in self.dashboard["links"]}
+        self.assertTrue(links["How It Runs"].endswith("ops/insights/README.md#the-code-insights-collector"))
+        self.assertTrue(links["Definitions"].endswith("docs/specs/code-insights-grill.md"))
+        self.assertIn("labels=incident", links["Record an Incident"])
+        content = self.panel("How It Runs")["options"]["content"]
+        for needle in ("leetlog-code-insights.timer", "journalctl -u leetlog-code-insights", "disable --now", "ops/insights"):
+            self.assertIn(needle, content)
 
     def test_dora_tiles_show_the_last_value_coloured_by_tier(self):
         for title, (metric, unit, steps, no_value) in self.TILES.items():

@@ -105,7 +105,9 @@ leetlog-insights-collector.service (every 60 s, probes every 600 s, collector.py
 
 `leetlog_probe_up` is 1 for a 2xx or 3xx answer within 10 s (redirects are not followed). `leetlog_collector_last_success_timestamp{job,env}` marks each job (`probe`, `supabase`) that worked. Errors are logged as one short line per job without URLs or keys (`journalctl -u leetlog-insights-collector`).
 
-The Code Insights dashboard is fed by its own collector:
+### The Code Insights collector
+
+A systemd timer on the VM, not a long-running process; the dashboard links here ("How It Runs"). The flow:
 
 ```
 leetlog-code-insights.timer (2 min after boot, then every 15 min)
@@ -132,7 +134,7 @@ leetlog-code-insights.timer (2 min after boot, then every 15 min)
 | Token: GraphQL header and `GIT_CONFIG_*` variables only | Never in argv, logs or the git config |
 | `MemoryMax=300M`, DynamicUser, state dir only | Hardened like the collector; git needs more memory |
 
-Logs: `journalctl -u leetlog-code-insights` (one line per run: what it wrote, or why it failed). Run now: `sudo systemctl start leetlog-code-insights`.
+Logs: `sudo journalctl -u leetlog-code-insights` (one line per run: what it wrote, or why it failed). Run now: `sudo systemctl start leetlog-code-insights`. Stop: `sudo systemctl disable --now leetlog-code-insights.timer`. Next run: `systemctl list-timers leetlog-code-insights.timer`.
 
 ## Files
 
