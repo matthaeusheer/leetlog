@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { Card } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
 import { cn } from "@/lib/cn";
+import type { SetupCardId } from "./setup-links";
 
 /**
  * Install App, Connect an Agent, Browser Extension: a collapsed card (native `<details>`, like the
@@ -10,6 +11,7 @@ import { cn } from "@/lib/cn";
  * right.
  */
 export function SetupCard({
+  id,
   title,
   badge,
   description,
@@ -17,6 +19,8 @@ export function SetupCard({
   children,
   className,
 }: {
+  /** `/settings#<id>` opens this card (OpenSetupCard). */
+  id: SetupCardId;
   title: string;
   badge?: string;
   description: string;
@@ -26,7 +30,7 @@ export function SetupCard({
   className?: string;
 }) {
   return (
-    <Card className={className}>
+    <Card id={id} className={cn("scroll-mt-4", className)}>
       <details className="group bg-card-body">
         <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-card p-6 group-open:pb-4 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 flex-col gap-1">
@@ -127,15 +131,19 @@ export function CommandLine({ command, className }: { command: string; className
 /** The picture's frame: the same size and surface on every card. */
 export function SetupVisual({
   children,
+  bare = false,
   className,
 }: {
   children: React.ReactNode;
+  /** No frame: the picture is a framed thing itself (the Log panel). */
+  bare?: boolean;
   className?: string;
 }) {
   return (
     <div
       className={cn(
-        "flex h-40 items-center justify-center overflow-hidden rounded-card border border-gray-6 bg-gray-2 p-4",
+        "flex h-40 items-center justify-center overflow-hidden",
+        !bare && "rounded-card border border-gray-6 bg-gray-2 p-4",
         className,
       )}
     >

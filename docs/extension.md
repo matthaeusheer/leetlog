@@ -26,6 +26,7 @@
 | Brave | `brave://extensions` → Developer mode → Load unpacked → `extension/dist` |
 
 - From the download (Settings): unzip, same steps, the unzipped folder instead of `extension/dist`.
+- Optional: pin leetlog.dev from the toolbar's puzzle icon.
 - After a rebuild: the reload icon on the extension's card, then reload open problem pages.
 
 ## Pieces

@@ -1,5 +1,6 @@
 import { CopyButton } from "@/components/ui/copy-button";
 import { CommandLine, SetupCard, SetupSection, SetupVisual, StepPath } from "./setup-card";
+import { SETUP_CARDS } from "./setup-links";
 
 type ConnectPath = {
   client: string;
@@ -64,6 +65,7 @@ function Chat() {
 export function ConnectAgentCard({ url, className }: { url: string; className?: string }) {
   return (
     <SetupCard
+      id={SETUP_CARDS.connectAgent}
       title="Connect an Agent (MCP)"
       description={CONNECT_DESCRIPTION}
       visual={

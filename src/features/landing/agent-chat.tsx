@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { SETUP_CARDS, setupHref } from "@/features/settings/setup-links";
 import { cn } from "@/lib/cn";
 import { TINT, tintStyle } from "@/lib/tints";
 import {
@@ -200,7 +201,7 @@ function useLoopTime(ref: React.RefObject<Element | null>): number | null {
  * JavaScript, it shows the whole conversation. The finished conversation, drawn invisibly
  * underneath, sizes the frame, so nothing moves while it plays.
  */
-export function AgentChat() {
+export function AgentChat({ signedIn }: { signedIn: boolean }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const time = useLoopTime(ref);
   const fading = time !== null && time > TIMELINE.total - FADE_MS;
@@ -214,7 +215,13 @@ export function AgentChat() {
           </h2>
           <p className="max-w-prose text-16 text-gray-11">
             LeetLog has an MCP server. Connect Claude or any other MCP agent: it reads your
-            templates, talks them through with you and saves what you learned.
+            templates, talks them through with you and saves what you learned.{" "}
+            <a
+              href={setupHref(SETUP_CARDS.connectAgent, signedIn)}
+              className="text-gray-12 underline underline-offset-2 hover:text-accent-text"
+            >
+              Set up instructions.
+            </a>
           </p>
         </div>
         <div ref={ref} className="lg:col-span-2">

@@ -17,6 +17,7 @@ describe("Browser Extension steps", () => {
       "Open chrome://extensions",
       "Turn on Developer mode",
       "Load unpacked → the unzipped folder",
+      "Optional: pin leetlog.dev from the puzzle icon in the toolbar",
     ]);
     expect(EXTENSION_BRAVE.code).toBe("brave://extensions");
   });

@@ -1,5 +1,6 @@
 import { Wordmark } from "@/components/shell/wordmark";
 import { SetupCard, SetupVisual, StepPath } from "./setup-card";
+import { SETUP_CARDS } from "./setup-links";
 
 type InstallPath = { platform: string; steps: readonly string[] };
 
@@ -43,6 +44,7 @@ function HomeScreen() {
 export function InstallAppCard({ className }: { className?: string }) {
   return (
     <SetupCard
+      id={SETUP_CARDS.installApp}
       title="Install App"
       description={INSTALL_DESCRIPTION}
       visual={

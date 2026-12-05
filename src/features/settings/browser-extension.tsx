@@ -6,6 +6,7 @@ import { ProblemName } from "@/components/ui/problem-name";
 import { difficultyTint } from "@/lib/enums";
 import { EXTENSION_DOWNLOAD_PATH } from "@/lib/extension-download";
 import { SetupCard, SetupSection, SetupVisual } from "./setup-card";
+import { SETUP_CARDS } from "./setup-links";
 
 /** 1-D DP's hue (docs/design.md), as on the landing page's Extension section. */
 const TOPIC_HUE = 280;
@@ -19,6 +20,7 @@ export const EXTENSION_STEPS: readonly { text: string; code?: string }[] = [
   { text: "Open", code: "chrome://extensions" },
   { text: "Turn on Developer mode" },
   { text: "Load unpacked → the unzipped folder" },
+  { text: "Optional: pin leetlog.dev from the puzzle icon in the toolbar" },
 ];
 
 export const EXTENSION_BRAVE = { text: "Brave: the same steps in", code: "brave://extensions" };
@@ -29,7 +31,7 @@ export const EXTENSION_BETA = "Not in the Chrome Web Store yet, so it loads in D
 /** The Log panel in small, as the Extension opens it on a problem page. */
 function MiniPanel() {
   return (
-    <div className="flex w-48 flex-col overflow-hidden rounded-control border border-gray-6 bg-gray-1 text-12 shadow-popover">
+    <div className="flex w-full flex-col overflow-hidden rounded-card border border-gray-6 bg-gray-1 text-12 shadow-popover">
       <span className="flex h-6 items-center gap-1 border-gray-6 border-b px-2 font-semibold text-gray-12">
         <Wordmark className="size-3" />
         LeetLog
@@ -61,11 +63,12 @@ function MiniPanel() {
 export function BrowserExtensionCard({ className }: { className?: string }) {
   return (
     <SetupCard
+      id={SETUP_CARDS.browserExtension}
       title="Browser Extension"
       badge="Beta"
       description="Logs your Attempts from LeetCode and NeetCode the moment they're Accepted. For Chrome and Brave."
       visual={
-        <SetupVisual>
+        <SetupVisual bare>
           <MiniPanel />
         </SetupVisual>
       }
