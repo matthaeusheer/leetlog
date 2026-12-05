@@ -89,6 +89,8 @@ type Props = {
   topics: Topic[];
   store: TrackerStore;
   sort: Sort;
+  /** The Problem a `?highlight=` link points at: its rows in the Draft attempt's yellow. */
+  highlighted?: string | null;
   onSort: (sort: Sort) => void;
   onOpenProblem: (problemId: string) => void;
   /** Starts logging an attempt of this Problem. */
@@ -108,6 +110,7 @@ export function TrackerTable({
   topics,
   store,
   sort,
+  highlighted = null,
   onSort,
   onOpenProblem,
   onLog,
@@ -240,6 +243,7 @@ export function TrackerTable({
     const span = attempts.length;
     const { draft } = store;
     const logging = draft?.problem.id === problem.id;
+    const linked = highlighted === problem.id;
     // A new Problem that is not saved yet has no details to open.
     const hasDetails = !ownerOfProblem(store, problem.id);
     // Named in the row while it is new: also once its first value saved it, until the draft ends,
@@ -249,7 +253,7 @@ export function TrackerTable({
       highlighted ? "bg-highlight" : "group-hover/problem:bg-gray-2";
     const problemCell = cn(
       "h-8 border-gray-6 border-b p-0 align-top",
-      rowBackground(logging && span === 1),
+      rowBackground((logging && span === 1) || linked),
     );
     return (
       // One tbody per problem: the whole block (merged cells included) highlights on hover.
@@ -264,7 +268,7 @@ export function TrackerTable({
           const pinned = isDraft || failed;
           const cellClass = cn(
             "h-8 p-0",
-            failed && !isDraft ? "bg-danger-subtle" : rowBackground(isDraft),
+            failed && !isDraft ? "bg-danger-subtle" : rowBackground(isDraft || linked),
             last ? "border-gray-6 border-b" : "border-gray-4 border-b",
           );
           return (
