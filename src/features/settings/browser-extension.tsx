@@ -6,16 +6,28 @@ import { EXTENSION_DOWNLOAD_PATH } from "@/lib/extension-download";
 type LoadPath = { browser: string; steps: readonly string[] };
 
 /** Load unpacked from the download; docs/extension.md has the same for a local build. */
-export const EXTENSION_STEPS: readonly LoadPath[] = ["chrome", "brave"].map((scheme) => ({
-  browser: scheme === "chrome" ? "Chrome" : "Brave",
-  steps: [
-    "Unzip",
-    `${scheme}://extensions`,
-    "Developer mode",
-    "Load unpacked",
-    "the unzipped folder",
-  ],
-}));
+export const EXTENSION_STEPS: readonly LoadPath[] = [
+  {
+    browser: "Chrome",
+    steps: [
+      "Unzip",
+      "chrome://extensions",
+      "Developer mode",
+      "Load unpacked",
+      "the unzipped folder",
+    ],
+  },
+  {
+    browser: "Brave",
+    steps: [
+      "Unzip",
+      "brave://extensions",
+      "Developer mode",
+      "Load unpacked",
+      "the unzipped folder",
+    ],
+  },
+];
 
 /**
  * The Extension (leetlog.dev), built for this deployment's own origin by `pnpm build`.
@@ -31,7 +43,7 @@ export function BrowserExtensionCard({ className }: { className?: string }) {
               Browser extension
             </span>
             <span className="text-14 text-gray-11">
-              leetlog.dev for Chrome and Brave logs your LeetCode and NeetCode attempts.
+              leetlog.dev for Chrome and Brave logs your Attempts from LeetCode and NeetCode.
             </span>
           </span>
           <ChevronDown

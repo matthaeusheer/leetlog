@@ -90,7 +90,7 @@ type Props = {
   store: TrackerStore;
   sort: Sort;
   /** The Problem a `?highlight=` link points at: its rows in the Draft attempt's yellow. */
-  highlighted?: string | null;
+  highlightedProblemId?: string | null;
   onSort: (sort: Sort) => void;
   onOpenProblem: (problemId: string) => void;
   /** Starts logging an attempt of this Problem. */
@@ -110,7 +110,7 @@ export function TrackerTable({
   topics,
   store,
   sort,
-  highlighted = null,
+  highlightedProblemId = null,
   onSort,
   onOpenProblem,
   onLog,
@@ -243,7 +243,7 @@ export function TrackerTable({
     const span = attempts.length;
     const { draft } = store;
     const logging = draft?.problem.id === problem.id;
-    const linked = highlighted === problem.id;
+    const linked = highlightedProblemId === problem.id;
     // A new Problem that is not saved yet has no details to open.
     const hasDetails = !ownerOfProblem(store, problem.id);
     // Named in the row while it is new: also once its first value saved it, until the draft ends,

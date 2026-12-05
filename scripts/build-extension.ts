@@ -12,6 +12,7 @@
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -28,6 +29,11 @@ import { EXTENSION_DOWNLOAD_PATH } from "../src/lib/extension-download";
 const root = join(import.meta.dirname, "..");
 const extension = join(root, "extension");
 const dist = join(extension, "dist");
+// The env files `next build` reads, in its order (the process environment wins), so the zip
+// talks to the site that build makes.
+for (const file of [".env.production.local", ".env.local", ".env.production", ".env"]) {
+  if (existsSync(join(root, file))) process.loadEnvFile(join(root, file));
+}
 const origin = buildOrigin();
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
   version: string;
