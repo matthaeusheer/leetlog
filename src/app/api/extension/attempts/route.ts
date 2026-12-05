@@ -1,15 +1,15 @@
 import { saveAttempt, saveProblemWithAttempt } from "@/features/tracker/save-rows";
 import {
   type AttemptStore,
+  authorize,
   checkWriteRequest,
   invalid,
   logAttempt,
   respond,
   serverError,
-  viewerRefusal,
 } from "@/lib/extension/api";
 import { parseAttemptRequest } from "@/lib/extension/attempt-request";
-import { requireWritableUser, type ServerClient } from "@/lib/supabase/server";
+import { getViewer, type ServerClient } from "@/lib/supabase/server";
 
 function store(supabase: ServerClient): AttemptStore {
   return {
@@ -36,6 +36,9 @@ export async function POST(request: Request) {
     contentType: request.headers.get("content-type"),
   });
   if (refused) return respond(refused);
+  // A write: the session is verified with the Auth server (as `requireWritableUser`), never a redirect.
+  const auth = await authorize(getViewer);
+  if (!auth.ok) return respond(auth.answer);
   let json: unknown;
   try {
     json = await request.json();
@@ -44,11 +47,8 @@ export async function POST(request: Request) {
   }
   const parsed = parseAttemptRequest(json);
   if (!parsed.ok) return respond(invalid(parsed.error));
-
-  const writable = await requireWritableUser({ redirectIfSignedOut: false });
-  if (!writable.ok) return respond(viewerRefusal(writable.error));
   try {
-    return respond(await logAttempt(store(writable.supabase), parsed.value));
+    return respond(await logAttempt(store(auth.viewer.supabase), parsed.value));
   } catch (error) {
     console.error("[extension] logging an attempt failed", error);
     return respond(serverError("Could not log the attempt."));

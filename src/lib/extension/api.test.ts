@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { SIGNED_OUT_MESSAGE } from "@/lib/auth/messages";
-import { DEMO_READONLY_MESSAGE } from "@/lib/demo/config";
+import { DemoUnavailableError } from "@/lib/demo/token-cache";
 import type { Attempt, Problem } from "@/lib/types";
 import {
   type AttemptStore,
+  authorize,
   checkWriteRequest,
   contextBody,
   logAttempt,
   respond,
-  viewerRefusal,
 } from "./api";
 import type { AttemptRequest } from "./attempt-request";
 
@@ -103,15 +102,42 @@ describe("checkWriteRequest", () => {
   );
 });
 
-describe("viewerRefusal", () => {
-  it("answers signed out with 401 and the Demo with 403", () => {
-    expect(viewerRefusal(SIGNED_OUT_MESSAGE)).toEqual({
-      status: 401,
-      body: { error: SIGNED_OUT_MESSAGE, code: "signed_out" },
+describe("authorize", () => {
+  const user = { kind: "user" as const, id: "u1" };
+
+  it("hands over a signed-in user", async () => {
+    expect(await authorize(async () => user)).toEqual({ ok: true, viewer: user });
+  });
+
+  it("answers 401 when nobody is signed in", async () => {
+    expect(await authorize(async () => null)).toEqual({
+      ok: false,
+      answer: { status: 401, body: { error: expect.any(String), code: "signed_out" } },
     });
-    expect(viewerRefusal(DEMO_READONLY_MESSAGE)).toEqual({
-      status: 403,
-      body: { error: DEMO_READONLY_MESSAGE, code: "read_only" },
+  });
+
+  it.each([
+    ["the Demo viewer", async () => ({ kind: "demo" as const })],
+    [
+      "a Demo that cannot sign in",
+      async (): Promise<{ kind: "demo" }> => {
+        throw new DemoUnavailableError();
+      },
+    ],
+  ])("answers 403 read_only for %s", async (_, load) => {
+    expect(await authorize(load)).toEqual({
+      ok: false,
+      answer: { status: 403, body: { error: expect.any(String), code: "read_only" } },
+    });
+  });
+
+  it("answers 500 when the session cannot be read", async () => {
+    const result = await authorize(async () => {
+      throw new Error("Auth is down");
+    });
+    expect(result).toEqual({
+      ok: false,
+      answer: { status: 500, body: { error: expect.any(String), code: "server_error" } },
     });
   });
 });
@@ -236,6 +262,48 @@ describe("logAttempt", () => {
       status: 500,
       body: { error: "connection reset", code: "server_error" },
     });
+  });
+});
+
+describe("logAttempt when the database disagrees with the match", () => {
+  it("logs to the Problem another request created a moment earlier", async () => {
+    // Two panels saved the same new Problem at once: this insert lost on the unique number.
+    let problems: { id: string; name: string; leetcode_number: number | null }[] = [];
+    const saved: Saved[] = [];
+    const store: AttemptStore = {
+      problems: async () => problems,
+      topicIds: async () => [TOPIC_ID],
+      saveProblemWithAttempt: async (problem, attempt) => {
+        saved.push({ problem, attempt });
+        problems = [{ id: "theirs", name: "Two Sum", leetcode_number: 1 }];
+        return { message: "duplicate key", code: "23505" };
+      },
+      saveAttempt: async (attempt) => {
+        saved.push({ attempt });
+        return null;
+      },
+    };
+    expect(await logAttempt(store, request())).toEqual({
+      status: 200,
+      body: { problemId: "theirs", attemptId: ATTEMPT_ID, created: false },
+    });
+    expect(saved.at(-1)).toEqual({ attempt: expect.objectContaining({ problem_id: "theirs" }) });
+  });
+
+  it("answers 500 when a duplicate still matches nothing", async () => {
+    const { store } = fakeStore([], { message: "duplicate key", code: "23505" });
+    expect((await logAttempt(store, request())).status).toBe(500);
+  });
+
+  it("refuses a new Problem id that is another of the user's Problems", async () => {
+    const { store, saved } = fakeStore([
+      { id: NEW_ID, name: "Valid Parentheses", leetcode_number: 20 },
+    ]);
+    expect(await logAttempt(store, request())).toEqual({
+      status: 400,
+      body: { error: expect.any(String), code: "invalid" },
+    });
+    expect(saved).toEqual([]);
   });
 });
 
