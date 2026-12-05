@@ -57,3 +57,7 @@ backups/
 
 # python
 __pycache__/
+
+# the Extension build (pnpm ext:build)
+/extension/dist/
+/extension/leetlog-extension.zip
