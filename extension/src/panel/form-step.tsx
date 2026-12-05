@@ -12,8 +12,9 @@ import { DIFFICULTIES, difficultyTint, SOLVE_STATUSES, solveTint } from "@/lib/e
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import { newId } from "@/lib/id";
 import { COLUMN_LIMITS } from "@/lib/limits";
+import type { Prefill } from "../problem-state";
 import type { Saved } from "../protocol";
-import { ask, drafts, LEETLOG_URL, lastProblem } from "./chrome";
+import { ask, drafts, LEETLOG_URL, lastProblem, markSaved } from "./chrome";
 import { attemptRequest, type Draft, draftKey, newDraft, type Target, targetOf } from "./log-form";
 import type { Account, PanelMode, SavedSummary } from "./panel";
 import { DifficultyText, LoginButton, ProblemHeader } from "./shared";
@@ -23,6 +24,7 @@ const REFLECTION_MAX = COLUMN_LIMITS["attempts.reflection"];
 /** The attempt form, as the phone Log sheet's: Date, Minutes, Solved?, Redo, Reflection. */
 export function FormStep({
   facts,
+  prefill,
   account,
   mode,
   onBack,
@@ -33,6 +35,8 @@ export function FormStep({
   onSaved,
 }: {
   facts: ProblemFacts;
+  /** From the problem page: date, Active time, Solved? (a kept draft wins). */
+  prefill: Prefill | null;
   account: Account;
   mode: PanelMode;
   onBack: (() => void) | null;
@@ -66,13 +70,19 @@ export function FormStep({
     }
     if (account.status === "loading") return;
     setDraft((before) =>
-      newDraft(target ?? { facts, problem: null }, context?.topics ?? [], todayIso(), {
-        problemId: before?.problemId ?? newId(),
-        attemptId: before?.attemptId ?? newId(),
-      }),
+      newDraft(
+        target ?? { facts, problem: null },
+        context?.topics ?? [],
+        todayIso(),
+        {
+          problemId: before?.problemId ?? newId(),
+          attemptId: before?.attemptId ?? newId(),
+        },
+        prefill,
+      ),
     );
     // Again when the context arrives (after Log in), until something is typed.
-  }, [stored, account.status, context, facts, target]);
+  }, [stored, account.status, context, facts, target, prefill]);
 
   const [saving, setSaving] = useState(false);
   // Two quick Ctrl+Enter presses come before the re-render that disables Save.
@@ -104,7 +114,7 @@ export function FormStep({
     sending.current = false;
     setSaving(false);
     if (answer.kind === "ok") {
-      await Promise.all([drafts.clear(key), lastProblem.clear()]);
+      await Promise.all([drafts.clear(key), lastProblem.clear(), markSaved(facts)]);
       onSaved(answer.value, {
         date: draft.form.date,
         minutes: cleanMinutes(draft.form.minutes),

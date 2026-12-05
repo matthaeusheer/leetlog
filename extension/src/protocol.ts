@@ -5,6 +5,7 @@
 import type { Difficulty, SolveStatus } from "@/lib/enums";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import type { Tint } from "@/lib/tints";
+import type { Prefill } from "./problem-state";
 
 /** One of the user's Problems, as the context answer lists it. */
 export type ContextProblem = {
@@ -68,3 +69,20 @@ export type Message = { type: "context" } | { type: "save"; body: AttemptRequest
 export type Answer<M extends Message> = M extends { type: "context" }
   ? Result<Context>
   : Result<Saved>;
+
+/**
+ * Content script or panel → background: what the session remembers per problem
+ * (`problem-state.ts`), by `draftKey`. `problem-state` is answered with a `ProblemState`.
+ */
+export type StateMessage =
+  | { type: "problem-state"; key: string }
+  | { type: "active-time"; key: string; seconds: number }
+  | { type: "saw-solutions"; key: string }
+  /** An Attempt was saved on `date` (local): Active time starts again, no reopening that day. */
+  | { type: "saved"; key: string; date: string };
+
+/** Toolbar popup → the active tab's content script: which problem is this page about? */
+export type TabMessage = { type: "problem" };
+
+/** The content script's answer to `TabMessage` (null: not a problem it knows yet). */
+export type TabProblem = { facts: ProblemFacts; prefill: Prefill };
