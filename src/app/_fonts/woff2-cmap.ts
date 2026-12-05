@@ -74,10 +74,9 @@ function cmapCodePoints(cmap: Buffer): Set<number> {
     const rangeOffsetAt = rangeOffsets + s * 2;
     const rangeOffset = cmap.readUInt16BE(rangeOffsetAt);
     for (let c = start; c <= end && c !== 0xffff; c++) {
-      const glyph =
-        rangeOffset === 0
-          ? (c + delta) & 0xffff
-          : cmap.readUInt16BE(rangeOffsetAt + rangeOffset + (c - start) * 2);
+      const looked =
+        rangeOffset === 0 ? c : cmap.readUInt16BE(rangeOffsetAt + rangeOffset + (c - start) * 2);
+      const glyph = rangeOffset !== 0 && looked === 0 ? 0 : (looked + delta) & 0xffff;
       if (glyph !== 0) codePoints.add(c);
     }
   }

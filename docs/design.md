@@ -15,7 +15,7 @@ Geist Sans and Geist Mono (`geist` package), Latin first (`src/app/_fonts`):
 | Face | Characters | Loads |
 |---|---|---|
 | Sans / mono subset | `LATIN_RANGE`: Latin, arrows, math, technical (→ ↵ √ ≥) | sans preloaded; mono when used |
-| Full Geist | `FULL_RANGE`: the rest Geist has (Cyrillic, Vietnamese, box drawing …) | only when such a character shows |
+| Full Geist | `FULL_RANGE`: the blocks where Geist has more (Cyrillic, Vietnamese, box drawing …) | only when such a character shows |
 
 - Subsets: `pnpm fonts:subset` (fonttools via `uvx`), committed. Change the range in `ranges.ts`, copy it to `fonts.ts`, rerun.
 - No Geist glyph: ⌘ ⋮, emoji, CJK → system font.

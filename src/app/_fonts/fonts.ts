@@ -4,7 +4,10 @@ import localFont from "next/font/local";
  * Geist, Latin first: each family is a small subset (`pnpm fonts:subset`) followed by the
  * `geist` package's full font, which the browser fetches only for characters outside the
  * subset. Only the sans subset is preloaded; mono appears only inside the app.
- * The font stacks in tokens.css chain subset → full → system.
+ * The font stacks in tokens.css chain subset → full → system. The fallbacks (sans: Arial
+ * sized to Geist's metrics; mono: the `geist` package's list) sit on the full faces: next/font
+ * appends them to a face's own variable, and on a subset they would catch every character
+ * before the full face is tried.
  *
  * The ranges are copies of ranges.ts (next/font only takes literals); fonts.test.ts keeps
  * them equal.
@@ -13,6 +16,7 @@ export const geistSans = localFont({
   src: "./geist-sans-latin.woff2",
   variable: "--font-geist-sans",
   weight: "100 900",
+  adjustFontFallback: false,
   declarations: [
     {
       prop: "unicode-range",
@@ -28,17 +32,6 @@ export const geistMono = localFont({
   weight: "100 900",
   preload: false,
   adjustFontFallback: false,
-  fallback: [
-    "ui-monospace",
-    "SFMono-Regular",
-    "Roboto Mono",
-    "Menlo",
-    "Monaco",
-    "Liberation Mono",
-    "DejaVu Sans Mono",
-    "Courier New",
-    "monospace",
-  ],
   declarations: [
     {
       prop: "unicode-range",
@@ -53,7 +46,6 @@ export const geistSansFull = localFont({
   variable: "--font-geist-sans-full",
   weight: "100 900",
   preload: false,
-  adjustFontFallback: false,
   declarations: [
     {
       prop: "unicode-range",
@@ -69,6 +61,17 @@ export const geistMonoFull = localFont({
   weight: "100 900",
   preload: false,
   adjustFontFallback: false,
+  fallback: [
+    "ui-monospace",
+    "SFMono-Regular",
+    "Roboto Mono",
+    "Menlo",
+    "Monaco",
+    "Liberation Mono",
+    "DejaVu Sans Mono",
+    "Courier New",
+    "monospace",
+  ],
   declarations: [
     {
       prop: "unicode-range",
