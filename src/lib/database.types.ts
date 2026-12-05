@@ -34,6 +34,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      assessment_users: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      assessments: {
+        Row: {
+          error: string | null
+          finished_at: string | null
+          id: string
+          model: string | null
+          report: Json | null
+          requested_at: string
+          started_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          model?: string | null
+          report?: Json | null
+          requested_at?: string
+          started_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          model?: string | null
+          report?: Json | null
+          requested_at?: string
+          started_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       attempts: {
         Row: {
           attempted_on: string
@@ -754,7 +805,9 @@ export type Database = {
           topic_id: string
         }[]
       }
+      feedback_allowed: { Args: { p_user: string }; Returns: boolean }
       headline_text: { Args: { value: string }; Returns: string }
+      is_assessment_user: { Args: never; Returns: boolean }
       is_demo: { Args: never; Returns: boolean }
       library_copy_item: {
         Args: { item_id: string; p_why: string; target_user: string }
@@ -767,6 +820,7 @@ export type Database = {
       }
       library_unlock_via: { Args: { item: string }; Returns: string }
       neetcode150_numbers: { Args: never; Returns: number[] }
+      request_assessment: { Args: never; Returns: string }
       reset_demo: { Args: { demo_user?: string }; Returns: undefined }
       search: {
         Args: { max_results?: number; q: string }

@@ -226,21 +226,25 @@ describe("demo user is read-only in the database", () => {
       "dashboard_stats",
       "due_items",
       "headline_text",
+      "is_assessment_user",
       "is_demo",
       "library_item_body",
       "library_record_recall",
       "neetcode150_numbers",
+      "request_assessment",
       "search",
       "search_text",
       "to_prefix_query",
     ]);
     // The Library's definer functions: adoption and recall refuse the demo user themselves (tested in
-    // library.test.ts); library_item_body only reads.
+    // library.test.ts); library_item_body only reads. request_assessment refuses the demo user
+    // (tested in assessment.test.ts).
     expect(rows.filter((row) => row.prosecdef).map((row) => row.proname)).toEqual([
       "adopt_library_item",
       "is_demo",
       "library_item_body",
       "library_record_recall",
+      "request_assessment",
     ]);
   });
 });
