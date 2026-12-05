@@ -162,6 +162,8 @@ describe("routeRequest", () => {
     "/auth/signout",
     "/api/stripe/webhook",
     "/api/telemetry",
+    "/api/extension/context",
+    "/api/extension/attempts",
   ])("lets signed-out visitors through to the public path %s", (path) => {
     expect(routeRequest({ path, search: "", ...signedOut })).toEqual({ kind: "continue" });
   });
@@ -171,6 +173,7 @@ describe("routeRequest", () => {
     ["/homework", "%2Fhomework"],
     ["/privacy-x", "%2Fprivacy-x"],
     ["/termsheet", "%2Ftermsheet"],
+    ["/api/extensions", "%2Fapi%2Fextensions"],
   ])("does not treat the lookalike path %s as public", (path, next) => {
     expect(routeRequest({ path, search: "", ...signedOut })).toEqual({
       kind: "redirect",
