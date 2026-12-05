@@ -47,17 +47,17 @@ export const FAQ: readonly FaqItem[] = [
   {
     question: "Can I install LeetLog as an app?",
     answer:
-      "Yes, install it from your browser with Add to Home Screen or Install app, no app store needed, and find the steps under Settings → Install app once you log in.",
+      "Yes, install it from your browser with Add to Home Screen or Install app, no app store needed, and find the steps under Settings → Install App once you log in.",
   },
   {
     question: "Can I use LeetLog with Claude or another AI agent?",
     answer:
-      "Yes. LeetLog has an MCP server: connect Claude, Claude Code or any MCP client, allow it once, and it can read your log, talk your templates through with you and save what you learned. The steps are under Settings → Connect an agent once you log in.",
+      "Yes. LeetLog has an MCP server: connect Claude, Claude Code or any MCP client, allow it once, and it can read your log, talk your templates through with you and save what you learned. The steps are under Settings → Connect an Agent once you log in.",
   },
   {
     question: "Is there a browser extension?",
     answer:
-      "Yes. leetlog.dev for Chrome and Brave logs your Attempts from LeetCode and NeetCode; the download and steps are under Settings → Browser extension once you log in.",
+      "Yes. leetlog.dev for Chrome and Brave logs your Attempts from LeetCode and NeetCode; the download and steps are under Settings → Browser Extension once you log in.",
   },
   {
     question: "Is LeetLog affiliated with LeetCode?",

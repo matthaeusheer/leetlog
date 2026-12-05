@@ -16,12 +16,12 @@ import {
 /** The frame's widest: the 75rem column minus 2 × 2rem gutter (narrower on short screens). */
 const MEDIA_SIZES = "(min-width: 75rem) 71rem, 100vw";
 
-/** A minimal browser window: hairline border, three neutral dots, an address pill. */
+/** A minimal browser window: hairline border, three neutral dots, an address pill (`null`: none). */
 export function BrowserFrame({
   address = "leetlog.dev",
   children,
 }: {
-  address?: string;
+  address?: string | null;
   children: React.ReactNode;
 }) {
   return (
@@ -32,12 +32,14 @@ export function BrowserFrame({
           <span className="size-3 rounded-full bg-gray-6" />
           <span className="size-3 rounded-full bg-gray-6" />
         </div>
-        <div
-          className="justify-self-center rounded-full bg-gray-3 px-3 text-12 text-gray-10"
-          aria-hidden="true"
-        >
-          {address}
-        </div>
+        {address ? (
+          <div
+            className="justify-self-center rounded-full bg-gray-3 px-3 text-12 text-gray-10"
+            aria-hidden="true"
+          >
+            {address}
+          </div>
+        ) : null}
       </div>
       {children}
     </div>

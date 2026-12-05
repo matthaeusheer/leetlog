@@ -5,7 +5,7 @@ import { leetcodeUrl as problemUrl } from "@/lib/types";
 import { isObject } from "../is-object";
 import type { Prefill } from "../problem-state";
 import { leetcodeUrl, PROBLEM_TABLE } from "../problem-table/lookup";
-import type { AttemptRequest, ContextProblem, ContextTopic } from "../protocol";
+import type { AttemptRequest, ContextProblem, ContextTopic, Saved } from "../protocol";
 
 /** What the Log panel logs to: the problem's facts, and the user's Problem they match (or none: new). */
 export type Target = { facts: ProblemFacts; problem: ContextProblem | null };
@@ -150,6 +150,8 @@ export function attemptRequest(target: Target, draft: Draft): AttemptRequest {
   };
 }
 
-/** Open in Tracker: the Tracker with the saved Problem's row highlighted (`base`: LeetLog). */
-export const trackerHref = (base: string, problemId: string) =>
-  `${base}/tracker?highlight=${encodeURIComponent(problemId)}`;
+/** Open in Tracker: the Tracker with the saved Attempt's row highlighted (`base`: LeetLog). */
+export const trackerHref = (
+  base: string,
+  { problemId, attemptId }: Pick<Saved, "problemId" | "attemptId">,
+) => `${base}/tracker?${new URLSearchParams({ highlight: problemId, attempt: attemptId })}`;

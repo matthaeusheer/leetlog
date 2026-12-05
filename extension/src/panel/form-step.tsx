@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { ChipSelect } from "@/components/ui/chip-select";
-import { DatePicker } from "@/components/ui/date-picker";
 import { fieldClass, Label } from "@/components/ui/input";
 import { cleanMinutes } from "@/features/tracker/attempt-form";
 import { PROBLEM_LIMIT } from "@/lib/billing/limit";
@@ -15,6 +14,7 @@ import { COLUMN_LIMITS } from "@/lib/limits";
 import type { Prefill } from "../problem-state";
 import type { Saved } from "../protocol";
 import { ask, drafts, LEETLOG_URL, lastProblem, markSaved } from "./chrome";
+import { DateCalendar, DateTrigger } from "./date-field";
 import { attemptRequest, type Draft, draftKey, newDraft, type Target, targetOf } from "./log-form";
 import { SCROLLS } from "./page-height";
 import type { Account, PanelMode, SavedSummary } from "./panel";
@@ -38,7 +38,6 @@ export function FormStep({
   mode,
   onBack,
   onCancel,
-  onClose,
   onSignedOut,
   onRetry,
   onSaved,
@@ -50,7 +49,6 @@ export function FormStep({
   mode: PanelMode;
   onBack: (() => void) | null;
   onCancel: () => void;
-  onClose: () => void;
   onSignedOut: () => void;
   /** Asks LeetLog for the context again (it failed). */
   onRetry: () => void;
@@ -92,6 +90,10 @@ export function FormStep({
     );
     // Again when the context arrives (after Log in), until something is typed.
   }, [stored, account.status, context, facts, target, prefill]);
+
+  // One calendar open at a time, inline under its field.
+  const [calendar, setCalendar] = useState<"date" | "redo" | null>(null);
+  const toggle = (which: "date" | "redo") => setCalendar((open) => (open === which ? null : which));
 
   const [saving, setSaving] = useState(false);
   // Two quick Ctrl+Enter presses come before the re-render that disables Save.
@@ -155,7 +157,7 @@ export function FormStep({
         }
       }}
     >
-      <ProblemHeader facts={facts} onBack={onBack} onClose={mode === "page" ? onClose : null}>
+      <ProblemHeader facts={facts} onBack={onBack}>
         {target === null ? null : target.problem ? (
           <div className="flex animate-fade-in items-center gap-3">
             <DifficultyText value={target.problem.difficulty} />
@@ -200,11 +202,11 @@ export function FormStep({
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1">
             <Label>Date</Label>
-            <DatePicker
-              ariaLabel="Date"
-              className="px-3 text-14"
+            <DateTrigger
+              label="Date"
               value={draft?.form.date ?? todayIso()}
-              onChange={(value) => value && set({ date: value })}
+              open={calendar === "date"}
+              onToggle={() => toggle("date")}
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -219,6 +221,13 @@ export function FormStep({
             />
           </div>
         </div>
+        {calendar === "date" ? (
+          <DateCalendar
+            value={draft?.form.date ?? todayIso()}
+            onPick={(value) => value && set({ date: value })}
+            onClose={() => setCalendar(null)}
+          />
+        ) : null}
         <fieldset className="flex flex-col gap-1">
           <legend className="pb-1 font-medium text-12 text-gray-11">Solved?</legend>
           <div className="grid grid-cols-2 gap-2">
@@ -248,14 +257,21 @@ export function FormStep({
         </fieldset>
         <div className="flex flex-col gap-1">
           <Label>Redo date</Label>
-          <DatePicker
-            ariaLabel="Redo date"
+          <DateTrigger
+            label="Redo date"
             placeholder="(Optional)"
-            className="px-3 text-14"
             value={draft?.form.redo ?? null}
-            onChange={(value) => set({ redo: value })}
+            open={calendar === "redo"}
+            onToggle={() => toggle("redo")}
           />
         </div>
+        {calendar === "redo" ? (
+          <DateCalendar
+            value={draft?.form.redo ?? null}
+            onPick={(value) => set({ redo: value })}
+            onClose={() => setCalendar(null)}
+          />
+        ) : null}
         <div className={cn("flex flex-col gap-1", REFLECTION_HEIGHT[mode].box)}>
           <Label htmlFor="attempt-reflection">Reflection</Label>
           {ready ? (

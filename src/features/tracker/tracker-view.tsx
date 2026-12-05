@@ -288,14 +288,18 @@ export function TrackerView({
     if (linkedRow) scrollTo(linkedRow);
   }, [linkedRow, scrollTo]);
 
-  // `/tracker?highlight=<problemId>` (the Extension's "Open in Tracker"): the Problem's row is
-  // scrolled to and highlighted, no sheet. The param goes from the URL once applied, so a reload
-  // shows nothing; Esc, logging an attempt or leaving the page clears the highlight.
+  // `/tracker?highlight=<problemId>&attempt=<attemptId>` (the Extension's "Open in Tracker"): that
+  // Attempt's row (without `attempt`, the newest) is scrolled to and highlighted, no sheet. The
+  // params go from the URL once applied, so a reload shows nothing; Esc, logging an attempt or
+  // leaving the page clears the highlight.
   const [highlightParam, setHighlightParam] = useUrlParam("highlight");
-  const [highlighted, setHighlighted] = useState(() => highlightTarget(groups, highlightParam));
+  const [attemptParam, setAttemptParam] = useUrlParam("attempt");
+  const [highlighted, setHighlighted] = useState(() =>
+    highlightTarget(groups, highlightParam, attemptParam),
+  );
   useEffect(() => {
     if (!highlightParam) return;
-    const target = highlightTarget(groups, highlightParam);
+    const target = highlightTarget(groups, highlightParam, attemptParam);
     if (target) {
       setHighlighted(target);
       scrollTo(target.attemptId);
@@ -304,9 +308,12 @@ export function TrackerView({
         ?.scrollIntoView({ block: "center" });
     }
     // A frame later: on a fresh load the router writes its URL into history after this effect.
-    const frame = requestAnimationFrame(() => setHighlightParam(null));
+    const frame = requestAnimationFrame(() => {
+      setHighlightParam(null);
+      setAttemptParam(null);
+    });
     return () => cancelAnimationFrame(frame);
-  }, [highlightParam, setHighlightParam, groups, scrollTo]);
+  }, [highlightParam, setHighlightParam, attemptParam, setAttemptParam, groups, scrollTo]);
   useEffect(() => {
     if (draft) setHighlighted(null);
   }, [draft]);
@@ -507,7 +514,7 @@ export function TrackerView({
             topics={topics}
             store={store}
             sort={sort}
-            highlightedProblemId={highlighted?.problemId ?? null}
+            highlighted={highlighted}
             onSort={(next) => setSortParam(formatSort(next))}
             onOpenProblem={setOpenProblemId}
             onLog={log}

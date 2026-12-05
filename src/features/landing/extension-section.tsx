@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { fieldClass, Label } from "@/components/ui/input";
 import { ProblemName } from "@/components/ui/problem-name";
+import { SETUP_CARDS, setupHref } from "@/features/settings/setup-links";
 import { cn } from "@/lib/cn";
 import { difficultyTint, SOLVE_STATUSES, solveTint } from "@/lib/enums";
 import { TINT, tintStyle } from "@/lib/tints";
@@ -174,7 +175,7 @@ function ProblemPage({ accepted }: { accepted: boolean }) {
  * in, filled in. Plays only on screen with motion allowed; otherwise, and without JavaScript, it
  * shows the finished state. Page and panel share one grid cell, so nothing moves while it plays.
  */
-export function ExtensionSection() {
+export function ExtensionSection({ signedIn }: { signedIn: boolean }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const phase = usePhase(ref);
 
@@ -188,12 +189,19 @@ export function ExtensionSection() {
           <p className="max-w-prose text-16 text-gray-11">
             The leetlog.dev extension for Chrome and Brave opens the Log panel on LeetCode and
             NeetCode when a submission is Accepted, with the problem, time and outcome filled in.
-            You write the Reflection.
+            You write the Reflection.{" "}
+            <a
+              href={setupHref(SETUP_CARDS.browserExtension, signedIn)}
+              className="text-gray-12 underline underline-offset-2 hover:text-accent-text"
+            >
+              Set up instructions.
+            </a>
           </p>
         </div>
         {/* The visual on the left from lg up; the text first below. */}
         <div ref={ref} className="lg:order-first lg:col-span-2">
-          <BrowserFrame address="/problems">
+          {/* A LeetCode or NeetCode page: no address, it would name one site or the other. */}
+          <BrowserFrame address={null}>
             <div className="grid" aria-hidden>
               <div className="col-start-1 row-start-1">
                 <ProblemPage accepted={phase !== "idle"} />

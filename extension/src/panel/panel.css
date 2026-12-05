@@ -18,9 +18,14 @@
   font-display: block;
 }
 
+/* Every font variable `--font-sans` and `--font-mono` name (tokens.css): one left undefined
+   makes the whole stack invalid, and Chrome falls back to its serif. The app's `-full` fallbacks
+   are one file here, so they name the same face. */
 :root {
   --font-geist-sans: "Geist";
+  --font-geist-sans-full: "Geist";
   --font-geist-mono: "Geist Mono";
+  --font-geist-mono-full: "Geist Mono";
 }
 
 /* Chrome gives extension pages its own body font and size. */

@@ -43,6 +43,7 @@ import {
   sortable,
 } from "./columns";
 import type { ProblemGroup } from "./grouping";
+import type { HighlightTarget } from "./highlight";
 import { LinksCell } from "./links-cell";
 import type { ProblemLinks } from "./problem-links";
 import { nextSort, type Sort } from "./sort";
@@ -89,8 +90,8 @@ type Props = {
   topics: Topic[];
   store: TrackerStore;
   sort: Sort;
-  /** The Problem a `?highlight=` link points at: its rows in the Draft attempt's yellow. */
-  highlightedProblemId?: string | null;
+  /** The Attempt a `?highlight=` link points at: its row in the Draft attempt's yellow. */
+  highlighted?: HighlightTarget | null;
   onSort: (sort: Sort) => void;
   onOpenProblem: (problemId: string) => void;
   /** Starts logging an attempt of this Problem. */
@@ -110,7 +111,7 @@ export function TrackerTable({
   topics,
   store,
   sort,
-  highlightedProblemId = null,
+  highlighted = null,
   onSort,
   onOpenProblem,
   onLog,
@@ -243,7 +244,7 @@ export function TrackerTable({
     const span = attempts.length;
     const { draft } = store;
     const logging = draft?.problem.id === problem.id;
-    const linked = highlightedProblemId === problem.id;
+    const linked = highlighted?.problemId === problem.id ? highlighted.attemptId : null;
     // A new Problem that is not saved yet has no details to open.
     const hasDetails = !ownerOfProblem(store, problem.id);
     // Named in the row while it is new: also once its first value saved it, until the draft ends,
@@ -253,7 +254,8 @@ export function TrackerTable({
       highlighted ? "bg-highlight" : "group-hover/problem:bg-gray-2";
     const problemCell = cn(
       "h-8 border-gray-6 border-b p-0 align-top",
-      rowBackground((logging && span === 1) || linked),
+      // The merged name cell only where the block is that one row, as for the Draft attempt.
+      rowBackground(span === 1 && (logging || linked !== null)),
     );
     return (
       // One tbody per problem: the whole block (merged cells included) highlights on hover.
@@ -268,7 +270,9 @@ export function TrackerTable({
           const pinned = isDraft || failed;
           const cellClass = cn(
             "h-8 p-0",
-            failed && !isDraft ? "bg-danger-subtle" : rowBackground(isDraft || linked),
+            failed && !isDraft
+              ? "bg-danger-subtle"
+              : rowBackground(isDraft || linked === attempt.id),
             last ? "border-gray-6 border-b" : "border-gray-4 border-b",
           );
           return (

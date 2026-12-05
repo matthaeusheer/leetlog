@@ -8,6 +8,7 @@ import { ConnectAgentCard } from "@/features/settings/connect-agent";
 import { DisplayNameCard } from "@/features/settings/display-name-card";
 import { GoalCard } from "@/features/settings/goal-card";
 import { InstallAppCard } from "@/features/settings/install-app";
+import { OpenSetupCard } from "@/features/settings/open-setup-card";
 import { ThemeCard } from "@/features/settings/theme-card";
 import { avatarUrl } from "@/lib/auth/avatar";
 import { MCP_PATH, publicOrigin } from "@/lib/mcp/oauth";
@@ -62,6 +63,7 @@ export default async function SettingsPage() {
       {agentsOffered ? <ConnectAgentCard url={mcpUrl} className="mt-4" /> : null}
       {/* The Extension needs a real sign-in; the Demo has none. */}
       {kind === "demo" ? null : <BrowserExtensionCard className="mt-4" />}
+      <OpenSetupCard />
     </PageColumn>
   );
 }

@@ -1,4 +1,5 @@
 import { ChevronLeft, X } from "lucide-react";
+import { Wordmark } from "@/components/shell/wordmark";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { ProblemName } from "@/components/ui/problem-name";
@@ -20,17 +21,37 @@ export function LoginButton({ className }: { className?: string }) {
   );
 }
 
-/** The problem the panel logs to, with Back (to the search) and, in a page, Close. */
+/** LeetLog's mark and name on every step (a link to LeetLog), with Close in a page. */
+export function BrandBar({ onClose }: { onClose: (() => void) | null }) {
+  return (
+    <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-gray-6 border-b pr-2 pl-4">
+      <a
+        href={LEETLOG_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="flex items-center gap-2 rounded-control font-semibold text-14 text-gray-12 tracking-tight"
+      >
+        <Wordmark className="size-5" />
+        LeetLog
+      </a>
+      {onClose ? (
+        <button type="button" className={iconButton} onClick={onClose}>
+          <X className="size-4" strokeWidth={1.5} />
+          <span className="sr-only">Close</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** The problem the panel logs to, with Back (to the search). */
 export function ProblemHeader({
   facts,
   onBack,
-  onClose,
   children,
 }: {
   facts: ProblemFacts;
   onBack: (() => void) | null;
-  /** Only in a page: the popup closes by clicking outside it. */
-  onClose: (() => void) | null;
   children?: React.ReactNode;
 }) {
   return (
@@ -47,12 +68,6 @@ export function ProblemHeader({
         <h1 className="min-w-0 flex-1 font-medium text-14">
           <ProblemName name={facts.name} number={facts.number} align={false} />
         </h1>
-        {onClose ? (
-          <button type="button" className={iconButton} onClick={onClose}>
-            <X className="size-4" strokeWidth={1.5} />
-            <span className="sr-only">Close</span>
-          </button>
-        ) : null}
       </div>
       {children ? <div className="flex min-h-8 items-center gap-2 px-2">{children}</div> : null}
     </header>
