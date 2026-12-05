@@ -307,6 +307,7 @@
   --spacing-tap: 2.75rem; /* 44px phone tap target */
   --spacing-mascot: 4rem;
   --spacing-chart: 9rem; /* least height of the solve time chart */
+  --spacing-phone-chat: 24rem; /* the landing Agents terminal on phones: fits an iPhone SE */
   --spacing-avatar-lg: 5rem;
   --spacing-col-xs: 5rem;
   --spacing-col-sm: 7rem;

@@ -11,6 +11,11 @@ export const FAQ: readonly FaqItem[] = [
       "Getting good at LeetCode is not about grinding hundreds of problems. It is about knowing the patterns, applying them, and building a toolbox you can connect. There is no shortcut, that knowledge grows one problem at a time, and no platform helps you build it. You only get there by building and expanding that knowledge yourself, step by step, not by consuming someone else's. That is the gap LeetLog fills.",
   },
   {
+    question: "Is LeetCode still relevant in 2026?",
+    answer:
+      "Yes. It is the foundation, and tech interviews still test it. Companies are adding AI-assisted coding sessions to their loops, but they still expect solid problem solving: reading a problem, spotting the pattern and writing the solution yourself.",
+  },
+  {
     question: "What is LeetLog?",
     answer:
       "A personal log for LeetCode practice. You record the problems you attempt, how each sitting went, and the templates and patterns that solve them, so the next problem starts from what you already know.",
