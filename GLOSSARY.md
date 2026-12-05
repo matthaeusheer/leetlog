@@ -88,6 +88,10 @@ _Avoid_: Downgrade, expire
 **Refund window**:
 The 14 days after a first purchase (first Pro payment or Lifetime) in which a user can ask for their money back. There is no trial; Free serves that purpose.
 
+**Price feedback**:
+What a visitor or user says they would pay for Pro or Lifetime instead of the listed price, sent from below the pricing cards. Anonymous: it records the Plan, the price, an optional note and whether the sender was a visitor or on which Plan.
+_Avoid_: Survey, review, price complaint
+
 ## Demo
 
 **Demo**:
