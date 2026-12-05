@@ -233,6 +233,36 @@ _Avoid_: Grant, token, integration
 Something the user has not connected yet, found for an Agent: a Problem with Attempts but no Template or Pattern linked, a Template without a Problem, a Pattern without any link.
 _Avoid_: Orphan, missing link
 
+## Skills
+
+**Skills**:
+The page that shows where a user is strong and where the gaps are: Investment, Speed and, for Assessment users, the Assessment. One range (3, 6 or 12 months) drives it all. For everyone, the Demo included.
+_Avoid_: Insights (the owner's dashboards), analytics, stats page
+
+**Investment**:
+How a user's Attempts in a range spread over their Topics, week by week: each Topic's share of that week's Attempts, drawn as one lane per Topic. A flat lane is a Topic not touched.
+_Avoid_: Effort, activity (the Heatmap counts activity), focus
+
+**Speed**:
+The median Solve time per Topic and difficulty in the range, compared with the user's own median for that difficulty.
+_Avoid_: Performance, pace (the Library's Pace limit)
+
+**Assessment**:
+A written judgment of a user's log by Claude on the owner's VM: a summary, each Topic's standing (Strong, Solid, Weak, Untouched), up to three Focus Topics, Next problems, and what changed since the previous one. Made only on request (Update), kept per user; the newest is shown. Only for Assessment users, never in the Demo. See ADR 0023.
+_Avoid_: Report, review, AI insights, analysis
+
+**Assessment user**:
+A user whose email is on the owner's allowlist on the VM. Only they see the Assessment and may request one.
+_Avoid_: Beta user, admin, AI user
+
+**Focus Topic**:
+A Topic the Assessment says to invest in next, with why.
+_Avoid_: Weak topic (Weak is a standing), recommendation
+
+**Next problem**:
+A LeetCode problem the Assessment proposes to do next, with why. Always a real LeetCode number; usually from NeetCode 150 and not yet logged.
+_Avoid_: Recommendation, suggestion (a Suggested link is something else)
+
 ## Deployment
 
 **Test environment**:
