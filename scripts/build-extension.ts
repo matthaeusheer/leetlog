@@ -1,0 +1,98 @@
+/**
+ * Builds the Extension (leetlog.dev) into extension/dist/ (load it unpacked) and
+ * extension/leetlog-extension.zip.
+ *
+ *   pnpm ext:build                                     # talks to https://leetlog.dev
+ *   LEETLOG_URL=http://localhost:3000 pnpm ext:build   # or any other LeetLog
+ *
+ * esbuild bundles the scripts (with `@/` → src/, so LeetLog's own UI primitives), Tailwind
+ * compiles the panel's CSS with LeetLog's tokens, and the Geist fonts are copied in.
+ */
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { join, relative } from "node:path";
+import { build } from "esbuild";
+import { leetlogOrigin, manifest } from "../extension/manifest";
+import { zip } from "../extension/zip";
+
+const root = join(import.meta.dirname, "..");
+const extension = join(root, "extension");
+const dist = join(extension, "dist");
+const origin = leetlogOrigin(process.env.LEETLOG_URL);
+const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+  version: string;
+};
+
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(join(dist, "fonts"), { recursive: true });
+
+const shared = {
+  bundle: true,
+  minify: true,
+  target: "chrome120",
+  jsx: "automatic",
+  alias: { "@": join(root, "src") },
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    __LEETLOG_URL__: JSON.stringify(origin),
+  },
+  logLevel: "warning",
+} as const;
+
+await build({
+  ...shared,
+  entryPoints: { background: join(extension, "src/background.ts") },
+  format: "esm",
+  outdir: dist,
+});
+await build({
+  ...shared,
+  entryPoints: { panel: join(extension, "src/panel/main.tsx") },
+  format: "iife",
+  outdir: dist,
+});
+
+const tailwind = spawnSync(
+  join(root, "node_modules/.bin/tailwindcss"),
+  ["-i", join(extension, "src/panel/panel.css"), "-o", join(dist, "panel.css"), "--minify"],
+  { cwd: root, stdio: ["ignore", "ignore", "inherit"] },
+);
+if (tailwind.status !== 0) throw new Error("Tailwind failed.");
+
+const fonts = join(root, "node_modules/geist/dist/fonts");
+cpSync(join(fonts, "geist-sans/Geist-Variable.woff2"), join(dist, "fonts/Geist-Variable.woff2"));
+cpSync(
+  join(fonts, "geist-mono/GeistMono-Variable.woff2"),
+  join(dist, "fonts/GeistMono-Variable.woff2"),
+);
+cpSync(join(extension, "icons"), join(dist, "icons"), { recursive: true });
+cpSync(join(extension, "src/panel/panel.html"), join(dist, "panel.html"));
+writeFileSync(
+  join(dist, "manifest.json"),
+  `${JSON.stringify(manifest({ leetlogUrl: origin, version }), null, 2)}\n`,
+);
+
+function files(dir: string): string[] {
+  return readdirSync(dir)
+    .sort()
+    .flatMap((name) => {
+      const path = join(dir, name);
+      return statSync(path).isDirectory() ? files(path) : [path];
+    });
+}
+const archive = join(extension, "leetlog-extension.zip");
+writeFileSync(
+  archive,
+  zip(files(dist).map((path) => ({ name: relative(dist, path), data: readFileSync(path) }))),
+);
+console.log(
+  `Built the Extension for ${origin}: ${relative(root, dist)}/ and ${relative(root, archive)}`,
+);
