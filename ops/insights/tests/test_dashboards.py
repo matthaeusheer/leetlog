@@ -273,7 +273,7 @@ class BusinessDashboardTest(DashboardContract, unittest.TestCase):
 
 
 SITE_PROBE = (
-    "Site probe: an anonymous request for the public sign-in page (/login) once a minute from the "
+    "Site probe: an anonymous request for the public sign-in page (/login) every 10 minutes from the "
     "agent VM; no account or cookies."
 )
 NEEDS_PROD_KEY = "Production shows No data until a Production Supabase key is configured for the collector"
