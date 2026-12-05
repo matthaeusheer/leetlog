@@ -12,6 +12,10 @@ export function normalizeLink(first: EntityRef, second: EntityRef) {
 export const ENTITY_KIND_VALUES = ["problem", "template", "pattern", "topic"] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Whether a value from the browser is a uuid. */
+export const isUuid = (value: unknown): value is string =>
+  typeof value === "string" && UUID.test(value);
+
 /**
  * Whether a value from the browser is a real entity reference: a known kind and a uuid. Server
  * Actions check this before a ref reaches a query, so nothing else can be smuggled into a filter.
@@ -29,6 +33,15 @@ export function isEntityRef(value: unknown): value is EntityRef {
 
 /** The most links a new item may be stored with at once. */
 export const MAX_DRAFT_LINKS = 200;
+
+/** Whether a value from the browser is a list of at most `max` uuids. */
+export function isUuidList(value: unknown, max: number): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= max &&
+    value.every((item) => typeof item === "string" && UUID.test(item))
+  );
+}
 
 export function isEntityRefList(value: unknown): value is EntityRef[] {
   return Array.isArray(value) && value.length <= MAX_DRAFT_LINKS && value.every(isEntityRef);

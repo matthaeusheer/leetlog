@@ -16,9 +16,21 @@ _Avoid_: Try, submission, log entry
 An Attempt being logged that is not saved yet: the highlighted row in the Tracker with today's date. The first value entered, or Done, makes it an Attempt; Esc or leaving it untouched forgets it, together with its Problem when that is new too. At most one at a time, and it counts nowhere. An Attempt whose saving failed is not a draft any more but keeps its values in the Tracker, marked as not saved, until it is saved or deleted.
 _Avoid_: Empty attempt, placeholder, unsaved row
 
+**Redo date**:
+When a Problem is due again: its latest Attempt's redo date (`attempts.redo_on`), while a Draft attempt is logged the draft's. Due on and after that day until a newer Attempt is logged; the Dashboard lists it, the Tracker table shows and edits it once per Problem.
+_Avoid_: Review date, reminder
+
 **Sample Problem**:
-The one Problem ("My First Problem", Easy, solved, with a single Attempt whose reflection says it is an example) every new user gets at sign-up, so the first dashboard is not empty. Created once by the sign-up trigger; never recreated after the user deletes it. It counts toward the Free Problem limit until deleted. Accounts created before the rename keep the old name ("First Sample Problem").
+The Problem ("My First Problem", or "First Sample Problem" before the rename) that accounts created before 2026-11-26 got at sign-up. They keep it until they delete it; new sign-ups get none.
 _Avoid_: Starter problem, tutorial problem, onboarding problem
+
+**Get-started banner**:
+The orange-tinted strip above an empty Dashboard while the user has no Problem: "Welcome to LeetLog!", then "Create your first log", "Write a template", "Add a pattern". "Create your first log" is spotlit on every visit; each action starts a Spotlight toward that page. Never in the Demo.
+_Avoid_: Welcome card, onboarding
+
+**Spotlight**:
+The landing lamp's warm, drifting, breathing glow round one control for a few seconds (outside a solid button, just inside a nav item), the rest of the page dimmed for the first two seconds, pointing at the next step toward the first Problem: "Create your first log" on every visit to the empty Dashboard, the nav item a Get-started banner action names, then that page's create button ("Log attempt" on every Tracker visit while the user has no Problem). Then once, the moment the first Problem is saved: the Dashboard nav item. Stops at once when its control is used. Otherwise ends when the user has a Problem. Never in the Demo.
+_Avoid_: First-run hint (old name), tour, coach mark, beam
 
 **Heatmap**:
 The dashboard's activity grid: one square per day of a chosen calendar year, grouped in a block per month, coloured by how many Attempts happened that day. Month names are centred over their block, and the header holds only the year dropdown (no statistics: those live on the progress card). Hovering a day lists the Problems attempted (up to 5, then "...").
@@ -29,7 +41,7 @@ The minutes of an Attempt, unless its outcome is No (giving up is not a solve). 
 _Avoid_: Duration, attempt time
 
 **Solve time trend**:
-The dashboard's chart under Recent: one line per difficulty of the median Solve time in two-week buckets over the last 14 weeks, the last bucket ending today, on a lighter band from the 10th to the 90th percentile. Buckets without a solve have no point. Its only text is the caption "Median solve time", months and minutes.
+The dashboard's chart under Recent: one line per difficulty of the median Solve time in two-week buckets over the last 14 weeks, the last bucket ending today, on a lighter band from the 10th to the 90th percentile. Lines only, no markers. A bucket without a solve is bridged: the line joins the solves on either side, unbroken; a difficulty solved in one bucket only is a dot. Its only text is the caption "Median solve time", months and minutes.
 _Avoid_: Median chart, speed graph
 
 **Active day**:
@@ -39,7 +51,7 @@ A day with at least one Attempt.
 A run of consecutive Active days. The current streak ends today, or yesterday while today has no Attempt yet (it stays alive until midnight); the max streak is the longest run. The progress card shows them; the Heatmap does not repeat them.
 
 **Default knowledge**:
-The one Template ("Hash Map", with a code example) and one Pattern ("Trade space for time with a hash map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. They are copies of the Library's two default items (one source, `content/library/`), made by the same function as an Adoption and logged as default Adoptions that the pace limit does not count. Created once by the sign-up trigger, like the Sample Problem: never recreated after deletion, and existing users were not backfilled. Personas have these two plus, for the seasoned ones, extra Templates and Patterns from the seed generator's catalog; Newton New and Emil Empty have exactly these two. The Demo user has the largest library.
+The one Template ("Hash Map", with a code example) and one Pattern ("Trade space for time with a hash map") every new user gets at sign-up, linked to each other, so Templates and Patterns never open blank. They are copies of the Library's two default items (one source, `content/library/`), made by the same function as an Adoption and logged as default Adoptions that the pace limit does not count. Created once by the sign-up trigger: never recreated after deletion, and existing users were not backfilled. Personas have these two plus, for the seasoned ones, extra Templates and Patterns from the seed generator's catalog; Newton New and Emil Empty have exactly these two. The Demo user has the largest library.
 _Avoid_: Starter template, starter pattern, onboarding content
 
 ## Plans
@@ -81,7 +93,7 @@ _Avoid_: Guest, anonymous user, demo account
 ## Settings
 
 **Settings**:
-The page where a user changes how LeetLog looks and reads for them: Avatar, Display Name and Progress Goal. Separate from the Account page, which holds billing, data export and deletion.
+The page where a user changes how LeetLog looks and reads for them: Avatar, Display Name, Progress Goal, theme. Install app steps at the bottom, then Connect an agent (the MCP server's address and steps per client; only where Agents can connect, never in the Demo). Separate from the Account page, which holds billing, data export and deletion.
 _Avoid_: Preferences, profile page
 
 **Progress Goal**:
@@ -123,7 +135,7 @@ At most 3 Adoptions in any rolling 7 days, on every Plan. The default Hash Map c
 _Avoid_: Quota, cap
 
 **Untouched**:
-A copy from the Library whose owner has not changed it yet (text, Topic or code examples). Marked "From library, untouched" on its card and opened with the "Make it yours" banner in the Editor, until the first change.
+A copy from the Library whose owner has not changed it yet (text, Topic or code examples). Marked "Library original" on its card and in its Editor header, until the first change.
 _Avoid_: Unedited, pristine
 
 **Why note**:
@@ -137,7 +149,7 @@ One of the user's categories (the 19 NeetCode topics at sign-up, then their own)
 _Avoid_: Category, tag, section (a section is the page layout for one Topic)
 
 **Topic section**:
-The block on the Templates and Patterns pages holding the items of one Topic: header with the Topic's name only (no count, no color dot), collapsible. An item with several Topics appears in each of their sections, so every badge has a section; items without a Topic are in a last "No topic" section.
+The block on the Templates, Patterns and Library pages holding the items of one Topic: header with the Topic's name only (no count, no color dot), collapsible; Collapse all / Expand all in the Filter bar toggles every section, remembered per page. An item with several Topics appears in each of their sections, so every badge has a section; items without a Topic are in a last "No topic" section.
 
 **Overview**:
 The Templates or Patterns page: every item as a card, in Topic sections. It is where items are read; there is no separate page for a single Template or Pattern.
@@ -146,6 +158,13 @@ _Avoid_: Detail page, template page
 **Editor**:
 The sheet over the Overview in which one Template or Pattern is changed, opened by its name. A new item is a draft there until it is saved. In the Demo it opens read-only.
 _Avoid_: Edit mode, edit page
+
+**Suggested link**:
+An item LeetLog proposes to link to the one being edited (a Topic, Template, Pattern or Problem), ranked by how well their content and links match. Shown as a dashed chip and on top of the picker; linked only on a click.
+_Avoid_: Recommendation, auto-link, AI match
+
+**Topic picker**:
+The control left of the title in an Editor that sets the item's Topics (one for a Template, several for a Pattern). Offers all of the user's Topics.
 
 **Card links**:
 The Templates, Patterns, Problems and Topics an item is linked to, shown on its card: one row per kind, the first few and then "+N". A Pattern's Topics are its badges instead.
@@ -159,10 +178,46 @@ The fuzzy search field of a list page (Tracker, Templates, Patterns, Graph), foc
 _Avoid_: Global search, command palette
 
 **Filter bar**:
-The row under a list page's title: Page search, then "Field is value" pills (the Topic filter everywhere, more on the Tracker), a Filter menu to add one, Clear and an "N of M" count. One design, used by all four list pages. The Tracker's also shows its Sort order when that is not the default.
+The row under a list page's title: Page search, then "Field is value" pills (the Topic filter everywhere, Kind on the Graph, more on the Tracker), a Filter menu to add one, Clear and an "N of M" count. One design, used by all four list pages. The Tracker's also shows its Sort order when that is not the default. Templates, Patterns and Library add Collapse all / Expand all right of Filter, the Graph Reset view.
 
 **Sort order**:
 The order of the Problems in the Tracker. The default is newest first: the Problem with the latest Attempt on top.
+
+## Extension
+
+**Extension**:
+LeetLog's browser add-on for Chrome and Brave, named leetlog.dev, that logs Attempts from LeetCode and NeetCode problem pages. Signed in whenever the browser is logged in to LeetLog.
+_Avoid_: Plugin, add-on, app
+
+**Log panel**:
+The Extension's attempt form: a card at the top right of a problem page after an Accepted submission, or the Extension's toolbar popup. One at a time: the popup opening closes the card, typed text carries over. Filled in as far as the page tells (Problem, Topic, Difficulty, date, minutes, Solved?), Reflection left empty; nothing is saved until Save.
+_Avoid_: Popup (only the toolbar variant is one), sidebar, overlay
+
+**Accepted submission**:
+A submission LeetCode or NeetCode judged Accepted. Running the sample tests is not one.
+_Avoid_: Solve, pass, success
+
+**Active time**:
+How long a problem's page was visible in the browser since it was first opened there, counted by the Extension and offered as the Log panel's minutes. Starts again after the Attempt is saved.
+_Avoid_: Timer, duration
+
+## Agents
+
+**Agent**:
+An AI assistant (Claude in the app, Claude Code) that reads and changes a user's log through the MCP server, acting as that user with the same rules: their rows only, the Problem limit, never the Demo. See ADR 0019.
+_Avoid_: Bot, integration, AI
+
+**MCP server**:
+LeetLog's endpoint for Agents (`/api/mcp`): tools to search, read, create, change, link and delete Problems, Attempts, Templates, Patterns and their links, plus Suggested links and Gaps. No Library, Settings or billing.
+_Avoid_: API (there is no general API)
+
+**Connection**:
+A user's permission for one Agent client, given once on the consent page ("Allow") and listed under Connected agents on the Account page until revoked. Revoking stops the Agent at its next request.
+_Avoid_: Grant, token, integration
+
+**Gap**:
+Something the user has not connected yet, found for an Agent: a Problem with Attempts but no Template or Pattern linked, a Template without a Problem, a Pattern without any link.
+_Avoid_: Orphan, missing link
 
 ## Deployment
 
@@ -177,6 +232,10 @@ _Avoid_: Prod, live
 **Release**:
 A published GitHub release tagged `v*`. Publishing one deploys its tag to Production; nothing else does. Rolling back means Vercel's instant rollback, and the fix ships as the next Release.
 _Avoid_: Version, launch, deploy (a Release is what triggers a deploy)
+
+**Installed app**:
+LeetLog added to a phone's home screen or a computer's app list from the browser (Install app, Add to Home Screen), opening in its own window. One per environment: the Test environment installs as **LeetLog Test** with a red tile, Production as **LeetLog**, side by side.
+_Avoid_: PWA (a technique, not a thing users have), native app, app store app
 
 **Persona**:
 A seeded sign-in with a fixed id and email (`*@leetlog.test`), one per Plan state, with a believable log from a deterministic generator. Re-created by the deploy on Test (dev password) and Production (its own password); their Plan is set on the profile with no Stripe objects. Personas and the Demo user are left out of the nightly export. They are kept in one list (`src/lib/dev-personas.ts`) that the seed tests keep in sync, and are exempt from the allowlist, so the beta stays invite-only. Locally the dev login signs in as one. Where an admin (`ADMIN_EMAILS`) is signed in, the Account page's persona switcher ("View as persona") signs in as one with the environment's `PERSONA_PASSWORD`, replacing the admin's session; going back means logging out and in with Google.

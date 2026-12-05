@@ -4,6 +4,7 @@ import Image from "next/image";
 import * as React from "react";
 import { cn } from "@/lib/cn";
 import { LandingContainer } from "./landing-container";
+import { useOnScreen, usePrefersReducedMotion } from "./motion";
 import {
   keyIndex,
   nextIndex,
@@ -12,11 +13,17 @@ import {
   SHOWCASE_VIEWS,
 } from "./showcase-data";
 
-/** The frame's width at full landing width: 75rem column minus 2 × 2rem gutter. */
+/** The frame's widest: the 75rem column minus 2 × 2rem gutter (narrower on short screens). */
 const MEDIA_SIZES = "(min-width: 75rem) 71rem, 100vw";
 
 /** A minimal browser window: hairline border, three neutral dots, an address pill. */
-function BrowserFrame({ children }: { children: React.ReactNode }) {
+export function BrowserFrame({
+  address = "leetlog.dev",
+  children,
+}: {
+  address?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="overflow-hidden rounded-card border border-gray-6 bg-gray-2">
       <div className="grid h-8 grid-cols-3 items-center border-b border-gray-6 px-3">
@@ -29,47 +36,12 @@ function BrowserFrame({ children }: { children: React.ReactNode }) {
           className="justify-self-center rounded-full bg-gray-3 px-3 text-12 text-gray-10"
           aria-hidden="true"
         >
-          leetlog.io
+          {address}
         </div>
       </div>
       {children}
     </div>
   );
-}
-
-/** True while the user asks for less motion; the carousel then never turns by itself. */
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = React.useState(true);
-  React.useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return reduced;
-}
-
-/** True while `ref`'s element is on screen and the tab is visible. */
-function useOnScreen(ref: React.RefObject<Element | null>) {
-  const [intersecting, setIntersecting] = React.useState(false);
-  const [tabVisible, setTabVisible] = React.useState(true);
-  React.useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setIntersecting(entry.isIntersecting), {
-      threshold: 0.4,
-    });
-    observer.observe(element);
-    const onVisibility = () => setTabVisible(document.visibilityState === "visible");
-    onVisibility();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [ref]);
-  return intersecting && tabVisible;
 }
 
 /**
@@ -113,6 +85,7 @@ export function Showcase() {
       <LandingContainer>
         <div
           ref={sectionRef}
+          className="mx-auto max-w-showcase"
           onPointerEnter={() => setHeld(true)}
           onPointerLeave={() => setHeld(false)}
           onFocusCapture={() => setHeld(true)}

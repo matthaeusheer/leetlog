@@ -1,0 +1,56 @@
+/** The Extension's Manifest V3, built per LeetLog environment (`LEETLOG_URL`, ADR 0018). */
+
+import { siteUrl } from "../src/lib/seo/site";
+
+const ICON_SIZES = [16, 32, 48, 128] as const;
+
+const SITES = ["https://leetcode.com/*", "https://neetcode.io/*"];
+
+/** The one LeetLog origin a build talks to. */
+export function leetlogOrigin(leetlogUrl: string | undefined): string {
+  const url = new URL(leetlogUrl?.trim() || "https://leetlog.dev");
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new Error(`LEETLOG_URL must be http(s): ${leetlogUrl}`);
+  }
+  return url.origin;
+}
+
+/**
+ * The origin `pnpm ext:build` builds for: `LEETLOG_URL`, else this deployment's own, as for
+ * canonicals (`siteUrl`: `NEXT_PUBLIC_SITE_URL`, a preview's host, else Production). So the zip
+ * `pnpm build` serves under /extension/ talks to the LeetLog it came from.
+ */
+export function buildOrigin(): string {
+  return leetlogOrigin(process.env.LEETLOG_URL?.trim() || siteUrl().href);
+}
+
+export function manifest({ leetlogUrl, version }: { leetlogUrl: string; version: string }) {
+  const icons = Object.fromEntries(ICON_SIZES.map((size) => [size, `icons/${size}.png`]));
+  return {
+    manifest_version: 3,
+    name: "leetlog.dev",
+    description: "Log LeetCode and NeetCode attempts in LeetLog.",
+    version,
+    icons,
+    action: {
+      default_popup: "panel.html?mode=popup",
+      default_title: "Log an attempt",
+      default_icon: icons,
+    },
+    background: { service_worker: "background.js", type: "module" },
+    permissions: ["storage"],
+    host_permissions: [`${leetlogOrigin(leetlogUrl)}/*`, ...SITES],
+    // On the whole site: both are single-page apps, so a problem is often reached from a list
+    // without a page load. The scripts act on `/problems/<slug>` paths only.
+    content_scripts: [
+      // In the page's own world, from the start: wraps fetch/XHR to see submit answers.
+      { matches: SITES, js: ["detector.js"], run_at: "document_start", world: "MAIN" },
+      // Isolated: problem facts, Active time, the in-page Log panel.
+      { matches: SITES, js: ["content.js"], run_at: "document_idle" },
+    ],
+    // The in-page panel frames the panel; no other site can.
+    web_accessible_resources: [
+      { resources: ["panel.html", "panel.js", "panel.css", "fonts/*"], matches: SITES },
+    ],
+  };
+}

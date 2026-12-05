@@ -158,17 +158,18 @@ const at = ({ x, y }: Position) => `${Math.round(x * 100) / 100} ${Math.round(y 
 const forward = ({ c1, c2, to }: Curve) => `C${at(c1)} ${at(c2)} ${at(to)}`;
 const backward = ({ from, c1, c2 }: Curve) => `C${at(c2)} ${at(c1)} ${at(from)}`;
 
-/** A stretch of a line: over neighbouring buckets, or across empty ones (`gap`). */
-type Stretch = { gap: boolean; line: string; band: string };
 type TrendShape = {
-  stretches: Stretch[];
-  /** Buckets that need a marker: the last one, and any with empty ones on both sides. */
-  markers: number[];
+  /** The median line, unbroken from the first filled bucket to the last; `null` below two. */
+  line: string | null;
+  /** The 10th to 90th percentile band around it, closed; `null` below two filled buckets. */
+  band: string | null;
+  /** The one filled bucket of a series that has only one, which has no line to show it. */
+  dot: number | null;
 };
 
 /**
- * One smooth line and band through every filled bucket, cut into stretches so
- * that the parts across empty buckets can be drawn fainter.
+ * One smooth line and band through every filled bucket. Empty buckets are
+ * bridged: the curve joins the solves on either side, so the trend never breaks.
  */
 export function trendShape(
   points: TrendSeries["points"],
@@ -176,34 +177,15 @@ export function trendShape(
   y: (minutes: number) => number,
 ): TrendShape {
   const filled = points.flatMap((point, index) => (point ? [{ index, point }] : []));
+  if (filled.length < 2) return { line: null, band: null, dot: filled[0]?.index ?? null };
   const through = (key: "median" | "low" | "high") =>
     curves(filled.map(({ index, point }) => ({ x: x(index), y: y(point[key]) })));
   const median = through("median");
-  const low = through("low");
   const high = through("high");
-
-  const isGap = (curve: number) => filled[curve + 1].index - filled[curve].index > 1;
-  const stretches: Stretch[] = [];
-  for (let start = 0; start < median.length; ) {
-    const gap = isGap(start);
-    let end = start + 1;
-    while (end < median.length && isGap(end) === gap) end++;
-    const part = (line: Curve[]) => line.slice(start, end);
-    const back = part(low).reverse();
-    stretches.push({
-      gap,
-      line: `M${at(median[start].from)}${part(median).map(forward).join("")}`,
-      band: `M${at(high[start].from)}${part(high).map(forward).join("")}L${at(back[0].to)}${back.map(backward).join("")}Z`,
-    });
-    start = end;
-  }
-
+  const back = through("low").reverse();
   return {
-    stretches,
-    markers: filled.flatMap(({ index }, position) => {
-      const last = position === filled.length - 1;
-      const alone = !points[index - 1] && !points[index + 1];
-      return last || alone ? [index] : [];
-    }),
+    line: `M${at(median[0].from)}${median.map(forward).join("")}`,
+    band: `M${at(high[0].from)}${high.map(forward).join("")}L${at(back[0].to)}${back.map(backward).join("")}Z`,
+    dot: null,
   };
 }

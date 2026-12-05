@@ -2,15 +2,22 @@
 
 import { useState } from "react";
 import { useDemo } from "@/components/shell/demo";
-import { Input, Label } from "@/components/ui/input";
-import { type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
+import { EditorHeader, type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
-import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
-import { DraftLinks, EditableLinks } from "@/features/links/editable-links";
+import { topicOptions } from "@/features/knowledge/topic-options";
+import { TopicPicker } from "@/features/knowledge/topic-picker";
+import { isUntouched } from "@/features/library/library-original";
+import {
+  draftLinksState,
+  EDITOR_LINK_ROWS,
+  LinksSections,
+  useStoredLinks,
+} from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
-import type { Pattern } from "@/lib/types";
+import { chipIds, joinFields, useSuggestions } from "@/features/links/use-suggestions";
+import type { Pattern, Topic } from "@/lib/types";
 import { createPattern, deletePattern, type PatternFields, savePattern } from "./actions";
-import type { PatternEntry } from "./topics";
+import { type PatternEntry, topicLinks } from "./topics";
 
 const fieldsOf = (pattern: Pattern | null): PatternFields => ({
   title: pattern?.title ?? "",
@@ -21,13 +28,47 @@ const fieldsOf = (pattern: Pattern | null): PatternFields => ({
 });
 
 /** The Editor's form for a pattern. */
-export function PatternEditor({ entry, editor, gone }: EditorProps<PatternEntry>) {
+export function PatternEditor({
+  entry,
+  editor,
+  gone,
+  topics,
+}: EditorProps<PatternEntry> & { topics: Topic[] }) {
   const demo = useDemo();
   const pattern = entry?.pattern ?? null;
   const [fields, setFields] = useState(() => fieldsOf(pattern));
   const [draftLinks, setDraftLinks] = useState<LinkedEntity[]>([]);
+  // A stored pattern's links save as they change; a draft's go in with `createPattern`. The Topic
+  // picker and the link rows change the same list.
+  const stored = useStoredLinks({ kind: "pattern", id: pattern?.id ?? "" }, entry?.links ?? []);
+  const links = pattern ? stored : draftLinksState(draftLinks, setDraftLinks);
+  const chosenTopics = topicLinks(links.links);
+  const setTopics = (next: string[]) => {
+    const added = topics
+      .filter((topic) => next.includes(topic.id))
+      .filter((topic) => !chosenTopics.some((link) => link.id === topic.id))
+      .map((topic): LinkedEntity => ({ kind: "topic", id: topic.id, title: topic.name }));
+    if (!pattern) {
+      // One new list, so several changes at once do not overwrite each other.
+      const kept = draftLinks.filter((link) => link.kind !== "topic" || next.includes(link.id));
+      return setDraftLinks([...kept, ...added]);
+    }
+    // A Topic still being stored stays until it is: removing it would race its add.
+    for (const link of chosenTopics)
+      if (!link.pending && !next.includes(link.id)) stored.remove(link);
+    for (const link of added) stored.add(link);
+  };
   const set = (key: keyof PatternFields, value: string) =>
     setFields((current) => ({ ...current, [key]: value }));
+  const suggestions = useSuggestions({
+    kind: "pattern",
+    ...(pattern ? { id: pattern.id } : {}),
+    title: fields.title,
+    text: joinFields(fields.rule, fields.why, fields.example, fields.trap),
+    number: null,
+    topicIds: chosenTopics.map((link) => link.id),
+    links: links.links.map(({ kind, id }) => ({ kind, id })),
+  });
 
   return (
     <EditorSheet
@@ -46,21 +87,36 @@ export function PatternEditor({ entry, editor, gone }: EditorProps<PatternEntry>
             )
       }
       onDelete={() => deletePattern(pattern?.id ?? "")}
-      banner={
-        pattern && !demo && isUntouched(pattern) ? <MakeItYours whyNote={pattern.why_note} /> : null
-      }
     >
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="pattern-title">Title</Label>
-        <Input
-          id="pattern-title"
-          data-autofocus
-          required
-          readOnly={demo}
-          value={fields.title}
-          onChange={(event) => set("title", event.target.value)}
-        />
-      </div>
+      <EditorHeader
+        id="pattern-title"
+        label="Title"
+        value={fields.title}
+        onChange={(value) => set("title", value)}
+        readOnly={demo}
+        original={pattern ? isUntouched(pattern) : false}
+        topics={
+          <TopicPicker
+            id="pattern-topics"
+            label="Topics"
+            multiple
+            options={topicOptions(topics)}
+            value={chosenTopics.map((link) => link.id)}
+            onChange={setTopics}
+            disabled={demo}
+            suggestions={chipIds(suggestions.topic)}
+          />
+        }
+        links={
+          // Its Topics are in the picker, so they show nowhere else.
+          <LinksSections
+            state={links}
+            rows={EDITOR_LINK_ROWS}
+            hide={["topic"]}
+            suggestions={suggestions}
+          />
+        }
+      />
       <MarkdownField
         label="Rule"
         rows={2}
@@ -84,11 +140,6 @@ export function PatternEditor({ entry, editor, gone }: EditorProps<PatternEntry>
           onChange={(value) => set(key, value)}
         />
       ))}
-      {pattern ? (
-        <EditableLinks self={{ kind: "pattern", id: pattern.id }} initial={entry?.links} />
-      ) : (
-        <DraftLinks links={draftLinks} onChange={setDraftLinks} />
-      )}
     </EditorSheet>
   );
 }

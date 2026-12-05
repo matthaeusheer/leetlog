@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   return (
     <div
       data-surface="marketing"
-      className="dark flex min-h-dvh flex-col overflow-x-clip bg-gray-1 text-gray-12"
+      className="dark flex min-h-screen-safe flex-col overflow-x-clip bg-gray-1 text-gray-12"
     >
       <header>
         <LandingContainer className="flex h-16 items-center">
@@ -63,10 +63,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
               <p className="text-13 text-gray-11">
                 Your account isn't on the invite list. Email{" "}
                 <a
-                  href="mailto:support@leetlog.io"
+                  href="mailto:support@leetlog.dev"
                   className="text-accent-text underline underline-offset-2"
                 >
-                  support@leetlog.io
+                  support@leetlog.dev
                 </a>{" "}
                 to request access.
               </p>

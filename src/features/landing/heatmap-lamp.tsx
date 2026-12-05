@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { applyGrain, canvas, grainTile } from "@/lib/lamp-canvas";
+import { lampClock } from "@/lib/lamp-glow";
 import { LAMP_GRID, lampGridCells } from "./lamp-grid";
 import { lightAt } from "./lamp-light";
-import { type Lamp, type LampInput, lampClock, lampTarget } from "./lamp-motion";
+import { type Lamp, type LampInput, lampTarget } from "./lamp-motion";
 import {
   type Arrow,
   arrowLook,
@@ -58,13 +60,6 @@ type Layers = {
   unit: number;
 };
 
-function canvas(width: number, height: number) {
-  const element = document.createElement("canvas");
-  element.width = Math.max(1, Math.round(width));
-  element.height = Math.max(1, Math.round(height));
-  return element;
-}
-
 /** The heatmap year, read from the same heat tokens as the dashboard. */
 function drawBand(source: HTMLElement, dpr: number, bandWidth: number) {
   const style = getComputedStyle(source);
@@ -84,17 +79,6 @@ function drawBand(source: HTMLElement, dpr: number, bandWidth: number) {
     }
   }
   return band;
-}
-
-/** Fine static noise: random alpha per device pixel, like paper grain. */
-function grainTile() {
-  const tile = canvas(128, 128);
-  const tileContext = tile.getContext("2d");
-  if (!tileContext) return tile;
-  const image = tileContext.createImageData(128, 128);
-  for (let i = 0; i < image.data.length; i += 4) image.data[i + 3] = Math.random() * 255;
-  tileContext.putImageData(image, 0, 0);
-  return tile;
 }
 
 function setup(element: HTMLCanvasElement): Layers | null {
@@ -132,23 +116,6 @@ function setup(element: HTMLCanvasElement): Layers | null {
 function edgeFade(t: number) {
   const e = Math.min(1, Math.min(t, 1 - t) / 0.2);
   return e * e * (3 - 2 * e);
-}
-
-/** Eat a little random alpha out of whatever a context has drawn. */
-function applyGrain(
-  context: CanvasRenderingContext2D,
-  pattern: CanvasPattern | null,
-  amount: number,
-  dpr: number,
-) {
-  if (!pattern) return;
-  context.globalCompositeOperation = "destination-out";
-  // One grain dot per device pixel: coarser on 1x screens, so lighter there.
-  context.globalAlpha = amount * (dpr >= 2 ? 1 : 0.6);
-  context.fillStyle = pattern;
-  context.fillRect(0, 0, context.canvas.width, context.canvas.height);
-  context.globalCompositeOperation = "source-over";
-  context.globalAlpha = 1;
 }
 
 /** Peak opacity of the laser and of its label: the label stays quiet. */

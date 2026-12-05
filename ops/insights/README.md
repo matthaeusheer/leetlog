@@ -1,6 +1,6 @@
 # LeetLog Insights
 
-LeetLog's dashboards in the agent VM's Grafana (`http://100.92.170.15:3900`, folder **LeetLog**, Tailscale only). Decisions: [ADR 0013](../../docs/adr/0013-insights-pulled-from-our-database-into-the-vm-grafana.md), [`docs/specs/insights-grill.md`](../../docs/specs/insights-grill.md). This is VM tooling: it is not part of the app and is left out of releases (`.gitattributes`, `.vercelignore`).
+LeetLog's dashboards in the agent VM's Grafana (`http://<vm-tailscale-ip>:3900`, folder **LeetLog**, Tailscale only). Decisions: [ADR 0013](../../docs/adr/0013-insights-pulled-from-our-database-into-the-vm-grafana.md), [`docs/specs/insights-grill.md`](../../docs/specs/insights-grill.md). This is VM tooling: it is not part of the app and is left out of releases (`.gitattributes`, `.vercelignore`).
 
 **LeetLog Business** has three sections:
 

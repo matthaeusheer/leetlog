@@ -8,7 +8,7 @@
 --   email                Plan             Problems  Display Name
 --   fiona@leetlog.test   Free              9        (none: fiona)
 --   frank@leetlog.test   Free             20        (none: frank)  at the Problem limit
---   peter@leetlog.test   Pro              38        Peter Pro
+--   peter@leetlog.test   Pro              38        Peter          the landing showcase's user
 --   lulu@leetlog.test    Lifetime         47        Lulu Lifetime
 --   larry@leetlog.test   Free (was Pro)   31        Larry Lapsed   Lapsed: over the limit
 --   emil@leetlog.test    Free              0        (none: emil)   empty dashboard
@@ -24,20 +24,20 @@
 -- outcomes and reflections, dates as days before today. A unit test fails if
 -- this file drifts from the generator.
 --
--- Every new user gets a first-run sample Problem ("My First Problem") and one
--- default Template and one default Pattern ("Hash Map") from the sign-up trigger.
--- The loop below deletes the sample Problem of every persona except Newton New, so
--- the counts above hold; the defaults stay. Newton New is exactly a new account.
+-- Every new user gets one default Template and one default Pattern ("Hash Map")
+-- from the sign-up trigger, and no Problem. Newton New is exactly a new account.
 --
--- Emil Empty is the way to see the empty tracker and dashboard. For the fully empty
--- Templates and Patterns pages, sign in as Emil and delete the two defaults (they do
--- not come back), or sign up a fresh user to see the first-run sample.
+-- Emil Empty and Newton New show the empty tracker and dashboard (with the First-run
+-- hint). For the fully empty Templates and Patterns pages, sign in as Emil and delete
+-- the two defaults (they do not come back).
 --
 -- RE-RUNNABLE, SCOPED TO THE PERSONAS. Every persona is first deleted by its fixed
 -- id (auth.users cascades to everything it owns) and then created again, so
 --     psql -1 -v ON_ERROR_STOP=1 -f supabase/seed.sql
 -- refreshes the personas on a running database and touches no other user: not a
 -- real account, not the demo. (The id list is the only thing the deletes look at.)
+-- One persona only, the others untouched (e.g. after changing just its profile):
+--     psql -1 -v ON_ERROR_STOP=1 -c "set leetlog.only_persona = 'peter@leetlog.test'" -f supabase/seed.sql
 --
 -- !! NEVER RUN THIS AGAINST A HOSTED OR PRODUCTION DATABASE !! It creates users with a
 -- known password. The guard below refuses unless the database is the local stack, which
@@ -60,19 +60,23 @@ do $seed$
 declare
   persona record;
   uid uuid;
+  only_persona text := coalesce(current_setting('leetlog.only_persona', true), '');
+  seeded int := 0;
 begin
   for persona in
     select * from (values
-      ('d0000000-0000-4000-8000-000000000001'::uuid, 'fiona@leetlog.test',  'Fiona Free',    'free',     null::text,       false),
-      ('d0000000-0000-4000-8000-000000000002'::uuid, 'frank@leetlog.test',  'Frank Full',    'free',     null,             false),
-      ('d0000000-0000-4000-8000-000000000003'::uuid, 'peter@leetlog.test',  'Peter Pro',     'pro',      'Peter Pro',      false),
-      ('d0000000-0000-4000-8000-000000000004'::uuid, 'lulu@leetlog.test',   'Lulu Lifetime', 'lifetime', 'Lulu Lifetime',  false),
-      ('d0000000-0000-4000-8000-000000000005'::uuid, 'larry@leetlog.test',  'Larry Lapsed',  'free',     'Larry Lapsed',   false),
-      ('d0000000-0000-4000-8000-000000000006'::uuid, 'emil@leetlog.test',   'Emil Empty',    'free',     null,             false),
-      ('d0000000-0000-4000-8000-000000000007'::uuid, 'newton@leetlog.test', 'Newton New',    'free',     'Newton New',     true)
-    ) as p (id, email, name, plan, display_name, keep_sample)
+      ('d0000000-0000-4000-8000-000000000001'::uuid, 'fiona@leetlog.test',  'Fiona Free',    'free',     null::text),
+      ('d0000000-0000-4000-8000-000000000002'::uuid, 'frank@leetlog.test',  'Frank Full',    'free',     null),
+      ('d0000000-0000-4000-8000-000000000003'::uuid, 'peter@leetlog.test',  'Peter Pro',     'pro',      'Peter'),
+      ('d0000000-0000-4000-8000-000000000004'::uuid, 'lulu@leetlog.test',   'Lulu Lifetime', 'lifetime', 'Lulu Lifetime'),
+      ('d0000000-0000-4000-8000-000000000005'::uuid, 'larry@leetlog.test',  'Larry Lapsed',  'free',     'Larry Lapsed'),
+      ('d0000000-0000-4000-8000-000000000006'::uuid, 'emil@leetlog.test',   'Emil Empty',    'free',     null),
+      ('d0000000-0000-4000-8000-000000000007'::uuid, 'newton@leetlog.test', 'Newton New',    'free',     'Newton New')
+    ) as p (id, email, name, plan, display_name)
+    where only_persona in ('', p.email)
   loop
     uid := persona.id;
+    seeded := seeded + 1;
 
     -- Replace the persona, nothing else: by fixed id, cascading to its own rows.
     delete from auth.users where id = uid;
@@ -98,17 +102,16 @@ begin
       'email', now(), now(), now()
     );
 
-    -- Drop the first-run sample Problem (and its Attempt, by cascade), except for the brand-new account.
-    if not persona.keep_sample then
-      delete from public.problems where user_id = uid;
-    end if;
-
     update public.profiles set plan = persona.plan where user_id = uid;
     -- A seeded Display Name; none keeps the default derived from the email.
     if persona.display_name is not null then
       update public.profiles set username = persona.display_name where user_id = uid;
     end if;
   end loop;
+  -- A mistyped email would otherwise re-seed nobody without a word.
+  if seeded = 0 then
+    raise exception 'leetlog.only_persona: % is not a persona', only_persona;
+  end if;
 end
 $seed$;
 
@@ -121,6 +124,10 @@ do $persona$
 declare
   uid uuid := 'd0000000-0000-4000-8000-000000000001';
 begin
+  if coalesce(current_setting('leetlog.only_persona', true), '') not in ('', 'fiona@leetlog.test') then
+    return;
+  end if;
+
   -- Problems (generated)
   insert into public.problems
     (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)
@@ -219,6 +226,10 @@ do $persona$
 declare
   uid uuid := 'd0000000-0000-4000-8000-000000000002';
 begin
+  if coalesce(current_setting('leetlog.only_persona', true), '') not in ('', 'frank@leetlog.test') then
+    return;
+  end if;
+
   -- Problems (generated)
   insert into public.problems
     (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)
@@ -369,6 +380,10 @@ do $persona$
 declare
   uid uuid := 'd0000000-0000-4000-8000-000000000003';
 begin
+  if coalesce(current_setting('leetlog.only_persona', true), '') not in ('', 'peter@leetlog.test') then
+    return;
+  end if;
+
   -- Problems (generated)
   insert into public.problems
     (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)
@@ -376,44 +391,44 @@ begin
          (current_date - v.created)::timestamptz + interval '12 hours',
          (current_date - v.created)::timestamptz + interval '12 hours'
   from (values
-      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', false, 117),
-      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', true, 117),
-      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', false, 113),
-      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', false, 111),
-      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', false, 111),
-      ('Product of Array Except Self', 238, 'https://leetcode.com/problems/product-of-array-except-self/', 'Medium', 'Arrays & Hashing', false, 105),
-      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', false, 99),
-      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', false, 97),
-      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', false, 97),
-      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', false, 96),
-      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', true, 88),
-      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', false, 88),
-      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', false, 87),
-      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', false, 81),
-      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', false, 79),
-      ('Daily Temperatures', 739, 'https://leetcode.com/problems/daily-temperatures/', 'Medium', 'Stack', false, 79),
-      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', false, 78),
-      ('Koko Eating Bananas', 875, 'https://leetcode.com/problems/koko-eating-bananas/', 'Medium', 'Binary Search', false, 71),
-      ('Merge Two Sorted Lists', 21, 'https://leetcode.com/problems/merge-two-sorted-lists/', 'Easy', 'Linked List', false, 45),
-      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', false, 45),
-      ('Linked List Cycle', 141, 'https://leetcode.com/problems/linked-list-cycle/', 'Easy', 'Linked List', false, 41),
-      ('LRU cache for API responses', null::int, null::text, 'Medium', 'Linked List', false, 40),
-      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', true, 34),
-      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', false, 34),
-      ('Binary Tree Level Order Traversal', 102, 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'Medium', 'Trees', false, 33),
-      ('Validate Binary Search Tree', 98, 'https://leetcode.com/problems/validate-binary-search-tree/', 'Medium', 'Trees', false, 32),
-      ('Binary Tree Right Side View', 199, 'https://leetcode.com/problems/binary-tree-right-side-view/', 'Medium', 'Trees', false, 28),
-      ('Kth Largest Element in an Array', 215, 'https://leetcode.com/problems/kth-largest-element-in-an-array/', 'Medium', 'Heap / Prio Queue', false, 28),
-      ('K Closest Points to Origin', 973, 'https://leetcode.com/problems/k-closest-points-to-origin/', 'Medium', 'Heap / Prio Queue', false, 22),
-      ('Subsets', 78, 'https://leetcode.com/problems/subsets/', 'Medium', 'Backtracking', false, 21),
-      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', false, 18),
-      ('Rotting Oranges', 994, 'https://leetcode.com/problems/rotting-oranges/', 'Medium', 'Graphs', false, 18),
-      ('Course Schedule', 207, 'https://leetcode.com/problems/course-schedule/', 'Medium', 'Graphs', false, 6),
-      ('House Robber', 198, 'https://leetcode.com/problems/house-robber/', 'Medium', '1-D DP', false, 3),
-      ('Coin Change', 322, 'https://leetcode.com/problems/coin-change/', 'Medium', '1-D DP', false, 2),
-      ('Merge Intervals', 56, 'https://leetcode.com/problems/merge-intervals/', 'Medium', 'Intervals', false, 2),
-      ('Maximum Subarray', 53, 'https://leetcode.com/problems/maximum-subarray/', 'Medium', 'Greedy', false, 1),
-      ('Merge k Sorted Lists', 23, 'https://leetcode.com/problems/merge-k-sorted-lists/', 'Hard', 'Linked List', false, 0)
+      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', false, 150),
+      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', false, 150),
+      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', false, 144),
+      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', false, 142),
+      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', false, 131),
+      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', false, 121),
+      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', false, 115),
+      ('Product of Array Except Self', 238, 'https://leetcode.com/problems/product-of-array-except-self/', 'Medium', 'Arrays & Hashing', false, 106),
+      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', false, 96),
+      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', false, 89),
+      ('Trapping Rain Water', 42, 'https://leetcode.com/problems/trapping-rain-water/', 'Hard', 'Two Pointers', false, 87),
+      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', false, 86),
+      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', false, 82),
+      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', false, 77),
+      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', false, 75),
+      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', true, 74),
+      ('Largest Rectangle in Histogram', 84, 'https://leetcode.com/problems/largest-rectangle-in-histogram/', 'Hard', 'Stack', false, 72),
+      ('Daily Temperatures', 739, 'https://leetcode.com/problems/daily-temperatures/', 'Medium', 'Stack', false, 69),
+      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', false, 65),
+      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', false, 62),
+      ('Sliding Window Maximum', 239, 'https://leetcode.com/problems/sliding-window-maximum/', 'Hard', 'Sliding Window', false, 60),
+      ('Koko Eating Bananas', 875, 'https://leetcode.com/problems/koko-eating-bananas/', 'Medium', 'Binary Search', false, 58),
+      ('Merge Two Sorted Lists', 21, 'https://leetcode.com/problems/merge-two-sorted-lists/', 'Easy', 'Linked List', false, 54),
+      ('Linked List Cycle', 141, 'https://leetcode.com/problems/linked-list-cycle/', 'Easy', 'Linked List', false, 47),
+      ('Merge k Sorted Lists', 23, 'https://leetcode.com/problems/merge-k-sorted-lists/', 'Hard', 'Linked List', false, 46),
+      ('LRU cache for API responses', null::int, null::text, 'Medium', 'Linked List', false, 39),
+      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', false, 38),
+      ('Binary Tree Level Order Traversal', 102, 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'Medium', 'Trees', false, 35),
+      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', false, 28),
+      ('Validate Binary Search Tree', 98, 'https://leetcode.com/problems/validate-binary-search-tree/', 'Medium', 'Trees', false, 27),
+      ('Binary Tree Maximum Path Sum', 124, 'https://leetcode.com/problems/binary-tree-maximum-path-sum/', 'Hard', 'Trees', false, 21),
+      ('Binary Tree Right Side View', 199, 'https://leetcode.com/problems/binary-tree-right-side-view/', 'Medium', 'Trees', false, 19),
+      ('Kth Largest Element in an Array', 215, 'https://leetcode.com/problems/kth-largest-element-in-an-array/', 'Medium', 'Heap / Prio Queue', false, 15),
+      ('K Closest Points to Origin', 973, 'https://leetcode.com/problems/k-closest-points-to-origin/', 'Medium', 'Heap / Prio Queue', false, 7),
+      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', false, 4),
+      ('Find Median from Data Stream', 295, 'https://leetcode.com/problems/find-median-from-data-stream/', 'Hard', 'Heap / Prio Queue', false, 3),
+      ('Course Schedule', 207, 'https://leetcode.com/problems/course-schedule/', 'Medium', 'Graphs', false, 2),
+      ('Merge Intervals', 56, 'https://leetcode.com/problems/merge-intervals/', 'Medium', 'Intervals', false, 1)
   ) as v (name, num, url, diff, topic, before, created)
   join public.topics t on t.user_id = uid and t.name = v.topic;
 
@@ -425,62 +440,61 @@ begin
          (current_date - v.ago)::timestamptz + interval '12 hours',
          (current_date - v.ago)::timestamptz + interval '12 hours'
   from (values
-      ('Contains Duplicate', 117, 13, 'Yes', null::int, null::text),
-      ('Valid Anagram', 117, 11, 'Yes', null::int, 'Counting first and deciding second keeps the logic simple.'),
-      ('Two Sum', 113, 11, 'Yes', null::int, null::text),
-      ('Group Anagrams', 111, 23, 'With hints', null::int, 'Key idea: a canonical key per group.'),
-      ('Top K Frequent Elements', 111, 27, 'Yes', null::int, 'Finished with time to spare. Complexity: O(n) time, O(n) space.'),
-      ('Product of Array Except Self', 105, 35, 'No', null::int, 'Gave up on this one. Will read the solution and come back.'),
-      ('Valid Anagram', 105, 5, 'Yes', null::int, null::text),
-      ('Valid Palindrome', 99, 20, 'With hints', null::int, null::text),
-      ('3Sum', 97, 50, 'With solutions', null::int, 'Could not get past the brute force. Solution used a technique I hadn''t practised yet.'),
-      ('Group Anagrams', 97, 22, 'Yes', null::int, null::text),
-      ('Two Sum II - Input Array Is Sorted', 97, 32, 'Yes', null::int, 'Knew the pattern as soon as I read the constraints.'),
-      ('Container With Most Water', 96, 26, 'Yes', null::int, 'Naming the variables well made the loop obvious.'),
-      ('Best Time to Buy and Sell Stock', 88, 11, 'Yes', null::int, null::text),
-      ('Longest Substring Without Repeating Characters', 88, 25, 'With solutions', null::int, 'The window is just two indices and a counter. I overbuilt it.'),
-      ('Valid Palindrome', 87, 10, 'Yes', null::int, null::text),
-      ('Valid Parentheses', 87, 10, 'With hints', null::int, 'Close to a good solution but missed a duplicate-handling case.'),
-      ('Min Stack', 81, 21, 'Yes', null::int, null::text),
-      ('Product of Array Except Self', 81, 35, 'With solutions', null::int, 'Wrote it from scratch. Fewer bugs than last time.'),
-      ('Binary Search', 79, 8, 'Yes', null::int, 'Clean on the first pass. Wrote the brute force in my head, saw the cost, fixed it.'),
-      ('Daily Temperatures', 79, 37, 'With hints', null::int, 'Messy first version. Cleaned it up after it passed.'),
-      ('Search a 2D Matrix', 78, 53, 'With solutions', null::int, 'Off-by-one again. Use `lo < hi` and never `mid + 1` by reflex.'),
-      ('3Sum', 71, 27, 'Yes', null::int, null::text),
-      ('Daily Temperatures', 71, 15, 'Yes', null::int, null::text),
-      ('Koko Eating Bananas', 71, 53, 'With solutions', null::int, 'I wouldn''t have found this in an interview. Redo in a few weeks.'),
-      ('Longest Substring Without Repeating Characters', 71, 13, 'With hints', null::int, 'Recognised it as the same pattern straight away.'),
-      ('Valid Parentheses', 71, 13, 'Yes', null::int, 'Same idea as one I did last week, so this one went quickly.'),
-      ('Koko Eating Bananas', 45, 13, 'Yes', null::int, 'Edge cases (empty input, single element) caught before running.'),
-      ('Longest Substring Without Repeating Characters', 45, 27, 'Yes', null::int, null::text),
-      ('Merge Two Sorted Lists', 45, 25, 'With solutions', null::int, 'Read the editorial. The key insight was not obvious from the statement.'),
-      ('Reverse Linked List', 45, 18, 'Yes', null::int, 'Straightforward once I drew the example on paper first.'),
-      ('Linked List Cycle', 41, 16, 'Yes', null::int, null::text),
-      ('LRU cache for API responses', 40, 31, 'Yes', null::int, null::text),
-      ('Invert Binary Tree', 34, 17, 'Yes', null::int, null::text),
-      ('Maximum Depth of Binary Tree', 34, 18, 'Yes', null::int, null::text),
-      ('Binary Tree Level Order Traversal', 33, 37, 'Yes', null::int, 'Tested two small cases by hand before submitting. Passed first try.'),
-      ('LRU cache for API responses', 32, 27, 'Yes', null::int, null::text),
-      ('Validate Binary Search Tree', 32, 21, 'Yes', null::int, null::text),
-      ('Binary Tree Right Side View', 28, 20, 'Yes', null::int, 'Recursion: trust the helper to handle the children.'),
-      ('Kth Largest Element in an Array', 28, 19, 'With hints', null::int, 'Needed the hint to see what to keep in the map.'),
-      ('K Closest Points to Origin', 22, 42, 'No', null::int, 'Needs a technique I haven''t learned yet.'),
-      ('Subsets', 21, 30, 'Yes', null::int, null::text),
-      ('Linked List Cycle', 18, 13, 'Yes', null::int, null::text),
-      ('Number of Islands', 18, 43, 'With solutions', null::int, 'Solution was shorter than my attempt by half. Need to trust the recurrence.'),
-      ('Rotting Oranges', 18, 48, 'No', null::int, 'Time limit exceeded on large inputs: my solution was quadratic.'),
-      ('Course Schedule', 6, 27, 'No', null::int, 'Topological order: track in-degrees, process zeros.'),
-      ('Maximum Depth of Binary Tree', 6, 8, 'Yes', null::int, null::text),
-      ('House Robber', 3, 27, 'No', null::int, 'State: best up to i. Write the recurrence in words before code.'),
-      ('Rotting Oranges', 3, 37, 'With solutions', null::int, 'Too many moving parts for me right now. Writing the invariant down helped.'),
-      ('Coin Change', 2, 44, 'With hints', null::int, 'Got it after sketching the first three steps on paper.'),
-      ('Merge Intervals', 2, 46, 'No', null::int, 'Sort by start, then sweep and merge while they overlap.'),
-      ('K Closest Points to Origin', 1, 18, 'With solutions', null::int, 'Solved it without peeking at my notes this time.'),
-      ('Maximum Subarray', 1, 29, 'No', null::int, null::text),
-      ('Course Schedule', 0, 26, 'With solutions', 2, 'Better, still shaky on the edge cases.'),
-      ('Kth Largest Element in an Array', 0, 13, 'Yes', null::int, null::text),
-      ('Merge k Sorted Lists', 0, 46, 'No', null::int, 'Draw the pointers before and after each step.'),
-      ('Number of Islands', 0, 18, 'With hints', null::int, null::text)
+      ('Contains Duplicate', 150, 35, 'With hints', null::int, 'Needed the hint to see what to keep in the map.'),
+      ('Valid Anagram', 150, 18, 'Yes', null::int, null::text),
+      ('Two Sum', 144, 15, 'With hints', null::int, 'Key idea: a canonical key per group.'),
+      ('Group Anagrams', 142, 67, 'With hints', null::int, 'Messy first version. Cleaned it up after it passed.'),
+      ('Top K Frequent Elements', 131, 41, 'Yes', null::int, null::text),
+      ('Contains Duplicate', 121, 13, 'Yes', null::int, null::text),
+      ('Group Anagrams', 121, 30, 'Yes', null::int, null::text),
+      ('Valid Palindrome', 121, 25, 'Yes', null::int, 'Sort first, then move the pointer that can only improve the answer.'),
+      ('Two Sum II - Input Array Is Sorted', 115, 58, 'With hints', null::int, 'Skip duplicates after using a value, not before.'),
+      ('Product of Array Except Self', 106, 28, 'Yes', null::int, 'A dict beats re-scanning: trade memory for a lookup.'),
+      ('Two Sum II - Input Array Is Sorted', 106, 31, 'Yes', null::int, 'Naming the variables well made the loop obvious.'),
+      ('Best Time to Buy and Sell Stock', 96, 21, 'With hints', null::int, null::text),
+      ('3Sum', 89, 42, 'Yes', null::int, null::text),
+      ('Trapping Rain Water', 87, 105, 'With solutions', null::int, 'Two pointers needs a proof of which side to move; I guessed at first.'),
+      ('Valid Parentheses', 86, 11, 'With hints', null::int, null::text),
+      ('Container With Most Water', 82, 45, 'Yes', null::int, 'Clean on the first pass. Wrote the brute force in my head, saw the cost, fixed it.'),
+      ('Longest Substring Without Repeating Characters', 77, 25, 'With hints', null::int, 'Grow right, shrink left while the window is invalid.'),
+      ('Min Stack', 75, 31, 'Yes', null::int, 'Straightforward once I drew the example on paper first.'),
+      ('Binary Search', 74, 10, 'Yes', null::int, 'Easy to over-think. The simple version was right.'),
+      ('Largest Rectangle in Histogram', 72, 78, 'With hints', null::int, 'Should have asked the clarifying question about sorted input earlier.'),
+      ('Daily Temperatures', 69, 22, 'Yes', null::int, 'Push indices, not values, when the answer needs distance.'),
+      ('Reverse Linked List', 65, 11, 'Yes', null::int, null::text),
+      ('Search a 2D Matrix', 62, 28, 'With solutions', null::int, 'Solution was shorter than my attempt by half. Need to trust the recurrence.'),
+      ('Valid Parentheses', 62, 12, 'Yes', null::int, null::text),
+      ('Sliding Window Maximum', 60, 55, 'No', null::int, 'Confused the problem with a similar one and went down the wrong path.'),
+      ('Koko Eating Bananas', 58, 47, 'No', null::int, 'Pick the loop invariant before writing lo/hi updates.'),
+      ('Merge Two Sorted Lists', 54, 14, 'Yes', null::int, null::text),
+      ('Trapping Rain Water', 54, 40, 'With hints', 3, 'Second time, much smoother. Remembered the key insight.'),
+      ('Linked List Cycle', 47, 14, 'With hints', null::int, 'Draw the pointers before and after each step.'),
+      ('Search a 2D Matrix', 47, 30, 'With hints', null::int, null::text),
+      ('Merge k Sorted Lists', 46, 83, 'With solutions', -2, 'Dummy head node removes the special case.'),
+      ('Koko Eating Bananas', 39, 25, 'With solutions', null::int, 'Better, still shaky on the edge cases.'),
+      ('LRU cache for API responses', 39, 21, 'With hints', null::int, 'I kept solving the wrong subproblem. Re-reading the question helped.'),
+      ('Invert Binary Tree', 38, 10, 'Yes', null::int, 'No hints needed. Still slower than I''d like in an interview.'),
+      ('Binary Tree Level Order Traversal', 35, 36, 'Yes', null::int, null::text),
+      ('Maximum Depth of Binary Tree', 28, 9, 'With hints', null::int, 'Stuck for ten minutes, then a hint about the data structure unlocked it.'),
+      ('Linked List Cycle', 27, 8, 'Yes', null::int, null::text),
+      ('Validate Binary Search Tree', 27, 15, 'Yes', null::int, null::text),
+      ('Binary Tree Maximum Path Sum', 21, 75, 'With solutions', null::int, null::text),
+      ('Koko Eating Bananas', 21, 27, 'With hints', null::int, null::text),
+      ('Sliding Window Maximum', 21, 47, 'With solutions', null::int, 'Cleaner solution than my first one. Variable names finally make sense.'),
+      ('Binary Tree Right Side View', 19, 31, 'Yes', null::int, 'Edge cases (empty input, single element) caught before running.'),
+      ('LRU cache for API responses', 19, 18, 'Yes', null::int, null::text),
+      ('Search a 2D Matrix', 19, 13, 'Yes', null::int, null::text),
+      ('Binary Tree Maximum Path Sum', 15, 39, 'With hints', null::int, 'Peeked at the first line of the hint, then it clicked.'),
+      ('Kth Largest Element in an Array', 15, 25, 'Yes', null::int, null::text),
+      ('K Closest Points to Origin', 7, 28, 'With hints', null::int, 'Had the right idea but the off-by-one in the loop bounds cost me twenty minutes.'),
+      ('Binary Tree Level Order Traversal', 4, 10, 'Yes', null::int, null::text),
+      ('Number of Islands', 4, 23, 'With hints', null::int, 'Build the adjacency list first, then it is a standard traversal.'),
+      ('Find Median from Data Stream', 3, 38, 'No', null::int, 'Gave up on this one. Will read the solution and come back.'),
+      ('Course Schedule', 2, 19, 'With hints', 0, 'Topological order: track in-degrees, process zeros.'),
+      ('Merge Intervals', 1, 17, 'Yes', null::int, 'Sort by start, then sweep and merge while they overlap.'),
+      ('Binary Tree Maximum Path Sum', 0, 30, 'Yes', null::int, null::text),
+      ('K Closest Points to Origin', 0, 18, 'Yes', null::int, 'Solved it without peeking at my notes this time.'),
+      ('Maximum Depth of Binary Tree', 0, 5, 'Yes', null::int, null::text)
   ) as v (name, ago, minutes, solved, redo, reflection)
   join public.problems p on p.user_id = uid and p.name = v.name;
 
@@ -545,6 +559,7 @@ begin
       ('problem', 'Merge Intervals', 'template', 'Intervals (sort, then sweep)'),
       ('template', 'Monotonic Stack', 'topic', 'Stack'),
       ('problem', 'Daily Temperatures', 'template', 'Monotonic Stack'),
+      ('problem', 'Largest Rectangle in Histogram', 'template', 'Monotonic Stack'),
       ('template', 'Top K with a Heap', 'topic', 'Heap / Prio Queue'),
       ('problem', 'Kth Largest Element in an Array', 'template', 'Top K with a Heap'),
       ('problem', 'K Closest Points to Origin', 'template', 'Top K with a Heap'),
@@ -598,6 +613,10 @@ do $persona$
 declare
   uid uuid := 'd0000000-0000-4000-8000-000000000004';
 begin
+  if coalesce(current_setting('leetlog.only_persona', true), '') not in ('', 'lulu@leetlog.test') then
+    return;
+  end if;
+
   -- Problems (generated)
   insert into public.problems
     (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)
@@ -896,6 +915,10 @@ do $persona$
 declare
   uid uuid := 'd0000000-0000-4000-8000-000000000005';
 begin
+  if coalesce(current_setting('leetlog.only_persona', true), '') not in ('', 'larry@leetlog.test') then
+    return;
+  end if;
+
   -- Problems (generated)
   insert into public.problems
     (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)

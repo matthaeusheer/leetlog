@@ -2,6 +2,8 @@
 
 import { Menu } from "lucide-react";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { Spotlight } from "@/components/ui/spotlight";
+import { useSpotlight } from "./spotlight";
 
 type NavDrawerState = {
   open: boolean;
@@ -30,6 +32,7 @@ export function useNavDrawer() {
  */
 export function NavMenuButton() {
   const drawer = useNavDrawer();
+  const spotlight = useSpotlight();
   return (
     <button
       type="button"
@@ -45,6 +48,10 @@ export function NavMenuButton() {
       className="-my-2 -ml-3 inline-flex size-tap shrink-0 items-center justify-center rounded-control text-gray-11 transition-colors duration-150 ease-out hover:bg-gray-4 hover:text-gray-12 sm:hidden"
     >
       <Menu className="size-5" strokeWidth={1.5} />
+      {/* After a Get-started banner action; the drawer's item takes over once it is open. */}
+      {spotlight?.nav && !drawer?.open ? (
+        <Spotlight key={spotlight.run} placement="inside" />
+      ) : null}
     </button>
   );
 }

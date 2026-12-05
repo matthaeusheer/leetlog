@@ -23,16 +23,19 @@ export function PatternsList({
   patterns,
   topics,
   initialTopic,
+  initialSections,
 }: {
   patterns: PatternEntry[];
   topics: Topic[];
   initialTopic: string | null;
+  initialSections: string | undefined;
 }) {
   return (
     <KnowledgeList
       items={patterns}
       topics={topics}
       initialTopic={initialTopic}
+      initialSections={initialSections}
       kind="pattern"
       title="Patterns"
       empty={{
@@ -46,7 +49,7 @@ export function PatternsList({
       renderCard={({ pattern, links }, onOpen) => (
         <PatternCard pattern={pattern} links={links} onOpen={onOpen} />
       )}
-      renderEditor={(props) => <PatternEditor {...props} />}
+      renderEditor={(props) => <PatternEditor {...props} topics={topics} />}
     />
   );
 }

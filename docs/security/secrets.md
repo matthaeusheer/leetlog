@@ -28,7 +28,7 @@ Every secret LeetLog uses: what it is for, where it is stored, where it comes fr
 | Name | Purpose | Stored in | Create at | Rotate |
 |---|---|---|---|---|
 | `SUPABASE_SECRET_KEY` | Server-side admin access to the database; bypasses RLS (Stripe webhook, account deletion, billing, settings) | Vercel Production (prod project) and Preview (test project); agent VM (also `/etc/leetlog-insights/collector.env`: the Insights collector reads Test's Supabase metrics with it) | Supabase, project, Project Settings, API Keys, Secret keys | Create a new secret key, update Vercel, deploy, delete the old key; update `~/leetlog-derived.env` and re-run `sudo ops/insights/install.sh` |
-| `SUPABASE_DB_URL` | Migrations, seeds, Nightly Export and Demo Reset (session pooler connection string with the database password) | GitHub Environments `test` and `production`; agent VM | Supabase, project, Connect, Session pooler | Reset the database password (next row), then update the secret |
+| `SUPABASE_DB_URL` | Migrations, seeds, Test keep-alive and Demo Reset (session pooler connection string with the database password) | GitHub Environments `test` and `production`; agent VM | Supabase, project, Connect, Session pooler | Reset the database password (next row), then update the secret |
 | Database password | Part of `SUPABASE_DB_URL`; direct database login | Password manager; agent VM (`LEETLOG_DB_PROD_PW`, `LEETLOG_DB_TEST_PW`) | Set when the Supabase project is created | Supabase, project, Database Settings, Reset password; then update `SUPABASE_DB_URL` |
 | Google client secret | Lets Supabase redeem Google's sign-in codes | Supabase, both projects, Authentication, Sign In / Providers, Google | Google Cloud, Google Auth Platform, Clients, `leetlog-hosted` | Add a new secret in Google, paste it into both Supabase projects, delete the old one |
 | `STRIPE_SECRET_KEY` | The app calls Stripe (checkout, customer portal, customers) | Vercel Production and Preview (the same sandbox key during the beta); agent VM (`STRIPE_TEST_SECRET_KEY`) | Stripe, sandbox "LeetLog Test", Developers, API keys | Stripe, Roll key; update Vercel; deploy both environments |
@@ -57,10 +57,9 @@ Not secret, but stored next to the secrets. The email lists are personal data: k
 | `NEXT_PUBLIC_DEV_LOGIN` | `true` | Vercel Preview only, never Production |
 | `STRIPE_PRICE_PRO`, `STRIPE_PRICE_LIFETIME` | Price ids from the Stripe sandbox | Vercel Production and Preview |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | The Vercel team and project ids | GitHub repository secrets |
-| `DEPLOY_ENABLED` | `true` switches the deploys and the Nightly Export on | GitHub repository variable |
+| `DEPLOY_ENABLED` | `true` switches the deploys and the Test keep-alive on | GitHub repository variable |
 | `DEMO_RESET_ENABLED` | `true` switches the nightly Demo Reset on | GitHub repository variable |
 | `TEST_URL`, `PROD_URL` | The `*.vercel.app` hosts until `leetlog.dev` is live | GitHub repository variables |
-| `BACKUP_AGE_RECIPIENT` | Optional public key that encrypts the Nightly Export; its private key stays offline with the owner | GitHub Environment `production` |
 
 ## If a secret leaks
 

@@ -1,20 +1,45 @@
 "use client";
 
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
+import { Spotlight } from "@/components/ui/spotlight";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { useNavDrawer } from "./nav-drawer";
-import { isActive, NAV_ITEMS, type NavItem } from "./nav-items";
-import { useGoShortcuts } from "./shortcuts";
-import { ThemeSwitch, ThemeToggle } from "./theme";
+import { goShortcut, isActive, NAV_ITEMS, type NavItem } from "./nav-items";
+import { railCookie } from "./rail";
+import { useGoShortcuts, useRailShortcut } from "./shortcuts";
+import { useSpotlight } from "./spotlight";
+import { ThemeToggle } from "./theme";
 import { Wordmark } from "./wordmark";
 
 /** Idle delay before the data of the main pages is prefetched, so first paint is never competing. */
 const WARM_DELAY_MS = 1500;
+/** Hover or keyboard focus this long before a rail item names its page and keys. */
+const SHORTCUT_TOOLTIP_DELAY_MS = 600;
+
+/** "Go to Tracker  G then T": a rail item's one tooltip, labelled or icon-only. */
+function ShortcutHint({ label, keys }: { label: string; keys: string[] }) {
+  return (
+    <span className="flex items-center gap-2">
+      {label}
+      <span className="flex items-center gap-1 text-gray-9">
+        {keys.map((key, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed sequence in which G may repeat
+          <span key={index} className="contents">
+            {index > 0 ? "then" : null}
+            <Kbd onTooltip>{key}</Kbd>
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
 
 /**
  * A sidebar link that prefetches its page's data, not just its shell: for the main pages once
@@ -36,7 +61,9 @@ function NavLink({
   onNavigate?: () => void;
 }) {
   const [intent, setIntent] = useState(false);
-  return (
+  const spotlight = useSpotlight();
+  const shortcut = goShortcut(item);
+  const link = (
     <Link
       href={item.href}
       prefetch={intent || (warm && item.warm) ? true : null}
@@ -46,7 +73,7 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-center rounded-control transition-colors duration-150 ease-out",
+        "flex items-center rounded-control transition-colors duration-150 ease-out",
         drawer ? "h-tap gap-3 px-3 text-15" : "h-8 gap-2 px-2 text-14",
         active
           ? "bg-gray-5 font-medium text-gray-12"
@@ -54,18 +81,22 @@ function NavLink({
       )}
     >
       <item.icon className={drawer ? "size-5 shrink-0" : "size-4 shrink-0"} strokeWidth={1.5} />
-      {drawer ? (
-        <span>{item.label}</span>
-      ) : (
-        <>
-          <span className="hidden lg:inline">{item.label}</span>
-          <span className="ml-auto hidden gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 lg:flex">
-            <Kbd>g</Kbd>
-            <Kbd>{item.key}</Kbd>
-          </span>
-        </>
-      )}
+      {/* Icon-only rail: the name stays for screen readers; the tooltip shows it. */}
+      <span className={drawer ? undefined : "rail-narrow:sr-only"}>{item.label}</span>
+      {/* After a Get-started banner action pointing at this page. */}
+      {spotlight?.nav === item.href ? <Spotlight key={spotlight.run} placement="inside" /> : null}
     </Link>
+  );
+  // Phones (the drawer) have no hover and rarely a keyboard.
+  if (drawer) return link;
+  return (
+    <Tooltip
+      content={<ShortcutHint label={shortcut.label} keys={shortcut.keys} />}
+      side="right"
+      delay={SHORTCUT_TOOLTIP_DELAY_MS}
+    >
+      {link}
+    </Tooltip>
   );
 }
 
@@ -88,10 +119,15 @@ function NavDrawer({ account, warm }: { account?: React.ReactNode; warm: boolean
         side="left"
         title="Menu"
         heading={
-          <span className="flex items-center gap-2 font-semibold text-16 tracking-tight">
+          // The public page, as the rail's brand; navigating closes the drawer.
+          <Link
+            href="/home"
+            prefetch={false}
+            className="-mx-2 flex h-tap items-center gap-2 rounded-control px-2 font-semibold text-16 tracking-tight"
+          >
             <Wordmark className="size-6" />
             LeetLog
-          </span>
+          </Link>
         }
         onCloseAutoFocus={(event) => {
           event.preventDefault();
@@ -115,27 +151,41 @@ function NavDrawer({ account, warm }: { account?: React.ReactNode; warm: boolean
               />
             ))}
           </nav>
-          <div className="mt-auto flex flex-col gap-2 pt-4">
-            {account}
-            <ThemeSwitch />
-          </div>
+          <div className="mt-auto flex flex-col gap-2 pt-4">{account}</div>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-/** Left vertical nav: 220px, icon-only below 1024px, a drawer below 640px. */
+/**
+ * Left vertical nav: 220px, icon-only below 1024px, a drawer below 640px. From 1024px it collapses
+ * to the icon-only rail with its foot button or `[`; `collapsed` is the state the server read from
+ * the cookie, so the first frame already has the right width.
+ */
 export function Nav({
   userMenu,
   drawerUserMenu,
+  collapsed: initialCollapsed = false,
 }: {
   userMenu?: React.ReactNode;
   /** The account entry for the phone drawer, with its label shown. */
   drawerUserMenu?: React.ReactNode;
+  collapsed?: boolean;
 }) {
   const pathname = usePathname();
   useGoShortcuts();
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const toggle = useCallback(() => setCollapsed((was) => !was), []);
+  useRailShortcut(toggle);
+  // Remember every change (not the state the server already read).
+  const remembered = useRef(initialCollapsed);
+  useEffect(() => {
+    if (collapsed === remembered.current) return;
+    remembered.current = collapsed;
+    // biome-ignore lint/suspicious/noDocumentCookie: tiny non-sensitive preference cookie
+    document.cookie = railCookie(collapsed);
+  }, [collapsed]);
   const [warm, setWarm] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setWarm(true), WARM_DELAY_MS);
@@ -149,7 +199,7 @@ export function Nav({
       className="flex h-10 items-center gap-2 px-2 font-semibold text-16 text-gray-12 tracking-tight"
     >
       <Wordmark className="size-6" />
-      <span className="max-lg:sr-only">LeetLog</span>
+      <span className="rail-narrow:sr-only">LeetLog</span>
     </Link>
   );
 
@@ -157,34 +207,41 @@ export function Nav({
     <>
       <nav
         aria-label="Main"
-        className="sticky top-0 hidden h-viewport w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 sm:flex lg:w-nav"
+        data-rail={collapsed ? "collapsed" : undefined}
+        className="sticky top-0 hidden h-viewport w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 sm:flex rail-wide:w-nav"
       >
-        {/* Icon-only between sm and lg, so the name moves into a tooltip as for the links below. */}
-        <div className="lg:hidden">
+        {/* Icon-only between sm and lg (or collapsed), so the name moves into a tooltip as for the
+            links below. */}
+        <div className="rail-wide:hidden">
           <Tooltip content="LeetLog" side="right">
             {brand}
           </Tooltip>
         </div>
-        <div className="hidden lg:block">{brand}</div>
+        <div className="hidden rail-wide:block">{brand}</div>
 
-        {NAV_ITEMS.map((item) => {
-          const active = isActive(pathname, item.href);
-          const link = <NavLink key={item.href} item={item} active={active} warm={warm} />;
-          return (
-            <div key={item.href} className="lg:contents">
-              <div className="lg:hidden">
-                <Tooltip content={item.label} side="right">
-                  {link}
-                </Tooltip>
-              </div>
-              <div className="hidden lg:block">{link}</div>
-            </div>
-          );
-        })}
+        {NAV_ITEMS.map((item) => (
+          <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} warm={warm} />
+        ))}
 
-        <div className="mt-auto flex flex-col gap-1 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-auto flex flex-col gap-1 rail-wide:flex-row rail-wide:items-center">
           {userMenu}
           <ThemeToggle />
+          <Tooltip content={collapsed ? "Expand ([)" : "Collapse ([)"} side="right">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-keyshortcuts="["
+              onClick={toggle}
+              className="max-lg:hidden"
+            >
+              {collapsed ? (
+                <PanelLeftOpen strokeWidth={1.5} />
+              ) : (
+                <PanelLeftClose strokeWidth={1.5} />
+              )}
+            </Button>
+          </Tooltip>
         </div>
       </nav>
       <NavDrawer account={drawerUserMenu} warm={warm} />

@@ -15,9 +15,13 @@ const twMerge = extendTailwindMerge({
         "tap",
         "mascot",
         "table-min",
+        "cell",
+        "reflection-max",
+        "row-done",
         "section",
         "hero",
         { hero: ["mark", "mark-sm"] },
+        { num: ["1", "2", "3", "4"] },
         {
           col: [
             "xs",
@@ -32,6 +36,7 @@ const twMerge = extendTailwindMerge({
             "before",
             "solved",
             "actions",
+            "reflection",
           ],
         },
       ],

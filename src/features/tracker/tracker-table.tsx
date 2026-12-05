@@ -6,16 +6,8 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import {
-  ArrowDownUp,
-  ExternalLink,
-  MoreHorizontal,
-  PanelRight,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
-import { type RefObject, useEffect, useMemo, useState } from "react";
+import { ArrowDownUp, MoreHorizontal, PanelRight, Plus, Trash2, X } from "lucide-react";
+import { type RefObject, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
@@ -28,8 +20,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ProblemName } from "@/components/ui/problem-name";
 import { Tooltip } from "@/components/ui/tooltip";
+import type { LinkedEntity } from "@/features/links/queries";
 import { cn } from "@/lib/cn";
-import { formatDateCompact } from "@/lib/dates";
+import { formatDate, formatDateNarrow, isOtherYear } from "@/lib/dates";
 import {
   DIFFICULTIES,
   type Difficulty,
@@ -38,10 +31,21 @@ import {
   type SolveStatus,
   solveTint,
 } from "@/lib/enums";
-import { leetcodeUrl, type Topic } from "@/lib/types";
+import { type GutterDigits, gutterDigits } from "@/lib/number-gutter";
+import type { Problem, Topic } from "@/lib/types";
 import { cellTriggerClass, InlineInputCell, ReflectionCell } from "./cells";
+import {
+  ACTIONS_WIDTH,
+  COLUMN_INDEX,
+  COLUMNS,
+  type ColumnDef,
+  DIVIDER_AFTER,
+  sortable,
+} from "./columns";
 import type { ProblemGroup } from "./grouping";
-import { nextSort, type Sort, type SortKey } from "./sort";
+import { LinksCell } from "./links-cell";
+import type { ProblemLinks } from "./problem-links";
+import { nextSort, type Sort } from "./sort";
 import { SortArrow } from "./sort-control";
 import { ownerOfProblem, unsavedRow } from "./tracker-state";
 import type { TrackerStore } from "./use-tracker-store";
@@ -62,42 +66,18 @@ const SOLVED_BEFORE_OPTIONS: ChipOption<"Yes" | "No">[] = [
   { value: "No", label: "No", tint: null },
 ];
 
-type ColumnDef = {
-  id: SortKey | "reflection";
-  header: string;
-  /** Full label for the header tooltip/menu when the header is abbreviated. */
-  title?: string;
-  width: string | null;
-  scope: "problem" | "attempt";
-};
-
-/** Problem columns left of the divider, attempt columns right of it. */
-export const COLUMNS: ColumnDef[] = [
-  // The problem (once per group) …
-  { id: "name", header: "Name", width: "w-col-md sm:w-col-name", scope: "problem" },
-  { id: "topic", header: "Topic", width: "w-col-topic", scope: "problem" },
-  { id: "difficulty", header: "Difficulty", width: "w-col-difficulty", scope: "problem" },
-  {
-    id: "solvedBefore",
-    header: "Before",
-    title: "Solved before?",
-    width: "w-col-before",
-    scope: "problem",
-  },
-  // … then each attempt.
-  { id: "date", header: "Date", width: "w-col-date", scope: "attempt" },
-  { id: "time", header: "Min", title: "Time taken [min]", width: "w-col-time", scope: "attempt" },
-  { id: "redo", header: "Redo", width: "w-col-date", scope: "attempt" },
-  { id: "solved", header: "Solved?", width: "w-col-solved", scope: "attempt" },
-  // Takes the remaining width.
-  { id: "reflection", header: "Reflection", width: null, scope: "attempt" },
-];
-
 /** The control in an attempt's row for one column, when that row is rendered. */
 export function attemptCell(attemptId: string, column: ColumnDef["id"]): HTMLElement | null {
-  const index = COLUMNS.findIndex((entry) => entry.id === column);
-  return document.querySelector(`tr[data-attempt="${attemptId}"] [data-cell$=":${index}"]`);
+  return document.querySelector(
+    `tr[data-attempt="${attemptId}"] [data-cell$=":${COLUMN_INDEX[column]}"]`,
+  );
 }
+
+const NO_LINKS: LinkedEntity[] = [];
+
+/** The whole date, as a tooltip where the narrow Date and Redo cells leave its day out. */
+const narrowDateTitle = (iso: string | null) =>
+  iso && isOtherYear(iso) ? formatDate(iso) : undefined;
 
 const rowButton =
   "inline-flex size-6 shrink-0 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12";
@@ -109,6 +89,8 @@ type Props = {
   topics: Topic[];
   store: TrackerStore;
   sort: Sort;
+  /** The Problem a `?highlight=` link points at: its rows in the Draft attempt's yellow. */
+  highlightedProblemId?: string | null;
   onSort: (sort: Sort) => void;
   onOpenProblem: (problemId: string) => void;
   /** Starts logging an attempt of this Problem. */
@@ -118,6 +100,9 @@ type Props = {
   onDiscard: (attemptId: string) => void;
   /** The scrolling ancestor; only the blocks near its viewport are rendered. */
   scrollRef: RefObject<HTMLDivElement | null>;
+  /** Each Problem's Templates and Patterns, for the Links column, and changing them. */
+  links: ProblemLinks;
+  onLinksChange: (problemId: string, links: LinkedEntity[]) => void;
 };
 
 export function TrackerTable({
@@ -125,12 +110,15 @@ export function TrackerTable({
   topics,
   store,
   sort,
+  highlightedProblemId = null,
   onSort,
   onOpenProblem,
   onLog,
   onDone,
   onDiscard,
   scrollRef,
+  links,
+  onLinksChange,
 }: Props) {
   const demo = useDemo();
   const topicOptions = useMemo<ChipOption[]>(
@@ -157,6 +145,12 @@ export function TrackerTable({
     getRowId: (group) => group.problem.id,
   });
 
+  // The LeetCode number gutter: no wider than the widest number listed.
+  const digits = useMemo(
+    () => gutterDigits(groups.map((group) => group.problem.leetcode_number)),
+    [groups],
+  );
+
   // Row index → first row of its group, for arrow-key navigation over rowSpans.
   const { rowStarts, rowCount } = useMemo(() => {
     const starts: number[] = [];
@@ -174,23 +168,27 @@ export function TrackerTable({
     if (!cell) return;
     const [row, col] = cell.split(":").map(Number);
     const isProblemCell = COLUMNS[col].scope === "problem";
-    let nextRow = row;
-    let nextCol = col;
-    if (event.key === "ArrowRight") nextCol = Math.min(col + 1, COLUMNS.length - 1);
-    else if (event.key === "ArrowLeft") nextCol = Math.max(col - 1, 0);
-    else if (event.key === "ArrowDown") {
-      if (isProblemCell) {
-        // Jump past this group's rows.
-        let probe = row;
-        while (probe < rowCount && rowStarts[probe] === row) probe++;
-        nextRow = Math.min(probe, rowCount - 1);
-      } else nextRow = Math.min(row + 1, rowCount - 1);
-    } else if (event.key === "ArrowUp") nextRow = Math.max(row - 1, 0);
-    else return;
+    const cellAt = (r: number, c: number) =>
+      document.querySelector<HTMLButtonElement>(
+        `[data-cell="${COLUMNS[c].scope === "problem" ? (rowStarts[r] ?? r) : r}:${c}"]`,
+      );
+    // One step from (r, c); null at the table's edge.
+    const step = (r: number, c: number): [number, number] | null => {
+      if (event.key === "ArrowRight") return c + 1 < COLUMNS.length ? [r, c + 1] : null;
+      if (event.key === "ArrowLeft") return c > 0 ? [r, c - 1] : null;
+      if (event.key === "ArrowUp") return r > 0 ? [r - 1, c] : null;
+      // Down from a problem cell jumps past its group's rows.
+      let probe = r + 1;
+      if (isProblemCell) while (probe < rowCount && rowStarts[probe] === r) probe++;
+      return probe < rowCount ? [probe, c] : null;
+    };
+    if (!["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(event.key)) return;
     event.preventDefault();
-    if (COLUMNS[nextCol].scope === "problem") nextRow = rowStarts[nextRow] ?? nextRow;
-    const next = document.querySelector<HTMLElement>(`[data-cell="${nextRow}:${nextCol}"]`);
-    next?.focus();
+    // Past cells that are off (Links of a Problem not saved yet, the demo's).
+    for (let next = step(row, col); next; next = step(...next)) {
+      const element = cellAt(...next);
+      if (element && !element.disabled) return element.focus();
+    }
   }
 
   // Windowing: a power user's table is 1000+ rows, so only the blocks near the viewport
@@ -240,18 +238,22 @@ export function TrackerTable({
 
   const rows = table.getRowModel().rows;
   const block = (index: number) => {
-    const { problem, attempts } = rows[index].original;
+    const { problem, attempts, latest } = rows[index].original;
     const start = tops[index] / ROW_HEIGHT;
     const span = attempts.length;
     const { draft } = store;
     const logging = draft?.problem.id === problem.id;
+    const linked = highlightedProblemId === problem.id;
     // A new Problem that is not saved yet has no details to open.
     const hasDetails = !ownerOfProblem(store, problem.id);
+    // Named in the row while it is new: also once its first value saved it, until the draft ends,
+    // so the name being typed is not swapped for another control under the cursor.
+    const nameInRow = !hasDetails || (logging && draft.newProblem);
     const rowBackground = (highlighted: boolean) =>
       highlighted ? "bg-highlight" : "group-hover/problem:bg-gray-2";
     const problemCell = cn(
       "h-8 border-gray-6 border-b p-0 align-top",
-      rowBackground(logging && span === 1),
+      rowBackground((logging && span === 1) || linked),
     );
     return (
       // One tbody per problem: the whole block (merged cells included) highlights on hover.
@@ -263,9 +265,10 @@ export function TrackerTable({
           const status = unsavedRow(store, attempt.id)?.status;
           const untouched = status === "untouched";
           const failed = status === "failed" || status === "unknown";
+          const pinned = isDraft || failed;
           const cellClass = cn(
             "h-8 p-0",
-            failed && !isDraft ? "bg-danger-subtle" : rowBackground(isDraft),
+            failed && !isDraft ? "bg-danger-subtle" : rowBackground(isDraft || linked),
             last ? "border-gray-6 border-b" : "border-gray-4 border-b",
           );
           return (
@@ -278,47 +281,33 @@ export function TrackerTable({
               {offset === 0 ? (
                 <>
                   <td rowSpan={span} className={cn("sticky left-0 z-1 bg-gray-1", problemCell)}>
-                    <div className="group/name flex h-8 items-center">
-                      <InlineInputCell
-                        cell={`${r}:0`}
-                        disabled={demo}
-                        ariaLabel="Problem name"
-                        value={problem.name}
-                        display={
-                          <ProblemName name={problem.name} number={problem.leetcode_number} />
-                        }
-                        onSave={(name) =>
-                          name.trim() && store.patchProblem(problem.id, { name: name.trim() })
-                        }
-                        className="font-medium"
-                      />
-                      <div className="flex shrink-0 items-center pr-1 transition-opacity duration-150 group-hover/name:opacity-100 group-focus-within/name:opacity-100 sm:opacity-0">
-                        <Tooltip content="Open on LeetCode">
-                          <a
-                            href={leetcodeUrl(problem)}
-                            target="_blank"
-                            rel="noreferrer"
-                            tabIndex={-1}
-                            className="hidden size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12 sm:inline-flex"
-                            aria-label={`Open ${problem.name} on LeetCode`}
-                          >
-                            <ExternalLink className="size-4" strokeWidth={1.5} />
-                          </a>
-                        </Tooltip>
-                        {hasDetails ? (
-                          <Tooltip content="Details">
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              onClick={() => onOpenProblem(problem.id)}
-                              className="inline-flex size-6 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12"
-                              aria-label={`Open details for ${problem.name}`}
-                            >
-                              <PanelRight className="size-4" strokeWidth={1.5} />
-                            </button>
-                          </Tooltip>
-                        ) : null}
-                      </div>
+                    <div className="flex h-8 items-center">
+                      {!nameInRow ? (
+                        <NameButton
+                          cell={`${r}:${COLUMN_INDEX.name}`}
+                          problem={problem}
+                          digits={digits}
+                          onOpen={() => onOpenProblem(problem.id)}
+                        />
+                      ) : (
+                        <InlineInputCell
+                          cell={`${r}:${COLUMN_INDEX.name}`}
+                          disabled={demo}
+                          ariaLabel="Problem name"
+                          value={problem.name}
+                          display={
+                            <ProblemName
+                              name={problem.name}
+                              number={problem.leetcode_number}
+                              digits={digits}
+                            />
+                          }
+                          onSave={(name) =>
+                            name.trim() && store.patchProblem(problem.id, { name: name.trim() })
+                          }
+                          className="font-medium"
+                        />
+                      )}
                     </div>
                   </td>
                   <td rowSpan={span} className={problemCell}>
@@ -331,7 +320,7 @@ export function TrackerTable({
                         options={topicOptions}
                         placeholder=""
                         onChange={(value) => store.patchProblem(problem.id, { topic_id: value })}
-                        cell={`${r}:1`}
+                        cell={`${r}:${COLUMN_INDEX.topic}`}
                         disabled={demo}
                       />
                     </div>
@@ -347,12 +336,12 @@ export function TrackerTable({
                         options={DIFFICULTY_OPTIONS}
                         placeholder=""
                         onChange={(value) => store.patchProblem(problem.id, { difficulty: value })}
-                        cell={`${r}:2`}
+                        cell={`${r}:${COLUMN_INDEX.difficulty}`}
                         disabled={demo}
                       />
                     </div>
                   </td>
-                  <td rowSpan={span} className={cn(problemCell, "border-r")}>
+                  <td rowSpan={span} className={problemCell}>
                     <div className="h-8">
                       <ChipSelect
                         variant="cell"
@@ -373,8 +362,37 @@ export function TrackerTable({
                             solved_before: value === null ? null : value === "Yes",
                           })
                         }
-                        cell={`${r}:3`}
+                        cell={`${r}:${COLUMN_INDEX.solvedBefore}`}
                         disabled={demo}
+                      />
+                    </div>
+                  </td>
+                  <td rowSpan={span} className={problemCell}>
+                    <div className="h-8">
+                      {/* The Problem's redo date: its latest attempt's (grouping.ts). */}
+                      <DatePicker
+                        variant="cell"
+                        ariaLabel="Redo date"
+                        dueHighlight
+                        className={cellTriggerClass}
+                        value={latest.redo_on}
+                        format={formatDateNarrow}
+                        title={narrowDateTitle(latest.redo_on)}
+                        onChange={(value) => store.patchAttempt(latest.id, { redo_on: value })}
+                        cell={`${r}:${COLUMN_INDEX.redo}`}
+                        disabled={demo}
+                      />
+                    </div>
+                  </td>
+                  <td rowSpan={span} className={cn(problemCell, "border-r")}>
+                    <div className="h-8">
+                      <LinksCell
+                        cell={`${r}:${COLUMN_INDEX.links}`}
+                        problem={problem}
+                        attempts={attempts}
+                        links={links[problem.id] ?? NO_LINKS}
+                        onChange={(next) => onLinksChange(problem.id, next)}
+                        disabled={!hasDetails}
                       />
                     </div>
                   </td>
@@ -386,17 +404,18 @@ export function TrackerTable({
                   ariaLabel="Date"
                   className={cellTriggerClass}
                   value={attempt.attempted_on}
-                  format={formatDateCompact}
+                  format={formatDateNarrow}
+                  title={narrowDateTitle(attempt.attempted_on)}
                   onChange={(value) =>
                     value && store.patchAttempt(attempt.id, { attempted_on: value })
                   }
-                  cell={`${r}:4`}
+                  cell={`${r}:${COLUMN_INDEX.date}`}
                   disabled={demo}
                 />
               </td>
               <td className={cellClass}>
                 <InlineInputCell
-                  cell={`${r}:5`}
+                  cell={`${r}:${COLUMN_INDEX.time}`}
                   disabled={demo}
                   type="number"
                   ariaLabel="Time taken in minutes"
@@ -411,19 +430,6 @@ export function TrackerTable({
                 />
               </td>
               <td className={cellClass}>
-                <DatePicker
-                  variant="cell"
-                  ariaLabel="Redo date"
-                  dueHighlight={last}
-                  className={cellTriggerClass}
-                  value={attempt.redo_on}
-                  format={formatDateCompact}
-                  onChange={(value) => store.patchAttempt(attempt.id, { redo_on: value })}
-                  cell={`${r}:6`}
-                  disabled={demo}
-                />
-              </td>
-              <td className={cellClass}>
                 <ChipSelect
                   variant="cell"
                   ariaLabel="Solved"
@@ -433,13 +439,14 @@ export function TrackerTable({
                   options={SOLVED_OPTIONS}
                   placeholder=""
                   onChange={(value) => store.patchAttempt(attempt.id, { solved: value })}
-                  cell={`${r}:7`}
+                  cell={`${r}:${COLUMN_INDEX.solved}`}
                   disabled={demo}
                 />
               </td>
-              <td className={cellClass}>
+              {/* Its ring ends where Done or Retry, floating over it, begin. */}
+              <td className={cn(cellClass, pinned && "pr-row-done")}>
                 <ReflectionCell
-                  cell={`${r}:8`}
+                  cell={`${r}:${COLUMN_INDEX.reflection}`}
                   readOnly={demo}
                   value={attempt.reflection}
                   onSave={(reflection) => store.patchAttempt(attempt.id, { reflection })}
@@ -450,15 +457,19 @@ export function TrackerTable({
                   cellClass,
                   "px-1",
                   // Within reach however far the table is scrolled sideways.
-                  (isDraft || failed) && "sticky right-0 z-1",
+                  pinned && "sticky right-0 z-1",
                 )}
               >
                 <div
                   className={cn(
-                    "flex items-center justify-end",
-                    !isDraft &&
-                      !failed &&
-                      "opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100",
+                    "flex h-8 items-center justify-end gap-1",
+                    // Done and Retry are wider than the column: they float over the reflection.
+                    pinned
+                      ? cn(
+                          "absolute inset-y-0 right-1 pl-1",
+                          isDraft ? "bg-highlight" : "bg-danger-subtle",
+                        )
+                      : "opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100",
                   )}
                 >
                   {untouched ? (
@@ -473,20 +484,7 @@ export function TrackerTable({
                     >
                       <X className="size-4" strokeWidth={1.5} />
                     </button>
-                  ) : null}
-                  {last && !demo && !isDraft && !failed ? (
-                    <Tooltip content="Log another attempt">
-                      <button
-                        type="button"
-                        onClick={() => onLog(problem.id)}
-                        className={rowButton}
-                        aria-label={`Log another attempt of ${problem.name}`}
-                      >
-                        <Plus className="size-4" strokeWidth={1.5} />
-                      </button>
-                    </Tooltip>
-                  ) : null}
-                  {untouched ? null : (
+                  ) : (
                     <DropdownMenu>
                       <DropdownMenuTrigger className={rowButton} aria-label="Attempt actions">
                         <MoreHorizontal className="size-4" strokeWidth={1.5} />
@@ -526,14 +524,17 @@ export function TrackerTable({
                     </DropdownMenu>
                   )}
                   {isDraft ? (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      title="Done (Ctrl+Enter)"
-                      onClick={() => onDone(attempt.id)}
-                    >
-                      Done
-                    </Button>
+                    <>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        aria-keyshortcuts="Meta+Enter Control+Enter"
+                        onClick={() => onDone(attempt.id)}
+                      >
+                        Done
+                      </Button>
+                      <DoneShortcut />
+                    </>
                   ) : failed ? (
                     <Button
                       size="sm"
@@ -559,7 +560,7 @@ export function TrackerTable({
         {COLUMNS.map((column) => (
           <col key={column.id} className={column.width ?? undefined} />
         ))}
-        <col className="w-col-actions" />
+        <col className={ACTIONS_WIDTH} />
       </colgroup>
       <thead className="sticky top-0 z-10 bg-gray-2">
         {table.getHeaderGroups().map((headerGroup) => (
@@ -573,12 +574,12 @@ export function TrackerTable({
                   scope="col"
                   aria-sort={sorted ? (sort.desc ? "descending" : "ascending") : undefined}
                   className={cn(
-                    "h-8 border-gray-6 border-b bg-gray-2 px-2 text-left font-medium text-12 text-gray-11",
+                    "h-8 border-gray-6 border-b bg-gray-2 px-cell text-left font-medium text-12 text-gray-11",
                     id === "name" && "sticky left-0 z-10",
-                    id === "solvedBefore" && "border-r",
+                    id === DIVIDER_AFTER && "border-r",
                   )}
                 >
-                  {id === "reflection" ? (
+                  {!sortable(id) ? (
                     flexRender(header.column.columnDef.header, header.getContext())
                   ) : (
                     <button
@@ -623,6 +624,65 @@ export function TrackerTable({
         spacer("bottom", layout.bottom),
       ]}
     </table>
+  );
+}
+
+const noSubscription = () => () => {};
+const onMac = () => /mac|iphone|ipad/i.test(navigator.platform);
+
+/** Done's shortcut, right of it: plain grey keys, no box. The server renders Ctrl↵. */
+function DoneShortcut() {
+  const mac = useSyncExternalStore(noSubscription, onMac, () => false);
+  return (
+    <span aria-hidden="true" className="font-sans text-12 text-gray-10">
+      {mac ? "⌘↵" : "Ctrl↵"}
+    </span>
+  );
+}
+
+/**
+ * A saved Problem's name: one click (or Enter) opens its details, where it is renamed. The full
+ * name shows in a tooltip only when the cell cuts it off.
+ */
+function NameButton({
+  cell,
+  problem,
+  digits,
+  onOpen,
+}: {
+  cell: string;
+  problem: Problem;
+  digits: GutterDigits;
+  onOpen: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [tooltip, setTooltip] = useState(false);
+  const cutOff = () => {
+    const name = ref.current?.querySelector<HTMLElement>("[data-name]");
+    return name ? name.scrollWidth > name.clientWidth : false;
+  };
+  return (
+    <Tooltip
+      content={problem.name}
+      open={tooltip}
+      onOpenChange={(open) => setTooltip(open && cutOff())}
+    >
+      <button
+        ref={ref}
+        type="button"
+        data-cell={cell}
+        aria-haspopup="dialog"
+        onClick={onOpen}
+        className={cn(cellTriggerClass, "group/name cursor-pointer font-medium")}
+      >
+        <ProblemName
+          name={problem.name}
+          number={problem.leetcode_number}
+          digits={digits}
+          nameClassName="group-hover/name:underline"
+        />
+      </button>
+    </Tooltip>
   );
 }
 

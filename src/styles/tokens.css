@@ -10,6 +10,24 @@
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* The rail's labelled layout: from `lg`, unless the viewer collapsed it to icons
+   (`data-rail="collapsed"` on the rail, see components/shell/rail.ts). */
+@custom-variant rail-wide {
+  @media (width >= 64rem) {
+    &:not(:where([data-rail="collapsed"], [data-rail="collapsed"] *)) {
+      @slot;
+    }
+  }
+}
+/* Its icon-only layout: below `lg`, or collapsed. */
+@custom-variant rail-narrow {
+  @media (width < 64rem) {
+    @slot;
+  }
+  &:where([data-rail="collapsed"], [data-rail="collapsed"] *) {
+    @slot;
+  }
+}
 
 /* ---------- Raw values: light ---------- */
 :root {
@@ -54,8 +72,25 @@
   --heat-2: oklch(0.81 0.11 58);
   --heat-3: oklch(0.71 0.15 52);
   --heat-4: oklch(0.6 0.17 45);
+  /* The Spotlight's light (the hero lamp's, warmed: white would vanish on the light page):
+     its rim at the control's edge and the halo spilling from it. */
+  --spotlight-rim: oklch(0.7 0.17 52);
+  --spotlight-halo: oklch(0.82 0.12 64);
+  /* The Get-started banner: a quiet orange surface mixed from the heat scale. */
+  --get-started-bg: color-mix(in oklch, var(--heat-1) 35%, var(--gray-1));
+  --get-started-border: color-mix(in oklch, var(--heat-2) 70%, var(--gray-1));
 
   --shadow-color: rgb(0 0 0 / 0.12);
+
+  /* Behind the Installed app's see-through status bar (white text): one value for both modes,
+     a deliberate exception, as the white text needs it dark. APP_BACKGROUND in app-brand.ts. */
+  --status-bar: #111111;
+  /* The device's safe-area insets (status bar, notch, home indicator); zero in a browser tab
+     and wherever the device has none. One place, so a test can simulate a phone's. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 
   /* Two-tone cards (Account, Settings): lighter body, darker footer */
   --card-body: var(--gray-1);
@@ -79,6 +114,15 @@
   /* Chart lines and markers: darker than solid on the light surface, so a 2px line keeps 3:1. */
   --tint-line-l: 0.6;
   --tint-line-c: 0.14;
+
+  /* Code: the Shiki theme's colors (github-light-high-contrast), for the code editor. */
+  --code-fg: #0e1116;
+  --code-keyword: #a0111f;
+  --code-constant: #023b95;
+  --code-string: #032563;
+  --code-comment: #66707b;
+  --code-function: #622cbc;
+  --code-entity: #702c00;
 }
 
 /* ---------- Raw values: dark ----------
@@ -122,6 +166,10 @@
   --heat-2: oklch(0.5 0.12 52);
   --heat-3: oklch(0.66 0.16 55);
   --heat-4: oklch(0.8 0.15 65);
+  --spotlight-rim: oklch(0.97 0.03 85);
+  --spotlight-halo: var(--heat-4);
+  --get-started-bg: color-mix(in oklch, var(--heat-1) 45%, var(--gray-1));
+  --get-started-border: color-mix(in oklch, var(--heat-2) 70%, var(--gray-1));
 
   --shadow-color: rgb(0 0 0 / 0.5);
 
@@ -140,6 +188,15 @@
   --tint-track-c: 0.03;
   --tint-line-l: 0.7;
   --tint-line-c: 0.13;
+
+  /* github-dark-high-contrast */
+  --code-fg: #f0f3f6;
+  --code-keyword: #ff9492;
+  --code-constant: #91cbff;
+  --code-string: #addcff;
+  --code-comment: #bdc4cc;
+  --code-function: #dbb7ff;
+  --code-entity: #ffb757;
 }
 
 /* ---------- Tailwind theme: only these generate utilities ---------- */
@@ -182,10 +239,14 @@
   --color-heat-3: var(--heat-3);
   --color-heat-4: var(--heat-4);
 
+  --color-get-started: var(--get-started-bg);
+  --color-get-started-border: var(--get-started-border);
+
   /* Type: 12 / 13 / 14 / 15 / 16 / 20 / 24 / 32, plus 48 / 64 for marketing display */
   --font-*: initial;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans:
+    var(--font-geist-sans), var(--font-geist-sans-full), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), var(--font-geist-mono-full), ui-monospace, monospace;
 
   --text-*: initial;
   --text-12: 0.75rem;
@@ -253,24 +314,41 @@
   --spacing-col-lg: 16rem;
   --spacing-search: 20rem;
 
-  /* Tracker columns: compact data columns, the reflection takes the rest. */
-  --spacing-col-name: 17rem;
-  --spacing-col-date: 5.5rem; /* 31.12.2025 */
-  --spacing-col-topic: 9.5rem;
-  --spacing-col-difficulty: 5rem;
-  --spacing-col-time: 3rem;
-  --spacing-col-before: 4rem;
-  --spacing-col-solved: 8rem;
-  --spacing-col-actions: 5rem; /* Done and discard while logging */
-  /* Sum of the columns above + 11.5rem minimum for the reflection. */
-  --spacing-table-min: 74rem;
+  /* Tracker columns: each fits its widest value or header, nothing more; the reflection takes the
+     rest. Measured at 110% (#346). */
+  --spacing-cell: 0.375rem; /* a Tracker cell's side padding */
+  --spacing-col-name: 12rem; /* the full name is in a tooltip when cut off */
+  --spacing-col-date: 4rem; /* 08.2025, another year's date */
+  --spacing-col-topic: 7.5rem; /* the "Arrays & Hashing" chip */
+  --spacing-col-difficulty: 4rem; /* the "Difficulty" header */
+  --spacing-col-time: 2.5rem;
+  --spacing-col-before: 3.5rem; /* the "Before?" header */
+  --spacing-col-solved: 6.75rem; /* "With solutions" */
+  --spacing-col-links: 5.5rem; /* one truncated chip, then +N */
+  --spacing-col-actions: 2rem; /* the "..." menu; Done and Retry float over the reflection */
+  /* How far the Draft row's X, Done and Ctrl↵ (Retry's row: less) reach into the reflection. */
+  --spacing-row-done: 5.5rem;
+  --spacing-col-reflection: 6.5rem; /* least width of the reflection */
+  /* Sum of the columns above (columns.test.ts checks it); 62rem before #346, 74rem before the
+     compact Tracker. Fits a 1280px window beside the nav. */
+  --spacing-table-min: 58.25rem;
+  /* The LeetCode number in front of a name: as wide as the widest number in view (font-mono). */
+  --spacing-num-1: 1ch;
+  --spacing-num-2: 2ch;
+  --spacing-num-3: 3ch;
+  --spacing-num-4: 4ch;
+  /* The reflection editor grows with its text up to this, then scrolls. */
+  --spacing-reflection-max: 20rem;
+  /* A code example's editor: at least 6 lines, grows to about 20, then scrolls. */
+  --spacing-code-min: 7.5rem;
+  --spacing-code-max: 25rem;
 
   /* Marketing surface (landing + login only) */
   --spacing-section: 6rem; /* wide vertical gap between landing sections */
   /* Hero min height: most of the viewport below the nav (h-16). */
-  --spacing-hero: calc(85dvh - 4rem);
+  --spacing-hero: calc(85dvh - 4rem - var(--safe-top));
   /* Below lg: the hero is one screen below the nav, with the mark in its middle. */
-  --spacing-hero-screen: calc(100dvh - 4rem);
+  --spacing-hero-screen: calc(100dvh - 4rem - var(--safe-top));
   --spacing-hero-mark: 20rem;
   --spacing-hero-mark-sm: 12rem;
   --spacing-login-mark: 8rem;
@@ -287,6 +365,9 @@
   --container-dialog: 32rem;
   --container-palette: 40rem;
   --container-landing: 75rem; /* landing pages' content column */
+  /* Landing showcase frame: as wide as the screen's height allows, so the whole 3:2 frame
+     fits under the nav (4rem) with its address bar and room to spare (5rem). */
+  --container-showcase: calc((100dvh - 9rem) * 1.5);
 
   /* Radius */
   --radius-*: initial;
@@ -319,10 +400,29 @@
     font-size: 100%;
     -webkit-font-smoothing: antialiased;
   }
+  /* The app (not landing or login) at 110%: type, spacing and columns scale together, as with
+     browser zoom. Breakpoints stay put: media queries measure rem against the browser default. */
+  :root:has([data-surface="app"]) {
+    font-size: 110%;
+  }
+  /* The Installed app on iOS draws under the status bar (viewport-fit=cover): every page starts
+     below it, keeps clear of the landscape notch, and a solid strip covers what scrolls under
+     the status bar, so nothing there looks faded. The strip sits above sheets and dialogs (z-50)
+     too, so a light sheet never turns the status bar text white on white; it takes no taps. */
   body {
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
     background: var(--gray-1);
     font-size: 0.875rem;
     line-height: 1.25rem;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: var(--safe-top);
+    pointer-events: none;
+    background: var(--status-bar);
   }
   *,
   ::before,
@@ -350,10 +450,42 @@
 }
 
 /* Tint utilities: set --h (and --k) via tintStyle(), see src/lib/tints.ts. */
-/* Full viewport height of the app area: the demo banner (when shown) takes its own height
-   out, set as --demo-banner-h on the app shell. */
+/* Full viewport height of the app area: the status bar inset and the demo banner (when shown,
+   set as --demo-banner-h by `demo-shell`) take their own height out. */
 @utility h-viewport {
-  height: calc(100dvh - var(--demo-banner-h, 0px));
+  height: calc(100dvh - var(--safe-top) - var(--demo-banner-h, 0px));
+}
+/* The app shell in the demo: sets the demo banner's height. Phones get two rows (label, then
+   buttons), so the buttons sit below the blur iOS draws under its compact top bar. */
+@utility demo-shell {
+  --demo-banner-h: 4.75rem;
+  @media (width >= 40rem) {
+    --demo-banner-h: 2rem;
+  }
+}
+@utility h-demo-banner {
+  height: var(--demo-banner-h);
+}
+/* A page shell at least one screen tall, below the status bar inset the body pads out. */
+@utility min-h-screen-safe {
+  min-height: calc(100dvh - var(--safe-top));
+}
+/* Sticky headers stick below the status bar inset, not under it. */
+@utility top-safe {
+  top: var(--safe-top);
+}
+
+/* A popover never taller than the room Radix measured beside its trigger. */
+@utility max-h-popover-room {
+  max-height: var(--radix-popover-content-available-height);
+}
+/* The Tracker's reflection editor inside it: up to `reflection-max`, less where the window leaves
+   less room beside the cell, minus the popover's padding and Save row. */
+@utility max-h-reflection-room {
+  max-height: min(
+    --theme(--spacing-reflection-max),
+    calc(var(--radix-popover-content-available-height, 100dvh) - 4.5rem)
+  );
 }
 
 /* Header actions keep clear of the Test ribbon's sash: zero unless <html data-test-env>
@@ -365,16 +497,16 @@
 /* Edge sheets keep their header, close button and last field clear of the notch, the status
    bar and the home indicator (zero where the device has no such inset). */
 @utility pt-safe {
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--safe-top);
 }
 @utility pb-safe {
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--safe-bottom);
 }
 @utility pl-safe {
-  padding-left: env(safe-area-inset-left);
+  padding-left: var(--safe-left);
 }
 @utility pr-safe {
-  padding-right: env(safe-area-inset-right);
+  padding-right: var(--safe-right);
 }
 
 @utility tint-chip {
@@ -389,6 +521,68 @@
 }
 @utility tint-track {
   background-color: oklch(var(--tint-track-l) calc(var(--tint-track-c) * var(--k, 1)) var(--h, 0));
+}
+
+/* A quiet gray range slider (the Graph's time bar): a 4px track filled up to --range-fill
+   (set by the page), a gray-11 handle (over 3:1 on gray-1 in both modes) and the accent focus
+   ring around the handle only. */
+@utility range-quiet {
+  appearance: none;
+  height: 1rem;
+  background: transparent;
+  cursor: pointer;
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: linear-gradient(
+      to right,
+      var(--gray-8) var(--range-fill, 100%),
+      var(--gray-5) var(--range-fill, 100%)
+    );
+  }
+  &::-moz-range-track {
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: var(--gray-5);
+  }
+  &::-moz-range-progress {
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: var(--gray-8);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border: 2px solid var(--gray-1);
+    border-radius: var(--radius-full);
+    background: var(--gray-11);
+    transition: background-color 150ms var(--ease-out);
+  }
+  &::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--gray-1);
+    border-radius: var(--radius-full);
+    background: var(--gray-11);
+    transition: background-color 150ms var(--ease-out);
+  }
+  &:hover::-webkit-slider-thumb {
+    background: var(--gray-12);
+  }
+  &:hover::-moz-range-thumb {
+    background: var(--gray-12);
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 2px var(--accent-solid);
+  }
+  &:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 2px var(--accent-solid);
+  }
 }
 
 /* Marketing surface only: the testimonials wall's top and bottom fade. */
@@ -468,6 +662,43 @@
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+}
+
+/* The Spotlight (GLOSSARY.md, components/ui/spotlight.tsx): fixed layers over everything, never
+   taking a click, placed on the control from script (size, transform, opacity). The dim is the
+   control's box casting a page-wide shadow, so exactly the control stays undimmed. The light is
+   a canvas; on the dark page it adds light (screen) rather than covering. Colours:
+   `--spotlight-*`. */
+@utility spotlight-dim {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0 0 200vmax oklch(0 0 0);
+}
+@utility spotlight-light {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  .dark & {
+    mix-blend-mode: screen;
+  }
+}
+/* Reduced motion: a still ring for as long as the control is spotlit, where the light would run:
+   a few px outside it, or just inside it (nav items). A shadow, not an outline, so the focus
+   ring still shows. */
+[data-spotlight-still="outside"] {
+  box-shadow:
+    0 0 0 4px var(--gray-1),
+    0 0 0 6px var(--heat-3);
+}
+[data-spotlight-still="inside"] {
+  box-shadow: inset 0 0 0 2px var(--heat-3);
 }
 
 /* Marketing surface only: the hero lamp's no-JavaScript fallback (see

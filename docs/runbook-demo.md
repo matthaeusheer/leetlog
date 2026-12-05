@@ -34,4 +34,3 @@ To switch the demo off, unset `DEMO_ENABLED` (or set it to `false`) and redeploy
 - **"Demo unavailable" page**: the server could not sign in as the Demo user. Check `DEMO_USER_*` in Vercel against the Supabase user, and that the user exists (re-run `./scripts/seed-demo.sh`).
 - **Empty demo dashboard**: the user exists but `reset_demo()` has not run. Re-run the seed, or trigger the *Demo Reset* workflow.
 - **Stale-looking dates**: the nightly reset failed; check the *Demo Reset* workflow runs.
-- **Demo rows in the backup**: should not happen; the nightly export excludes users with `profiles.is_demo` (see [`runbook-ops.md`](runbook-ops.md)).

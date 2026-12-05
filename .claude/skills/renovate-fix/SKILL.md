@@ -14,7 +14,7 @@ Arguments: `$ARGUMENTS`. If they contain `dry-run`, this is a **rehearsal**: see
 ## Rules
 
 - **The gate is the only way to merge.** `devbox run -- pnpm renovate:merge-gate <pr>`: exit 0 merged, 1 refused (reason on stderr), 2 infrastructure. This is the one exception to the global "never merge" rule (ADR 0014). `gh pr merge` is never yours to call. A refusal is an answer: fix the reason or report it; never work around the gate.
-- **Majors are never merged by you.** A PR labelled `major` (majors and `0.x` minors) gets Priority 3 only.
+- **Majors are never merged by you, except low-risk ones.** A PR labelled `major` (majors and `0.x` minors) gets Priority 3 only, unless it is also labelled `low-risk-major` (dev tooling, type packages, GitHub Actions; Renovate sets the label from `renovate.json`, never you): that one is handled like a non-major in Priority 2.
 - **Skip** `renovate/configure` (the onboarding PR) and every PR whose branch is not `renovate/*`, `renovate-fix/*` or `renovate-revert/*`.
 - **Labels**: `agent-fix` on every PR you pushed a fix to (and your fix-forward PRs), `agent-revert` on your revert PRs, `ready-for-human` on majors you hand over. Create a missing label with `gh label create <name> --color ededed` before using it.
 - **Branches**: push fixes to the Renovate branch itself, or to your own `renovate-fix/<short>` (fix-forward) and `renovate-revert/<short>` (revert) branches from `origin/main`. When a PR conflicts with `main`, `git merge origin/main` into it; history is append-only (no rebase, no force-push).
@@ -58,20 +58,20 @@ b. **Revert**, when (a) is not green by minute 20. Branch `renovate-revert/<shor
 
 ### 3. Priority 2: failing non-major Renovate PRs
 
-For each open `renovate/*` PR without `major` whose checks failed (oldest first):
+For each open `renovate/*` PR without `major`, or with both `major` and `low-risk-major`, whose checks failed (oldest first):
 
 1. Diagnose: `gh run view <run-id> --log-failed` (run ids from `gh pr checks <pr>`).
 2. Fix on the PR's branch (`git fetch origin <branch> && git switch -c <branch> origin/<branch>`): code changes for API breaks, `devbox run -- pnpm install` for the lockfile, regenerated types, a snapshot. Change only what the update broke.
 3. Check locally, commit, push, `gh pr edit <pr> --add-label agent-fix`, comment one paragraph on what broke and what you changed.
 4. Wait for checks; when green, merge through the gate. On a refusal, fix its reason if it is yours (e.g. `mergeable` not computed yet: wait a minute and retry once) or list it under Blocked.
 
-A non-major PR whose checks are all green but still open (the hosted Renovate runs only every few hours, so it may not have come back to automerge): merge it through the gate as it is, without `agent-fix`, and list it in the report as "merged by the agent (green, Renovate had not merged it yet)". Pending PRs: wait within the clock, else Blocked.
+A non-major or low-risk major PR whose checks are all green but still open (the hosted Renovate runs only every few hours, so it may not have come back to automerge): merge it through the gate as it is, without `agent-fix`, and list it in the report as "merged by the agent (green, Renovate had not merged it yet)". Pending PRs: wait within the clock, else Blocked.
 
 Done when every such PR is merged or has its reason in the report.
 
 ### 4. Priority 3: majors, best effort
 
-For each open `renovate/*` PR labelled `major`, while the clock allows: fix it on its branch as in step 3 (steps 1–3, no merge), then comment:
+For each open `renovate/*` PR labelled `major` but not `low-risk-major`, while the clock allows: fix it on its branch as in step 3 (steps 1–3, no merge), then comment:
 
 - what broke and what you changed (or that nothing broke);
 - the Preview link (the Vercel bot's comment or the PR's deployment);

@@ -4,7 +4,7 @@
 At launch anyone can sign up. Nothing in the UI calls LeetLog a private beta. The email allowlist stays supported (env var `ALLOWED_EMAILS`) for gated deployments such as staging; unset or empty means open.
 
 ## Behaviour
-- `/login?error=not_allowed` shows a neutral notice: heading "This site is invite-only", body "Your account isn't on the invite list. Email support@leetlog.io to request access." Only appears when the allowlist is set.
+- `/login?error=not_allowed` shows a neutral notice: heading "This site is invite-only", body "Your account isn't on the invite list. Email support@leetlog.dev to request access." Only appears when the allowlist is set.
 - `loginView` notice kind `beta` is renamed `not_allowed`.
 - No auth logic changes.
 

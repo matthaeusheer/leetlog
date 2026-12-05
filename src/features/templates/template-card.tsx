@@ -6,7 +6,7 @@ import { CodeBlock } from "@/components/ui/code-block";
 import { Markdown } from "@/components/ui/markdown";
 import { EntryTitle } from "@/features/knowledge/entry-title";
 import { ShowMore } from "@/features/knowledge/show-more";
-import { isUntouched, UntouchedMark } from "@/features/library/make-it-yours";
+import { isUntouched, LibraryOriginal } from "@/features/library/library-original";
 import { CardLinks } from "@/features/links/card-links";
 import type { Topic } from "@/lib/types";
 import type { TemplateEntry } from "./queries";
@@ -46,7 +46,7 @@ export function TemplateCard({
         {topic || isUntouched(template) ? (
           <div className="flex flex-wrap gap-1">
             {topic ? <Chip tint={topic.hue}>{topic.name}</Chip> : null}
-            {isUntouched(template) ? <UntouchedMark /> : null}
+            {isUntouched(template) ? <LibraryOriginal /> : null}
           </div>
         ) : null}
       </header>
@@ -77,8 +77,8 @@ export function TemplateCard({
 
         {template.time_complexity || template.space_complexity ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Section label="Time" body={template.time_complexity} />
-            <Section label="Space" body={template.space_complexity} />
+            <Section label="Time Complexity" body={template.time_complexity} />
+            <Section label="Space Complexity" body={template.space_complexity} />
           </div>
         ) : null}
 

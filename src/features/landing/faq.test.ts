@@ -11,4 +11,25 @@ describe("FAQ", () => {
       expect(item.answer.length).toBeGreaterThan(40);
     }
   });
+
+  it("answers how to install with one sentence that points to Settings → Install app", () => {
+    const item = FAQ.find((faq) => faq.question === "Can I install LeetLog as an app?");
+    expect(item).toBeDefined();
+    expect(item?.answer.match(/[.!?](\s|$)/g)).toHaveLength(1);
+    expect(item?.answer).toContain("Settings → Install app");
+  });
+
+  it("asks about installing right after trying without an account", () => {
+    const questions = FAQ.map((item) => item.question);
+    expect(questions.indexOf("Can I install LeetLog as an app?")).toBe(
+      questions.indexOf("Can I try LeetLog without an account?") + 1,
+    );
+  });
+
+  it("points to Settings → Browser extension, after installing the app", () => {
+    const questions = FAQ.map((item) => item.question);
+    const index = questions.indexOf("Is there a browser extension?");
+    expect(index).toBeGreaterThan(questions.indexOf("Can I install LeetLog as an app?"));
+    expect(FAQ[index]?.answer).toContain("Settings → Browser extension");
+  });
 });

@@ -2,8 +2,8 @@
  * Parser for the template Markdown format (handover Appendix A):
  *
  *   # <Template name>
- *   ## Topic | Signals | Data structures | Template | Time complexity |
- *      Space complexity | Variations | Pitfalls | Problems
+ *   ## Topic | Signals | Data structures | Template | Time Complexity |
+ *      Space Complexity | Variations | Pitfalls | Problems
  *   ### <Example title>   (under "Template", followed by a fenced code block)
  *
  * A file may hold several templates; `---` separators and headings
@@ -179,8 +179,8 @@ export function templateToMarkdown(template: ParsedTemplate): string {
         .join("\n\n")}`,
     );
   }
-  add("Time complexity", template.timeComplexity);
-  add("Space complexity", template.spaceComplexity);
+  add("Time Complexity", template.timeComplexity);
+  add("Space Complexity", template.spaceComplexity);
   add("Variations", template.variations);
   add("Pitfalls", template.pitfalls);
   add(

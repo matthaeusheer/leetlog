@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { addDays } from "../../../src/lib/dates";
 import { DEV_PERSONAS } from "../../../src/lib/dev-personas";
 import { NEETCODE_150 } from "../../../src/lib/knowledge/neetcode150";
 import { checkDisplayName } from "../../../src/lib/settings/display-name";
+import { solveTimeTrend } from "../../../src/lib/solve-time";
 import { buildDemoSeed, buildPersonaSeed, DEMO_SEED_PATH, PERSONA_SEED_PATH } from "./files";
-import { type GeneratedLog, generateLog } from "./generate";
+import { type GeneratedLog, generateLog, type Profile } from "./generate";
 import { HASH_MAP_PROBLEMS, knowledgeLinks, PATTERNS, TEMPLATES } from "./knowledge";
 import { DEMO_PROFILE, PERSONAS } from "./profiles";
 import { REFLECTIONS } from "./reflections";
@@ -20,6 +22,7 @@ const unsolved = (log: GeneratedLog) => {
   const latest = latestStatus(log);
   return log.problems.filter((p) => !latest.has(p.name) || latest.get(p.name) === "No");
 };
+const lc = (number: number) => ({ number });
 const personaLog = (email: string) => {
   const profile = PERSONAS.find((p) => p.email === email)?.profile;
   if (!profile) throw new Error(`no profile for ${email}`);
@@ -68,6 +71,35 @@ describe("generateLog", () => {
         expect(attempt.minutes).toBeLessThanOrEqual(120);
       }
     }
+  });
+
+  it("scales solve times by the pace: `start` on the oldest day, `end` today, nothing else", () => {
+    const base: Profile = {
+      seed: "pace",
+      phases: [
+        {
+          from: 40,
+          to: 0,
+          activeDays: 6,
+          mustInclude: [40, 0],
+          skill: 0.5,
+          problems: [lc(217), lc(242), lc(1), lc(49), lc(347), lc(125)],
+        },
+      ],
+    };
+    const plain = generateLog(base);
+    const paced = generateLog({ ...base, pace: { start: 2, end: 0.5 } });
+    const strip = (log: GeneratedLog) => log.attempts.map(({ minutes, ...rest }) => rest);
+    expect(strip(paced)).toEqual(strip(plain));
+    expect(paced.problems).toEqual(plain.problems);
+    paced.attempts.forEach((attempt, index) => {
+      const factor = 0.5 + (1.5 * attempt.ago) / 40;
+      // Both round to whole minutes, at different steps: at most a minute and a half apart.
+      const expected = Math.max(4, plain.attempts[index].minutes * factor);
+      expect(Math.abs(attempt.minutes - expected)).toBeLessThanOrEqual(1.5);
+    });
+    expect(paced.attempts.some((a) => a.ago === 40)).toBe(true);
+    expect(paced.attempts.some((a) => a.ago === 0)).toBe(true);
   });
 
   it("uses each reflection at most once per profile", () => {
@@ -127,10 +159,7 @@ describe("the demo log", () => {
 
 describe("the personas", () => {
   const counts = Object.fromEntries(
-    PERSONAS.map((p) => [
-      p.email,
-      p.profile ? generateLog(p.profile).problems.length : p.keepSample ? 1 : 0,
-    ]),
+    PERSONAS.map((p) => [p.email, p.profile ? generateLog(p.profile).problems.length : 0]),
   );
 
   it("match the seven on the sign-in form, with the same Problem counts", () => {
@@ -151,10 +180,7 @@ describe("the personas", () => {
     expect(PERSONAS.find((p) => p.email === "newton@leetlog.test")?.profile).toBeUndefined();
   });
 
-  it("keep only Newton New's sample Problem, as a brand-new account has it", () => {
-    expect(PERSONAS.filter((p) => p.keepSample).map((p) => p.email)).toEqual([
-      "newton@leetlog.test",
-    ]);
+  it("leave Newton New and Emil Empty without extra knowledge", () => {
     expect(PERSONAS.find((p) => p.email === "newton@leetlog.test")?.knowledge).toBeUndefined();
     expect(PERSONAS.find((p) => p.email === "emil@leetlog.test")?.knowledge).toBeUndefined();
   });
@@ -171,6 +197,54 @@ describe("the personas", () => {
       expect(dev.displayName).toBe(
         PERSONAS.find((p) => p.email === dev.email)?.displayName ?? null,
       );
+  });
+
+  describe("Peter, the landing showcase's user", () => {
+    // Any day works: the log is in days ago.
+    const today = "2026-12-01";
+    const log = personaLog("peter@leetlog.test");
+    const difficulty = new Map(log.problems.map((p) => [p.name, p.difficulty]));
+    const trend = solveTimeTrend(
+      log.attempts.map((a) => ({
+        date: addDays(today, -a.ago),
+        minutes: a.minutes,
+        solved: a.solved,
+        difficulty: difficulty.get(a.problem) ?? null,
+      })),
+      today,
+    );
+    const medians = (level: string) =>
+      trend?.series.find((s) => s.difficulty === level)?.points.map((p) => p?.median ?? null) ?? [];
+
+    it("is called Peter", () => {
+      expect(PERSONAS.find((p) => p.email === "peter@leetlog.test")?.displayName).toBe("Peter");
+    });
+
+    it("logs at most three Attempts a day, so Recent reads like real practice", () => {
+      const perDay = new Map<number, number>();
+      for (const a of log.attempts) perDay.set(a.ago, (perDay.get(a.ago) ?? 0) + 1);
+      expect(Math.max(...perDay.values())).toBeLessThanOrEqual(3);
+    });
+
+    it("solves every difficulty across the Solve time trend: Easy and Medium in every bucket", () => {
+      expect(medians("Easy").every((m) => m !== null)).toBe(true);
+      expect(medians("Medium").every((m) => m !== null)).toBe(true);
+      expect(medians("Hard").filter((m) => m !== null).length).toBeGreaterThanOrEqual(5);
+      for (const level of ["Easy", "Medium", "Hard"]) {
+        expect(medians(level)[0], level).not.toBeNull();
+        expect(medians(level).at(-1), level).not.toBeNull();
+      }
+    });
+
+    it("gets faster: every median ends well below where it started, Hard closing in on Easy", () => {
+      for (const level of ["Easy", "Medium", "Hard"]) {
+        const [first, last] = [medians(level)[0] ?? 0, medians(level).at(-1) ?? 0];
+        expect(last, level).toBeLessThan(first * 0.75);
+      }
+      const spread = (index: number) =>
+        (medians("Hard").at(index) ?? 0) - (medians("Easy").at(index) ?? 0);
+      expect(spread(-1)).toBeLessThan(spread(0) / 2);
+    });
   });
 
   it("show Larry as lapsed: nothing logged in the last two months", () => {

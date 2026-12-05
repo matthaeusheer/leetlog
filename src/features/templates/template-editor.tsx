@@ -4,15 +4,25 @@ import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
-import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
-import { Input, Label, Textarea } from "@/components/ui/input";
+import { ChipSelect } from "@/components/ui/chip-select";
+import { CodeEditor } from "@/components/ui/code-editor";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { SECTION_LABEL } from "@/features/knowledge/detail-sheet";
-import { type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
+import { EditorHeader, type EditorProps, EditorSheet } from "@/features/knowledge/editor-sheet";
 import { MarkdownField } from "@/features/knowledge/markdown-field";
-import { isUntouched, MakeItYours } from "@/features/library/make-it-yours";
-import { DraftLinks, EditableLinks } from "@/features/links/editable-links";
+import { topicOptions } from "@/features/knowledge/topic-options";
+import { TopicPicker } from "@/features/knowledge/topic-picker";
+import { isUntouched } from "@/features/library/library-original";
+import {
+  draftLinksState,
+  EDITOR_LINK_ROWS,
+  LinksSections,
+  useStoredLinks,
+} from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
+import { chipIds, joinFields, useSuggestions } from "@/features/links/use-suggestions";
+import { DEFAULT_LANGUAGE, languageOptions } from "@/lib/code-languages";
 import { newId } from "@/lib/id";
 import { templateToMarkdown } from "@/lib/knowledge/parse-templates";
 import type { Topic } from "@/lib/types";
@@ -52,14 +62,33 @@ export function TemplateEditor({
           language,
           code,
         }))
-      : [{ key: newId(), title: "", language: "python", code: "" }],
+      : [{ key: newId(), title: "", language: DEFAULT_LANGUAGE, code: "" }],
   );
   const [draftLinks, setDraftLinks] = useState<LinkedEntity[]>([]);
-  const topicOptions: ChipOption[] = topics.map((topic) => ({
-    value: topic.id,
-    label: topic.name,
-    tint: topic.hue,
-  }));
+  // A stored template's links save as they change; a draft's go in with `createTemplate`.
+  const stored = useStoredLinks(
+    { kind: "template", id: template?.id ?? "" },
+    template?.links ?? [],
+  );
+  const links = template ? stored : draftLinksState(draftLinks, setDraftLinks);
+  const topicIds = fields.topic_id ? [fields.topic_id] : [];
+  const suggestions = useSuggestions({
+    kind: "template",
+    ...(template ? { id: template.id } : {}),
+    title: fields.name,
+    text: joinFields(
+      fields.signals,
+      fields.data_structures,
+      fields.time_complexity,
+      fields.space_complexity,
+      fields.variations,
+      fields.pitfalls,
+      ...examples.flatMap((example) => [example.title, example.code]),
+    ),
+    number: null,
+    topicIds,
+    links: links.links.map(({ kind, id }) => ({ kind, id })),
+  });
 
   const set = (key: keyof TemplateFields, value: string | null) =>
     setFields((current) => ({ ...current, [key]: value }));
@@ -130,11 +159,6 @@ export function TemplateEditor({
       gone={gone}
       onSave={save}
       onDelete={() => deleteTemplate(template?.id ?? "")}
-      banner={
-        template && !demo && isUntouched(template) ? (
-          <MakeItYours whyNote={template.why_note} />
-        ) : null
-      }
       actions={
         template ? (
           <Button
@@ -149,29 +173,34 @@ export function TemplateEditor({
         ) : null
       }
     >
-      <div className="grid grid-cols-1 gap-x-3 gap-y-6 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="template-name">Name</Label>
-          <Input
-            id="template-name"
-            data-autofocus
-            required
-            readOnly={demo}
-            value={fields.name}
-            onChange={(event) => set("name", event.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label>Topic</Label>
-          <ChipSelect
-            ariaLabel="Topic"
-            value={fields.topic_id}
-            options={topicOptions}
+      <EditorHeader
+        id="template-name"
+        label="Name"
+        value={fields.name}
+        onChange={(value) => set("name", value)}
+        readOnly={demo}
+        original={template ? isUntouched(template) : false}
+        topics={
+          <TopicPicker
+            id="template-topic"
+            label="Topic"
+            options={topicOptions(topics)}
+            value={topicIds}
+            onChange={([topicId]) => set("topic_id", topicId ?? null)}
             disabled={demo}
-            onChange={(value) => set("topic_id", value)}
+            // One Topic: proposed only while it has none.
+            suggestions={fields.topic_id ? [] : chipIds(suggestions.topic)}
           />
-        </div>
-      </div>
+        }
+        links={
+          <LinksSections
+            state={links}
+            rows={EDITOR_LINK_ROWS}
+            topics={topicIds}
+            suggestions={suggestions}
+          />
+        }
+      />
 
       {field("signals", "Signals")}
       {field("data_structures", "Data structures")}
@@ -185,7 +214,7 @@ export function TemplateEditor({
               onClick={() =>
                 setExamples((list) => [
                   ...list,
-                  { key: newId(), title: "", language: "python", code: "" },
+                  { key: newId(), title: "", language: DEFAULT_LANGUAGE, code: "" },
                 ])
               }
             >
@@ -205,12 +234,20 @@ export function TemplateEditor({
                 value={item.title}
                 onChange={(event) => update(item.key, { title: event.target.value })}
               />
-              <Input
-                aria-label="Language"
+              <ChipSelect
+                ariaLabel="Language"
                 className="w-col-sm"
-                readOnly={demo}
-                value={item.language}
-                onChange={(event) => update(item.key, { language: event.target.value })}
+                appearance="text"
+                clearable={false}
+                disabled={demo}
+                value={item.language || DEFAULT_LANGUAGE}
+                options={languageOptions(item.language).map((option) => ({
+                  ...option,
+                  tint: null,
+                }))}
+                onChange={(language) =>
+                  update(item.key, { language: language ?? DEFAULT_LANGUAGE })
+                }
               />
               {demo ? null : (
                 <div className="flex">
@@ -249,29 +286,21 @@ export function TemplateEditor({
                 </div>
               )}
             </div>
-            <Textarea
-              mono
-              tabIndents={!demo}
+            <CodeEditor
               aria-label="Code"
-              wrap="off"
+              language={item.language}
               readOnly={demo}
-              rows={Math.min(24, Math.max(6, item.code.split("\n").length + 1))}
               value={item.code}
-              onChange={(event) => update(item.key, { code: event.target.value })}
+              onChange={(code) => update(item.key, { code })}
             />
           </div>
         ))}
       </section>
 
-      {field("time_complexity", "Time", 2)}
-      {field("space_complexity", "Space", 2)}
+      {field("time_complexity", "Time Complexity", 2)}
+      {field("space_complexity", "Space Complexity", 2)}
       {field("variations", "Variations")}
       {field("pitfalls", "Pitfalls")}
-      {template ? (
-        <EditableLinks self={{ kind: "template", id: template.id }} initial={template.links} />
-      ) : (
-        <DraftLinks links={draftLinks} onChange={setDraftLinks} />
-      )}
     </EditorSheet>
   );
 }

@@ -10,7 +10,10 @@ services:
     restart: "no"
     ports:
       # Tailscale IP only, never all interfaces: the page has no auth.
-      - "${BIND_HOST:-100.92.170.15}:${PORT:-3910}:8080"
+      - "${BIND_HOST:?set BIND_HOST in .env}:${PORT:-3910}:8080"
+    environment:
+      # links.py builds the Grafana links from it (Grafana runs on the same host, port 3900).
+      BIND_HOST: ${BIND_HOST:?set BIND_HOST in .env}
     read_only: true
     tmpfs:
       - /tmp

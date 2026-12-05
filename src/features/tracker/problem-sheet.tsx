@@ -9,12 +9,16 @@ import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { LazyMarkdown } from "@/components/ui/lazy-markdown";
-import { EditableLinks } from "@/features/links/editable-links";
+import { SuggestedTopicChip } from "@/features/knowledge/topic-picker";
+import { KindLinkRows, LinksSection, useStoredLinks } from "@/features/links/editable-links";
+import type { LinkedEntity } from "@/features/links/queries";
+import { chipIds, useSuggestions } from "@/features/links/use-suggestions";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { solveTint } from "@/lib/enums";
 import { type Attempt, leetcodeUrl, type Problem } from "@/lib/types";
+import { PROBLEM_LINK_ROWS, problemSuggestInput } from "./problem-links";
 import { DIFFICULTY_OPTIONS } from "./tracker-table";
 import type { TrackerStore } from "./use-tracker-store";
 
@@ -27,6 +31,7 @@ export function ProblemSheet({
   onLog,
   onEditAttempt,
   onClose,
+  onLinksChange,
 }: {
   problem: Problem | null;
   attempts: Attempt[];
@@ -37,6 +42,8 @@ export function ProblemSheet({
   /** Phones: an attempt of the history opens in the Log sheet's form. */
   onEditAttempt: (attempt: Attempt) => void;
   onClose: () => void;
+  /** Its links changed (or were loaded): the Tracker's Links column follows. */
+  onLinksChange: (problemId: string, links: LinkedEntity[]) => void;
 }) {
   return (
     <Dialog open={problem !== null} onOpenChange={(open) => !open && onClose()}>
@@ -45,6 +52,14 @@ export function ProblemSheet({
           side="right"
           title={
             problem.leetcode_number ? `${problem.leetcode_number}. ${problem.name}` : problem.name
+          }
+          headerActions={
+            <Button size="sm" asChild>
+              <a href={leetcodeUrl(problem)} target="_blank" rel="noreferrer">
+                <ExternalLink strokeWidth={1.5} />
+                Open on LeetCode
+              </a>
+            </Button>
           }
         >
           <SheetBody
@@ -56,6 +71,7 @@ export function ProblemSheet({
             onLog={onLog}
             onEditAttempt={onEditAttempt}
             onClose={onClose}
+            onLinksChange={onLinksChange}
           />
         </DialogContent>
       ) : null}
@@ -71,6 +87,7 @@ function SheetBody({
   onLog,
   onEditAttempt,
   onClose,
+  onLinksChange,
 }: {
   problem: Problem;
   attempts: Attempt[];
@@ -79,10 +96,21 @@ function SheetBody({
   onLog: (problemId: string) => void;
   onEditAttempt: (attempt: Attempt) => void;
   onClose: () => void;
+  onLinksChange: (problemId: string, links: LinkedEntity[]) => void;
 }) {
   const demo = useDemo();
+  const links = useStoredLinks({ kind: "problem", id: problem.id }, undefined, (list) =>
+    onLinksChange(problem.id, list),
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const history = [...attempts].sort((a, b) => b.attempted_on.localeCompare(a.attempted_on));
+  const suggestions = useSuggestions(problemSuggestInput(problem, history, links.links));
+  // One Topic: proposed only while it has none.
+  const suggestedTopics = problem.topic_id
+    ? []
+    : chipIds(suggestions.topic).flatMap(
+        (id) => topicOptions.find((option) => option.value === id) ?? [],
+      );
 
   const saveText = (field: "name" | "url" | "leetcode_number", raw: string) => {
     const value = raw.trim();
@@ -137,34 +165,43 @@ function SheetBody({
         </div>
         <div className="col-span-2 flex flex-col gap-1">
           <Label>Topic</Label>
-          <ChipSelect
-            ariaLabel="Topic"
-            value={problem.topic_id}
-            options={topicOptions}
-            disabled={demo}
-            onChange={(value) => store.patchProblem(problem.id, { topic_id: value })}
-          />
+          <div className="flex flex-wrap items-center gap-1">
+            <ChipSelect
+              ariaLabel="Topic"
+              value={problem.topic_id}
+              options={topicOptions}
+              disabled={demo}
+              onChange={(value) => store.patchProblem(problem.id, { topic_id: value })}
+            />
+            {suggestedTopics.map((option) => (
+              <SuggestedTopicChip
+                key={option.value}
+                option={option}
+                onPick={() => store.patchProblem(problem.id, { topic_id: option.value })}
+              />
+            ))}
+          </div>
         </div>
         <div className="col-span-2 flex flex-col gap-1">
           <Label htmlFor="problem-url">URL</Label>
-          <div className="flex gap-2">
-            <Input
-              id="problem-url"
-              defaultValue={problem.url ?? ""}
-              readOnly={demo}
-              aria-disabled={demo || undefined}
-              title={demo ? DEMO_DISABLED_HINT : undefined}
-              placeholder={leetcodeUrl({ ...problem, url: null })}
-              onBlur={(event) => saveText("url", event.target.value)}
-            />
-            <Button variant="secondary" size="icon" asChild>
-              <a href={leetcodeUrl(problem)} target="_blank" rel="noreferrer" aria-label="Open">
-                <ExternalLink strokeWidth={1.5} />
-              </a>
-            </Button>
-          </div>
+          <Input
+            id="problem-url"
+            defaultValue={problem.url ?? ""}
+            readOnly={demo}
+            aria-disabled={demo || undefined}
+            title={demo ? DEMO_DISABLED_HINT : undefined}
+            placeholder={leetcodeUrl({ ...problem, url: null })}
+            onBlur={(event) => saveText("url", event.target.value)}
+          />
         </div>
       </section>
+
+      <KindLinkRows
+        state={links}
+        rows={PROBLEM_LINK_ROWS}
+        topics={problem.topic_id ? [problem.topic_id] : []}
+        suggestions={suggestions}
+      />
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
@@ -211,7 +248,7 @@ function SheetBody({
         )}
       </section>
 
-      <EditableLinks self={{ kind: "problem", id: problem.id }} />
+      <LinksSection state={links} hide={PROBLEM_LINK_ROWS} />
 
       {demo ? null : (
         <section className="flex items-center justify-between border-gray-6 border-t pt-4">

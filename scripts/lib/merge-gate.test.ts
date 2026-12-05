@@ -64,6 +64,11 @@ describe("decideMerge", () => {
       author: { login: "matthaeusheer-bot" },
       labels: [{ name: "agent-revert" }],
     };
+    const fix: Partial<PullRequest> = {
+      headRefName: "renovate-fix/test-after-all-minor-patch",
+      author: { login: "matthaeusheer-bot" },
+      labels: [{ name: "agent-fix" }],
+    };
 
     it("refuses a renovate/* branch that Renovate did not open", () => {
       expect(reason({ author: { login: "someone" } })).toMatch(/opened by someone/);
@@ -89,6 +94,25 @@ describe("decideMerge", () => {
       expect(reason({ labels: [{ name: "dependencies" }, { name: "major" }] })).toMatch(/major/);
     });
 
+    it("merges a Renovate major that Renovate labelled low-risk-major", () => {
+      expect(
+        decideMerge({
+          ...renovatePr,
+          headRefName: "renovate/renovate-45.x",
+          labels: [{ name: "dependencies" }, { name: "major" }, { name: "low-risk-major" }],
+        }),
+      ).toEqual({ merge: true });
+    });
+
+    it("refuses low-risk-major on a fix branch: fix-forwards stay non-major only", () => {
+      expect(
+        reason({
+          ...fix,
+          labels: [{ name: "agent-fix" }, { name: "major" }, { name: "low-risk-major" }],
+        }),
+      ).toMatch(/major/);
+    });
+
     it("refuses a branch that is not Renovate's", () => {
       expect(reason({ headRefName: "feat/something" })).toMatch(/feat\/something/);
       expect(reason({ headRefName: "my-renovate/x" })).toMatch(/my-renovate\/x/);
@@ -107,12 +131,6 @@ describe("decideMerge", () => {
         /revert-301-renovate\/x/,
       );
     });
-
-    const fix: Partial<PullRequest> = {
-      headRefName: "renovate-fix/test-after-all-minor-patch",
-      author: { login: "matthaeusheer-bot" },
-      labels: [{ name: "agent-fix" }],
-    };
 
     it("merges the fix agent's fix-forward branch", () => {
       expect(decideMerge({ ...renovatePr, ...fix })).toEqual({ merge: true });

@@ -33,7 +33,7 @@ Multiple users, mobile app, AI features, executing code, Anki export (maybe late
 - **Markdown** rendering: `react-markdown` + **Shiki** for code highlighting (Python by default)
 - Deploy on **Vercel**
 - **Auth:** single user. Supabase Auth with a magic link, sign-ups disabled, RLS restricted to the authenticated owner.
-- Note: Supabase may pause inactive free-tier projects. The nightly export job (section 7) probably keeps it active; verify against the current terms.
+- Note: Supabase may pause inactive free-tier projects. `.github/workflows/keep-alive.yml` pings Test nightly (see `docs/runbook-ops.md`).
 
 ---
 
@@ -210,10 +210,10 @@ Every entity page shows what links to it ("Used in 3 problems · 2 insights").
 
 ---
 
-## 7. Nightly CSV export
+## 7. Nightly CSV export (removed)
 
-- A **GitHub Action** on a schedule (nightly) connects using a `SUPABASE_DB_URL` secret, runs `psql "\copy (select …) to 'exports/<table>.csv' csv header"` for every table (attempts exported **joined** with problem name and topic, so it reads like the sheet), and commits to the repo's `exports/` folder.
-- This also serves as a versioned backup. (Supabase `pg_cron` can't write files, which is why it's an Action.)
+- Superseded: the nightly export Action is gone; no user data in GitHub.
+- Backups now: [`runbook-ops.md`](runbook-ops.md).
 
 ---
 
@@ -289,10 +289,10 @@ def good_nodes(root):
     return count(root, float("-inf"))
 ```
 
-## Time complexity
+## Time Complexity
 Number of calls × work per call. Tree traversal: each node once → O(n). Naive branching recursion: ~branching^depth calls, e.g. O(2^n) for naive Fibonacci.
 
-## Space complexity
+## Space Complexity
 O(max recursion depth) for the call stack. Trees: O(h).
 
 ## Variations
@@ -368,10 +368,10 @@ def fib(n: int) -> int:
     return fib(n - 1) + fib(n - 2)
 ```
 
-## Time complexity
+## Time Complexity
 Distinct states × work per state
 
-## Space complexity
+## Space Complexity
 O(states) for the cache + O(depth) for the call stack
 
 ## Variations
@@ -479,10 +479,10 @@ while stack or node:
     node = node.right
 ```
 
-## Time complexity
+## Time Complexity
 O(n), assuming O(1) work per node (e.g. Subtree of Another Tree is O(m·n))
 
-## Space complexity
+## Space Complexity
 O(h): O(log n) balanced, O(n) skewed. Output space stated separately.
 
 ## Variations
@@ -570,10 +570,10 @@ while queue:
         queue.append((node.right, depth + 1))
 ```
 
-## Time complexity
+## Time Complexity
 O(n)
 
-## Space complexity
+## Space Complexity
 O(w), where w = max width ≤ ⌈n/2⌉ (reached by a perfect tree) → O(n)
 
 ## Variations

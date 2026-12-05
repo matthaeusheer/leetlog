@@ -16,7 +16,7 @@ ADR 0005 decided what the Library is. Building it needed four more decisions: wh
 
 **Typed text.** The floors strip invisible characters (zero-width, no-break and similar) and collapse whitespace before counting (`library_clean` in SQL, `cleanText` in TypeScript, tested on the same cases). A recall needs 20 characters and three words of two or more characters. This stops padding tricks; it cannot tell nonsense words from real ones, by design.
 
-**Links must not write.** `/tracker?add=<LeetCode number>` only fills in and opens the "Log an attempt" field; the person picks the problem there, and the Problem limit applies to that pick.
+**Links must not write.** `/tracker?add=<LeetCode number>` only opens the "Log attempt" picker with the number filled in; the person picks the problem there, and the Problem limit applies to that pick.
 
 **Launch set.** Five new ideas, each a Template: Two Pointers, Sliding Window, Binary Search, Monotonic Stack, Grid BFS. Two of them also get the Pattern that says when to reach for them (a contiguous range with a rule means a sliding window; search on the answer when feasibility only flips once). Plus the Hash Map pair every new user already has: nine items in the catalog, seven listed for an account that has the pair. They are the most asked-for interview ideas, and each has Python that a test runs against small inputs and a brute force. The design's 20 plus 25 stay the target; content grows by PR, no code change.
 

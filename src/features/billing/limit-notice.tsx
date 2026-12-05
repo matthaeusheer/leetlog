@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import type { LimitState } from "@/lib/billing/limit";
+import { type LimitState, limitNotice } from "@/lib/billing/limit";
 
 type Shown = Exclude<LimitState, { kind: "hidden" }>;
 
@@ -27,26 +27,13 @@ function explanation(state: Shown) {
   return `Free includes ${state.limit} problems and you have used all ${state.limit}. Upgrade to add more. You can still add attempts to your existing problems, and templates and patterns are not limited.`;
 }
 
-/** Free users only: the used count, plus an upgrade prompt once nearing or over the limit. */
+/** Free users nearing, at or over the Problem limit: what is left, and the upgrade. */
 export function LimitBar({ state }: { state: LimitState }) {
-  if (state.kind === "hidden") return null;
-  const count = (
-    <p className="text-13 text-gray-11 tabular-nums">
-      <span className="font-medium text-gray-12">{state.used}</span> of {state.limit} problems
-    </p>
-  );
-  if (state.kind === "ok") {
-    return <div className="border-gray-6 border-t px-4 py-2">{count}</div>;
-  }
+  const notice = limitNotice(state);
+  if (!notice) return null;
   return (
     <output className="flex flex-wrap items-center justify-between gap-3 border-gray-6 border-t bg-gray-2 px-4 py-2">
-      <div className="flex min-w-0 flex-col gap-1">
-        {count}
-        <p className="text-13 text-gray-11">
-          &lsquo;Free&rsquo; plan only supports tracking up to {state.limit} problems. Please
-          upgrade. Everything else keeps working.
-        </p>
-      </div>
+      <p className="text-13 text-gray-11 tabular-nums">{notice}</p>
       <UpgradeLinks size="sm" />
     </output>
   );

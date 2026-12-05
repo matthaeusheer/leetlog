@@ -2,14 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/input";
-import { LazyMarkdown } from "@/components/ui/lazy-markdown";
+import { MarkdownEditor, preloadMarkdownEditor } from "@/components/ui/markdown-editor";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 
+/** The one focus and editing indicator of every Tracker cell: an inset accent ring. */
+export const cellRingClass = "outline-none ring-2 ring-accent ring-inset";
+
+/**
+ * Every cell's trigger: the ring on keyboard focus and while its picker or editor is open, whether
+ * it was opened by click or by key (the inline editors draw it on their input, `cellRingClass`).
+ */
 export const cellTriggerClass =
-  "flex h-full w-full min-w-0 items-center px-2 text-left text-13 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset";
+  "flex h-full w-full min-w-0 items-center px-cell text-left text-13 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset data-[state=open]:ring-2 data-[state=open]:ring-accent data-[state=open]:ring-inset";
 
 /**
  * Click (or Enter) to edit; Enter/blur saves, Escape cancels. An Escape that has nothing to cancel
@@ -99,7 +105,8 @@ export function InlineInputCell({
           if (!passOn) event.stopPropagation();
         }}
         className={cn(
-          "h-full w-full min-w-0 bg-gray-1 px-2 text-13 tabular-nums outline-none ring-2 ring-accent ring-inset",
+          "h-full w-full min-w-0 bg-gray-1 px-cell text-13 tabular-nums",
+          cellRingClass,
           className,
         )}
       />
@@ -134,7 +141,10 @@ export function InlineInputCell({
   );
 }
 
-/** Truncated reflection; click opens a Markdown editor with preview. */
+/**
+ * Truncated reflection; click opens one live Markdown box to write it in, which grows with the
+ * text up to `reflection-max` and then scrolls, sooner where the window has less room.
+ */
 export function ReflectionCell({
   value,
   onSave,
@@ -149,7 +159,6 @@ export function ReflectionCell({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
-
   const handleOpenChange = (next: boolean) => {
     if (next) setDraft(value ?? "");
     else if (!readOnly && draft !== (value ?? "")) onSave(draft.trim() ? draft : null);
@@ -162,28 +171,29 @@ export function ReflectionCell({
         data-cell={cell}
         title={value ?? undefined}
         className={cn(cellTriggerClass, value ? "text-gray-12" : "text-gray-9")}
+        onPointerEnter={preloadMarkdownEditor}
+        onFocus={preloadMarkdownEditor}
       >
         <span className="sr-only">Reflection: </span>
         <span className="truncate">{value ?? ""}</span>
       </PopoverTrigger>
-      <PopoverContent className="flex w-sheet flex-col gap-2 p-3" align="end">
-        <Textarea
+      <PopoverContent
+        className="flex max-h-popover-room w-sheet flex-col gap-2 overflow-y-auto p-3"
+        align="end"
+        collisionPadding={8}
+      >
+        <MarkdownEditor
           autoFocus={!readOnly}
           readOnly={readOnly}
-          aria-disabled={readOnly || undefined}
-          rows={6}
+          aria-label="Reflection"
+          className="min-h-24 max-h-reflection-room"
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={setDraft}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) handleOpenChange(false);
           }}
-          placeholder="What did you learn? Markdown supported."
+          placeholder="What did you learn?"
         />
-        {draft.trim() ? (
-          <div className="max-h-col-lg overflow-y-auto rounded-control border border-gray-6 p-3">
-            <LazyMarkdown>{draft}</LazyMarkdown>
-          </div>
-        ) : null}
         {readOnly ? (
           <span className="text-12 text-gray-10">{DEMO_DISABLED_HINT}</span>
         ) : (

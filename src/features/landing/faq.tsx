@@ -3,12 +3,12 @@ import { LandingContainer } from "./landing-container";
 
 export type FaqItem = { question: string; answer: string };
 
-/** Answers follow GLOSSARY.md (Plans, Demo) and the pricing cards. */
+/** Answers follow GLOSSARY.md (Plans, Demo, Installed app) and the pricing cards. */
 export const FAQ: readonly FaqItem[] = [
   {
     question: "But... Why?",
     answer:
-      "Getting good at LeetCode is not about grinding hundreds of problems. It is about knowing the patterns, applying them, and building a toolbox you can connect. There is no shortcut, that knowledge grows one problem at a time, and no platform helps you build it. That is the gap LeetLog fills.",
+      "Getting good at LeetCode is not about grinding hundreds of problems. It is about knowing the patterns, applying them, and building a toolbox you can connect. There is no shortcut, that knowledge grows one problem at a time, and no platform helps you build it. You only get there by building and expanding that knowledge yourself, step by step, not by consuming someone else's. That is the gap LeetLog fills.",
   },
   {
     question: "What is LeetLog?",
@@ -18,17 +18,7 @@ export const FAQ: readonly FaqItem[] = [
   {
     question: "Is LeetLog free?",
     answer:
-      "Yes. The Free plan costs nothing, needs no card and does not expire. It covers up to 20 problems, with unlimited attempts, templates and patterns.",
-  },
-  {
-    question: "What happens when I reach 20 problems on Free?",
-    answer:
-      "You can no longer add new problems, but nothing is hidden or deleted, and you can keep logging attempts, templates and patterns. Upgrade to Pro or Lifetime to add more.",
-  },
-  {
-    question: "What is the difference between a problem and an attempt?",
-    answer:
-      "A problem is one LeetCode problem in your log. An attempt is one sitting at it on a given date, with its time, outcome and reflection. A problem can have as many attempts as you need.",
+      "Yes. The Free plan costs nothing, needs no card and does not expire. It covers up to 20 problems, with unlimited attempts, templates and patterns. At 20 you can no longer add new problems, but nothing is hidden or deleted and you keep logging attempts, templates and patterns. Upgrade to Pro or Lifetime to add more.",
   },
   {
     question: "What are templates and patterns?",
@@ -53,6 +43,21 @@ export const FAQ: readonly FaqItem[] = [
     question: "Can I try LeetLog without an account?",
     answer:
       "Use Try the demo to explore the real app with a sample log. It is read-only and needs no sign-up.",
+  },
+  {
+    question: "Can I install LeetLog as an app?",
+    answer:
+      "Yes, install it from your browser with Add to Home Screen or Install app, no app store needed, and find the steps under Settings → Install app once you log in.",
+  },
+  {
+    question: "Can I use LeetLog with Claude or another AI agent?",
+    answer:
+      "Yes. LeetLog has an MCP server: connect Claude, Claude Code or any MCP client, allow it once, and it can read your log, talk your templates through with you and save what you learned. The steps are under Settings → Connect an agent once you log in.",
+  },
+  {
+    question: "Is there a browser extension?",
+    answer:
+      "Yes. leetlog.dev for Chrome and Brave logs your Attempts from LeetCode and NeetCode; the download and steps are under Settings → Browser extension once you log in.",
   },
   {
     question: "Is LeetLog affiliated with LeetCode?",

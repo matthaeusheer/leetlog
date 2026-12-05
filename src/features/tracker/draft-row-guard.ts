@@ -7,8 +7,12 @@
  * row do not. Every callback names its row, so a late one cannot end the next row.
  */
 
-/** Pickers, editors, menus and the sheet: they belong to whatever opened them. */
-const OVERLAY = '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]';
+/**
+ * Pickers, editors, menus and the sheet: they belong to whatever opened them. `data-overlay` marks
+ * one that is not a Radix popper (the Log attempt field).
+ */
+const OVERLAY =
+  '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [data-overlay]';
 const CONTROL =
   'a[href], button, input, textarea, select, summary, [role="menuitem"], [role="option"]';
 /** Controls that are about saving rows, not about doing something else. */

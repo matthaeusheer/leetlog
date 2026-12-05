@@ -16,7 +16,7 @@ Settings had a "Username": short, unique ignoring case, letters, numbers, `-` an
 
 ## Persona data
 
-- Some test personas have a full Display Name seeded (Peter Pro, Lulu Lifetime, Larry Lapsed, Newton New), the others none (Fiona, Frank, Emil), so both the seeded and the email-rule cases are on the sign-in form.
+- Some test personas have a full Display Name seeded (Peter, Lulu Lifetime, Larry Lapsed, Newton New), the others none (Fiona, Frank, Emil), so both the seeded and the email-rule cases are on the sign-in form.
 - Seasoned personas get extra Templates, Patterns and links from one catalog in the seed generator (`scripts/lib/seed/knowledge.ts`), linked to the Problems each persona actually logged, so the Graph is worth looking at. The demo's library is still hand-written in `supabase/demo-seed.sql`; folding it into the catalog is a possible follow-up.
 - Newton New is a brand-new account: exactly what the sign-up trigger creates (one Template, one Pattern, the solved sample Problem), nothing deleted. Emil Empty is unchanged.
 - `supabase/seed.sql` is re-runnable and scoped: each persona is deleted by its fixed id and created again, so applying it to a running database touches no other user.

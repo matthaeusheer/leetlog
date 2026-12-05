@@ -40,7 +40,7 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex h-10 min-w-0 items-center gap-3 rounded-control px-2 font-medium text-15 lg:flex-1 lg:justify-start text-gray-11 hover:bg-gray-4 hover:text-gray-12",
+          "flex h-10 min-w-0 items-center gap-3 rounded-control px-2 font-medium text-15 rail-wide:flex-1 rail-wide:justify-start text-gray-11 hover:bg-gray-4 hover:text-gray-12",
           labelled && "flex-1 px-3",
         )}
       >
@@ -51,7 +51,7 @@ export function UserMenu({
           src={avatarUrl}
           className="size-6 text-13"
         />
-        <span className={labelled ? "truncate" : "truncate max-lg:sr-only"}>
+        <span className={labelled ? "truncate" : "truncate rail-narrow:sr-only"}>
           <span className="sr-only">Account: </span>
           {displayName}
         </span>

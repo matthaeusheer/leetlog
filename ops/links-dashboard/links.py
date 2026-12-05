@@ -15,8 +15,12 @@ The Ops links are deep links on purpose: Hetzner opens the agent VM's own server
 and the Grafana links open dashboards on the agent VM (VM).
 """
 
+import os
+
 REPO = "https://github.com/matthaeusheer/leetlog"
-VM = "http://100.92.170.15:3900"
+# Grafana on the agent VM: same host the dashboard binds to (BIND_HOST, set by compose).
+# Loopback when unset, e.g. a plain `docker run` on a laptop.
+VM = f"http://{os.environ.get('BIND_HOST') or '127.0.0.1'}:3900"
 
 TILES = [
     {

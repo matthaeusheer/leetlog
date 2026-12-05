@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lampClock } from "./lamp-motion";
+import { lampClock } from "@/lib/lamp-glow";
 import {
   ARROW_LIFE,
   arrowLook,

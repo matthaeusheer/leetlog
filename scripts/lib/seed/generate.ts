@@ -45,6 +45,12 @@ export type Profile = {
   phases: Phase[];
   /** Redo dates on a problem's latest Attempt: `in` days from today (negative = overdue). */
   redos?: { problem: string; in: number }[];
+  /**
+   * Getting faster with practice: solve times are multiplied by `start` on the
+   * oldest phase's first day, by `end` today, and by a straight line between.
+   * Absent: no change. Draws nothing from the RNG, so the rest of the log stays.
+   */
+  pace?: { start: number; end: number };
 };
 
 export type GeneratedProblem = {
@@ -158,14 +164,26 @@ export function generateLog(profile: Profile): GeneratedLog {
     return null;
   };
 
-  const minutesFor = (difficulty: Difficulty, status: SolveStatus, repeat: boolean) => {
+  const oldest = Math.max(0, ...profile.phases.map((phase) => phase.from));
+  const paceAt = (ago: number) => {
+    const { pace } = profile;
+    if (!pace) return 1;
+    return oldest ? pace.end + ((pace.start - pace.end) * ago) / oldest : pace.end;
+  };
+
+  const minutesFor = (
+    difficulty: Difficulty,
+    status: SolveStatus,
+    repeat: boolean,
+    ago: number,
+  ) => {
     const [low, high] = MINUTES[difficulty];
     let minutes = rng.int(low, high);
     if (status === "With hints") minutes *= 1.2;
     if (status === "With solutions") minutes *= 1.4;
     if (status === "No") minutes = Math.min(minutes * 1.3, 50);
     if (repeat) minutes *= 0.7;
-    return Math.max(4, Math.round(minutes));
+    return Math.max(4, Math.round(minutes * paceAt(ago)));
   };
 
   // 2. Walk each phase's problems in order, spreading first Attempts over its days.
@@ -204,7 +222,7 @@ export function generateLog(profile: Profile): GeneratedLog {
       attempts.push({
         problem: info.name,
         ago,
-        minutes: minutesFor(info.difficulty, status, false),
+        minutes: minutesFor(info.difficulty, status, false, ago),
         solved: status,
         redoIn: null,
         reflection: reflect(status, info.topic, false, spec.note),
@@ -255,7 +273,7 @@ export function generateLog(profile: Profile): GeneratedLog {
       attempts.push({
         problem: first.name,
         ago: next,
-        minutes: minutesFor(first.difficulty, status, true),
+        minutes: minutesFor(first.difficulty, status, true, next),
         solved: status,
         redoIn: null,
         reflection: reflect(status, first.topic, true),

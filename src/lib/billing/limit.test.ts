@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isLimitError, limitState, NEARING_FROM, PROBLEM_LIMIT } from "./limit";
+import {
+  canCreateProblem,
+  isLimitError,
+  limitNotice,
+  limitState,
+  NEARING_FROM,
+  PROBLEM_LIMIT,
+} from "./limit";
 
 describe("limitState", () => {
   it("shows nothing to Pro and Lifetime, whatever the count", () => {
@@ -35,6 +42,26 @@ describe("limitState", () => {
   });
 });
 
+describe("limitNotice", () => {
+  it("says nothing well under the limit: a bare count reads like paging", () => {
+    expect(limitNotice(limitState("free", 0))).toBeNull();
+    expect(limitNotice(limitState("free", 14))).toBeNull();
+    expect(limitNotice(limitState("pro", 20))).toBeNull();
+  });
+
+  it("counts down the problems left once nearing the limit", () => {
+    expect(limitNotice(limitState("free", 15))).toBe("5 problems left on Free");
+    expect(limitNotice(limitState("free", 19))).toBe("1 problem left on Free");
+  });
+
+  it("says when none are left, and by how many a lapsed user is over", () => {
+    expect(limitNotice(limitState("free", 20))).toBe("No problems left on Free");
+    expect(limitNotice(limitState("free", 23))).toBe(
+      "23 problems, Free allows 20. Upgrade to add more",
+    );
+  });
+});
+
 describe("isLimitError", () => {
   it("recognises the database's rejection by message or hint", () => {
     expect(isLimitError({ message: "problem_limit_reached" })).toBe(true);
@@ -43,5 +70,18 @@ describe("isLimitError", () => {
   it("ignores anything else", () => {
     expect(isLimitError(null)).toBe(false);
     expect(isLimitError({ message: "duplicate key" })).toBe(false);
+  });
+});
+
+describe("canCreateProblem", () => {
+  it.each([
+    ["free", 0, true],
+    ["free", PROBLEM_LIMIT - 1, true],
+    ["free", PROBLEM_LIMIT, false],
+    ["free", PROBLEM_LIMIT + 5, false],
+    ["pro", PROBLEM_LIMIT + 5, true],
+    ["lifetime", 100, true],
+  ])("for %s with %i Problems is %s", (plan, count, expected) => {
+    expect(canCreateProblem(limitState(plan, count))).toBe(expected);
   });
 });

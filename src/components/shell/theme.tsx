@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 
 export type ThemePref = "system" | "light" | "dark";
 const KEY = "leetlog-theme";
-/** Fired on every change, so the rail toggle and the drawer switch stay in step. */
+/** Fired on every change, so the rail toggle and the Settings switch stay in step. */
 const EVENT = "leetlog-theme-change";
 
 /** Inline, render-blocking script: applies the theme before first paint (no flash). */
@@ -31,9 +31,12 @@ export function readThemePref(): ThemePref {
 
 export function useTheme() {
   const [pref, setPref] = useState<ThemePref>("dark");
+  // The stored choice is only known in the browser: until then, `pref` is the default.
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     setPref(readThemePref());
+    setReady(true);
     const media = matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => apply(readThemePref());
     const onPref = () => setPref(readThemePref());
@@ -54,7 +57,7 @@ export function useTheme() {
     window.dispatchEvent(new Event(EVENT));
   };
 
-  return { pref, set };
+  return { pref, set, ready };
 }
 
 const ORDER: ThemePref[] = ["dark", "light", "system"];
@@ -62,7 +65,7 @@ const ICON = { system: Monitor, light: Sun, dark: Moon };
 const LABEL: Record<ThemePref, string> = { dark: "Dark", light: "Light", system: "System" };
 
 export function ThemeToggle() {
-  const { pref, set } = useTheme();
+  const { pref, set, ready } = useTheme();
   const Icon = ICON[pref];
   const next = ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length];
   return (
@@ -72,6 +75,7 @@ export function ThemeToggle() {
         size="icon"
         aria-label={`Theme: ${pref}. Switch to ${next}`}
         onClick={() => set(next)}
+        className={ready ? "animate-fade-in" : "invisible"}
       >
         <Icon strokeWidth={1.5} />
       </Button>
@@ -80,14 +84,15 @@ export function ThemeToggle() {
 }
 
 /**
- * The phone drawer's theme control: three labelled segments, so no bare icon has to explain itself.
- * Compact, the same height and type size as the Filter and Sort controls.
+ * The Settings theme control: three labelled segments, so no bare icon has to explain itself.
+ * Compact, the same height and type size as the Filter and Sort controls. Hidden until the stored
+ * choice is read, so it never shows Dark first.
  */
 export function ThemeSwitch() {
-  const { pref, set } = useTheme();
+  const { pref, set, ready } = useTheme();
   return (
     // The row is a div inside the fieldset: a fieldset's own box doesn't stretch its children.
-    <fieldset className="self-start">
+    <fieldset className={cn("self-start", ready ? "animate-fade-in" : "invisible")}>
       <legend className="sr-only">Theme</legend>
       <div className="flex h-8 gap-px rounded-control border border-gray-6 p-px">
         {ORDER.map((option) => (

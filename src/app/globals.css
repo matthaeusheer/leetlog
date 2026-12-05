@@ -3,7 +3,7 @@
 
 /* Landing pages: in-page anchors land below the sticky nav (h-16). */
 :root:has([data-surface="marketing"]) {
-  scroll-padding-top: var(--spacing-16);
+  scroll-padding-top: calc(var(--spacing-16) + var(--safe-top));
 }
 
 /* The Test ribbon (components/shell/env-ribbon.tsx): a corner square of --s that clips a sash of
@@ -17,8 +17,8 @@
   --t: 1.125rem;
   --c: 2.125rem;
   position: fixed;
-  top: 0;
-  right: 0;
+  top: var(--safe-top); /* below the Installed app's status bar */
+  right: var(--safe-right);
   z-index: 40;
   width: var(--s);
   height: var(--s);
@@ -112,6 +112,14 @@
   }
   .markdown hr {
     border-color: var(--gray-6);
+  }
+  /* The live Markdown field (MarkdownEditor): its placeholder while empty. */
+  .markdown .is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--gray-9);
+    pointer-events: none;
   }
 
   .code-block pre,
