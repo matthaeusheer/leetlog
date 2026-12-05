@@ -149,7 +149,7 @@ function Transcript({ time }: { time: number | null }) {
       {time !== null && thinkingAt(at) ? (
         <div className="flex gap-2 text-gray-10">
           <span style={tintStyle(TINT.orange)} className="tint-text animate-pulse">
-            ✻
+            *
           </span>
           Thinking…
         </div>
