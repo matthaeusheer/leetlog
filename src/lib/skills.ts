@@ -13,7 +13,7 @@ export const DEFAULT_RANGE: SkillRange = 6;
 /** The widest range, which the server reads. */
 export const WIDEST_RANGE: SkillRange = 12;
 
-const WEEK_DAYS = 7;
+export const WEEK_DAYS = 7;
 const WEEKS: Record<SkillRange, number> = { 3: 13, 6: 26, 12: 52 };
 
 export type SkillRow = {
@@ -25,7 +25,8 @@ export type SkillRow = {
 };
 export type SkillTopic = { id: string; name: string; hue: Tint };
 export type Week = { from: string; to: string; total: number };
-export type LaneWeek = { count: number; share: number };
+/** `share` is `null` in a week without any Attempt: empty, not zero. */
+export type LaneWeek = { count: number; share: number | null };
 export type Lane = { topic: SkillTopic; weeks: LaneWeek[] };
 export type Investment = { weeks: Week[]; lanes: Lane[] };
 
@@ -79,7 +80,7 @@ export function investment(
     topic,
     weeks: (counts.get(topic.id) ?? totals.map(() => 0)).map((n, week) => ({
       count: n,
-      share: totals[week] ? n / totals[week] : 0,
+      share: totals[week] ? n / totals[week] : null,
     })),
   });
   return {

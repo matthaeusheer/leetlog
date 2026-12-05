@@ -4,19 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { useChartTooltip } from "@/features/dashboard/chart-tooltip";
 import { cn } from "@/lib/cn";
 import { formatDayOrdinal } from "@/lib/dates";
-import type { Investment, Lane, Week } from "@/lib/skills";
+import { type Investment, type Lane, WEEK_DAYS, type Week } from "@/lib/skills";
 import { monotonePath, monthTicks } from "@/lib/solve-time";
 import { tintColor } from "@/lib/tints";
 
 /** The drawing is 100 x 100 per lane and stretches to the box; strokes keep their width. */
 const SIZE = 100;
-const WEEK_DAYS = 7;
 /** More month labels than this crowd a phone: every other one shows there. */
 const PHONE_TICKS = 6;
 
 type Active = { lane: number; week: number };
 
-const dates = (week: Week) => `${formatDayOrdinal(week.from)} – ${formatDayOrdinal(week.to)}`;
+/** A week with its year (docs/design.md Dates): the 12-month range always crosses one. */
+const dates = (week: Week) =>
+  `${formatDayOrdinal(week.from)} – ${formatDayOrdinal(week.to)}, ${week.to.slice(0, 4)}`;
 const attempts = (count: number, total: number) =>
   total ? `${count} of ${total} ${total === 1 ? "Attempt" : "Attempts"}` : "No Attempts";
 
@@ -63,20 +64,40 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
   }, [active, hide]);
 
   // Lanes share one scale, so heights compare across Topics; the highest share fills a lane.
-  const highest = Math.max(...lanes.flatMap((lane) => lane.weeks.map((week) => week.share)));
+  const highest = Math.max(...lanes.flatMap((lane) => lane.weeks.map((week) => week.share ?? 0)));
   const x = (week: number) => (week / last) * SIZE;
   const y = (share: number) => SIZE - (highest ? share / highest : 0) * SIZE;
+  // Weeks without any Attempt are empty, not zero: the curve bridges them.
   const shapes = lanes.map((lane) => {
-    const line = monotonePath(lane.weeks.map((week, index) => ({ x: x(index), y: y(week.share) })));
-    return { line, area: `${line}L${SIZE} ${SIZE}L0 ${SIZE}Z` };
+    const points = lane.weeks.flatMap(({ share }, index) =>
+      share === null ? [] : [{ x: x(index), y: y(share) }],
+    );
+    if (points.length === 1) {
+      // One week with Attempts: a short flat cap, half a week to each side.
+      const half = SIZE / last / 2;
+      const [{ x: at, y: top }] = points;
+      points.splice(
+        0,
+        1,
+        { x: Math.max(at - half, 0), y: top },
+        { x: Math.min(at + half, SIZE), y: top },
+      );
+    }
+    const line = monotonePath(points);
+    const area = `${line}L${points[points.length - 1].x} ${SIZE}L${points[0].x} ${SIZE}Z`;
+    return { line, area };
   });
   const ticks = monthTicks(weeks, WEEK_DAYS);
 
   function open(lane: number, week: number) {
     setActive({ lane, week });
     const box = boxes.current[lane]?.getBoundingClientRect();
-    if (!box) return;
     const share = lanes[lane].weeks[week].share;
+    // Tooltips only on data: an empty week has none (its label still says so).
+    if (!box || share === null) {
+      hide();
+      return;
+    }
     showAt(
       box.left + (x(week) / SIZE) * box.width,
       box.top + (y(share) / SIZE) * box.height,
@@ -125,7 +146,8 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
       {lanes.map((lane, index) => {
         const color = tintColor(lane.topic.hue, "line");
         const touched = lane.weeks.some((week) => week.count);
-        const dot = active?.lane === index ? active.week : null;
+        const week = active?.lane === index ? active.week : null;
+        const share = week === null ? null : lane.weeks[week].share;
         return (
           <div key={lane.topic.id} className="flex h-8 items-end gap-3">
             <span
@@ -142,8 +164,8 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
                 boxes.current[index] = element;
               }}
               role="img"
-              aria-label={laneLabel(lane, weeks, dot)}
-              tabIndex={index === tabStop ? 0 : -1}
+              aria-label={laneLabel(lane, weeks, week)}
+              tabIndex={index === Math.min(tabStop, lanes.length - 1) ? 0 : -1}
               className="relative h-full flex-1 rounded-control"
               // A click or tap does nothing special: no focus from the pointer.
               onMouseDown={(event) => event.preventDefault()}
@@ -189,12 +211,12 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
                   </>
                 ) : null}
               </svg>
-              {dot === null ? null : (
+              {week === null || share === null ? null : (
                 <span
                   className="-translate-x-1/2 -translate-y-1/2 absolute size-2 rounded-full ring-2 ring-gray-1"
                   style={{
-                    left: `${x(dot)}%`,
-                    top: `${y(lane.weeks[dot].share)}%`,
+                    left: `${x(week)}%`,
+                    top: `${y(share)}%`,
                     background: touched ? color : "var(--gray-9)",
                   }}
                   aria-hidden="true"

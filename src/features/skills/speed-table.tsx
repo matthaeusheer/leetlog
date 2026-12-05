@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useChartTooltip } from "@/features/dashboard/chart-tooltip";
 import { cn } from "@/lib/cn";
 import { DIFFICULTIES, type Difficulty, difficultyTint } from "@/lib/enums";
@@ -43,14 +43,20 @@ function Values({ cell }: { cell: SpeedCell }) {
 export function SpeedTable({ speed }: { speed: Speed }) {
   const { show, hide, node } = useChartTooltip();
   const table = useRef<HTMLTableElement>(null);
+  const [tabStop, setTabStop] = useState("0:0");
+  const lastColumn = DIFFICULTIES.length - 1;
+  // A narrower range can drop the No topic row the stop was on.
+  const stop = Number(tabStop.split(":")[0]) < speed.rows.length ? tabStop : "0:0";
 
-  // Arrow keys move between the cells: one tab stop for the whole table.
+  // Arrow keys move between the cells: one tab stop for the whole table, where focus last was.
   function onKeyDown(event: React.KeyboardEvent, row: number, column: number) {
     const target = {
       ArrowLeft: [row, Math.max(column - 1, 0)],
-      ArrowRight: [row, Math.min(column + 1, DIFFICULTIES.length - 1)],
+      ArrowRight: [row, Math.min(column + 1, lastColumn)],
       ArrowUp: [Math.max(row - 1, 0), column],
       ArrowDown: [Math.min(row + 1, speed.rows.length - 1), column],
+      Home: [row, 0],
+      End: [row, lastColumn],
     }[event.key];
     if (event.key === "Escape") hide();
     if (!target) return;
@@ -98,7 +104,7 @@ export function SpeedTable({ speed }: { speed: Speed }) {
                       data-cell={`${row}:${column}`}
                       role="img"
                       aria-label={cellLabel(topic.name, difficulty, cell)}
-                      tabIndex={row === 0 && column === 0 ? 0 : -1}
+                      tabIndex={stop === `${row}:${column}` ? 0 : -1}
                       className={cn(
                         "inline-block min-w-col-time rounded-chip px-2 py-1 text-right",
                         cell ? "text-gray-12" : "text-gray-8",
@@ -109,9 +115,11 @@ export function SpeedTable({ speed }: { speed: Speed }) {
                       onMouseEnter={(event) =>
                         cell ? show(event, <Values cell={cell} />, "target") : hide()
                       }
-                      onFocus={(event) =>
-                        cell ? show(event, <Values cell={cell} />, "target") : hide()
-                      }
+                      onFocus={(event) => {
+                        setTabStop(`${row}:${column}`);
+                        if (cell) show(event, <Values cell={cell} />, "target");
+                        else hide();
+                      }}
                       onBlur={hide}
                       onKeyDown={(event) => onKeyDown(event, row, column)}
                     >

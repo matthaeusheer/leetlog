@@ -46,8 +46,10 @@ describe("investment", () => {
   it("leaves weeks without Attempts empty and untouched Topics flat", () => {
     const result = investment([row(today, "arrays")], topics, 3, today);
     expect(result?.weeks[0].total).toBe(0);
+    expect(result?.lanes[0].weeks[0]).toEqual({ count: 0, share: null });
     const trees = result?.lanes.find((lane) => lane.topic.id === "trees");
-    expect(trees?.weeks.every((week) => week.count === 0 && week.share === 0)).toBe(true);
+    expect(trees?.weeks.at(-1)).toEqual({ count: 0, share: 0 });
+    expect(trees?.weeks.every((week) => week.count === 0 && !week.share)).toBe(true);
   });
 
   it("keeps the Topics' order", () => {

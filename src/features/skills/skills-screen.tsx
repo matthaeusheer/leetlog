@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useMemo } from "react";
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -8,11 +8,12 @@ import { Card, CardHeader } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/cn";
-import { investment, SKILL_RANGES, type SkillRange, speed } from "@/lib/skills";
+import { DEFAULT_RANGE, investment, SKILL_RANGES, type SkillRange, speed } from "@/lib/skills";
 import { InvestmentChart } from "./investment-chart";
 import type { SkillsData } from "./queries";
 import { SpeedTable } from "./speed-table";
@@ -36,16 +37,16 @@ function RangeSelect({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {SKILL_RANGES.map((option) => (
-          <DropdownMenuItem
-            key={option}
-            aria-current={option === range ? "true" : undefined}
-            onSelect={() => onChange(option)}
-          >
-            {months(option)}
-            {option === range ? <Check aria-hidden="true" className="ml-auto" /> : null}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuRadioGroup
+          value={String(range)}
+          onValueChange={(value) => onChange(Number(value) as SkillRange)}
+        >
+          {SKILL_RANGES.map((option) => (
+            <DropdownMenuRadioItem key={option} value={String(option)}>
+              {months(option)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -69,14 +70,14 @@ function Panels({ data, range, today }: { data: SkillsData; range: SkillRange; t
       <Card>
         <CardHeader title="Investment" />
         <div className="px-4 pb-4">
-          <InvestmentChart investment={invested} />
+          <InvestmentChart key={range} investment={invested} />
         </div>
       </Card>
       <Card>
         <CardHeader title="Speed" />
         <div className="px-4 pb-4">
           {timed ? (
-            <SpeedTable speed={timed} />
+            <SpeedTable key={range} speed={timed} />
           ) : (
             <p className="text-14 text-gray-11">No timed solves in this range.</p>
           )}
@@ -96,7 +97,7 @@ export function SkillsScreen({ data, today }: { data: SkillsData; today: string 
         title="Skills"
         actions={
           <div className={cn(range === null && "invisible")}>
-            <RangeSelect range={range ?? 6} onChange={setRange} />
+            <RangeSelect range={range ?? DEFAULT_RANGE} onChange={setRange} />
           </div>
         }
       />
