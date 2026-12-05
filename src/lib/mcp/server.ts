@@ -8,7 +8,7 @@ import { registerWriteTools } from "./tools/write";
 /** What an Agent should know before its first tool call: LeetLog's words and its few rules. */
 export const INSTRUCTIONS = `LeetLog is the user's personal log of LeetCode practice and the knowledge it produced.
 
-- Problem: one LeetCode problem in the log; it has Attempts (date, minutes, outcome, reflection, redo date).
+- Problem: one LeetCode problem in the log; it has Attempts (date, minutes, outcome, reflection, redo date). An Attempt has Submissions: the code the user submitted on LeetCode or NeetCode that sitting, with verdict and failing test (read only; get_attempt).
 - Template: a reusable solution skeleton (signals, data structures, complexity, variations, pitfalls, code examples).
 - Pattern: a rule of thumb (rule, why, example, trap).
 - Topic: the user's categories. Links connect any two items, without direction.

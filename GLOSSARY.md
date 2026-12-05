@@ -226,7 +226,7 @@ An AI assistant (Claude in the app, Claude Code) that reads and changes a user's
 _Avoid_: Bot, integration, AI
 
 **MCP server**:
-LeetLog's endpoint for Agents (`/api/mcp`): tools to search, read, create, change, link and delete Problems, Attempts, Templates, Patterns and their links, plus Suggested links and Gaps. No Library, Settings or billing.
+LeetLog's endpoint for Agents (`/api/mcp`): tools to search, read, create, change, link and delete Problems, Attempts, Templates, Patterns and their links, plus Suggested links and Gaps. Submissions read only. No Library, Settings or billing.
 _Avoid_: API (there is no general API)
 
 **Connection**:
