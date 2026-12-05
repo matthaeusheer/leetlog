@@ -91,7 +91,7 @@ Drop candidates the log rejected, ones already covered by an open issue or PR (`
 
 ## 5. Build
 
-1. Branch `improvement/<short-slug>` from `origin/main` (rename this worktree's branch: `git branch -m improvement/<slug>`).
+1. `git fetch -q origin && git switch -c improvement/<short-slug> origin/main` in this worktree.
 2. Implement. Logic gets tests first (`tdd` skill); UI follows `ui-rules.md` and `design.md` tokens. Glossary/ADR updates only when the idea changes a term or a decision.
 3. `devbox run -- pnpm check` green; `devbox run -- pnpm test:db` if you touched SQL.
 4. Proof of work (AGENTS.md): before (`origin/main` in a temporary worktree on its own port) and after, 1280 and 390, light and dark where the page has both, cropped to what changed, `deviceScaleFactor: 2`, saved outside the worktree. Open every image before using it. A flow: a GIF.
