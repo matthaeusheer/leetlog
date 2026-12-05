@@ -183,6 +183,24 @@ The row under a list page's title: Page search, then "Field is value" pills (the
 **Sort order**:
 The order of the Problems in the Tracker. The default is newest first: the Problem with the latest Attempt on top.
 
+## Extension
+
+**Extension**:
+LeetLog's browser add-on for Chrome and Brave, named leetlog.dev, that logs Attempts from LeetCode and NeetCode problem pages. Signed in whenever the browser is logged in to LeetLog.
+_Avoid_: Plugin, add-on, app
+
+**Log panel**:
+The Extension's attempt form: it slides in at the right edge of a problem page after an Accepted submission, or opens from the Extension's toolbar icon. Filled in as far as the page tells (Problem, Topic, Difficulty, date, minutes, Solved?), Reflection left empty; nothing is saved until Save.
+_Avoid_: Popup (only the toolbar variant is one), sidebar, overlay
+
+**Accepted submission**:
+A submission LeetCode or NeetCode judged Accepted. Running the sample tests is not one.
+_Avoid_: Solve, pass, success
+
+**Active time**:
+How long a problem's page was visible in the browser since it was first opened there, counted by the Extension and offered as the Log panel's minutes. Starts again after the Attempt is saved.
+_Avoid_: Timer, duration
+
 ## Deployment
 
 **Test environment**:
