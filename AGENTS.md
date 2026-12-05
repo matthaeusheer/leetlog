@@ -39,10 +39,13 @@ A PR that changes what a user sees shows it in its body under `## Screenshots`, 
 | No visible change | One line: "No UI change" |
 
 - Capture: Playwright scripts, `deviceScaleFactor: 2`, cropped to what changed (`locator.screenshot`); seeded data only.
+- Save captures to the session scratchpad, not the worktree.
 - Before: run `origin/main` from a temporary worktree on its own port.
 - GIF: record with Playwright (`recordVideo`), then `ffmpeg -i in.webm -vf "fps=12,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" out.gif`.
-- Upload: `scripts/pr-assets.sh <pr-number> <files…>` prints the Markdown to paste.
+- Upload: `scripts/pr-assets.sh <pr-number> <files…>` pushes them to the `pr-assets` branch (never merged) and prints the Markdown to paste.
 - Open every image before posting it.
+- **Never commit screenshots to a code branch.** Proof of work lives in the PR, not in `docs/` (`docs/screenshots/` is git-ignored).
+- Exception: an image the product or a doc actually renders (README GIF, landing showcase, extension icon), and only when the change needs it.
 
 ### Writing docs
 
