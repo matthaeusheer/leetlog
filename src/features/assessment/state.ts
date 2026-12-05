@@ -24,7 +24,7 @@ export type AssessmentState = {
   } | null;
   /** The Update in flight, if any. */
   open: { status: OpenStatus; requestedAt: string } | null;
-  /** The newest request, when it failed after the latest done Assessment. */
+  /** The newest request, when it failed (so it is newer than any done Assessment). */
   lastFailure: { error: string; finishedAt: string | null } | null;
 };
 

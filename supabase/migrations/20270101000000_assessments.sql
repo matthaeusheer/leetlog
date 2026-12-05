@@ -101,8 +101,10 @@ begin
   ) then
     raise exception 'assessment_open' using errcode = 'P0001';
   end if;
+  -- A request the worker never started (it timed out waiting) cost nothing and does not count.
   if (select count(*) from public.assessments
-      where user_id = uid and requested_at > now() - interval '24 hours') >= 5 then
+      where user_id = uid and requested_at > now() - interval '24 hours'
+        and not (status = 'failed' and started_at is null)) >= 5 then
     raise exception 'assessment_limit' using errcode = 'P0001';
   end if;
 
@@ -135,18 +137,20 @@ alter default privileges in schema assessment revoke all on tables from public, 
 alter default privileges in schema assessment revoke all on functions from public, anon, authenticated;
 
 -- Replaces the set of Assessment users with the accounts whose email (any case) is in
--- `emails`. The Demo user is never one. Returns how many there are now.
+-- `emails`. The Demo user is never one. Returns how many there are now. An empty list
+-- clears the set; NULL is refused, so a missing setting cannot wipe it by accident.
 create or replace function assessment.sync_users(emails text[]) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
   wanted uuid[];
 begin
+  if emails is null then raise exception 'assessment_emails_missing' using errcode = '22004'; end if;
   select coalesce(array_agg(u.id), '{}') into wanted
   from auth.users u
   left join public.profiles p on p.user_id = u.id
   where u.deleted_at is null
     and not coalesce(p.is_demo, false)
-    and lower(u.email) in (select lower(trim(e)) from unnest(coalesce(emails, '{}')) e);
+    and lower(u.email) in (select lower(trim(e)) from unnest(emails) e);
 
   delete from public.assessment_users where user_id <> all (wanted);
   insert into public.assessment_users (user_id)
@@ -185,6 +189,8 @@ $$;
 
 -- What the model reads about one Assessment's user: their Topics, Problems and Attempts
 -- (Reflections cut to 500 characters), today, and their previous done Assessment.
+-- `today` is the server's date, or the user's latest Attempt date when that is later
+-- (Attempt dates are the user's local dates, which can be a day ahead of UTC).
 -- No emails, no ids: Attempts name their Problem, Problems name their Topic.
 create or replace function assessment.snapshot(p_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -195,7 +201,8 @@ begin
   if not found then raise exception 'assessment_missing' using errcode = 'P0002'; end if;
 
   return jsonb_build_object(
-    'today', current_date,
+    'today', greatest(current_date,
+               (select max(at.attempted_on) from public.attempts at where at.user_id = uid)),
     'topics', coalesce((
       select jsonb_agg(jsonb_build_object('name', t.name, 'position', t.position)
                        order by t.position, t.name)

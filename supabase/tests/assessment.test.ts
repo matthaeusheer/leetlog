@@ -204,14 +204,27 @@ describe("request_assessment", () => {
 
   it("allows 5 requests in a rolling 24 h", async () => {
     const user = await assessmentUser();
-    await seedAssessment(user.id, { hoursAgo: 25 });
-    for (const hoursAgo of [20, 10, 5, 1]) await seedAssessment(user.id, { hoursAgo });
+    const done = { status: "done", report: {} };
+    await seedAssessment(user.id, { ...done, hoursAgo: 25 });
+    for (const hoursAgo of [20, 10, 5, 1]) await seedAssessment(user.id, { ...done, hoursAgo });
     expect((await request(user)).error).toBeNull();
     await asPostgres(
       "update public.assessments set status = 'done', report = '{}' where user_id = $1 and status = 'requested'",
       [user.id],
     );
     expect((await request(user)).error?.message).toBe("assessment_limit");
+  });
+
+  it("does not count requests that timed out before the worker started them", async () => {
+    const user = await assessmentUser();
+    for (const hoursAgo of [20, 10, 5, 1]) await seedAssessment(user.id, { hoursAgo });
+    // Never started: the worker was down.
+    await seedAssessment(user.id, { hoursAgo: 0.5 });
+    await asPostgres(
+      "update public.assessments set started_at = requested_at where user_id = $1 and requested_at < now() - interval '50 minutes'",
+      [user.id],
+    );
+    expect((await request(user)).error).toBeNull();
   });
 
   it("is not callable signed out", async () => {
@@ -250,6 +263,16 @@ describe("assessment.sync_users", () => {
     expect(
       await asPostgres("select 1 from public.assessment_users where user_id = $1", [demo.id]),
     ).toEqual([]);
+  });
+
+  it("refuses NULL, so a missing setting cannot wipe the set", async () => {
+    const user = await assessmentUser();
+    expect(await workerError("select assessment.sync_users(null)")).toMatch(
+      /assessment_emails_missing/,
+    );
+    expect(
+      await asPostgres("select 1 from public.assessment_users where user_id = $1", [user.id]),
+    ).toHaveLength(1);
   });
 
   it("an empty list leaves no Assessment users", async () => {
@@ -367,6 +390,7 @@ describe("assessment.snapshot", () => {
       },
     ]);
     expect(s.previous).toBeNull();
+    expect(s.today >= "2026-11-01").toBe(true);
     const text = JSON.stringify(s);
     expect(text).not.toContain("Secret topic of another user");
     expect(text).not.toContain(user.email);
