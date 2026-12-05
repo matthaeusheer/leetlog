@@ -25,4 +25,11 @@ describe("FAQ", () => {
       questions.indexOf("Can I try LeetLog without an account?") + 1,
     );
   });
+
+  it("points to Settings → Browser extension, after installing the app", () => {
+    const questions = FAQ.map((item) => item.question);
+    const index = questions.indexOf("Is there a browser extension?");
+    expect(index).toBeGreaterThan(questions.indexOf("Can I install LeetLog as an app?"));
+    expect(FAQ[index]?.answer).toContain("Settings → Browser extension");
+  });
 });

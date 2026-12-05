@@ -61,3 +61,4 @@ __pycache__/
 # the Extension build (pnpm ext:build)
 /extension/dist/
 /extension/leetlog-extension.zip
+/public/extension/

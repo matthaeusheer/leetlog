@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { Card } from "@/components/ui/card";
 import { AvatarCard } from "@/features/settings/avatar-card";
+import { BrowserExtensionCard } from "@/features/settings/browser-extension";
 import { DisplayNameCard } from "@/features/settings/display-name-card";
 import { GoalCard } from "@/features/settings/goal-card";
 import { InstallAppCard } from "@/features/settings/install-app";
@@ -49,6 +50,8 @@ export default async function SettingsPage() {
         <ThemeCard />
       </Card>
       <InstallAppCard className="mt-4" />
+      {/* The Extension needs a real sign-in; the Demo has none. */}
+      {kind === "demo" ? null : <BrowserExtensionCard className="mt-4" />}
     </PageColumn>
   );
 }

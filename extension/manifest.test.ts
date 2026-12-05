@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { leetlogOrigin, manifest } from "./manifest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildOrigin, leetlogOrigin, manifest } from "./manifest";
 
 describe("the Extension's manifest", () => {
   it("asks for storage and the three sites only, LeetLog's origin from the build", () => {
@@ -49,5 +49,38 @@ describe("the Extension's manifest", () => {
     expect(leetlogOrigin("https://test.leetlog.dev/some/path")).toBe("https://test.leetlog.dev");
     expect(() => leetlogOrigin("leetlog.dev")).toThrow();
     expect(() => leetlogOrigin("ftp://leetlog.dev")).toThrow();
+  });
+});
+
+describe("buildOrigin: the LeetLog a build talks to", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const env = (values: Record<string, string>) => {
+    for (const key of ["LEETLOG_URL", "NEXT_PUBLIC_SITE_URL", "VERCEL_URL", "VERCEL_ENV"])
+      vi.stubEnv(key, values[key] ?? "");
+  };
+
+  it("is Production when nothing says otherwise", () => {
+    env({});
+    expect(buildOrigin()).toBe("https://leetlog.dev");
+  });
+
+  it("is LEETLOG_URL when given", () => {
+    env({
+      LEETLOG_URL: "http://localhost:3330/",
+      NEXT_PUBLIC_SITE_URL: "https://test.leetlog.dev",
+    });
+    expect(buildOrigin()).toBe("http://localhost:3330");
+  });
+
+  it("is this deployment's own origin in a Next build (NEXT_PUBLIC_SITE_URL)", () => {
+    env({ NEXT_PUBLIC_SITE_URL: "https://test.leetlog.dev" });
+    expect(buildOrigin()).toBe("https://test.leetlog.dev");
+  });
+
+  it("is a preview's host, never a Production deployment's own host", () => {
+    env({ VERCEL_URL: "leetlog-abc.vercel.app", VERCEL_ENV: "preview" });
+    expect(buildOrigin()).toBe("https://leetlog-abc.vercel.app");
+    env({ VERCEL_URL: "leetlog-abc.vercel.app", VERCEL_ENV: "production" });
+    expect(buildOrigin()).toBe("https://leetlog.dev");
   });
 });
