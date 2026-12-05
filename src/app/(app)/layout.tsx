@@ -9,6 +9,7 @@ import { TimezoneCookie } from "@/components/shell/timezone-cookie";
 import { UserMenu } from "@/components/shell/user-menu";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
+import { feedbackConfig } from "@/features/feedback/server";
 import { avatarUrl } from "@/lib/auth/avatar";
 import { cn } from "@/lib/cn";
 import { defaultDisplayName } from "@/lib/settings/display-name";
@@ -66,6 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                     userMenu={account(false)}
                     drawerUserMenu={account(true)}
                     collapsed={collapsed}
+                    feedback={!demo && feedbackConfig() !== null}
                   />
                   <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
                     {children}

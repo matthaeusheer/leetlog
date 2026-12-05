@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { MessageSquare, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,6 +9,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { Spotlight } from "@/components/ui/spotlight";
 import { Tooltip } from "@/components/ui/tooltip";
+import { FeedbackDialog } from "@/features/feedback/feedback-dialog";
 import { cn } from "@/lib/cn";
 import { useNavDrawer } from "./nav-drawer";
 import { goShortcut, isActive, NAV_ITEMS, type NavItem } from "./nav-items";
@@ -101,10 +102,50 @@ function NavLink({
 }
 
 /**
+ * "Feedback" at the foot of the nav, above the account (ADR 0022). Styled like a NavLink but not
+ * one: no page, no `g` shortcut. On the icon-only rail its name moves into a tooltip.
+ */
+function FeedbackButton({ drawer, onClick }: { drawer?: boolean; onClick: () => void }) {
+  const button = (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center rounded-control text-gray-11 transition-colors duration-150 ease-out hover:bg-gray-4 hover:text-gray-12",
+        drawer ? "h-tap gap-3 px-3 text-15" : "h-8 gap-2 px-2 text-14",
+      )}
+    >
+      <MessageSquare className={drawer ? "size-5 shrink-0" : "size-4 shrink-0"} strokeWidth={1.5} />
+      <span className={drawer ? undefined : "rail-narrow:sr-only"}>Feedback</span>
+    </button>
+  );
+  if (drawer) return button;
+  return (
+    <>
+      <div className="rail-wide:hidden">
+        <Tooltip content="Feedback" side="right">
+          {button}
+        </Tooltip>
+      </div>
+      <div className="hidden rail-wide:block">{button}</div>
+    </>
+  );
+}
+
+/**
  * The phone nav (below `sm`, where the rail is hidden): a left sheet opened by the menu button in
  * each page's title row. Closes on navigation and Escape, and hands focus back to that button.
  */
-function NavDrawer({ account, warm }: { account?: React.ReactNode; warm: boolean }) {
+function NavDrawer({
+  account,
+  warm,
+  onFeedback,
+}: {
+  account?: React.ReactNode;
+  warm: boolean;
+  /** Shows "Feedback" above the account; called after the drawer closes. */
+  onFeedback?: () => void;
+}) {
   const pathname = usePathname();
   const drawer = useNavDrawer();
   const setOpen = drawer?.setOpen;
@@ -151,7 +192,18 @@ function NavDrawer({ account, warm }: { account?: React.ReactNode; warm: boolean
               />
             ))}
           </nav>
-          <div className="mt-auto flex flex-col gap-2 pt-4">{account}</div>
+          <div className="mt-auto flex flex-col gap-2 pt-4">
+            {onFeedback ? (
+              <FeedbackButton
+                drawer
+                onClick={() => {
+                  drawer.setOpen(false);
+                  onFeedback();
+                }}
+              />
+            ) : null}
+            {account}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
@@ -167,11 +219,14 @@ export function Nav({
   userMenu,
   drawerUserMenu,
   collapsed: initialCollapsed = false,
+  feedback = false,
 }: {
   userMenu?: React.ReactNode;
   /** The account entry for the phone drawer, with its label shown. */
   drawerUserMenu?: React.ReactNode;
   collapsed?: boolean;
+  /** Show the Feedback button: a real (non-Demo) user, with feedback configured on the server. */
+  feedback?: boolean;
 }) {
   const pathname = usePathname();
   useGoShortcuts();
@@ -186,6 +241,7 @@ export function Nav({
     // biome-ignore lint/suspicious/noDocumentCookie: tiny non-sensitive preference cookie
     document.cookie = railCookie(collapsed);
   }, [collapsed]);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [warm, setWarm] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setWarm(true), WARM_DELAY_MS);
@@ -223,28 +279,36 @@ export function Nav({
           <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} warm={warm} />
         ))}
 
-        <div className="mt-auto flex flex-col gap-1 rail-wide:flex-row rail-wide:items-center">
-          {userMenu}
-          <ThemeToggle />
-          <Tooltip content={collapsed ? "Expand ([)" : "Collapse ([)"} side="right">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-keyshortcuts="["
-              onClick={toggle}
-              className="max-lg:hidden"
-            >
-              {collapsed ? (
-                <PanelLeftOpen strokeWidth={1.5} />
-              ) : (
-                <PanelLeftClose strokeWidth={1.5} />
-              )}
-            </Button>
-          </Tooltip>
+        <div className="mt-auto flex flex-col gap-1">
+          {feedback ? <FeedbackButton onClick={() => setFeedbackOpen(true)} /> : null}
+          <div className="flex flex-col gap-1 rail-wide:flex-row rail-wide:items-center">
+            {userMenu}
+            <ThemeToggle />
+            <Tooltip content={collapsed ? "Expand ([)" : "Collapse ([)"} side="right">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                aria-keyshortcuts="["
+                onClick={toggle}
+                className="max-lg:hidden"
+              >
+                {collapsed ? (
+                  <PanelLeftOpen strokeWidth={1.5} />
+                ) : (
+                  <PanelLeftClose strokeWidth={1.5} />
+                )}
+              </Button>
+            </Tooltip>
+          </div>
         </div>
       </nav>
-      <NavDrawer account={drawerUserMenu} warm={warm} />
+      <NavDrawer
+        account={drawerUserMenu}
+        warm={warm}
+        onFeedback={feedback ? () => setFeedbackOpen(true) : undefined}
+      />
+      {feedback ? <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} /> : null}
     </>
   );
 }

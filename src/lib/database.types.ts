@@ -131,6 +131,27 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          created_at: string
+          id: string
+          issue_number: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          issue_number: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          issue_number?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       library_adoptions: {
         Row: {
           created_at: string
@@ -754,6 +775,7 @@ export type Database = {
           topic_id: string
         }[]
       }
+      feedback_allowed: { Args: { p_user: string }; Returns: boolean }
       headline_text: { Args: { value: string }; Returns: string }
       is_demo: { Args: never; Returns: boolean }
       library_copy_item: {

@@ -15,6 +15,7 @@ const USER_TABLES = [
   "patterns",
   "links",
   "profiles",
+  "feedback",
 ] as const;
 
 async function must<T>(result: PromiseLike<{ data: T; error: unknown }>): Promise<NonNullable<T>> {
@@ -77,6 +78,11 @@ describe("account deletion", () => {
         })
         .select("id")
         .single(),
+    );
+
+    // Feedback rows are written by the server with the secret key only.
+    await must(
+      admin.from("feedback").insert({ user_id: user.id, issue_number: 1 }).select("id").single(),
     );
 
     for (const table of USER_TABLES) {
