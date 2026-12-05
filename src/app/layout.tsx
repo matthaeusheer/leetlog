@@ -1,11 +1,10 @@
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
 import { EnvRibbon } from "@/components/shell/env-ribbon";
 import { themeScript } from "@/components/shell/theme";
 import { WebVitals } from "@/components/shell/web-vitals";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { clearUnsavedScript } from "@/features/tracker/pending-rows";
 import { isTestEnvironment } from "@/lib/environment";
+import { fontVariables } from "./_fonts/fonts";
 import { rootMetadata, rootViewport } from "./root-metadata";
 import "./globals.css";
 
@@ -19,7 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html
       lang="en"
       // Dark by default; the inline script switches before paint if the viewer chose otherwise.
-      className={`dark ${GeistSans.variable} ${GeistMono.variable}`}
+      className={`dark ${fontVariables}`}
       suppressHydrationWarning
       data-test-env={test ? "" : undefined}
     >

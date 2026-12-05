@@ -244,8 +244,9 @@
 
   /* Type: 12 / 13 / 14 / 15 / 16 / 20 / 24 / 32, plus 48 / 64 for marketing display */
   --font-*: initial;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans:
+    var(--font-geist-sans), var(--font-geist-sans-full), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), var(--font-geist-mono-full), ui-monospace, monospace;
 
   --text-*: initial;
   --text-12: 0.75rem;
