@@ -29,6 +29,7 @@ import {
   type TrackerFilters,
   trackerGroups,
 } from "./grouping";
+import { highlightTarget } from "./highlight";
 import { LogAttemptButton } from "./log-attempt-button";
 import { LogSheet, type LogSheetState, type LogTarget } from "./log-sheet";
 import { isPhone, type PhoneView, phoneViewClasses } from "./phone-view";
@@ -287,6 +288,37 @@ export function TrackerView({
     if (linkedRow) scrollTo(linkedRow);
   }, [linkedRow, scrollTo]);
 
+  // `/tracker?highlight=<problemId>` (the Extension's "Open in Tracker"): the Problem's row is
+  // scrolled to and highlighted, no sheet. The param goes from the URL once applied, so a reload
+  // shows nothing; Esc, logging an attempt or leaving the page clears the highlight.
+  const [highlightParam, setHighlightParam] = useUrlParam("highlight");
+  const [highlighted, setHighlighted] = useState(() => highlightTarget(groups, highlightParam));
+  useEffect(() => {
+    if (!highlightParam) return;
+    const target = highlightTarget(groups, highlightParam);
+    if (target) {
+      setHighlighted(target);
+      scrollTo(target.attemptId);
+      document
+        .querySelector(`[data-list-problem="${target.problemId}"]`)
+        ?.scrollIntoView({ block: "center" });
+    }
+    // A frame later: on a fresh load the router writes its URL into history after this effect.
+    const frame = requestAnimationFrame(() => setHighlightParam(null));
+    return () => cancelAnimationFrame(frame);
+  }, [highlightParam, setHighlightParam, groups, scrollTo]);
+  useEffect(() => {
+    if (draft) setHighlighted(null);
+  }, [draft]);
+  useEffect(() => {
+    if (!highlighted) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setHighlighted(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [highlighted]);
+
   // "+ Log attempt" (web): its picker, and what it starts with.
   // `seq` counts the requests to open, so `/` focuses the field when it is open already.
   const [picker, setPicker] = useState({ open: false, query: "", seq: 0 });
@@ -451,7 +483,13 @@ export function TrackerView({
       {groups.length ? (
         // `relative`: the rows' visually hidden text would otherwise stretch the page (as on the grid).
         <div className={cn("relative min-h-0 flex-1 overflow-auto", viewClasses.list)}>
-          <ProblemList groups={groups} topics={topicMap} marked={marked} onOpen={openFromList} />
+          <ProblemList
+            groups={groups}
+            topics={topicMap}
+            marked={marked}
+            highlighted={highlighted?.problemId ?? null}
+            onOpen={openFromList}
+          />
         </div>
       ) : null}
       {/* The scroll padding keeps a focused cell clear of the sticky header and columns; `relative`
@@ -469,6 +507,7 @@ export function TrackerView({
             topics={topics}
             store={store}
             sort={sort}
+            highlighted={highlighted?.problemId ?? null}
             onSort={(next) => setSortParam(formatSort(next))}
             onOpenProblem={setOpenProblemId}
             onLog={log}

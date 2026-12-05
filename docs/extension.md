@@ -8,12 +8,14 @@
 
 | LeetLog | Command |
 |---|---|
+| Every deployment (Vercel, `pnpm build`) | Built first by `pnpm build`, for the deployment's own origin |
 | Production (default) | `devbox run -- pnpm ext:build` |
 | Test | `LEETLOG_URL=https://test.leetlog.dev devbox run -- pnpm ext:build` |
-| Local | `LEETLOG_URL=http://localhost:3000 devbox run -- pnpm ext:build` |
+| Local (`next dev`) | `LEETLOG_URL=http://localhost:3000 devbox run -- pnpm ext:build` |
 
-- Output: `extension/dist/` (unpacked), `extension/leetlog-extension.zip`. Both git-ignored.
-- `LEETLOG_URL` = the only LeetLog origin the build talks to, and its host permission.
+- Output: `extension/dist/` (unpacked), `extension/leetlog-extension.zip`, `public/extension/leetlog-extension.zip`. All git-ignored.
+- Origin: `LEETLOG_URL`, else as `siteUrl()` (`NEXT_PUBLIC_SITE_URL` → preview host → `https://leetlog.dev`). The only LeetLog origin the build talks to, and its host permission.
+- Download: Settings → Browser extension → `/extension/leetlog-extension.zip` (signed in). `next dev` serves the last `ext:build`.
 - Test needs the Vercel Authentication cookie: open `test.leetlog.dev` once in that browser.
 
 ## Load unpacked
@@ -23,6 +25,7 @@
 | Chrome | `chrome://extensions` → Developer mode → Load unpacked → `extension/dist` |
 | Brave | `brave://extensions` → Developer mode → Load unpacked → `extension/dist` |
 
+- From the download (Settings): unzip, same steps, the unzipped folder instead of `extension/dist`.
 - After a rebuild: the reload icon on the extension's card, then reload open problem pages.
 
 ## Pieces

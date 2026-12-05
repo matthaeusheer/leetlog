@@ -46,7 +46,7 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 - **Semantic states**: `danger`, `danger-subtle`, `warning` (overdue dates). Never used for data.
 - Every color has a light value (`:root`) and a dark value (`.dark` on `<html>`).
 
-- **Highlight** (`highlight`, mellow yellow): the one row being logged in the Tracker (the Draft attempt), until Done. Nothing else.
+- **Highlight** (`highlight`, mellow yellow): the one row being logged in the Tracker (the Draft attempt), until Done; or the Problem a `/tracker?highlight=<problemId>` link points at (the Extension's Open in Tracker), until Esc, logging or leaving. Nothing else.
 
 ### Data tints (OKLCH)
 Data color (topics, difficulty, status) is **one OKLCH hue angle**. Lightness and chroma are fixed per mode and per part (`--tint-bg-*`, `--tint-fg-*`, `--tint-solid-*`, `--tint-track-*` in `tokens.css`), so every tint has the same visual weight and contrast, and dark mode is designed rather than inverted. `null` is the neutral tint (chroma × 0). Components set the hue with `tintStyle(tint)` and use the `tint-chip`, `tint-text`, `tint-solid` and `tint-track` utilities; SVG and canvas use `tintColor(tint, part)` (`src/lib/tints.ts`).

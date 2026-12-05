@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "pnpm ext:build && next build",
     "start": "next start",
     "demo:serve": "tsx scripts/demo-serve.ts",
     "lint": "biome check",

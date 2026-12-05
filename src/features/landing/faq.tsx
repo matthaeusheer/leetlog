@@ -50,6 +50,11 @@ export const FAQ: readonly FaqItem[] = [
       "Yes, install it from your browser with Add to Home Screen or Install app, no app store needed, and find the steps under Settings → Install app once you log in.",
   },
   {
+    question: "Is there a browser extension?",
+    answer:
+      "Yes. leetlog.dev for Chrome and Brave logs your Attempts from LeetCode and NeetCode; the download and steps are under Settings → Browser extension once you log in.",
+  },
+  {
     question: "Is LeetLog affiliated with LeetCode?",
     answer:
       "No. LeetLog is an independent tool for keeping track of your own practice. LeetCode is a trademark of its owner.",

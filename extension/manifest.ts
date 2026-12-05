@@ -1,5 +1,7 @@
 /** The Extension's Manifest V3, built per LeetLog environment (`LEETLOG_URL`, ADR 0018). */
 
+import { siteUrl } from "../src/lib/seo/site";
+
 const ICON_SIZES = [16, 32, 48, 128] as const;
 
 const SITES = ["https://leetcode.com/*", "https://neetcode.io/*"];
@@ -11,6 +13,15 @@ export function leetlogOrigin(leetlogUrl: string | undefined): string {
     throw new Error(`LEETLOG_URL must be http(s): ${leetlogUrl}`);
   }
   return url.origin;
+}
+
+/**
+ * The origin `pnpm ext:build` builds for: `LEETLOG_URL`, else this deployment's own, as for
+ * canonicals (`siteUrl`: `NEXT_PUBLIC_SITE_URL`, a preview's host, else Production). So the zip
+ * `pnpm build` serves under /extension/ talks to the LeetLog it came from.
+ */
+export function buildOrigin(): string {
+  return leetlogOrigin(process.env.LEETLOG_URL?.trim() || siteUrl().href);
 }
 
 export function manifest({ leetlogUrl, version }: { leetlogUrl: string; version: string }) {
