@@ -1,8 +1,9 @@
 /**
  * Builds the Extension (leetlog.dev) into extension/dist/ (load it unpacked) and
- * extension/leetlog-extension.zip.
+ * extension/leetlog-extension.zip, copied to public/extension/ for Settings' download.
+ * `pnpm build` runs it first, so every deployment serves a zip built for itself.
  *
- *   pnpm ext:build                                     # talks to https://leetlog.dev
+ *   pnpm ext:build                                     # this deployment (`buildOrigin`), else https://leetlog.dev
  *   LEETLOG_URL=http://localhost:3000 pnpm ext:build   # or any other LeetLog
  *
  * esbuild bundles the scripts (with `@/` → src/, so LeetLog's own UI primitives), Tailwind
@@ -11,6 +12,7 @@
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -18,15 +20,21 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { build } from "esbuild";
-import { leetlogOrigin, manifest } from "../extension/manifest";
+import { buildOrigin, manifest } from "../extension/manifest";
 import { zip } from "../extension/zip";
+import { EXTENSION_DOWNLOAD_PATH } from "../src/lib/extension-download";
 
 const root = join(import.meta.dirname, "..");
 const extension = join(root, "extension");
 const dist = join(extension, "dist");
-const origin = leetlogOrigin(process.env.LEETLOG_URL);
+// The env files `next build` reads, in its order (the process environment wins), so the zip
+// talks to the site that build makes.
+for (const file of [".env.production.local", ".env.local", ".env.production", ".env"]) {
+  if (existsSync(join(root, file))) process.loadEnvFile(join(root, file));
+}
+const origin = buildOrigin();
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
   version: string;
 };
@@ -98,6 +106,10 @@ writeFileSync(
   archive,
   zip(files(dist).map((path) => ({ name: relative(dist, path), data: readFileSync(path) }))),
 );
+// Served as a static file at EXTENSION_DOWNLOAD_PATH (git-ignored).
+const download = join(root, "public", EXTENSION_DOWNLOAD_PATH);
+mkdirSync(dirname(download), { recursive: true });
+cpSync(archive, download);
 console.log(
-  `Built the Extension for ${origin}: ${relative(root, dist)}/ and ${relative(root, archive)}`,
+  `Built the Extension for ${origin}: ${relative(root, dist)}/, ${relative(root, archive)} and ${relative(root, download)}`,
 );
