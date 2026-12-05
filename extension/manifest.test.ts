@@ -19,6 +19,31 @@ describe("the Extension's manifest", () => {
     });
   });
 
+  it("asks for no permission beyond storage and its hosts", () => {
+    const built = manifest({ leetlogUrl: "https://leetlog.dev", version: "0.1.0" });
+    expect(built.permissions).toEqual(["storage"]);
+    expect(JSON.stringify(built)).not.toMatch(/<all_urls>|"tabs"|"scripting"|"cookies"/);
+  });
+
+  it("watches submissions on LeetCode and NeetCode only, in-app navigation included", () => {
+    const built = manifest({ leetlogUrl: "https://leetlog.dev", version: "0.1.0" });
+    const sites = ["https://leetcode.com/*", "https://neetcode.io/*"];
+    expect(built.content_scripts).toEqual([
+      { matches: sites, js: ["detector.js"], run_at: "document_start", world: "MAIN" },
+      { matches: sites, js: ["content.js"], run_at: "document_idle" },
+    ]);
+  });
+
+  it("lets only LeetCode and NeetCode pages frame the Log panel", () => {
+    const built = manifest({ leetlogUrl: "https://leetlog.dev", version: "0.1.0" });
+    expect(built.web_accessible_resources).toEqual([
+      {
+        resources: ["panel.html", "panel.js", "panel.css", "fonts/*"],
+        matches: ["https://leetcode.com/*", "https://neetcode.io/*"],
+      },
+    ]);
+  });
+
   it("takes LeetLog's origin from LEETLOG_URL, Production by default", () => {
     expect(leetlogOrigin(undefined)).toBe("https://leetlog.dev");
     expect(leetlogOrigin("https://test.leetlog.dev/some/path")).toBe("https://test.leetlog.dev");

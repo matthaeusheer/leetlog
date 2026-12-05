@@ -7,6 +7,7 @@ import {
   factsOfProblem,
   newDraft,
   readFacts,
+  readPrefill,
   targetOf,
 } from "./log-form";
 
@@ -93,6 +94,17 @@ describe("a new draft", () => {
     });
   });
 
+  it("starts with the page's prefill: date, minutes and Solved?", () => {
+    const prefill = { date: "2026-12-04", minutes: "18", solved: "With solutions" as const };
+    expect(newDraft(targetOf(climbingStairs, [twoSum]), topics, today, ids, prefill).form).toEqual({
+      date: "2026-12-04",
+      minutes: "18",
+      solved: "With solutions",
+      redo: null,
+      reflection: "",
+    });
+  });
+
   it("leaves the Topic empty when the user has no Topic of that name", () => {
     const facts = { ...climbingStairs, topic: "Recursion" };
     expect(newDraft(targetOf(facts, []), topics, today, ids).topicId).toBeNull();
@@ -112,6 +124,26 @@ describe("facts handed to the panel", () => {
     expect(readFacts({ ...climbingStairs, site: "codeforces" })).toBeNull();
     expect(readFacts({ ...climbingStairs, difficulty: "Brutal" })).toBeNull();
     expect(readFacts({ ...climbingStairs, number: "70" })).toBeNull();
+  });
+});
+
+describe("a prefill handed to the panel", () => {
+  it("is read field by field", () => {
+    const prefill = { date: today, minutes: "3", solved: "Yes" };
+    expect(readPrefill(JSON.parse(JSON.stringify(prefill)))).toEqual(prefill);
+    expect(readPrefill({ date: today, minutes: "", solved: null })).toEqual({
+      date: today,
+      minutes: "",
+      solved: null,
+    });
+  });
+
+  it("is nothing when malformed", () => {
+    expect(readPrefill(null)).toBeNull();
+    expect(readPrefill("Yes")).toBeNull();
+    expect(readPrefill({ date: "05.12.2026", minutes: "3", solved: "Yes" })).toBeNull();
+    expect(readPrefill({ date: today, minutes: "three", solved: "Yes" })).toBeNull();
+    expect(readPrefill({ date: today, minutes: "3", solved: "Mostly" })).toBeNull();
   });
 });
 

@@ -1,6 +1,49 @@
-/** The panel's ties to the browser: the background worker and session storage. */
-import type { Answer, Message } from "../protocol";
+/** The panel's ties to the browser: the background worker, session storage, the page around it. */
+import { todayIso } from "@/lib/dates";
+import type { ProblemFacts } from "@/lib/extension/problem-facts";
+import { isObject } from "../is-object";
+import { draftKey } from "../problem-key";
+import type { Answer, Message, StateMessage, TabMessage, TabProblem } from "../protocol";
+import { siteOfOrigin } from "../sites";
 import { draftStore, type StorageArea } from "./drafts";
+import { readFacts, readPrefill } from "./log-form";
+
+/** Tells the content script around the drawer (a problem page; none for the popup). */
+function tellPage(type: "close" | "saved") {
+  const parent = window.location.ancestorOrigins?.[0];
+  if (parent && siteOfOrigin(parent))
+    window.parent.postMessage({ source: "leetlog-panel", type }, parent);
+}
+
+/** Esc, Close: the content script removes the drawer. */
+export const closeDrawer = () => tellPage("close");
+
+/** An Attempt for the problem was saved: Active time starts again, no reopening today. */
+export async function markSaved(facts: ProblemFacts) {
+  const message: StateMessage = { type: "saved", key: draftKey(facts), date: todayIso() };
+  // The page's own clock too: what it counted went into this Attempt.
+  tellPage("saved");
+  try {
+    await chrome.runtime.sendMessage(message);
+  } catch {}
+}
+
+/** The popup: the problem the active tab is on, with its prefill; null elsewhere. */
+export async function activeTabProblem(): Promise<TabProblem | null> {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id === undefined) return null;
+    const message: TabMessage = { type: "problem" };
+    // Rejects where no content script listens (any other page).
+    const answer: unknown = await chrome.tabs.sendMessage(tab.id, message);
+    if (!isObject(answer)) return null;
+    const facts = readFacts(answer.facts);
+    const prefill = readPrefill(answer.prefill);
+    return facts && prefill ? { facts, prefill } : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Asks LeetLog through the background worker; no answer at all is a network failure. */
 export async function ask<M extends Message>(message: M): Promise<Answer<M>> {
