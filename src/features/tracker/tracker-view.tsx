@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Spotlight } from "@/components/ui/spotlight";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
 import type { LinkedEntity } from "@/features/links/queries";
-import { limitState } from "@/lib/billing/limit";
+import { canCreateProblem, limitState } from "@/lib/billing/limit";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { type LeetcodeProblem, leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
@@ -95,8 +95,7 @@ export function TrackerView({
     () => new Set(unsaved.filter((row) => row.status !== "untouched").map((row) => row.attempt.id)),
     [unsaved],
   );
-  // Only creating a Problem is ever blocked; the database is the real gate.
-  const blocked = limit.kind === "at-limit" || limit.kind === "lapsed-over-limit";
+  const blocked = !canCreateProblem(limit);
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState<TrackerFilters>(() => ({
     ...EMPTY_FILTERS,
