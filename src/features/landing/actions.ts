@@ -1,13 +1,13 @@
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parsePriceFeedback } from "./price-feedback";
+import { parsePriceFeedback, SEND_FAILED } from "./price-feedback";
 import { sessionPlan } from "./session-plan";
 
 export type SendPriceFeedbackResult = { ok: true } | { ok: false; error: string };
 
 /**
- * Stores one Price feedback answer (ADR 0022). `data` is untrusted (server actions are
+ * Stores one Price feedback answer (ADR 0024). `data` is untrusted (server actions are
  * public endpoints). Anyone may send; only the sender kind is kept, never the user id.
  */
 export async function sendPriceFeedback(data: FormData): Promise<SendPriceFeedbackResult> {
@@ -20,7 +20,7 @@ export async function sendPriceFeedback(data: FormData): Promise<SendPriceFeedba
     .insert({ ...parsed.row, viewer });
   if (error) {
     console.error(`price feedback insert failed: ${error.message}`);
-    return { ok: false, error: "Couldn't send. Try again." };
+    return { ok: false, error: SEND_FAILED };
   }
   return { ok: true };
 }

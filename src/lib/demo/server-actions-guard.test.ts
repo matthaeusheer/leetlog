@@ -20,7 +20,7 @@ const READ_ONLY = new Set(["getLinks", "searchEntities", "suggestLinks"]);
 /**
  * Anonymous by design: anyone may call these, signed in or not, and they write no user's
  * data. Review before adding: an entry must write only through the admin client, to a
- * service-role table that holds no user id (Price feedback, ADR 0022).
+ * service-role table that holds no user id (Price feedback, ADR 0024).
  */
 const PUBLIC = new Set(["sendPriceFeedback"]);
 

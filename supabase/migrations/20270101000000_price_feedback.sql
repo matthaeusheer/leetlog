@@ -1,5 +1,5 @@
 -- ---------------------------------------------------------------------------
--- Price feedback (ADR 0022): what a visitor would pay for Pro or Lifetime,
+-- Price feedback (ADR 0024): what a visitor would pay for Pro or Lifetime,
 -- sent from the form below the pricing cards on /home.
 --
 -- Service role only: RLS is on with no policies and no other role has a grant.

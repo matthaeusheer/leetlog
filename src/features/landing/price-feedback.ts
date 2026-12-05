@@ -1,11 +1,16 @@
 /**
- * Price feedback (ADR 0022): what a visitor would pay for Pro or Lifetime, sent from
+ * Price feedback (ADR 0024): what a visitor would pay for Pro or Lifetime, sent from
  * the form below the pricing cards. This module turns the untrusted form data into a
  * row for `public.price_feedback`, or a rejection. Pure: no I/O.
  */
 
-export const FEEDBACK_PLANS = ["pro", "lifetime"] as const;
-export type FeedbackPlan = (typeof FEEDBACK_PLANS)[number];
+import { type CheckoutPlan, parseCheckoutPlan } from "@/lib/billing/policy";
+
+/** The Plans one can name a price for: the paid ones, Pro first. */
+export const FEEDBACK_PLANS: readonly CheckoutPlan[] = ["pro", "lifetime"];
+
+/** Shown when sending fails for a reason the sender cannot fix (network, database). */
+export const SEND_FAILED = "Couldn't send. Try again.";
 
 /** The highest price anyone may name, in USD cents ($1,000). The table checks the same cap. */
 export const MAX_PRICE_CENTS = 100_000;
@@ -16,7 +21,7 @@ export const MAX_NOTE_LENGTH = 500;
 /** The hidden field only bots fill in. */
 export const HONEYPOT_FIELD = "website";
 
-export type PriceFeedbackRow = { plan: FeedbackPlan; price_cents: number; note: string | null };
+export type PriceFeedbackRow = { plan: CheckoutPlan; price_cents: number; note: string | null };
 
 /** `row: null`: accepted but not stored (a bot filled the honeypot; it is told nothing). */
 export type ParsedPriceFeedback =
@@ -26,15 +31,11 @@ export type ParsedPriceFeedback =
 export function parsePriceFeedback(data: FormData): ParsedPriceFeedback {
   const honeypot = data.get(HONEYPOT_FIELD);
   if (typeof honeypot === "string" && honeypot !== "") return { ok: true, row: null };
-  const plan = data.get("plan");
-  if (!isFeedbackPlan(plan)) return { ok: false, error: "Pick Pro or Lifetime." };
+  const plan = parseCheckoutPlan(data.get("plan"));
+  if (!plan) return { ok: false, error: "Pick Pro or Lifetime." };
   const price_cents = priceCents(data.get("price"));
   if (price_cents === null) return { ok: false, error: "Enter a price from $0 to $1,000." };
   return { ok: true, row: { plan, price_cents, note: noteOf(data.get("note")) } };
-}
-
-function isFeedbackPlan(value: unknown): value is FeedbackPlan {
-  return FEEDBACK_PLANS.includes(value as FeedbackPlan);
 }
 
 /** Dollars with up to two decimals ("5", "4.5", "4.99") as cents; null for anything else. */

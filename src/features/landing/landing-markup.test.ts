@@ -50,11 +50,24 @@ describe("plan card", () => {
 });
 
 describe("price feedback", () => {
-  it("starts closed: one collapsed trigger button and no form", () => {
+  it("starts closed: one collapsed trigger button and a hidden form", () => {
     const html = renderToStaticMarkup(createElement(PriceFeedbackForm));
     expect(html).toMatch(
       /<button[^>]*aria-expanded="false"[^>]*>Too pricey\? Tell us what you&#x27;d pay\.<\/button>/,
     );
-    expect(html).not.toContain("<form");
+    expect(html).toMatch(/<form[^>]*hidden=""/);
+  });
+
+  it("labels every field a visitor fills in", () => {
+    const html = renderToStaticMarkup(createElement(PriceFeedbackForm));
+    for (const name of ["price", "note"]) {
+      const id = new RegExp(`id="([^"]+)"[^>]*name="${name}"|name="${name}"[^>]*id="([^"]+)"`).exec(
+        html,
+      );
+      const fieldId = id?.[1] ?? id?.[2];
+      expect(fieldId, name).toBeDefined();
+      expect(html).toContain(`for="${fieldId}"`);
+    }
+    expect(html).toContain("<legend");
   });
 });

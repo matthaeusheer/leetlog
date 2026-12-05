@@ -13,7 +13,7 @@ import { sessionPlan } from "./session-plan";
 
 /**
  * Three hairline Plan cards side by side, stacked at phone width; Pro stands out.
- * Below them, the Price feedback form (ADR 0022).
+ * Below them, the Price feedback form (ADR 0024).
  */
 export async function Pricing() {
   const [userId, userPlan] = await Promise.all([sessionUserId(), sessionPlan()]);

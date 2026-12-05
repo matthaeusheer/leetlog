@@ -3,30 +3,26 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import type { CheckoutPlan } from "@/lib/billing/policy";
 import { sendPriceFeedback } from "./actions";
 import { PLANS } from "./plans";
-import {
-  FEEDBACK_PLANS,
-  type FeedbackPlan,
-  HONEYPOT_FIELD,
-  MAX_NOTE_LENGTH,
-} from "./price-feedback";
+import { FEEDBACK_PLANS, HONEYPOT_FIELD, MAX_NOTE_LENGTH, SEND_FAILED } from "./price-feedback";
 
-const PLAN_NAME: Record<FeedbackPlan, "Pro" | "Lifetime"> = { pro: "Pro", lifetime: "Lifetime" };
+const PLAN_NAME: Record<CheckoutPlan, "Pro" | "Lifetime"> = { pro: "Pro", lifetime: "Lifetime" };
 
 /** `/month` or `once`, as the Plan's card says it. */
-const cadenceOf = (plan: FeedbackPlan) =>
+const cadenceOf = (plan: CheckoutPlan) =>
   PLANS.find((p) => p.name === PLAN_NAME[plan])?.cadence ?? "";
 
 /**
- * Price feedback (ADR 0022) below the pricing cards: a quiet text button that opens an
+ * Price feedback (ADR 0024) below the pricing cards: a quiet text button that opens an
  * inline form (Plan, price, optional note). Sending replaces it with "Thanks, noted.";
  * a failure keeps what was typed and allows a retry.
  */
 export function PriceFeedbackForm() {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
-  const [plan, setPlan] = useState<FeedbackPlan>("pro");
+  const [plan, setPlan] = useState<CheckoutPlan>("pro");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const formId = useId();
@@ -59,7 +55,7 @@ export function PriceFeedbackForm() {
         if (result.ok) setSent(true);
         else setError(result.error);
       } catch {
-        setError("Couldn't send. Try again.");
+        setError(SEND_FAILED);
       }
     });
   }
@@ -75,76 +71,76 @@ export function PriceFeedbackForm() {
       >
         Too pricey? Tell us what you'd pay.
       </button>
-      {open ? (
-        <form
-          id={formId}
-          aria-label="Price feedback"
-          onSubmit={submit}
-          className="flex w-full max-w-sheet flex-col gap-4"
-        >
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-medium text-12 text-gray-11">Plan</legend>
-            <div className="flex gap-2">
-              {FEEDBACK_PLANS.map((option, index) => (
-                <label
-                  key={option}
-                  className="flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-14 text-gray-12 hover:bg-gray-3 has-checked:bg-gray-3"
-                >
-                  <input
-                    ref={index === 0 ? firstField : undefined}
-                    type="radio"
-                    name="plan"
-                    value={option}
-                    checked={plan === option}
-                    onChange={() => setPlan(option)}
-                    className="size-4 accent-accent"
-                  />
-                  {PLAN_NAME[option]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${formId}-price`}>Price</Label>
-            <div className="flex items-center gap-2">
-              <div className="relative w-32">
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-14 text-gray-11"
-                >
-                  $
-                </span>
-                <Input
-                  id={`${formId}-price`}
-                  name="price"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  required
-                  aria-describedby={error ? errorId : undefined}
-                  className="pl-6 tabular-nums"
+      {/* Hidden, not unmounted, while closed: closing and reopening keeps what was typed. */}
+      <form
+        id={formId}
+        hidden={!open}
+        aria-label="Price feedback"
+        onSubmit={submit}
+        className={open ? "flex w-full max-w-sheet flex-col gap-4" : undefined}
+      >
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 font-medium text-12 text-gray-11">Plan</legend>
+          <div className="flex gap-2">
+            {FEEDBACK_PLANS.map((option, index) => (
+              <label
+                key={option}
+                className="flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-14 text-gray-12 hover:bg-gray-3 has-checked:bg-gray-3"
+              >
+                <input
+                  ref={index === 0 ? firstField : undefined}
+                  type="radio"
+                  name="plan"
+                  value={option}
+                  checked={plan === option}
+                  onChange={() => setPlan(option)}
+                  className="size-4 accent-accent"
                 />
-              </div>
-              <span className="text-14 text-gray-11">{cadenceOf(plan)}</span>
+                {PLAN_NAME[option]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${formId}-price`}>Price</Label>
+          <div className="flex items-center gap-2">
+            <div className="relative w-32">
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-14 text-gray-11"
+              >
+                $
+              </span>
+              <Input
+                id={`${formId}-price`}
+                name="price"
+                inputMode="decimal"
+                autoComplete="off"
+                required
+                aria-describedby={error ? errorId : undefined}
+                className="pl-6 tabular-nums"
+              />
             </div>
+            <span className="text-14 text-gray-11">{cadenceOf(plan)}</span>
           </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${formId}-note`}>Note</Label>
-            <Textarea id={`${formId}-note`} name="note" rows={3} maxLength={MAX_NOTE_LENGTH} />
-          </div>
-          {/* Honeypot: hidden from people and assistive tech; bots fill it in. */}
-          <div aria-hidden className="sr-only">
-            <input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" />
-          </div>
-          {error ? (
-            <p id={errorId} role="alert" className="text-13 text-danger">
-              {error}
-            </p>
-          ) : null}
-          <Button type="submit" variant="primary" disabled={pending} className="self-start">
-            Send
-          </Button>
-        </form>
-      ) : null}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${formId}-note`}>Note</Label>
+          <Textarea id={`${formId}-note`} name="note" rows={3} maxLength={MAX_NOTE_LENGTH} />
+        </div>
+        {/* Honeypot: hidden from people and assistive tech; bots fill it in. */}
+        <div aria-hidden className="sr-only">
+          <input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" />
+        </div>
+        {error ? (
+          <p id={errorId} role="alert" className="text-13 text-danger">
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" variant="primary" disabled={pending} className="self-start">
+          Send
+        </Button>
+      </form>
     </div>
   );
 }
