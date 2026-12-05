@@ -126,6 +126,20 @@ _Avoid_: Profile picture, photo
 What a user sends from the Feedback button at the foot of the nav: optionally a kind (Bug, Idea, Other), a text and at most one screenshot. Filed as a public GitHub issue on `matthaeusheer/leetlog` by `matthaeusheer-bot`, labelled `customer-feedback`, without the user's name or email. At most 5 per user in 24 hours. Never in the Demo. See ADR 0022.
 _Avoid_: Support ticket, bug report (a Bug is one kind), contact form
 
+## Improvement loop
+
+**Improvement proposal**:
+A PR from the daily agent run with one small improvement to LeetLog, implemented, tested and shown with screenshots, labelled `improvement-proposal`. At most one is open; the owner merges, revises or rejects it. See ADR 0025.
+_Avoid_: Suggestion, daily PR, feature request (that is Feedback from a user)
+
+**Owner feedback**:
+The owner's verdict on an Improvement proposal (accepted, revised, rejected) with their words, given through `/improvement-feedback` or on the PR. Recorded in the Improvement log. Not Feedback, which comes from users.
+_Avoid_: Review (a GitHub review is one way to give it), Feedback (the user's)
+
+**Lesson**:
+A short rule distilled from Owner feedback, in `docs/improvements/lessons.md`, followed by every later proposal and every UI or feature change.
+_Avoid_: Preference, guideline
+
 ## Library
 
 **Library**:

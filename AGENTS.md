@@ -24,7 +24,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 ### UI and working rules
 
-Read `docs/ui-rules.md` before any UI change.
+Read `docs/ui-rules.md` and `docs/improvements/lessons.md` (the owner's steer) before any UI or feature change.
 
 ### Proof of work in PRs
 
