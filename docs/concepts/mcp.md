@@ -24,7 +24,7 @@
 
 | Group | Tools | Notes |
 |---|---|---|
-| Read | `list_topics`, `list_items`, `search`, `get_template`, `get_pattern`, `get_problem` | `get_*` include links; Templates their code examples, Problems their Attempts |
+| Read | `list_topics`, `list_items`, `search`, `get_template`, `get_pattern`, `get_problem`, `get_attempt` | `get_template`, `get_pattern`, `get_problem` include links; Templates their code examples, Problems their Attempts + Submission summaries; `get_attempt`: Submissions in full (code, failing test). Submissions: read only |
 | Create | `create_template`, `create_pattern`, `add_code_example`, `log_attempt`, `link` | |
 | Change | `update_template`, `update_pattern`, `update_code_example`, `update_problem`, `update_attempt`, `unlink` | Partial; Templates and Patterns need `version` from `get_*`. Marked destructive: the client asks first |
 | Delete | `delete_template`, `delete_pattern`, `delete_problem`, `delete_attempt`, `delete_code_example` | Marked destructive |

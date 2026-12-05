@@ -271,7 +271,7 @@ export function registerReadTools(server: McpServer, ctx: McpContext) {
     {
       title: "Read a Problem",
       description:
-        "A Problem with its Attempts (newest first: date, minutes, outcome, reflection, redo date) and its links. By id or LeetCode number.",
+        "A Problem with its Attempts (newest first: date, minutes, outcome, reflection, redo date, and the code Submissions of that sitting in time order: verdict, language, tests passed, runtime; no code) and its links. By id or LeetCode number. Failed verdicts and low test counts show where the user struggled: read such an Attempt with get_attempt for the code.",
       inputSchema: {
         id: id.optional(),
         leetcode_number: z.number().int().positive().optional(),
@@ -290,9 +290,12 @@ export function registerReadTools(server: McpServer, ctx: McpContext) {
       const [attempts, names] = await Promise.all([
         ctx.supabase
           .from("attempts")
-          .select("id, attempted_on, time_taken_min, solved, reflection, redo_on")
+          .select(
+            "id, attempted_on, time_taken_min, solved, reflection, redo_on, submissions(id, submitted_at, status, language, passed_tests, total_tests, runtime_ms)",
+          )
           .eq("problem_id", data.id)
-          .order("attempted_on", { ascending: false }),
+          .order("attempted_on", { ascending: false })
+          .order("submitted_at", { referencedTable: "submissions" }),
         topicNames(ctx),
       ]);
       if (attempts.error) return dbFail(attempts.error);
@@ -303,6 +306,30 @@ export function registerReadTools(server: McpServer, ctx: McpContext) {
         attempts: attempts.data,
         links: await links(ctx, { kind: "problem", id: data.id }),
       });
+    },
+  );
+  server.registerTool(
+    "get_attempt",
+    {
+      title: "Read an Attempt",
+      description:
+        "An Attempt (date, minutes, outcome, reflection, redo date, its Problem) with every code Submission of that sitting in time order, in full: code, language, verdict, tests passed, runtime and memory, the failing test (input, output, expected) or the error. Shows where the user struggled and what the mistake was. Attempt ids come from get_problem.",
+      inputSchema: { id },
+      annotations: READ_ONLY,
+    },
+    async ({ id }) => {
+      const { data, error } = await ctx.supabase
+        .from("attempts")
+        .select(
+          "id, attempted_on, time_taken_min, solved, reflection, redo_on, problems(id, name, leetcode_number), submissions(id, submitted_at, site, status, language, code, passed_tests, total_tests, runtime_ms, runtime_percentile, memory_kb, memory_percentile, failed_input, actual_output, expected_output, error_message)",
+        )
+        .eq("id", id)
+        .order("submitted_at", { referencedTable: "submissions" })
+        .maybeSingle();
+      if (error) return dbFail(error);
+      if (!data) return fail("No Attempt with that id.");
+      const { problems, submissions, ...attempt } = data;
+      return ok({ ...attempt, problem: problems, submissions });
     },
   );
 }
