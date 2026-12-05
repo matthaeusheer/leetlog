@@ -1,6 +1,21 @@
 import { DIFFICULTIES, type Difficulty, SOLVE_STATUSES, type SolveStatus } from "@/lib/enums";
-import { COLUMN_LIMITS } from "@/lib/limits";
+import {
+  Invalid,
+  isoDate,
+  limit,
+  nullable,
+  object,
+  oneOf,
+  type Parsed,
+  parse,
+  text,
+  uuid,
+  wholeNumber,
+} from "./fields";
 import type { ProblemFacts, ProblemSite } from "./problem-facts";
+import { readSubmissions, type SubmissionInput } from "./submission-request";
+
+export type { Parsed } from "./fields";
 
 /** The body of `POST /api/extension/attempts` (docs/specs/browser-extension-grill.md). */
 export type AttemptRequest = {
@@ -19,9 +34,9 @@ export type AttemptRequest = {
     redo_on: string | null;
     reflection: string | null;
   };
+  /** Judged submits saved with the Attempt (ADR 0021); absent from a request without any. */
+  submissions?: SubmissionInput[];
 };
-
-export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const SITES: readonly ProblemSite[] = ["leetcode", "neetcode"];
 const MAX_MINUTES = 9999;
@@ -29,61 +44,6 @@ const MAX_MINUTES = 9999;
 const MAX_NUMBER = 1_000_000;
 /** A slug is not stored; this only bounds what is read. */
 const MAX_SLUG = 200;
-/** The database's text limits (src/lib/limits.ts). */
-const limit = (column: string) => COLUMN_LIMITS[column] as number;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-class Invalid extends Error {}
-
-type Fields = Record<string, unknown>;
-
-function object(value: unknown, path: string): Fields {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Invalid(`${path} must be an object`);
-  }
-  return value as Fields;
-}
-
-function nullable<T>(value: unknown, read: (value: unknown) => T): T | null {
-  return value === null ? null : read(value);
-}
-
-function uuid(value: unknown, path: string): string {
-  if (typeof value !== "string" || !UUID.test(value)) throw new Invalid(`${path} must be a uuid`);
-  return value;
-}
-
-function text(value: unknown, path: string, max: number, { required = false } = {}): string {
-  if (typeof value !== "string") throw new Invalid(`${path} must be text`);
-  if (value.length > max) throw new Invalid(`${path} must be at most ${max} characters`);
-  if (required && !value.trim()) throw new Invalid(`${path} must not be empty`);
-  return value;
-}
-
-function oneOf<T extends string>(value: unknown, allowed: readonly T[], path: string): T {
-  if (!allowed.includes(value as T))
-    throw new Invalid(`${path} must be one of ${allowed.join(", ")}`);
-  return value as T;
-}
-
-function wholeNumber(value: unknown, min: number, max: number): number | undefined {
-  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max
-    ? value
-    : undefined;
-}
-
-function isoDate(value: unknown, path: string): string {
-  if (typeof value !== "string" || !ISO_DATE.test(value)) {
-    throw new Invalid(`${path} must be a date (YYYY-MM-DD)`);
-  }
-  const date = new Date(`${value}T00:00:00Z`);
-  // Round-trips only for a day that exists (no 2026-02-30); 2026-13-01 is no date at all.
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
-    throw new Invalid(`${path} must be a date (YYYY-MM-DD)`);
-  }
-  return value;
-}
 
 function httpUrl(value: unknown, path: string): string {
   const raw = text(value, path, limit("problems.url"), { required: true });
@@ -141,25 +101,24 @@ function attempt(value: unknown): AttemptRequest["attempt"] {
 
 /** Reads an untrusted JSON body: only the known fields, each checked; the first fault is named. */
 export function parseAttemptRequest(input: unknown): Parsed<AttemptRequest> {
-  try {
+  return parse(() => {
     const raw = object(input, "body");
     const problem = object(raw.problem, "problem");
-    return {
-      ok: true,
-      value: {
-        problem: {
-          id: uuid(problem.id, "problem.id"),
-          facts: facts(problem.facts),
-          topic_id: nullable(problem.topic_id, (id) => uuid(id, "problem.topic_id")),
-          difficulty: nullable(problem.difficulty, (d) =>
-            oneOf(d, DIFFICULTIES, "problem.difficulty"),
-          ),
-        },
-        attempt: attempt(raw.attempt),
+    const request: AttemptRequest = {
+      problem: {
+        id: uuid(problem.id, "problem.id"),
+        facts: facts(problem.facts),
+        topic_id: nullable(problem.topic_id, (id) => uuid(id, "problem.topic_id")),
+        difficulty: nullable(problem.difficulty, (d) =>
+          oneOf(d, DIFFICULTIES, "problem.difficulty"),
+        ),
       },
+      attempt: attempt(raw.attempt),
     };
-  } catch (error) {
-    if (error instanceof Invalid) return { ok: false, error: error.message };
-    throw error;
-  }
+    // Without the key, the request is the one from before Submissions.
+    if (raw.submissions !== undefined) {
+      request.submissions = readSubmissions(raw.submissions, "submissions", { min: 0 });
+    }
+    return request;
+  });
 }

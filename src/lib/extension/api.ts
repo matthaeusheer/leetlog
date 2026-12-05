@@ -11,6 +11,12 @@ import { friendlyDbError } from "@/lib/limits";
 import type { Attempt, Problem, Topic } from "@/lib/types";
 import type { AttemptRequest } from "./attempt-request";
 import { matchProblem } from "./problem-facts";
+import {
+  type AppendedSubmissions,
+  MAX_SUBMISSIONS_PER_ATTEMPT,
+  type SubmissionInput,
+  type SubmissionsRequest,
+} from "./submission-request";
 
 export type ErrorCode =
   | "invalid"
@@ -33,8 +39,21 @@ export type ExtensionContext = {
   canCreateProblem: boolean;
 };
 
+/** A Submission as it is inserted: the Extension's, in one Attempt. */
+export type SubmissionRow = SubmissionInput & { attempt_id: string };
+/** What tells a stored Submission apart: its id, and LeetCode's id per site. */
+export type StoredSubmission = Pick<SubmissionInput, "id" | "site" | "external_id">;
+
+/** What saving Submissions needs from the database, as the signed-in user (RLS scopes it). */
+export type SubmissionStore = {
+  attemptExists(id: string): Promise<boolean>;
+  /** The user's stored Submissions with one of these ids or LeetCode ids. */
+  storedSubmissions(ids: string[], externalIds: string[]): Promise<StoredSubmission[]>;
+  insertSubmissions(rows: SubmissionRow[]): Promise<SaveError | null>;
+};
+
 /** What logging an Attempt needs from the database, as the signed-in user (RLS scopes it). */
-export type AttemptStore = {
+export type AttemptStore = SubmissionStore & {
   problems(): Promise<Pick<Problem, "id" | "name" | "leetcode_number">[]>;
   topicIds(): Promise<string[]>;
   saveAttempt(attempt: Attempt): Promise<SaveError | null>;
@@ -95,6 +114,9 @@ export async function authorize<V extends { kind: "user" | "demo" }>(
 /** A database refusal as an answer: the Free limit, a value it rejects, or anything else. */
 function saveFailure(error: SaveError): ApiError {
   if (isLimitError(error)) return fail(402, "limit", "No problems left on Free.");
+  if (error.hint === SUBMISSION_LIMIT) {
+    return invalid(`An attempt holds at most ${MAX_SUBMISSIONS_PER_ATTEMPT} submissions.`);
+  }
   if (error.orphan) {
     return serverError("The problem was saved without its attempt. Try again to complete it.");
   }
@@ -123,6 +145,8 @@ function newProblem(request: AttemptRequest["problem"]): Problem {
 
 /** Unique violation: here, another request saved a Problem with this number or name first. */
 const DUPLICATE = "23505";
+/** The hint of the database's refusal of a 51st Submission in an Attempt. */
+const SUBMISSION_LIMIT = "submission_limit_reached";
 
 /**
  * Logs the Attempt to the user's Problem these facts are about, or with a new Problem made from
@@ -155,7 +179,7 @@ export async function logAttempt(
     const winner = matchProblem(request.problem.facts, await store.problems());
     if (winner) return saveToProblem(store, request, winner.id);
   }
-  return error ? saveFailure(error) : logged(request, id);
+  return error ? saveFailure(error) : withSubmissions(store, request, id);
 }
 
 function attemptRow(request: AttemptRequest, problemId: string): Attempt {
@@ -175,7 +199,82 @@ async function saveToProblem(
   problemId: string,
 ): Promise<Answer<LoggedAttempt>> {
   const error = await store.saveAttempt(attemptRow(request, problemId));
-  return error ? saveFailure(error) : logged(request, problemId);
+  return error ? saveFailure(error) : withSubmissions(store, request, problemId);
+}
+
+/**
+ * The saved Attempt's Submissions, then the answer. When they fail, the Attempt stays saved and
+ * the answer is the failure: the Extension sends the same request again, which saves the Attempt
+ * in place and skips the Submissions already stored.
+ */
+async function withSubmissions(
+  store: AttemptStore,
+  request: AttemptRequest,
+  problemId: string,
+): Promise<Answer<LoggedAttempt>> {
+  const submissions = request.submissions ?? [];
+  if (submissions.length) {
+    const error = await saveSubmissions(store, request.attempt.id, submissions);
+    if (error) return saveFailure(error);
+  }
+  return logged(request, problemId);
+}
+
+const sameSubmit = (a: StoredSubmission, b: StoredSubmission) =>
+  a.id === b.id || (a.external_id !== null && a.site === b.site && a.external_id === b.external_id);
+
+/** The Submissions not stored yet, each submit once (by id, and by LeetCode id per site). */
+async function unsaved(
+  store: SubmissionStore,
+  submissions: SubmissionInput[],
+): Promise<SubmissionInput[]> {
+  const externalIds = submissions.flatMap((s) => (s.external_id === null ? [] : [s.external_id]));
+  const known: StoredSubmission[] = [
+    ...(await store.storedSubmissions(
+      submissions.map((s) => s.id),
+      [...new Set(externalIds)],
+    )),
+  ];
+  const fresh: SubmissionInput[] = [];
+  for (const submission of submissions) {
+    if (known.some((row) => sameSubmit(row, submission))) continue;
+    known.push(submission);
+    fresh.push(submission);
+  }
+  return fresh;
+}
+
+/**
+ * Inserts the Submissions this Attempt does not hold yet; repeating it stores nothing twice. When
+ * another request stored one of the same LeetCode submits in between, the insert fails on the key
+ * and is tried once more without it.
+ */
+async function saveSubmissions(
+  store: SubmissionStore,
+  attemptId: string,
+  submissions: SubmissionInput[],
+): Promise<SaveError | null> {
+  let error: SaveError | null = null;
+  for (let tries = 0; tries < 2; tries++) {
+    const rows = (await unsaved(store, submissions)).map((s) => ({ ...s, attempt_id: attemptId }));
+    if (!rows.length) return null;
+    error = await store.insertSubmissions(rows);
+    if (error?.code !== DUPLICATE) return error;
+  }
+  return error;
+}
+
+/** Adds Submissions to one of the user's Attempts (a submit after the Attempt was saved). */
+export async function appendSubmissions(
+  store: SubmissionStore,
+  request: SubmissionsRequest,
+): Promise<Answer<AppendedSubmissions>> {
+  // RLS refuses a row in someone else's Attempt too; this names it, as for a Topic.
+  if (!(await store.attemptExists(request.attempt_id))) {
+    return invalid("attempt_id is not one of your Attempts");
+  }
+  const error = await saveSubmissions(store, request.attempt_id, request.submissions);
+  return error ? saveFailure(error) : { status: 200, body: { attemptId: request.attempt_id } };
 }
 
 function logged(request: AttemptRequest, problemId: string): Answer<LoggedAttempt> {

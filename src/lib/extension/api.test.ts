@@ -3,13 +3,18 @@ import { DemoUnavailableError } from "@/lib/demo/token-cache";
 import type { Attempt, Problem } from "@/lib/types";
 import {
   type AttemptStore,
+  appendSubmissions,
   authorize,
   checkWriteRequest,
   contextBody,
   logAttempt,
   respond,
+  type StoredSubmission,
+  type SubmissionRow,
+  type SubmissionStore,
 } from "./api";
 import type { AttemptRequest } from "./attempt-request";
+import type { SubmissionInput } from "./submission-request";
 
 const NEW_ID = "0b6f1c1e-2c4f-4c55-9d43-6f1f1a3c9e01";
 const ATTEMPT_ID = "6a1e9d3b-8f5c-4e2a-b1d7-2c9e4f0a7b12";
@@ -45,6 +50,30 @@ function request(overrides: Partial<AttemptRequest["problem"]["facts"]> = {}): A
 }
 
 type Saved = { problem?: Problem; attempt: Attempt };
+type DbError = { message: string; code?: string; hint?: string | null };
+
+/** Submissions over an in-memory table; `fail` answers every insert with that error. */
+function fakeSubmissions(
+  stored: StoredSubmission[] = [],
+  fail: DbError | null = null,
+  attempts: string[] = [ATTEMPT_ID],
+) {
+  const inserted: SubmissionRow[][] = [];
+  const store: SubmissionStore = {
+    attemptExists: async (id) => attempts.includes(id),
+    storedSubmissions: async (ids, externalIds) =>
+      stored.filter(
+        (row) =>
+          ids.includes(row.id) ||
+          (row.external_id !== null && externalIds.includes(row.external_id)),
+      ),
+    insertSubmissions: async (rows) => {
+      inserted.push(rows);
+      return fail;
+    },
+  };
+  return { store, inserted };
+}
 
 /** A store over an in-memory list; `fail` answers every save with that error. */
 function fakeStore(
@@ -53,6 +82,7 @@ function fakeStore(
 ) {
   const saved: Saved[] = [];
   const store: AttemptStore = {
+    ...fakeSubmissions().store,
     problems: async () => problems,
     topicIds: async () => [TOPIC_ID],
     saveAttempt: async (attempt) => {
@@ -271,6 +301,7 @@ describe("logAttempt when the database disagrees with the match", () => {
     let problems: { id: string; name: string; leetcode_number: number | null }[] = [];
     const saved: Saved[] = [];
     const store: AttemptStore = {
+      ...fakeSubmissions().store,
       problems: async () => problems,
       topicIds: async () => [TOPIC_ID],
       saveProblemWithAttempt: async (problem, attempt) => {
@@ -304,6 +335,201 @@ describe("logAttempt when the database disagrees with the match", () => {
       body: { error: expect.any(String), code: "invalid" },
     });
     expect(saved).toEqual([]);
+  });
+});
+
+const SUBMISSION_ID = "9c2d4e6f-1a3b-4c5d-8e7f-0a1b2c3d4e5f";
+const OTHER_ATTEMPT = "7b2f0e4c-9a6d-4f3b-82e8-3d0f5a1b8c23";
+
+function submission(overrides: Partial<SubmissionInput> = {}): SubmissionInput {
+  return {
+    id: SUBMISSION_ID,
+    submitted_at: "2026-12-05T10:15:30.000Z",
+    site: "leetcode",
+    external_id: "1458822731",
+    status: "wrong_answer",
+    language: "python3",
+    code: "class Solution: ...",
+    runtime_ms: null,
+    memory_kb: null,
+    runtime_percentile: null,
+    memory_percentile: null,
+    passed_tests: 41,
+    total_tests: 63,
+    failed_input: "[3,3]\n6",
+    actual_output: "[]",
+    expected_output: "[0,1]",
+    error_message: null,
+    ...overrides,
+  };
+}
+
+const second = () =>
+  submission({ id: "1f2e3d4c-5b6a-4978-8a7b-6c5d4e3f2a1b", external_id: "1458822999" });
+const inAttempt = (input: SubmissionInput) => ({ ...input, attempt_id: ATTEMPT_ID });
+
+/** An Attempt store for the user's "Two Sum", its Submissions in `submissions`. */
+function attemptStoreWith(submissions: ReturnType<typeof fakeSubmissions>) {
+  const { store, saved } = fakeStore([{ id: "mine", name: "Two Sum", leetcode_number: 1 }]);
+  return { store: { ...store, ...submissions.store }, saved };
+}
+
+describe("logAttempt with Submissions", () => {
+  it("saves the Submissions in the Attempt it logged", async () => {
+    const submissions = fakeSubmissions();
+    const { store, saved } = attemptStoreWith(submissions);
+    const result = await logAttempt(store, { ...request(), submissions: [submission(), second()] });
+    expect(result).toEqual({
+      status: 200,
+      body: { problemId: "mine", attemptId: ATTEMPT_ID, created: false },
+    });
+    expect(saved).toHaveLength(1);
+    expect(submissions.inserted).toEqual([[inAttempt(submission()), inAttempt(second())]]);
+  });
+
+  it("saves the Attempt alone when it has no Submissions", async () => {
+    for (const body of [request(), { ...request(), submissions: [] }]) {
+      const submissions = fakeSubmissions();
+      const { store, saved } = attemptStoreWith(submissions);
+      expect((await logAttempt(store, body)).status).toBe(200);
+      expect(saved).toHaveLength(1);
+      expect(submissions.inserted).toEqual([]);
+    }
+  });
+
+  it("skips Submissions a retry already stored, by id or LeetCode id", async () => {
+    const third = submission({ id: "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d", external_id: null });
+    const submissions = fakeSubmissions([
+      { id: SUBMISSION_ID, site: "leetcode", external_id: "1458822731" },
+      // The same LeetCode submit, stored by another request under another id.
+      { id: "ffffffff-6e7f-4a8b-9c0d-1e2f3a4b5c6d", site: "leetcode", external_id: "1458822999" },
+    ]);
+    const { store } = attemptStoreWith(submissions);
+    const result = await logAttempt(store, {
+      ...request(),
+      submissions: [submission(), second(), third],
+    });
+    expect(result.status).toBe(200);
+    expect(submissions.inserted).toEqual([[inAttempt(third)]]);
+  });
+
+  it("keeps a NeetCode row with the same id apart", async () => {
+    const submissions = fakeSubmissions([
+      { id: "ffffffff-6e7f-4a8b-9c0d-1e2f3a4b5c6d", site: "neetcode", external_id: "1458822731" },
+    ]);
+    const { store } = attemptStoreWith(submissions);
+    await logAttempt(store, { ...request(), submissions: [submission()] });
+    expect(submissions.inserted).toEqual([[inAttempt(submission())]]);
+  });
+
+  it("sends a LeetCode id the request repeats once", async () => {
+    const submissions = fakeSubmissions();
+    const { store } = attemptStoreWith(submissions);
+    const twin = submission({ id: "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d" });
+    await logAttempt(store, { ...request(), submissions: [submission(), twin] });
+    expect(submissions.inserted).toEqual([[inAttempt(submission())]]);
+  });
+
+  it("inserts nothing when every Submission is stored already", async () => {
+    const submissions = fakeSubmissions([
+      { id: SUBMISSION_ID, site: "leetcode", external_id: "1458822731" },
+    ]);
+    const { store } = attemptStoreWith(submissions);
+    const result = await logAttempt(store, { ...request(), submissions: [submission()] });
+    expect(result.status).toBe(200);
+    expect(submissions.inserted).toEqual([]);
+  });
+
+  it("answers 400 when the Attempt would hold more than 50", async () => {
+    const submissions = fakeSubmissions([], {
+      message: "submission_limit_reached",
+      code: "P0001",
+      hint: "submission_limit_reached",
+    });
+    const { store } = attemptStoreWith(submissions);
+    expect(await logAttempt(store, { ...request(), submissions: [submission()] })).toEqual({
+      status: 400,
+      body: { error: expect.stringMatching(/50/), code: "invalid" },
+    });
+  });
+
+  it("answers 500 when the Submissions cannot be saved, so the Extension tries again", async () => {
+    const submissions = fakeSubmissions([], { message: "connection reset" });
+    const { store } = attemptStoreWith(submissions);
+    expect(await logAttempt(store, { ...request(), submissions: [submission()] })).toEqual({
+      status: 500,
+      body: { error: "connection reset", code: "server_error" },
+    });
+  });
+
+  it("saves no Submissions when the Attempt was refused", async () => {
+    const submissions = fakeSubmissions();
+    const { store: failing } = fakeStore([{ id: "mine", name: "Two Sum", leetcode_number: 1 }], {
+      message: "refused",
+      code: "23514",
+    });
+    const store = { ...failing, ...submissions.store };
+    const result = await logAttempt(store, { ...request(), submissions: [submission()] });
+    expect(result.status).toBe(400);
+    expect(submissions.inserted).toEqual([]);
+  });
+});
+
+describe("appendSubmissions", () => {
+  it("adds the Submissions to the user's Attempt", async () => {
+    const submissions = fakeSubmissions();
+    const result = await appendSubmissions(submissions.store, {
+      attempt_id: ATTEMPT_ID,
+      submissions: [submission()],
+    });
+    expect(result).toEqual({ status: 200, body: { attemptId: ATTEMPT_ID } });
+    expect(submissions.inserted).toEqual([[inAttempt(submission())]]);
+  });
+
+  it("refuses an Attempt that is not the user's, saving nothing", async () => {
+    const submissions = fakeSubmissions();
+    const result = await appendSubmissions(submissions.store, {
+      attempt_id: OTHER_ATTEMPT,
+      submissions: [submission()],
+    });
+    expect(result).toEqual({ status: 400, body: { error: expect.any(String), code: "invalid" } });
+    expect(submissions.inserted).toEqual([]);
+  });
+
+  it("is safe to repeat", async () => {
+    const submissions = fakeSubmissions([
+      { id: SUBMISSION_ID, site: "leetcode", external_id: "1458822731" },
+    ]);
+    const result = await appendSubmissions(submissions.store, {
+      attempt_id: ATTEMPT_ID,
+      submissions: [submission()],
+    });
+    expect(result.status).toBe(200);
+    expect(submissions.inserted).toEqual([]);
+  });
+
+  it("tries once more when another request stored the same LeetCode id in between", async () => {
+    const stored: StoredSubmission[] = [];
+    const inserted: SubmissionRow[][] = [];
+    const store: SubmissionStore = {
+      attemptExists: async () => true,
+      storedSubmissions: async () => stored,
+      insertSubmissions: async (rows) => {
+        inserted.push(rows);
+        if (inserted.length > 1) return null;
+        stored.push({ id: "theirs", site: "leetcode", external_id: "1458822731" });
+        return { message: "duplicate key", code: "23505" };
+      },
+    };
+    const result = await appendSubmissions(store, {
+      attempt_id: ATTEMPT_ID,
+      submissions: [submission(), second()],
+    });
+    expect(result.status).toBe(200);
+    expect(inserted).toEqual([
+      [inAttempt(submission()), inAttempt(second())],
+      [inAttempt(second())],
+    ]);
   });
 });
 

@@ -22,6 +22,7 @@ const empty = (): ExportData => ({
   topics: [],
   problems: [],
   attempts: [],
+  submissions: [],
   templates: [],
   code_examples: [],
   patterns: [],
@@ -58,6 +59,20 @@ describe("loadExportData", () => {
       return [];
     });
     expect(seen.sort()).toEqual(Object.keys(EXPORT_TABLES).sort());
+  });
+
+  it("includes the Submissions with their code and results", () => {
+    const columns = EXPORT_TABLES.submissions.split(", ");
+    expect(columns).toEqual(
+      expect.arrayContaining([
+        "id",
+        "attempt_id",
+        "submitted_at",
+        "status",
+        "code",
+        "failed_input",
+      ]),
+    );
   });
 
   it("never selects user_id or search vectors", () => {

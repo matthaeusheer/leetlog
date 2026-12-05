@@ -508,6 +508,83 @@ export type Database = {
         }
         Relationships: []
       }
+      submissions: {
+        Row: {
+          actual_output: string | null
+          attempt_id: string
+          code: string | null
+          created_at: string
+          error_message: string | null
+          expected_output: string | null
+          external_id: string | null
+          failed_input: string | null
+          id: string
+          language: string | null
+          memory_kb: number | null
+          memory_percentile: number | null
+          passed_tests: number | null
+          runtime_ms: number | null
+          runtime_percentile: number | null
+          site: string
+          status: string
+          submitted_at: string
+          total_tests: number | null
+          user_id: string
+        }
+        Insert: {
+          actual_output?: string | null
+          attempt_id: string
+          code?: string | null
+          created_at?: string
+          error_message?: string | null
+          expected_output?: string | null
+          external_id?: string | null
+          failed_input?: string | null
+          id?: string
+          language?: string | null
+          memory_kb?: number | null
+          memory_percentile?: number | null
+          passed_tests?: number | null
+          runtime_ms?: number | null
+          runtime_percentile?: number | null
+          site: string
+          status: string
+          submitted_at: string
+          total_tests?: number | null
+          user_id?: string
+        }
+        Update: {
+          actual_output?: string | null
+          attempt_id?: string
+          code?: string | null
+          created_at?: string
+          error_message?: string | null
+          expected_output?: string | null
+          external_id?: string | null
+          failed_input?: string | null
+          id?: string
+          language?: string | null
+          memory_kb?: number | null
+          memory_percentile?: number | null
+          passed_tests?: number | null
+          runtime_ms?: number | null
+          runtime_percentile?: number | null
+          site?: string
+          status?: string
+          submitted_at?: string
+          total_tests?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submissions_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "attempts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telemetry_events: {
         Row: {
           created_at: string
