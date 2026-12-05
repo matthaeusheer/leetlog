@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { readFacts } from "./log-form";
+import { readFacts, readPrefill } from "./log-form";
 import { Panel, type PanelMode } from "./panel";
 
 // Light or dark like the system, following it live (before the first paint: not deferred).
@@ -12,18 +12,22 @@ const params = new URLSearchParams(window.location.search);
 const mode: PanelMode = params.get("mode") === "drawer" ? "drawer" : "popup";
 document.documentElement.dataset.mode = mode;
 
-/** A problem handed in (`?facts=<JSON>`): the in-page drawer's (#379). */
-function factsParam() {
-  const raw = params.get("facts");
+/** JSON handed in by the drawer (`?facts=`, `?prefill=`), checked by `read`; null if malformed. */
+function jsonParam<T>(name: string, read: (value: unknown) => T | null): T | null {
+  const raw = params.get(name);
   if (!raw) return null;
   try {
-    return readFacts(JSON.parse(raw));
+    return read(JSON.parse(raw));
   } catch {
     return null;
   }
 }
 
+const facts = jsonParam("facts", readFacts);
+const prefill = jsonParam("prefill", readPrefill);
+
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.getElementById("root");
-  if (root) createRoot(root).render(<Panel mode={mode} facts={factsParam()} />);
+  if (root)
+    createRoot(root).render(<Panel mode={mode} opened={facts ? { facts, prefill } : null} />);
 });
