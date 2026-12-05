@@ -28,7 +28,7 @@ Logins, App errors, Web Vitals and the funnel events are recorded only where the
 
 | Row | Panels |
 |---|---|
-| **DORA** | 4 tiles, last 30 d, coloured by DORA tier (Elite green, High blue, Medium orange, Low red): Deployment Frequency, Lead Time for Changes, Change Failure Rate, Failed Deployment Recovery Time · each tile's daily trend below it · Production Deployments per Day |
+| **DORA (Last 30 d)** | 4 tiles, last 30 d, coloured by DORA tier (Elite green, High blue, Medium orange, Low red): Deployment Frequency, Lead Time for Changes, Change Failure Rate, Recovery Time (DORA's Failed Deployment Recovery Time) · each tile's daily trend below it (Failure Rate Trend: failed-deployment count in the tooltip) · Production Deployments per Day |
 | **Delivery** | 4 tiles: PRs Merged (30 d), PR Cycle Time (30 d, median opened → merged), Open PRs, Oldest Open PR (age) · below them: PRs Merged per Day (stacked by author: Owner, Agent, Renovate, Other), PR Cycle Time (Trailing 30 d), Open PRs Over Time (count, oldest age on the right axis) |
 | **Codebase** | 4 tiles: Lines of Code (now), Main Pipeline Success (30 d; green ≥ 90 %, orange ≥ 75 %, red below), Main Pipeline Duration (30 d, median of successful runs), PR Size (30 d, median Lines changed) · Lines of Code by Area (stacked) · PRs by Size (30 d, XS ≤ 10, S ≤ 100, M ≤ 400, L ≤ 1,000, XL > 1,000 Lines changed) |
 | **Collector** (collapsed) | Code Data Age |

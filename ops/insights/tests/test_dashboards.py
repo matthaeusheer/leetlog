@@ -478,17 +478,17 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
     TITLE = "LeetLog Code Insights"
     EXPECTED = [
         (
-            "DORA",
+            "DORA (Last 30 d)",
             [
-                ("Deployment Frequency (30 d)", 0, 6, 5),
-                ("Lead Time for Changes (30 d)", 6, 6, 5),
-                ("Change Failure Rate (30 d)", 12, 6, 5),
-                ("Failed Deployment Recovery Time (30 d)", 18, 6, 5),
+                ("Deployment Frequency", 0, 6, 5),
+                ("Lead Time for Changes", 6, 6, 5),
+                ("Change Failure Rate", 12, 6, 5),
+                ("Recovery Time", 18, 6, 5),
                 # each tile's trend right below it
-                ("Deployment Frequency (Trailing 30 d)", 0, 6, 8),
-                ("Lead Time (Trailing 30 d)", 6, 6, 8),
-                ("Change Failure Rate (Trailing 30 d)", 12, 6, 8),
-                ("Recovery Time (Trailing 30 d)", 18, 6, 8),
+                ("Deployment Trend", 0, 6, 8),
+                ("Lead Time Trend", 6, 6, 8),
+                ("Failure Rate Trend", 12, 6, 8),
+                ("Recovery Time Trend", 18, 6, 8),
                 ("Production Deployments per Day", 0, 24, 7),
             ],
         ),
@@ -521,26 +521,26 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
     ]
     # Title -> (metric, unit, threshold steps from the grill doc's DORA tiers, no-data text)
     TILES = {
-        "Deployment Frequency (30 d)": (
+        "Deployment Frequency": (
             "leetlog_code_releases_deployed_30d",
             "short",
             [("red", None), ("orange", 1), ("blue", 4), ("green", 30)],
             "No Deployments",
         ),
-        "Lead Time for Changes (30 d)": (
+        "Lead Time for Changes": (
             "leetlog_code_lead_time_seconds_30d",
             "s",
             [("green", None), ("blue", 86400), ("orange", 7 * 86400), ("red", 30 * 86400)],
             "No Deployments",
         ),
         # <= 5 % is Elite: the next tier starts just above it
-        "Change Failure Rate (30 d)": (
+        "Change Failure Rate": (
             "leetlog_code_change_failure_ratio_30d",
             "percentunit",
             [("green", None), ("blue", 0.0501), ("orange", 0.1001), ("red", 0.1501)],
             "No Deployments",
         ),
-        "Failed Deployment Recovery Time (30 d)": (
+        "Recovery Time": (
             "leetlog_code_recovery_time_seconds_30d",
             "s",
             [("green", None), ("blue", 3600), ("orange", 86400), ("red", 7 * 86400)],
@@ -561,7 +561,7 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
 
     def test_collector_row_is_collapsed_and_dora_is_not(self):
         rows = {p["title"]: p["collapsed"] for p in self.dashboard["panels"] if p["type"] == "row"}
-        self.assertEqual(rows, {"DORA": False, "Delivery": False, "Codebase": False, "Collector": True})
+        self.assertEqual(rows, {"DORA (Last 30 d)": False, "Delivery": False, "Codebase": False, "Collector": True})
 
     def test_every_panel_reads_victoriametrics_and_only_contract_metrics(self):
         for panel in all_panels(self.dashboard):
