@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AgentChat } from "@/features/landing/agent-chat";
 import { ExtensionSection } from "@/features/landing/extension-section";
 import { Faq } from "@/features/landing/faq";
 import { Hero } from "@/features/landing/hero";
@@ -36,6 +37,7 @@ export default function HomePage() {
       />
       <Hero />
       <Showcase />
+      <AgentChat />
       <ExtensionSection />
       <Pricing />
       <Faq />
