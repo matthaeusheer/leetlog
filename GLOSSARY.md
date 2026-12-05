@@ -116,6 +116,12 @@ _Avoid_: Username, handle, nickname
 A user's picture, shown in the user menu. Their own upload, else the picture their sign-in provider gave, else a generated one (a gradient with their Display Name's initial, coloured from their stable user id so a rename does not change it). An upload may be up to 5 MB; it is shrunk to a small square before it is stored.
 _Avoid_: Profile picture, photo
 
+## Feedback
+
+**Feedback**:
+What a user sends from the Feedback button at the foot of the nav: optionally a kind (Bug, Idea, Other), a text and at most one screenshot. Filed as a public GitHub issue on `matthaeusheer/leetlog` by `matthaeusheer-bot`, labelled `customer-feedback`, without the user's name or email. At most 5 per user in 24 hours. Never in the Demo. See ADR 0022.
+_Avoid_: Support ticket, bug report (a Bug is one kind), contact form
+
 ## Library
 
 **Library**:
