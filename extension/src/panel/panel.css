@@ -1,0 +1,43 @@
+/* The Log panel's styles: LeetLog's tokens and the UI primitives it reuses (pnpm ext:build). */
+@import "tailwindcss" source(none);
+@import "../../../src/styles/tokens.css";
+
+@source "..";
+@source "../../../src/components/ui";
+
+@font-face {
+  font-family: "Geist";
+  src: url("fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+:root {
+  --font-geist-sans: "Geist";
+  --font-geist-mono: "Geist Mono";
+}
+
+body {
+  overflow: hidden;
+}
+
+/* The toolbar popup has a fixed size; in a page (the drawer, #379) the panel fills its frame. */
+html[data-mode="popup"] body {
+  width: 400px;
+  height: 600px;
+}
+html[data-mode="drawer"],
+html[data-mode="drawer"] body {
+  height: 100%;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
