@@ -22,6 +22,7 @@ const own = (
 
 export const DEMO_PROFILE: Profile = {
   seed: "leetlog-demo-v1",
+  submissions: 12,
   phases: [
     // An active phase about four months ago: fundamentals, easy and medium.
     {
@@ -207,6 +208,7 @@ export const PERSONAS: Persona[] = [
     knowledge: { templates: [TWO_PTR], patterns: [WINDOW_UPDATE] },
     profile: {
       seed: "persona-fiona",
+      submissions: 6,
       phases: [
         phase(
           21,
@@ -245,6 +247,7 @@ export const PERSONAS: Persona[] = [
     // Exactly at the Free Problem limit (20).
     profile: {
       seed: "persona-frank",
+      submissions: 8,
       phases: [
         phase(
           75,
@@ -299,6 +302,7 @@ export const PERSONAS: Persona[] = [
       // Picked by trying seeds: with this one his chart falls steadily for every difficulty
       // (a test checks it) and no day has more than three Attempts.
       seed: "persona-peter-3627",
+      submissions: 10,
       phases: [
         // Warm-up, before the chart's 14 weeks: the basics.
         phase(160, 100, 7, 0.35, [
@@ -363,6 +367,7 @@ export const PERSONAS: Persona[] = [
     knowledge: { templates: TEMPLATES.map((t) => t.name), patterns: PATTERNS.map((p) => p.title) },
     profile: {
       seed: "persona-lulu",
+      submissions: 10,
       phases: [
         phase(170, 120, 15, 0.4, [
           lc(217),
@@ -445,6 +450,7 @@ export const PERSONAS: Persona[] = [
     // over the Free limit, nothing logged in the last two months.
     profile: {
       seed: "persona-larry",
+      submissions: 6,
       phases: [
         phase(230, 170, 14, 0.4, [
           lc(217),
