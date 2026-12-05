@@ -4,6 +4,7 @@ import Image from "next/image";
 import * as React from "react";
 import { cn } from "@/lib/cn";
 import { LandingContainer } from "./landing-container";
+import { useOnScreen, usePrefersReducedMotion } from "./motion";
 import {
   keyIndex,
   nextIndex,
@@ -35,41 +36,6 @@ function BrowserFrame({ children }: { children: React.ReactNode }) {
       {children}
     </div>
   );
-}
-
-/** True while the user asks for less motion; the carousel then never turns by itself. */
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = React.useState(true);
-  React.useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return reduced;
-}
-
-/** True while `ref`'s element is on screen and the tab is visible. */
-function useOnScreen(ref: React.RefObject<Element | null>) {
-  const [intersecting, setIntersecting] = React.useState(false);
-  const [tabVisible, setTabVisible] = React.useState(true);
-  React.useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setIntersecting(entry.isIntersecting), {
-      threshold: 0.4,
-    });
-    observer.observe(element);
-    const onVisibility = () => setTabVisible(document.visibilityState === "visible");
-    onVisibility();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [ref]);
-  return intersecting && tabVisible;
 }
 
 /**
