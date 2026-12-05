@@ -124,6 +124,34 @@ export function GraphSkeleton() {
   return <ListPageSkeleton title="Graph" search="Search graph..." />;
 }
 
+/** Skills: its title, then the Investment and Speed cards. */
+export function SkillsSkeleton() {
+  return (
+    <PageColumn>
+      <PageHeader title="Skills" />
+      <Loading />
+      <div className="flex flex-col gap-4">
+        <Card>
+          <CardHeader title="Investment" />
+          <div className="flex flex-col gap-2 px-4 pb-4">
+            {["a", "b", "c", "d", "e", "f"].map((key) => (
+              <Skeleton key={key} className="h-6" />
+            ))}
+          </div>
+        </Card>
+        <Card>
+          <CardHeader title="Speed" />
+          <div className="flex flex-col gap-2 px-4 pb-4">
+            {["a", "b", "c", "d"].map((key) => (
+              <Skeleton key={key} className="h-6" />
+            ))}
+          </div>
+        </Card>
+      </div>
+    </PageColumn>
+  );
+}
+
 /** Any other page: a title-less column of blocks. */
 export function PageSkeleton() {
   return (

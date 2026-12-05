@@ -88,6 +88,12 @@ Under Recent (`SolveTimeChart`):
 - Legend: the difficulty words in the Recent rows; the hover box names each difficulty beside a short piece of its line.
 - No data: no chart.
 
+### Skills: Investment and Speed
+- **Investment** (`InvestmentChart`): ridgeline, one lane per Topic in Topic order; area `solid` tint at 30 percent, 1.5px `line` edge, monotone curve. One scale for all lanes: the highest weekly share fills a lane.
+- Untouched Topic: flat `gray-6` baseline, name in `gray-9`. Months only on the axis; every other month below `sm` past six. No legend.
+- **Speed** (`SpeedTable`): compact, median per Topic × difficulty. Cell vs the difficulty's own median: below 0.8 green, 1.25+ amber, 1.75+ red (`tint-chip`), else plain. Under 2 solves: plain. None: `–` in `gray-8`.
+- Tooltips on data only (`useChartTooltip`; one shows at a time). Keyboard: one tab stop per chart, arrows move.
+
 ### How much color, where
 Color is spent where it carries meaning, and only once per row:
 
@@ -163,7 +169,7 @@ Color is spent where it carries meaning, and only once per row:
 lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
 ## Layout
-- **Left vertical nav** (220px): wordmark (links to the public page, `/home`; so does the phone drawer's), six views with `g d / g t / g e / g p / g g / g l`, then user menu (Google profile picture, else the email's initial), theme toggle and collapse button at the bottom. Content column (`PageColumn`, max 72rem) to its right.
+- **Left vertical nav** (220px): wordmark (links to the public page, `/home`; so does the phone drawer's), seven views with `g d / g t / g e / g p / g g / g s / g l`, then user menu (Google profile picture, else the email's initial), theme toggle and collapse button at the bottom. Content column (`PageColumn`, max 72rem) to its right.
 - Icon-only rail: 56px.
 - Nav items: no inline key hints. One tooltip per item, labelled or icon-only: "Go to Tracker" + chips `G` then `T` (`goShortcut`).
 

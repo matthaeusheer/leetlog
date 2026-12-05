@@ -8,6 +8,8 @@ type State = { x: number; y: number; content: React.ReactNode } | null;
 
 const OFFSET = 12;
 const MARGIN = 8;
+/** The chart whose tooltip shows: one at a time on the page, so a new one closes the last. */
+let shown: (() => void) | null = null;
 
 /**
  * Hover tooltip rendered in a portal with fixed positioning, so scroll
@@ -16,6 +18,15 @@ const MARGIN = 8;
  */
 export function useChartTooltip() {
   const [state, setState] = useState<State>(null);
+  const hide = useCallback(() => setState(null), []);
+  const open = useCallback(
+    (next: NonNullable<State>) => {
+      if (shown !== hide) shown?.();
+      shown = hide;
+      setState(next);
+    },
+    [hide],
+  );
 
   const show = useCallback(
     (
@@ -33,14 +44,18 @@ export function useChartTooltip() {
         x = box.left + box.width / 2;
         y = box.top;
       }
-      setState({ x, y, content });
+      open({ x, y, content });
     },
-    [],
+    [open],
   );
-  const hide = useCallback(() => setState(null), []);
+  /** Above a point in the viewport, for values reached by keyboard rather than the pointer. */
+  const showAt = useCallback(
+    (x: number, y: number, content: React.ReactNode) => open({ x, y, content }),
+    [open],
+  );
 
   const node = state ? <Tooltip {...state} /> : null;
-  return { show, hide, node };
+  return { show, showAt, hide, node };
 }
 
 function Tooltip({ x, y, content }: { x: number; y: number; content: React.ReactNode }) {

@@ -113,6 +113,18 @@ describe("monthTicks", () => {
       expect(tick.at).toBeLessThanOrEqual(1);
     }
   });
+
+  it("takes the buckets' length, for weekly buckets", () => {
+    const weeks = [
+      { from: "2026-11-01", to: "2026-11-07" },
+      { from: "2026-11-08", to: "2026-11-14" },
+      { from: "2026-11-15", to: "2026-11-21" },
+      { from: "2026-11-22", to: "2026-11-28" },
+      { from: "2026-11-29", to: "2026-12-05" },
+    ];
+    // 4 Nov (middle of the first week) to 1 Dec is 27 days of 28.
+    expect(monthTicks(weeks, 7)).toEqual([{ label: "Dec", at: 27 / 28 }]);
+  });
 });
 
 describe("trendCeiling", () => {
