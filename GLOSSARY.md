@@ -9,8 +9,16 @@ A single LeetCode problem in the user's log, identified by its name or LeetCode 
 _Avoid_: Question, item, entry
 
 **Attempt**:
-One sitting at a Problem on a given date, with its time, outcome and reflection. A Problem has one or more Attempts.
-_Avoid_: Try, submission, log entry
+One sitting at a Problem on a given date, with its time, outcome and reflection. A Problem has one or more Attempts; an Attempt has zero or more Submissions.
+_Avoid_: Try, log entry (a Submission is one judged submit within it)
+
+**Submission**:
+One judged submit of code on LeetCode or NeetCode during an Attempt: the code, its language, the verdict (Accepted, Wrong Answer, Time Limit Exceeded …), tests passed, runtime and memory, and the failing test or error. Run code is not one. Recorded by the Extension when the Attempt is saved, and appended while the same day goes on. Read in the Attempt view and by Agents; never typed in by hand.
+_Avoid_: Solution, run, code snapshot
+
+**Attempt view**:
+The second stage of a Problem's sheet: one Attempt, wider, with its date, minutes, Solved?, redo date, Reflection and Submissions (a list, and the chosen one's code). Opened by the Attempt's date (problem sheet, Tracker grid, Dashboard Recent); Back returns to the Problem. It is where an Attempt is edited.
+_Avoid_: Attempt page, attempt detail, attempt modal
 
 **Draft attempt**:
 An Attempt being logged that is not saved yet: the highlighted row in the Tracker with today's date. The first value entered, or Done, makes it an Attempt; Esc or leaving it untouched forgets it, together with its Problem when that is new too. At most one at a time, and it counts nowhere. An Attempt whose saving failed is not a draft any more but keeps its values in the Tracker, marked as not saved, until it is saved or deleted.
@@ -194,7 +202,7 @@ The Extension's attempt form: a card at the top right of a problem page after an
 _Avoid_: Popup (only the toolbar variant is one), sidebar, overlay
 
 **Accepted submission**:
-A submission LeetCode or NeetCode judged Accepted. Running the sample tests is not one.
+A Submission LeetCode or NeetCode judged Accepted. Running the sample tests is not one.
 _Avoid_: Solve, pass, success
 
 **Active time**:
