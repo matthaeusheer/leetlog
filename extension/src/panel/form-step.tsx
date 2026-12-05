@@ -11,14 +11,14 @@ import { todayIso } from "@/lib/dates";
 import { DIFFICULTIES, difficultyTint, SOLVE_STATUSES, solveTint } from "@/lib/enums";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import { newId } from "@/lib/id";
+import { COLUMN_LIMITS } from "@/lib/limits";
 import type { Saved } from "../protocol";
 import { ask, drafts, LEETLOG_URL, lastProblem } from "./chrome";
 import { attemptRequest, type Draft, draftKey, newDraft, type Target, targetOf } from "./log-form";
 import type { Account, PanelMode, SavedSummary } from "./panel";
-import { DifficultyText } from "./pick-step";
-import { LoginButton, ProblemHeader } from "./shared";
+import { DifficultyText, LoginButton, ProblemHeader } from "./shared";
 
-const REFLECTION_MAX = 20000;
+const REFLECTION_MAX = COLUMN_LIMITS["attempts.reflection"];
 
 /** The attempt form, as the phone Log sheet's: Date, Minutes, Solved?, Redo, Reflection. */
 export function FormStep({
@@ -29,6 +29,7 @@ export function FormStep({
   onCancel,
   onClose,
   onSignedOut,
+  onRetry,
   onSaved,
 }: {
   facts: ProblemFacts;
@@ -38,6 +39,8 @@ export function FormStep({
   onCancel: () => void;
   onClose: () => void;
   onSignedOut: () => void;
+  /** Asks LeetLog for the context again (it failed). */
+  onRetry: () => void;
   onSaved: (saved: Saved, summary: SavedSummary) => void;
 }) {
   const context = account.status === "ready" ? account.context : null;
@@ -72,6 +75,8 @@ export function FormStep({
   }, [stored, account.status, context, facts, target]);
 
   const [saving, setSaving] = useState(false);
+  // Two quick Ctrl+Enter presses come before the re-render that disables Save.
+  const sending = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [limitHit, setLimitHit] = useState(false);
 
@@ -91,10 +96,12 @@ export function FormStep({
   const signedOut = account.status === "signed_out";
 
   const save = async () => {
-    if (!draft || !target || saving || limited || signedOut) return;
+    if (!draft || !target || sending.current || limited || signedOut) return;
+    sending.current = true;
     setSaving(true);
     setError(null);
     const answer = await ask({ type: "save", body: attemptRequest(target, draft) });
+    sending.current = false;
     setSaving(false);
     if (answer.kind === "ok") {
       await Promise.all([drafts.clear(key), lastProblem.clear()]);
@@ -248,9 +255,9 @@ export function FormStep({
       </div>
 
       <footer className="flex shrink-0 flex-col gap-3 border-gray-6 border-t p-4">
-        {error ? (
+        {error || account.status === "failed" ? (
           <p role="alert" className="text-12 text-danger">
-            {error}
+            {error ?? (account.status === "failed" ? account.error : null)}
           </p>
         ) : null}
         {limited && !signedOut ? (
@@ -273,6 +280,10 @@ export function FormStep({
           </Button>
           {signedOut ? (
             <LoginButton className="flex-1" />
+          ) : account.status === "failed" ? (
+            <Button variant="primary" className="flex-1" onClick={onRetry}>
+              Retry
+            </Button>
           ) : limited ? (
             <Button asChild variant="primary" className="flex-1">
               <a href={`${LEETLOG_URL}/account`} target="_blank" rel="noreferrer">

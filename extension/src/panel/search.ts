@@ -33,7 +33,7 @@ export function searchProblems(
     .filter(
       (entry) =>
         !(entry.number !== null && numbers.has(entry.number)) &&
-        !names.has(entry.name.toLowerCase()),
+        !names.has(entry.name.trim().toLowerCase()),
     )
     .map((entry) => ({
       kind: "table",

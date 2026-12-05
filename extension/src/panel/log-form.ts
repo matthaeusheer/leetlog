@@ -1,6 +1,8 @@
 import { type AttemptForm, cleanMinutes } from "@/features/tracker/attempt-form";
 import { DIFFICULTIES, type Difficulty } from "@/lib/enums";
 import { matchProblem, type ProblemFacts } from "@/lib/extension/problem-facts";
+import { leetcodeUrl as problemUrl } from "@/lib/types";
+import { isObject } from "../is-object";
 import { leetcodeUrl, PROBLEM_TABLE } from "../problem-table/lookup";
 import type { AttemptRequest, ContextProblem, ContextTopic } from "../protocol";
 
@@ -17,11 +19,9 @@ export type Draft = {
   attemptId: string;
 };
 
+/** The slug LeetLog guesses from a name (the Tracker links a Problem without a URL there). */
 const slugify = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+  problemUrl({ url: null, name }).split("/").filter(Boolean).pop() ?? "";
 
 export function targetOf(facts: ProblemFacts, problems: ContextProblem[]): Target {
   return { facts, problem: matchProblem(facts, problems) };
@@ -58,9 +58,6 @@ export function factsOfProblem(problem: ContextProblem): ProblemFacts {
     url: leetcodeUrl(slug),
   };
 }
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 
 /** Facts handed to the panel (its URL, session storage), read field by field; null if malformed. */
 export function readFacts(value: unknown): ProblemFacts | null {
