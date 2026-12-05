@@ -1,8 +1,9 @@
 import { type AttemptForm, cleanMinutes } from "@/features/tracker/attempt-form";
-import { DIFFICULTIES, type Difficulty } from "@/lib/enums";
+import { DIFFICULTIES, type Difficulty, SOLVE_STATUSES, type SolveStatus } from "@/lib/enums";
 import { matchProblem, type ProblemFacts } from "@/lib/extension/problem-facts";
 import { leetcodeUrl as problemUrl } from "@/lib/types";
 import { isObject } from "../is-object";
+import type { Prefill } from "../problem-state";
 import { leetcodeUrl, PROBLEM_TABLE } from "../problem-table/lookup";
 import type { AttemptRequest, ContextProblem, ContextTopic } from "../protocol";
 
@@ -85,25 +86,42 @@ export function readFacts(value: unknown): ProblemFacts | null {
     : null;
 }
 
-/** One draft per problem, however it was picked: by LeetCode number, else by name. */
-export function draftKey(facts: Pick<ProblemFacts, "name" | "number">): string {
-  return facts.number !== null
-    ? `number:${facts.number}`
-    : `name:${facts.name.trim().toLowerCase()}`;
+/** A prefill handed to the panel (its URL, the page's answer), read field by field; null if malformed. */
+export function readPrefill(value: unknown): Prefill | null {
+  if (!isObject(value)) return null;
+  const { date, minutes, solved } = value;
+  const valid =
+    typeof date === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    typeof minutes === "string" &&
+    /^\d{0,4}$/.test(minutes) &&
+    (solved === null || SOLVE_STATUSES.includes(solved as SolveStatus));
+  return valid ? { date, minutes, solved: solved as SolveStatus | null } : null;
 }
+
+/** One draft per problem, however it was picked (shared with the content script). */
+export { draftKey } from "../problem-key";
 
 export function newDraft(
   target: Target,
   topics: ContextTopic[],
   today: string,
   ids: { problemId: string; attemptId: string },
+  /** What the problem page knows: date, Active time, Solved?. */
+  prefill: Prefill | null = null,
 ): Draft {
   const topicName = target.facts.topic?.trim().toLowerCase();
   const topic = topicName
     ? topics.find((candidate) => candidate.name.trim().toLowerCase() === topicName)
     : undefined;
   return {
-    form: { date: today, minutes: "", solved: null, redo: null, reflection: "" },
+    form: {
+      date: prefill?.date ?? today,
+      minutes: prefill?.minutes ?? "",
+      solved: prefill?.solved ?? null,
+      redo: null,
+      reflection: "",
+    },
     topicId: topic?.id ?? null,
     difficulty: target.facts.difficulty,
     ...ids,

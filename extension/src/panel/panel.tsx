@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SolveStatus } from "@/lib/enums";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
+import type { Prefill } from "../problem-state";
 import type { Context, Saved } from "../protocol";
-import { ask, lastProblem } from "./chrome";
+import { activeTabProblem, ask, closeDrawer, lastProblem } from "./chrome";
 import { FormStep } from "./form-step";
 import { draftKey, readFacts } from "./log-form";
 import { PickStep } from "./pick-step";
@@ -22,21 +23,31 @@ export type Account =
 type Step =
   | { step: "starting" }
   | { step: "pick"; query: string }
-  /** `back`: the search is a step back (else the panel was opened on this problem). */
-  | { step: "form"; facts: ProblemFacts; back: boolean }
+  /**
+   * `back`: the search is a step back (else the panel was opened on this problem). `prefill`:
+   * what the problem page knows, for a new draft.
+   */
+  | { step: "form"; facts: ProblemFacts; back: boolean; prefill: Prefill | null }
   | { step: "saved"; facts: ProblemFacts; saved: Saved; summary: SavedSummary };
 
 export type SavedSummary = { date: string; minutes: string; solved: SolveStatus | null };
 
 function close(mode: PanelMode) {
   if (mode === "popup") window.close();
-  else window.parent.postMessage({ source: "leetlog-panel", type: "close" }, "*");
+  else closeDrawer();
 }
 
-export function Panel({ mode, facts }: { mode: PanelMode; facts: ProblemFacts | null }) {
+export function Panel({
+  mode,
+  opened,
+}: {
+  mode: PanelMode;
+  /** The problem the drawer was opened on. */
+  opened: { facts: ProblemFacts; prefill: Prefill | null } | null;
+}) {
   const [account, setAccount] = useState<Account>({ status: "loading" });
   const [step, setStep] = useState<Step>(
-    facts ? { step: "form", facts, back: false } : { step: "starting" },
+    opened ? { step: "form", ...opened, back: false } : { step: "starting" },
   );
 
   const refresh = useCallback(async () => {
@@ -63,13 +74,20 @@ export function Panel({ mode, facts }: { mode: PanelMode; facts: ProblemFacts | 
     return () => window.removeEventListener("focus", refresh);
   }, [refresh]);
 
-  // The popup reopens on the problem whose form was left with a draft.
+  // The popup starts on the problem page's problem, else on the problem whose form was left with
+  // a draft, else on the search.
   useEffect(() => {
     if (step.step !== "starting") return;
-    lastProblem.load().then((last) => {
-      const kept = readFacts(last);
-      setStep(kept ? { step: "form", facts: kept, back: true } : { step: "pick", query: "" });
-    });
+    (async () => {
+      const page = await activeTabProblem();
+      if (page) return setStep({ step: "form", ...page, back: true });
+      const kept = readFacts(await lastProblem.load());
+      setStep(
+        kept
+          ? { step: "form", facts: kept, back: true, prefill: null }
+          : { step: "pick", query: "" },
+      );
+    })();
   }, [step.step]);
 
   useEffect(() => {
@@ -99,13 +117,14 @@ export function Panel({ mode, facts }: { mode: PanelMode; facts: ProblemFacts | 
           account={account}
           query={step.query}
           onQuery={(query) => setStep({ step: "pick", query })}
-          onPick={(picked) => setStep({ step: "form", facts: picked, back: true })}
+          onPick={(picked) => setStep({ step: "form", facts: picked, back: true, prefill: null })}
           onRetry={refresh}
         />
       ) : step.step === "form" ? (
         <FormStep
           key={draftKey(step.facts)}
           facts={step.facts}
+          prefill={step.prefill}
           account={account}
           mode={mode}
           onBack={step.back ? toSearch : null}
