@@ -50,7 +50,7 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 
 - **Accent** (blue): `accent` (solid), `accent-text`, `accent-subtle`. Focus rings, selection, links. Nothing else.
   - Tracker cells: one indicator for every cell, a 2px inset `accent` ring, on keyboard focus and while its picker or editor is open (`cellTriggerClass`, `cellRingClass`). Never under Done/Retry: on their row the Reflection ends where they begin (`row-done`).
-  - Dropdown cells (Topic, Difficulty, Before?, Solved?): a letter typed on the focused cell opens it with that letter searched; best match preselected (`y` + Enter = Yes). Plain focus opens nothing; `g` + key needs the focus off the cell.
+  - Dropdown cells (Topic, Difficulty, Solved?): a letter typed on the focused cell opens it with that letter searched; best match preselected (`y` + Enter = Yes). Plain focus opens nothing; `g` + key needs the focus off the cell.
 - **Semantic states**: `danger`, `danger-subtle`, `warning` (overdue dates). Never used for data.
 - Every color has a light value (`:root`) and a dark value (`.dark` on `<html>`).
 
@@ -96,7 +96,6 @@ Color is spent where it carries meaning, and only once per row:
 | Topic | `chip`: tinted pill | the one colored block in a tracker row |
 | Difficulty | `text`: colored text, no background | Easy green 150 · Medium amber 80 · Hard red 25 |
 | Solved? | `dot`: colored dot + neutral text | Yes green · With hints amber · With solutions orange 50 · No violet 300 |
-| Solved before? | `text`, neutral | Yes / No |
 | LeetCode number | mono, `gray-10`, before the name | `112  Path Sum` (`ProblemName`) |
 
 ## Scale
@@ -231,7 +230,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
   | Pattern Editor | Problems, Patterns, Templates | Editor header, under the Topics |
   | Tracker Links column | Templates, Patterns | popover from the cell (`links-cell.tsx`) |
 
-  - Tracker columns: Name, Topic, Difficulty, Before?, Redo, Links (the Problem, merged over its rows) | divider | Date, Min, Solved?, Reflection (each Attempt). Redo: the Problem's Redo date (its latest Attempt's), highlighted once due.
+  - Tracker columns: Name, Topic, Difficulty, Redo, Links (the Problem, merged over its rows) | divider | Date, Min, Solved?, Reflection (each Attempt). Redo: the Problem's Redo date (its latest Attempt's), highlighted once due.
   - Tracker widths: each column fits its widest value or header, nothing more; Reflection takes the rest. Number gutter: as wide as the widest LeetCode number listed (`gutterDigits`), none when no Problem has one. Topic chip compact (`px-1`) in cells.
   - Draft row: Done, then its shortcut in plain grey (`⌘↵`, `Ctrl↵` off Mac), no box; Reflection ends before them (`row-done`).
   - Problem limit line (Free): only when nearing (≥15), at or over the limit: "3 problems left on Free" + Upgrade (`limitNotice`). No bare count.

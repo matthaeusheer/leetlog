@@ -3,16 +3,7 @@
  * no parameter for the default (newest first).
  */
 
-export const SORT_KEYS = [
-  "name",
-  "topic",
-  "difficulty",
-  "solvedBefore",
-  "date",
-  "time",
-  "redo",
-  "solved",
-] as const;
+export const SORT_KEYS = ["name", "topic", "difficulty", "date", "time", "redo", "solved"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export type Sort = { key: SortKey; desc: boolean };
 

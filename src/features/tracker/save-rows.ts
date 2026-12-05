@@ -32,7 +32,6 @@ function problemRow(problem: Problem) {
     url: problem.url,
     topic_id: problem.topic_id,
     difficulty: problem.difficulty,
-    solved_before: problem.solved_before,
   };
 }
 

@@ -19,7 +19,6 @@ const LABELS: Record<SortKey, string> = {
   name: "Name",
   time: "Minutes",
   redo: "Redo",
-  solvedBefore: "Solved before?",
 };
 
 export function SortArrow({ desc, className }: { desc: boolean; className?: string }) {

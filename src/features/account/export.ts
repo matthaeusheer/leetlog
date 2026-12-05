@@ -4,7 +4,7 @@ import { toCsv } from "@/lib/csv";
 export const EXPORT_TABLES = {
   topics: "id, name, hue, position, created_at",
   problems:
-    "id, name, leetcode_number, url, topic_id, difficulty, solved_before, catalog_position, created_at, updated_at",
+    "id, name, leetcode_number, url, topic_id, difficulty, catalog_position, created_at, updated_at",
   attempts:
     "id, problem_id, attempted_on, time_taken_min, redo_on, review_on, solved, reflection, created_at, updated_at",
   submissions:
@@ -79,7 +79,6 @@ export function attemptsCsv(data: Pick<ExportData, "attempts" | "problems" | "to
       "Time taken [min]",
       "Redo [Date]",
       "Review [Date]",
-      "Solved Before?",
       "Solved?",
       "Reflection",
       "LeetCode number",
@@ -91,7 +90,6 @@ export function attemptsCsv(data: Pick<ExportData, "attempts" | "problems" | "to
   for (const attempt of sorted) {
     const problem = problems.get(attempt.problem_id);
     if (!problem) continue;
-    const before = problem.solved_before;
     rows.push([
       problem.name as string,
       sheetDate(attempt.attempted_on),
@@ -100,7 +98,6 @@ export function attemptsCsv(data: Pick<ExportData, "attempts" | "problems" | "to
       (attempt.time_taken_min as number | null) ?? null,
       sheetDate(attempt.redo_on),
       sheetDate(attempt.review_on),
-      before === true ? "Yes" : before === false ? "No" : "",
       (attempt.solved as string | null) ?? "",
       (attempt.reflection as string | null) ?? "",
       (problem.leetcode_number as number | null) ?? null,

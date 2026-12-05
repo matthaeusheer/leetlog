@@ -56,7 +56,6 @@ describe("Tracker column order", () => {
       "name",
       "topic",
       "difficulty",
-      "solvedBefore",
       "redo",
       "links",
       "date",
@@ -68,10 +67,5 @@ describe("Tracker column order", () => {
     expect(COLUMNS.slice(0, firstAttempt).every((column) => column.scope === "problem")).toBe(true);
     expect(COLUMNS.slice(firstAttempt).every((column) => column.scope === "attempt")).toBe(true);
     expect(DIVIDER_AFTER).toBe("links");
-  });
-
-  it("asks Before? and says the full question in the tooltip", () => {
-    const before = COLUMNS.find((column) => column.id === "solvedBefore");
-    expect(before).toMatchObject({ header: "Before?", title: "Solved before?" });
   });
 });

@@ -59,7 +59,6 @@ export type GeneratedProblem = {
   url: string | null;
   difficulty: Difficulty;
   topic: string;
-  solvedBefore: boolean;
   /** Days ago the problem was first logged. */
   createdAgo: number;
 };
@@ -211,7 +210,6 @@ export function generateLog(profile: Profile): GeneratedLog {
           url: info.url,
           difficulty: info.difficulty,
           topic: info.topic,
-          solvedBefore: false,
           createdAgo: ago,
         });
         return;
@@ -233,7 +231,6 @@ export function generateLog(profile: Profile): GeneratedLog {
         url: info.url,
         difficulty: info.difficulty,
         topic: info.topic,
-        solvedBefore: false,
         createdAgo: ago,
       });
       firsts.push({
@@ -282,17 +279,10 @@ export function generateLog(profile: Profile): GeneratedLog {
     }
   }
 
-  // 4. A few Problems were solved before LeetLog existed; mark some clean Easy ones.
-  for (const problem of problems) {
-    const own = attempts.filter((a) => a.problem === problem.name);
-    const clean = own.length > 0 && own.every((a) => a.solved === "Yes");
-    problem.solvedBefore = clean && problem.difficulty === "Easy" && rng.chance(0.25);
-  }
-
   attempts.sort((a, b) => b.ago - a.ago || a.problem.localeCompare(b.problem));
   problems.sort((a, b) => b.createdAgo - a.createdAgo || a.name.localeCompare(b.name));
 
-  // 5. Redo dates on the latest Attempt of the named problems.
+  // 4. Redo dates on the latest Attempt of the named problems.
   for (const redo of profile.redos ?? []) {
     const own = attempts.filter((a) => a.problem === redo.problem);
     const latest = own[own.length - 1];

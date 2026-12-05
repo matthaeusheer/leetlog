@@ -323,7 +323,6 @@
   --spacing-col-topic: 7.5rem; /* the "Arrays & Hashing" chip */
   --spacing-col-difficulty: 4rem; /* the "Difficulty" header */
   --spacing-col-time: 2.5rem;
-  --spacing-col-before: 3.5rem; /* the "Before?" header */
   --spacing-col-solved: 6.75rem; /* "With solutions" */
   --spacing-col-links: 5.5rem; /* one truncated chip, then +N */
   --spacing-col-actions: 2rem; /* the "..." menu; Done and Retry float over the reflection */
@@ -332,7 +331,7 @@
   --spacing-col-reflection: 6.5rem; /* least width of the reflection */
   /* Sum of the columns above (columns.test.ts checks it); 62rem before #346, 74rem before the
      compact Tracker. Fits a 1280px window beside the nav. */
-  --spacing-table-min: 58.25rem;
+  --spacing-table-min: 54.75rem;
   /* The LeetCode number in front of a name: as wide as the widest number in view (font-mono). */
   --spacing-num-1: 1ch;
   --spacing-num-2: 2ch;

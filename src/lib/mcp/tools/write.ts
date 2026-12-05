@@ -381,7 +381,6 @@ export function registerWriteTools(server: McpServer, ctx: McpContext) {
         url: row.url ?? null,
         topic_id: row.topic_id ?? null,
         difficulty: row.difficulty ?? null,
-        solved_before: null,
         catalog_position: null,
         created_at: now,
         updated_at: now,

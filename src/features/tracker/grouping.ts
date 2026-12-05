@@ -15,7 +15,6 @@ export type ProblemGroup = {
 };
 
 export type SolvedFilter = SolveStatus | "none";
-export type BeforeFilter = "yes" | "no" | "unset";
 
 /**
  * Multi-value filters, combined with AND across fields and OR within a field
@@ -26,7 +25,6 @@ export type TrackerFilters = {
   topics: string[];
   difficulties: Difficulty[];
   solved: SolvedFilter[];
-  solvedBefore: BeforeFilter[];
   from: string | null;
   to: string | null;
 };
@@ -36,7 +34,6 @@ export const EMPTY_FILTERS: TrackerFilters = {
   topics: [],
   difficulties: [],
   solved: [],
-  solvedBefore: [],
   from: null,
   to: null,
 };
@@ -46,7 +43,6 @@ export function activeFilterCount(filters: TrackerFilters) {
     (filters.topics.length ? 1 : 0) +
     (filters.difficulties.length ? 1 : 0) +
     (filters.solved.length ? 1 : 0) +
-    (filters.solvedBefore.length ? 1 : 0) +
     (filters.from || filters.to ? 1 : 0)
   );
 }
@@ -83,10 +79,6 @@ function attemptMatches(attempt: Attempt, filters: TrackerFilters) {
   if (filters.from && attempt.attempted_on < filters.from) return false;
   if (filters.to && attempt.attempted_on > filters.to) return false;
   return true;
-}
-
-function beforeKey(value: boolean | null): BeforeFilter {
-  return value === null ? "unset" : value ? "yes" : "no";
 }
 
 /**
@@ -132,12 +124,6 @@ export function filterGroups(
     ) {
       return [];
     }
-    if (
-      filters.solvedBefore.length &&
-      !filters.solvedBefore.includes(beforeKey(problem.solved_before))
-    ) {
-      return [];
-    }
     if (!attemptFiltered) return [group];
     const attempts = group.attempts.filter((attempt) => attemptMatches(attempt, filters));
     return attempts.length ? [{ ...group, attempts }] : [];
@@ -177,8 +163,6 @@ function sortValue(group: ProblemGroup, key: SortKey, topics: Map<string, Topic>
       return last?.time_taken_min ?? null;
     case "redo":
       return group.latest.redo_on;
-    case "solvedBefore":
-      return group.problem.solved_before === null ? null : group.problem.solved_before ? 0 : 1;
     case "solved":
       return last?.solved ? SOLVED_RANK[last.solved] : null;
   }

@@ -282,7 +282,7 @@ export function registerReadTools(server: McpServer, ctx: McpContext) {
       if (!id && leetcode_number === undefined) return fail("Give an id or a leetcode_number.");
       let query = ctx.supabase
         .from("problems")
-        .select("id, name, leetcode_number, url, difficulty, topic_id, solved_before");
+        .select("id, name, leetcode_number, url, difficulty, topic_id");
       query = id ? query.eq("id", id) : query.eq("leetcode_number", leetcode_number as number);
       const { data, error } = await query.maybeSingle();
       if (error) return dbFail(error);

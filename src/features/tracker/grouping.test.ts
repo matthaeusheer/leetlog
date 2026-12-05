@@ -18,7 +18,6 @@ const problem = (id: string, name: string, extra: Partial<Problem> = {}): Proble
   url: null,
   topic_id: null,
   difficulty: null,
-  solved_before: null,
   catalog_position: null,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
@@ -99,14 +98,8 @@ describe("tracker grouping", () => {
     expect(filterGroups(numbered, { ...EMPTY_FILTERS, query: "21" }, new Map())).toHaveLength(1);
   });
 
-  it("combines fields with AND and values with OR, incl. unset values", () => {
+  it("combines fields with AND and values with OR", () => {
     const groups = groupAttempts(problems, attempts);
-    expect(
-      filterGroups(groups, { ...EMPTY_FILTERS, solvedBefore: ["unset"] }, new Map()),
-    ).toHaveLength(2);
-    expect(
-      filterGroups(groups, { ...EMPTY_FILTERS, solvedBefore: ["yes"] }, new Map()),
-    ).toHaveLength(0);
     const both = filterGroups(
       groups,
       {

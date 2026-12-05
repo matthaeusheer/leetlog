@@ -53,7 +53,6 @@ export function blankProblem(input: { id: string; name: string; now: string }): 
     url: null,
     topic_id: null,
     difficulty: null,
-    solved_before: null,
     catalog_position: null,
     created_at: input.now,
     updated_at: input.now,

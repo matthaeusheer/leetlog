@@ -14,22 +14,16 @@ import {
   SOLVE_STATUSES,
   solveTint,
 } from "@/lib/enums";
-import {
-  type BeforeFilter,
-  EMPTY_FILTERS,
-  type SolvedFilter,
-  type TrackerFilters,
-} from "./grouping";
+import { EMPTY_FILTERS, type SolvedFilter, type TrackerFilters } from "./grouping";
 
 export const SEARCH_LABEL = "Search problems";
 
-export type FilterField = "topics" | "difficulties" | "solved" | "solvedBefore" | "date";
+export type FilterField = "topics" | "difficulties" | "solved" | "date";
 
 export const FILTER_LABELS: Record<FilterField, string> = {
   topics: "Topic",
   difficulties: "Difficulty",
   solved: "Solved?",
-  solvedBefore: "Solved before?",
   date: "Date",
 };
 
@@ -41,11 +35,6 @@ const DIFFICULTY_OPTIONS: ChipOption<Difficulty>[] = DIFFICULTIES.map((value) =>
 const SOLVED_OPTIONS: ChipOption<SolvedFilter>[] = [
   ...SOLVE_STATUSES.map((value) => ({ value, label: value, tint: solveTint[value] })),
   { value: "none", label: "Not set", tint: null },
-];
-const BEFORE_OPTIONS: ChipOption<BeforeFilter>[] = [
-  { value: "yes", label: "Yes", tint: null },
-  { value: "no", label: "No", tint: null },
-  { value: "unset", label: "Not set", tint: null },
 ];
 
 export function isFieldActive(filters: TrackerFilters, field: FilterField) {
@@ -81,7 +70,7 @@ export function FilterBar({
   focusSearchOnOpen,
   sortControl,
 }: Props) {
-  const toggle = <K extends "topics" | "difficulties" | "solved" | "solvedBefore">(
+  const toggle = <K extends "topics" | "difficulties" | "solved">(
     key: K,
     value: TrackerFilters[K][number],
   ) => {
@@ -108,9 +97,7 @@ export function FilterBar({
         ? topicOptions
         : field === "difficulties"
           ? DIFFICULTY_OPTIONS
-          : field === "solved"
-            ? SOLVED_OPTIONS
-            : BEFORE_OPTIONS;
+          : SOLVED_OPTIONS;
     const values = filters[field] as string[];
     if (!values.length) return "…";
     const labels = values.map(
@@ -146,15 +133,6 @@ export function FilterBar({
             selected={filters.solved}
             appearance="dot"
             onToggle={(value) => toggle("solved", value)}
-          />
-        );
-      case "solvedBefore":
-        return (
-          <MultiSelectList
-            options={BEFORE_OPTIONS}
-            selected={filters.solvedBefore}
-            appearance="text"
-            onToggle={(value) => toggle("solvedBefore", value)}
           />
         );
       case "date": {
