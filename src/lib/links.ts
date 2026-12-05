@@ -58,6 +58,10 @@ export const ENTITY_HREF: Record<EntityKind, (id: string) => string> = {
   topic: (id) => `/patterns?topic=${id}`,
 };
 
+/** An Attempt's view: the second stage of its Problem's sheet (GLOSSARY.md, Attempt view). */
+export const ATTEMPT_HREF = (problemId: string, attemptId: string) =>
+  `${ENTITY_HREF.problem(problemId)}&attempt=${attemptId}`;
+
 /**
  * Templates, patterns and Library items once had a page each. Bookmarks to those open the Editor
  * or the Library sheet (a template's old address used its slug, which still resolves). Temporary: browsers keep a permanent redirect

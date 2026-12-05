@@ -36,6 +36,7 @@ import { isPhone, type PhoneView, phoneViewClasses } from "./phone-view";
 import { type ProblemLinks, rowLinks, sameLinks } from "./problem-links";
 import { PhoneViewToggle, ProblemList } from "./problem-list";
 import { ProblemSheet } from "./problem-sheet";
+import { sheetStage } from "./sheet-stage";
 import { formatSort, parseSort } from "./sort";
 import { SortControl } from "./sort-control";
 import { ownerOfProblem, unsavedRow } from "./tracker-state";
@@ -107,6 +108,9 @@ export function TrackerView({
   const [sortParam, setSortParam] = useUrlParam("sort");
   const sort = useMemo(() => parseSort(sortParam), [sortParam]);
   const [openProblemId, setOpenProblemId] = useUrlParam("problem");
+  // `attempt` with `problem`: the Attempt view; with `highlight`: the row to highlight.
+  const [attemptParam, setAttemptParam] = useUrlParam("attempt");
+  const [highlightParam, setHighlightParam] = useUrlParam("highlight");
   const [logParam, setLogParam] = useUrlParam("log");
   // A link to a Problem or to a new attempt decides where the focus goes.
   const [focusSearch] = useState(() => !openProblemId && !logParam && !searchParams.get("add"));
@@ -151,7 +155,20 @@ export function TrackerView({
     setFilters(EMPTY_FILTERS);
   }, []);
 
-  const openProblem = store.problems.find((problem) => problem.id === openProblemId) ?? null;
+  const stage = sheetStage(
+    { problem: openProblemId, attempt: attemptParam, highlight: highlightParam },
+    store,
+  );
+  const openProblem = stage.stage === "closed" ? null : stage.problem;
+  const openAttempt = stage.stage === "attempt" ? stage.attempt : null;
+  /** The Attempt view: from the problem sheet, the grid's date or a link. */
+  const showAttempt = useCallback(
+    (problemId: string, attemptId: string) => {
+      setOpenProblemId(problemId);
+      setAttemptParam(attemptId);
+    },
+    [setOpenProblemId, setAttemptParam],
+  );
   const { goTo, scrollTo } = useGoToRow({
     groups,
     scrollRef,
@@ -166,9 +183,10 @@ export function TrackerView({
       if (!attemptId) return;
       focusBefore.current = returnTo;
       setOpenProblemId(null);
+      setAttemptParam(null);
       goTo({ attemptId, log: true });
     },
-    [setOpenProblemId, goTo],
+    [setOpenProblemId, setAttemptParam, goTo],
   );
   const { logAttempt, logNewProblem, finishDraft, leaveDraft } = store;
   const log = useCallback(
@@ -280,9 +298,11 @@ export function TrackerView({
     startLog(logParam);
   }, [logParam, setLogParam, startLog]);
 
-  // `/tracker?problem=<problemId>`: the row is there when the sheet closes.
-  const [linkedRow] = useState(
-    () => groups.find((group) => group.problem.id === openProblemId)?.attempts[0].id,
+  // `/tracker?problem=<problemId>` (`&attempt=<attemptId>`): the row is there when the sheet closes.
+  const [linkedRow] = useState(() =>
+    openAttempt
+      ? openAttempt.id
+      : groups.find((group) => group.problem.id === openProblemId)?.attempts[0].id,
   );
   useEffect(() => {
     if (linkedRow) scrollTo(linkedRow);
@@ -292,8 +312,6 @@ export function TrackerView({
   // Attempt's row (without `attempt`, the newest) is scrolled to and highlighted, no sheet. The
   // params go from the URL once applied, so a reload shows nothing; Esc, logging an attempt or
   // leaving the page clears the highlight.
-  const [highlightParam, setHighlightParam] = useUrlParam("highlight");
-  const [attemptParam, setAttemptParam] = useUrlParam("attempt");
   const [highlighted, setHighlighted] = useState(() =>
     highlightTarget(groups, highlightParam, attemptParam),
   );
@@ -517,6 +535,7 @@ export function TrackerView({
             highlighted={highlighted}
             onSort={(next) => setSortParam(formatSort(next))}
             onOpenProblem={setOpenProblemId}
+            onOpenAttempt={showAttempt}
             onLog={log}
             onDone={finish}
             onDiscard={leaveByKey}
@@ -549,18 +568,23 @@ export function TrackerView({
       </div>
       <ProblemSheet
         problem={openProblem}
+        attempt={openAttempt}
         attempts={store.attempts.filter(
           (attempt) => attempt.problem_id === openProblemId && !unsavedIds.has(attempt.id),
         )}
         topicOptions={topicOptions}
         store={store}
         onLog={startLog}
-        onEditAttempt={editInSheet}
+        onOpenAttempt={(attemptId) => openProblem && showAttempt(openProblem.id, attemptId)}
+        onBack={() => setAttemptParam(null)}
         onLinksChange={changeLinks}
         onClose={() => {
           setOpenProblemId(null);
+          setAttemptParam(null);
           // Nothing else takes the focus back when the sheet was opened by a link.
-          const row = groups.find((group) => group.problem.id === openProblemId)?.attempts.at(-1);
+          const row =
+            openAttempt ??
+            groups.find((group) => group.problem.id === openProblemId)?.attempts.at(-1);
           if (row) goTo({ attemptId: row.id, log: false });
         }}
       />

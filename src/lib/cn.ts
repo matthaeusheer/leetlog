@@ -11,6 +11,7 @@ const twMerge = extendTailwindMerge({
         "nav-collapsed",
         "popover",
         "sheet",
+        "sheet-wide",
         "drawer",
         "tap",
         "mascot",
