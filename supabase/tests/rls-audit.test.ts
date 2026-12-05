@@ -41,6 +41,8 @@ describe("RLS audit: every table in public", () => {
         "payments",
         "stripe_events",
         "telemetry_events",
+        "assessments",
+        "assessment_users",
       ]),
     );
   });
@@ -152,6 +154,35 @@ describe("RLS audit: the insights schema", () => {
     expect(rows).toEqual([]);
     const all = await sql(`select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'insights'`);
+    expect(all.length, "the audit is not vacuous").toBeGreaterThan(0);
+  });
+});
+
+describe("RLS audit: the assessment schema", () => {
+  // The worker's functions (ADR 0023): only assessment_worker may execute them.
+  it("is not usable by anon, authenticated or public", async () => {
+    const rows = await sql<{ role: string }>(`
+      select r as role from unnest(array['anon', 'authenticated']) r
+      where has_schema_privilege(r, 'assessment', 'usage')
+      union all
+      select 'public' from pg_namespace n, aclexplode(n.nspacl) a
+      where n.nspname = 'assessment' and a.grantee = 0`);
+    expect(rows).toEqual([]);
+  });
+
+  it("lets anon, authenticated and public execute none of its functions", async () => {
+    const rows = await sql<{ name: string }>(`
+      select p.oid::regprocedure::text as name
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'assessment' and (
+        has_function_privilege('anon', p.oid, 'execute')
+        or has_function_privilege('authenticated', p.oid, 'execute')
+        or exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0 and a.privilege_type = 'EXECUTE')
+        or p.proacl is null)
+      order by 1`);
+    expect(rows).toEqual([]);
+    const all = await sql(`select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'assessment'`);
     expect(all.length, "the audit is not vacuous").toBeGreaterThan(0);
   });
 });
