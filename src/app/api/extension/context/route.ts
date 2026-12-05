@@ -1,16 +1,13 @@
 import { loadTopics } from "@/features/tracker/queries";
-import { SIGNED_OUT_MESSAGE } from "@/lib/auth/messages";
-import { DEMO_READONLY_MESSAGE } from "@/lib/demo/config";
-import { contextBody, respond, serverError, viewerRefusal } from "@/lib/extension/api";
-import { readableUser } from "@/lib/supabase/server";
+import { authorize, contextBody, respond, serverError } from "@/lib/extension/api";
+import { getQuickViewer } from "@/lib/supabase/server";
 
 /** The Extension's Log panel data: the user's Problems, Topics and room for a new Problem (ADR 0018). */
 export async function GET() {
-  const viewer = await readableUser();
-  if (!viewer) return respond(viewerRefusal(SIGNED_OUT_MESSAGE));
-  // The Demo cannot log anything, so the panel has nothing to show it.
-  if (viewer.kind === "demo") return respond(viewerRefusal(DEMO_READONLY_MESSAGE));
-  const { supabase, user } = viewer;
+  // A read: the session's token is enough (RLS scopes every query by it).
+  const auth = await authorize(getQuickViewer);
+  if (!auth.ok) return respond(auth.answer);
+  const { supabase, user } = auth.viewer;
   try {
     const [topics, problems, profile] = await Promise.all([
       loadTopics(supabase),

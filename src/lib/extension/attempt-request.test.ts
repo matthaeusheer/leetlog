@@ -120,6 +120,8 @@ describe("parseAttemptRequest", () => {
     ["a URL over the limit", "problem.facts.url", `https://x.dev/${"a".repeat(2048)}`],
     ["a date that is not ISO", "attempt.attempted_on", "05.12.2026"],
     ["a date that does not exist", "attempt.attempted_on", "2026-02-30"],
+    ["a month that does not exist", "attempt.attempted_on", "2026-13-45"],
+    ["a redo day that does not exist", "attempt.redo_on", "2026-00-10"],
     ["a missing date", "attempt.attempted_on", null],
     ["a redo date with a time", "attempt.redo_on", "2026-12-05T10:00:00Z"],
     ["negative minutes", "attempt.time_taken_min", -1],

@@ -29,6 +29,8 @@ const MAX_MINUTES = 9999;
 const MAX_NUMBER = 1_000_000;
 /** A slug is not stored; this only bounds what is read. */
 const MAX_SLUG = 200;
+/** The database's text limits (src/lib/limits.ts). */
+const limit = (column: string) => COLUMN_LIMITS[column] as number;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -72,17 +74,19 @@ function wholeNumber(value: unknown, min: number, max: number): number | undefin
 }
 
 function isoDate(value: unknown, path: string): string {
-  const valid =
-    typeof value === "string" &&
-    ISO_DATE.test(value) &&
-    // Round-trips only for a day that exists (no 2026-02-30).
-    new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
-  if (!valid) throw new Invalid(`${path} must be a date (YYYY-MM-DD)`);
-  return value as string;
+  if (typeof value !== "string" || !ISO_DATE.test(value)) {
+    throw new Invalid(`${path} must be a date (YYYY-MM-DD)`);
+  }
+  const date = new Date(`${value}T00:00:00Z`);
+  // Round-trips only for a day that exists (no 2026-02-30); 2026-13-01 is no date at all.
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw new Invalid(`${path} must be a date (YYYY-MM-DD)`);
+  }
+  return value;
 }
 
 function httpUrl(value: unknown, path: string): string {
-  const raw = text(value, path, COLUMN_LIMITS["problems.url"] as number, { required: true });
+  const raw = text(value, path, limit("problems.url"), { required: true });
   let protocol = "";
   try {
     protocol = new URL(raw).protocol;
@@ -103,14 +107,12 @@ function facts(value: unknown): ProblemFacts {
   return {
     site: oneOf(raw.site, SITES, "problem.facts.site"),
     slug: text(raw.slug, "problem.facts.slug", MAX_SLUG, { required: true }),
-    name: text(raw.name, "problem.facts.name", COLUMN_LIMITS["problems.name"] as number, {
+    name: text(raw.name, "problem.facts.name", limit("problems.name"), {
       required: true,
     }).trim(),
     number,
     difficulty: nullable(raw.difficulty, (d) => oneOf(d, DIFFICULTIES, "problem.facts.difficulty")),
-    topic: nullable(raw.topic, (t) =>
-      text(t, "problem.facts.topic", COLUMN_LIMITS["topics.name"] as number),
-    ),
+    topic: nullable(raw.topic, (t) => text(t, "problem.facts.topic", limit("topics.name"))),
     url: httpUrl(raw.url, "problem.facts.url"),
   };
 }
@@ -118,7 +120,7 @@ function facts(value: unknown): ProblemFacts {
 function attempt(value: unknown): AttemptRequest["attempt"] {
   const raw = object(value, "attempt");
   const reflection = nullable(raw.reflection, (r) =>
-    text(r, "attempt.reflection", COLUMN_LIMITS["attempts.reflection"] as number),
+    text(r, "attempt.reflection", limit("attempts.reflection")),
   );
   return {
     id: uuid(raw.id, "attempt.id"),
