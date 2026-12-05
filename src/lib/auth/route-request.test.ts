@@ -164,6 +164,12 @@ describe("routeRequest", () => {
     "/api/telemetry",
     "/api/extension/context",
     "/api/extension/attempts",
+    "/api/mcp",
+    "/api/oauth/token",
+    "/api/oauth/register",
+    "/oauth/authorize",
+    "/.well-known/oauth-protected-resource/api/mcp",
+    "/.well-known/oauth-authorization-server",
   ])("lets signed-out visitors through to the public path %s", (path) => {
     expect(routeRequest({ path, search: "", ...signedOut })).toEqual({ kind: "continue" });
   });
@@ -174,6 +180,7 @@ describe("routeRequest", () => {
     ["/privacy-x", "%2Fprivacy-x"],
     ["/termsheet", "%2Ftermsheet"],
     ["/api/extensions", "%2Fapi%2Fextensions"],
+    ["/oauth/consent", "%2Foauth%2Fconsent"],
   ])("does not treat the lookalike path %s as public", (path, next) => {
     expect(routeRequest({ path, search: "", ...signedOut })).toEqual({
       kind: "redirect",
