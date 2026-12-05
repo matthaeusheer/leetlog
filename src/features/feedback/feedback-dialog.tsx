@@ -149,7 +149,7 @@ export function FeedbackDialog({
               </p>
             ) : null}
             <div className="flex items-center justify-between gap-3">
-              <p className="text-13 text-gray-11">Posted publicly on GitHub, without your name.</p>
+              <p className="text-13 text-gray-11">Public on GitHub, without your name.</p>
               <Button type="submit" variant="primary" disabled={empty || pending}>
                 Send
               </Button>

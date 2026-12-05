@@ -149,6 +149,7 @@ function NavDrawer({
   const pathname = usePathname();
   const drawer = useNavDrawer();
   const setOpen = drawer?.setOpen;
+  const handingOff = useRef(false);
   // Back/forward, or a link inside the account menu: a new page never opens under the drawer.
   // biome-ignore lint/correctness/useExhaustiveDependencies: close on every pathname change
   useEffect(() => setOpen?.(false), [pathname, setOpen]);
@@ -172,6 +173,11 @@ function NavDrawer({
         }
         onCloseAutoFocus={(event) => {
           event.preventDefault();
+          // Closed to open Feedback: its dialog has the focus now.
+          if (handingOff.current) {
+            handingOff.current = false;
+            return;
+          }
           // After a navigation the button that opened the drawer is gone: use the new page's.
           const button = drawer.trigger.current?.isConnected
             ? drawer.trigger.current
@@ -197,6 +203,7 @@ function NavDrawer({
               <FeedbackButton
                 drawer
                 onClick={() => {
+                  handingOff.current = true;
                   drawer.setOpen(false);
                   onFeedback();
                 }}
