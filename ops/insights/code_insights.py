@@ -179,8 +179,9 @@ def _daily_counts(name: str, label: str, events: Iterable[tuple[str, datetime]],
 
 
 def gauge_times(now: datetime) -> list[datetime]:
-    """Where trailing-window gauges are sampled: every grid midnight, plus now."""
-    return [*day_starts(now), now]
+    """Where trailing-window gauges are sampled: every grid midnight, plus now (once, if a midnight)."""
+    days = day_starts(now)
+    return days if now == days[-1] else [*days, now]
 
 
 def _trailing_gauge(name: str, now: datetime, value: Callable[[datetime, datetime], float | None]) -> list[Sample]:
@@ -385,6 +386,10 @@ class FetchError(Exception):
     """A secret-free reason a fetch failed (safe to log)."""
 
 
+class ConfigError(Exception):
+    """A missing or invalid setting, named without its value (safe to log)."""
+
+
 @dataclass(frozen=True)
 class Config:
     token: str
@@ -399,7 +404,7 @@ def load_config(env: dict[str, str]) -> Config:
     """The runner's settings from environment variables (pure; no I/O)."""
     token = env.get("INSIGHTS_GITHUB_TOKEN", "").strip()
     if not token:
-        raise FetchError("INSIGHTS_GITHUB_TOKEN is not set")
+        raise ConfigError("INSIGHTS_GITHUB_TOKEN is not set")
     return Config(
         token=token,
         victoriametrics=env.get("INSIGHTS_VICTORIAMETRICS_URL", "http://127.0.0.1:8428").rstrip("/"),
@@ -476,15 +481,15 @@ def sync_mirror(config: Config) -> str:
 
 
 def ancestry(config: Config, mirror: str, commits: Iterable[str]) -> dict[str, frozenset[str]]:
-    """Each commit -> the commits it contains (itself included); a commit the mirror lacks
-    (e.g. a deleted tag's) contains nothing."""
+    """Each commit -> the commits it contains (itself included). A commit the mirror lacks
+    (not on `main` or a tag any more) contains nothing; any other git failure raises."""
     env = git_env(config.token)
     result = {}
     for commit in set(commits):
-        try:
-            result[commit] = frozenset(_git(env, "-C", mirror, "rev-list", commit, "--").split())
-        except FetchError:
-            result[commit] = frozenset()
+        known = subprocess.run(
+            ["git", "-C", mirror, "cat-file", "-e", f"{commit}^{{commit}}"], env=env, capture_output=True, timeout=GIT_TIMEOUT
+        )
+        result[commit] = frozenset(_git(env, "-C", mirror, "rev-list", commit, "--").split()) if known.returncode == 0 else frozenset()
     return result
 
 
@@ -584,7 +589,7 @@ def run(config: Config, now: datetime | None = None) -> int:
 def main() -> int:
     try:
         config = load_config(dict(os.environ))
-    except FetchError as error:
+    except ConfigError as error:
         log(str(error))
         return 2
     started = time.monotonic()

@@ -98,6 +98,13 @@ class DeploymentsPerDayTest(unittest.TestCase):
         self.assertEqual(sum(success.values()), 1)
 
 
+    def test_a_run_at_midnight_samples_each_gauge_once_there(self):
+        midnight = at("2026-12-05T00:00:00")
+        releases = [s.timestamp_ms for s in samples(now=midnight) if s.name == "leetlog_code_releases_deployed_30d"]
+        self.assertEqual(len(releases), len(set(releases)))
+        self.assertEqual(len(releases), 90)
+
+
 class ReleasesDeployedTest(unittest.TestCase):
     def test_counts_each_release_once_at_its_first_success_over_trailing_30_days(self):
         result = samples(
@@ -459,6 +466,15 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("appended", output)
         self.assertTrue(os.path.isdir(os.path.join(self.state, "leetlog.git")))  # the mirror was reused
 
+    def test_a_release_commit_missing_from_the_mirror_contains_nothing(self):
+        pages = self.github()
+        pages["deployments("][0][0] = {**pages["deployments("][0][0], "commitOid": "0" * 40}
+        fake, config = self.start(pages)
+        code, output = self.run_quietly(config)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("leetlog_code_lead_time_seconds_30d", self.writes(fake)[0][1])
+        self.assertIn("leetlog_code_releases_deployed_30d", self.writes(fake)[0][1])
+
     def test_a_changed_history_starts_a_new_generation(self):
         fake, config = self.start(self.github())
         self.assertEqual(self.run_quietly(config)[0], 0)
@@ -514,7 +530,7 @@ class LoadConfigTest(unittest.TestCase):
         )
 
     def test_a_missing_token_is_an_error_naming_only_the_setting(self):
-        with self.assertRaisesRegex(ci.FetchError, "^INSIGHTS_GITHUB_TOKEN is not set$"):
+        with self.assertRaisesRegex(ci.ConfigError, "^INSIGHTS_GITHUB_TOKEN is not set$"):
             ci.load_config({"INSIGHTS_GITHUB_TOKEN": " "})
 
 

@@ -484,9 +484,12 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
                 ("Lead Time for Changes (30 d)", 6, 6, 5),
                 ("Change Failure Rate (30 d)", 12, 6, 5),
                 ("Failed Deployment Recovery Time (30 d)", 18, 6, 5),
-                ("Production Deployments per Day", 0, 8, 8),
-                ("Lead Time and Recovery Time (Trailing 30 d)", 8, 8, 8),
-                ("Change Failure Rate (Trailing 30 d)", 16, 8, 8),
+                # each tile's trend right below it
+                ("Deployment Frequency (Trailing 30 d)", 0, 6, 8),
+                ("Lead Time (Trailing 30 d)", 6, 6, 8),
+                ("Change Failure Rate (Trailing 30 d)", 12, 6, 8),
+                ("Recovery Time (Trailing 30 d)", 18, 6, 8),
+                ("Production Deployments per Day", 0, 24, 7),
             ],
         ),
         # Delivery (#403) and Codebase (#404) come here, before the Collector row.
@@ -549,7 +552,9 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
             panel = self.panel(title)
             defaults = panel["fieldConfig"]["defaults"]
             self.assertEqual(panel["type"], "stat", title)
-            self.assertEqual(self.exprs(panel), [f"max without (gen) (last_over_time({metric}[2d]))"], title)
+            # 2 h, not days: when the 30-day window empties, the tile shows its no-data text, not an
+            # older day's value (the collector writes the value at "now" every 15 minutes)
+            self.assertEqual(self.exprs(panel), [f"max without (gen) (last_over_time({metric}[2h]))"], title)
             self.assertTrue(panel["targets"][0]["instant"], title)
             self.assertEqual(defaults["unit"], unit, title)
             self.assertEqual([(s["color"], s["value"]) for s in defaults["thresholds"]["steps"]], steps, title)

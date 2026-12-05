@@ -28,7 +28,7 @@ Logins, App errors, Web Vitals and the funnel events are recorded only where the
 
 | Row | Panels |
 |---|---|
-| **DORA** | Four tiles over the last 30 days, coloured by DORA tier (Elite green, High blue, Medium orange, Low red): Deployment Frequency, Lead Time for Changes, Change Failure Rate, Failed Deployment Recovery Time. Below: Production Deployments per Day, Lead Time and Recovery Time, Change Failure Rate (trailing 30 d per day) |
+| **DORA** | 4 tiles, last 30 d, coloured by DORA tier (Elite green, High blue, Medium orange, Low red): Deployment Frequency, Lead Time for Changes, Change Failure Rate, Failed Deployment Recovery Time · each tile's daily trend below it · Production Deployments per Day |
 | Delivery, Codebase | Follow (#403, #404) |
 | **Collector** (collapsed) | Code Data Age |
 

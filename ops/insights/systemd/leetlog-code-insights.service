@@ -16,8 +16,6 @@ ExecStart=/usr/bin/python3 -I -u /opt/leetlog-insights/code_insights.py
 StateDirectory=leetlog-code-insights
 StateDirectoryMode=0700
 WorkingDirectory=%S/leetlog-code-insights
-# No home for the dynamic user; git gets its own clean config from the collector.
-Environment=HOME=/nonexistent
 TimeoutStartSec=10min
 Nice=10
 IOSchedulingClass=idle

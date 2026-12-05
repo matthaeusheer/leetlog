@@ -167,7 +167,10 @@ seed_code_token() {
 
 install_code_insights() {
   log "Code Insights collector into $COLLECTOR_DIR, units $CODE_SERVICE and $CODE_TIMER"
-  seed_code_token
+  if ! seed_code_token; then
+    echo "Skipping the Code Insights collector until it has a token; re-run this script afterwards" >&2
+    return 0
+  fi
   install -d -m 755 -o root -g root "$COLLECTOR_DIR"
   install -m 644 -o root -g root "$HERE/code_insights.py" "$COLLECTOR_DIR/code_insights.py"
   install -m 644 -o root -g root "$HERE/systemd/$CODE_SERVICE" "/etc/systemd/system/$CODE_SERVICE"
