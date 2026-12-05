@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { endsDemo, isServerActionRequest, routeRequest } from "./route-request";
+import {
+  endsDemo,
+  isServerActionRequest,
+  needsVerifiedSession,
+  routeRequest,
+} from "./route-request";
 
 describe("endsDemo", () => {
   it.each([
@@ -92,6 +97,26 @@ describe("routeRequest", () => {
       kind: "redirect",
       to: "/login?next=%2Ftemplates",
     });
+  });
+
+  it("signs out a token whose session has ended and sends it to log in, back to the same page", () => {
+    expect(
+      routeRequest({
+        path: "/oauth/consent",
+        search: "?authorization_id=abc",
+        ...allowed,
+        sessionEnded: true,
+      }),
+    ).toEqual({
+      kind: "signOutAndRedirect",
+      to: "/login?next=%2Foauth%2Fconsent%3Fauthorization_id%3Dabc",
+    });
+  });
+
+  it("checks with the Auth server only on pages that do so themselves", () => {
+    expect(needsVerifiedSession("/oauth/consent")).toBe(true);
+    expect(needsVerifiedSession("/tracker")).toBe(false);
+    expect(needsVerifiedSession("/oauth/authorize")).toBe(false);
   });
 
   it("still signs out a user who is not on the allowlist, Server Action or not", () => {
