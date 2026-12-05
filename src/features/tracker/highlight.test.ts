@@ -33,7 +33,7 @@ const group = (id: string, attempts: Attempt[]): ProblemGroup => ({
   latest: attempts.at(-1) as Attempt,
 });
 
-describe("highlightTarget (/tracker?highlight=<problemId>)", () => {
+describe("highlightTarget (/tracker?highlight=<problemId>&attempt=<attemptId>)", () => {
   const groups = [
     group("p1", [attempt("a1", "p1")]),
     group("p2", [attempt("a2", "p2"), attempt("a3", "p2")]),
@@ -42,6 +42,15 @@ describe("highlightTarget (/tracker?highlight=<problemId>)", () => {
   it("names the Problem and its newest listed Attempt, to scroll to", () => {
     expect(highlightTarget(groups, "p2")).toEqual({ problemId: "p2", attemptId: "a3" });
     expect(highlightTarget(groups, "p1")).toEqual({ problemId: "p1", attemptId: "a1" });
+  });
+
+  it("names the linked Attempt, so only its row is highlighted", () => {
+    expect(highlightTarget(groups, "p2", "a2")).toEqual({ problemId: "p2", attemptId: "a2" });
+  });
+
+  it("falls back to the newest Attempt for an Attempt of another Problem or an unknown one", () => {
+    expect(highlightTarget(groups, "p2", "a1")).toEqual({ problemId: "p2", attemptId: "a3" });
+    expect(highlightTarget(groups, "p2", "gone")).toEqual({ problemId: "p2", attemptId: "a3" });
   });
 
   it("does nothing for an unknown id, an empty one or none", () => {

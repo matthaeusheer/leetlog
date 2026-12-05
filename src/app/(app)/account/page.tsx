@@ -98,7 +98,7 @@ export default async function AccountPage({
             description={
               agents.length
                 ? "Agents you allowed to read and change your log."
-                : "None yet. Connect Claude or another MCP client under Settings → Connect an agent."
+                : "None yet. Connect Claude or another MCP client under Settings → Connect an Agent."
             }
           >
             <ConnectedAgents agents={agents} />

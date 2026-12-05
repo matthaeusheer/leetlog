@@ -207,15 +207,15 @@ describe("the request Save sends", () => {
 });
 
 describe("trackerHref (Open in Tracker)", () => {
-  it("opens the Tracker with the saved Problem highlighted", () => {
-    expect(trackerHref("https://leetlog.dev", "p-two-sum")).toBe(
-      "https://leetlog.dev/tracker?highlight=p-two-sum",
+  it("opens the Tracker with the saved Attempt highlighted", () => {
+    expect(trackerHref("https://leetlog.dev", { problemId: "p-two-sum", attemptId: "a-1" })).toBe(
+      "https://leetlog.dev/tracker?highlight=p-two-sum&attempt=a-1",
     );
   });
 
-  it("encodes the id", () => {
-    expect(trackerHref("http://localhost:3000", "a b&c")).toBe(
-      "http://localhost:3000/tracker?highlight=a%20b%26c",
+  it("encodes the ids", () => {
+    expect(trackerHref("http://localhost:3000", { problemId: "a b&c", attemptId: "d" })).toBe(
+      "http://localhost:3000/tracker?highlight=a+b%26c&attempt=d",
     );
   });
 });

@@ -1,5 +1,5 @@
-import { ChevronDown } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { CopyButton } from "@/components/ui/copy-button";
+import { CommandLine, SetupCard, SetupSection, SetupVisual, StepPath } from "./setup-card";
 
 type ConnectPath = {
   client: string;
@@ -15,7 +15,7 @@ export const CONNECT_STEPS: readonly ConnectPath[] = [
     client: "Claude (app, desktop, web)",
     steps: ["Settings", "Connectors", "Add custom connector", "paste the address", "Connect"],
     guide: {
-      label: "Claude's guide to custom connectors",
+      label: "Guide",
       href: "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
     },
   },
@@ -23,7 +23,7 @@ export const CONNECT_STEPS: readonly ConnectPath[] = [
     client: "Claude Code",
     steps: ["Run the command", "/mcp", "leetlog", "Authenticate"],
     command: (url) => `claude mcp add --scope user --transport http leetlog ${url}`,
-    guide: { label: "Claude Code's MCP guide", href: "https://code.claude.com/docs/en/mcp" },
+    guide: { label: "Guide", href: "https://code.claude.com/docs/en/mcp" },
   },
   {
     client: "Other MCP clients",
@@ -33,68 +33,63 @@ export const CONNECT_STEPS: readonly ConnectPath[] = [
 ];
 
 export const CONNECT_DESCRIPTION =
-  "Instructions to connect Claude or another MCP client to your LeetLog.";
+  "Chat with LeetLog. Claude or any MCP client reads your log, talks your Templates through with you and saves what you learned.";
 
 /** What every path ends with. */
 export const CONNECT_FINISH =
   "Your browser opens LeetLog: log in and Allow. Revoke access any time under Account → Connected agents.";
 
-export const CONNECT_TRY = "Then ask, for example: “Read my Hash Map template and suggest links.”";
+export const CONNECT_TRY = "Read my Hash Map template and suggest links.";
 
-/** Collapsed by default, like Install app above it. `url`: this site's MCP address. */
+/** A short chat: the example question, and the Agent reading LeetLog to answer it. */
+function Chat() {
+  return (
+    <div className="flex w-full flex-col gap-2 text-12">
+      <p className="ml-auto max-w-48 rounded-card bg-gray-4 px-3 py-2 text-gray-12">
+        {CONNECT_TRY}
+      </p>
+      <span className="inline-flex h-5 w-fit items-center gap-1 rounded-chip border border-gray-6 bg-gray-1 px-2 font-mono text-gray-11">
+        leetlog · get_template
+      </span>
+      <span className="flex flex-col gap-1">
+        <span className="h-2 w-full rounded-full bg-gray-4" />
+        <span className="h-2 w-5/6 rounded-full bg-gray-4" />
+        <span className="h-2 w-2/3 rounded-full bg-gray-4" />
+      </span>
+    </div>
+  );
+}
+
+/** Collapsed by default, like Install App above it. `url`: this site's MCP address. */
 export function ConnectAgentCard({ url, className }: { url: string; className?: string }) {
   return (
-    <Card className={className}>
-      <details className="group bg-card-body">
-        <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-card p-6 group-open:pb-4 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
-          <span className="flex min-w-0 flex-col gap-1">
-            <span className="font-semibold text-16 text-gray-12 tracking-tight">
-              Connect an agent (MCP)
-            </span>
-            <span className="text-14 text-gray-11">{CONNECT_DESCRIPTION}</span>
-          </span>
-          <ChevronDown
-            aria-hidden
-            className="mt-1 size-4 shrink-0 text-gray-10 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
-            strokeWidth={1.5}
-          />
-        </summary>
-        <div className="flex flex-col gap-4 px-6 pb-6 text-14">
-          <div className="flex flex-col gap-1">
-            <span className="font-medium text-gray-12">Address</span>
-            <code className="select-all break-all rounded-control bg-gray-3 px-2 py-1 font-mono text-13 text-gray-12">
-              {url}
-            </code>
-          </div>
-          <dl className="flex flex-col gap-3">
-            {CONNECT_STEPS.map(({ client, steps, command, guide }) => (
-              <div key={client} className="flex flex-col gap-1">
-                <dt className="font-medium text-gray-12">{client}</dt>
-                {command ? (
-                  <dd>
-                    <code className="block select-all break-words rounded-control bg-gray-3 px-2 py-1 font-mono text-13 text-gray-12">
-                      {command(url)}
-                    </code>
-                  </dd>
-                ) : null}
-                <dd className="text-gray-11">{steps.join(" → ")}</dd>
-                <dd>
-                  <a
-                    href={guide.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-accent-text underline underline-offset-2"
-                  >
-                    {guide.label}
-                  </a>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-gray-11">{CONNECT_FINISH}</p>
-          <p className="text-gray-11">{CONNECT_TRY}</p>
-        </div>
-      </details>
-    </Card>
+    <SetupCard
+      title="Connect an Agent (MCP)"
+      description={CONNECT_DESCRIPTION}
+      visual={
+        <SetupVisual>
+          <Chat />
+        </SetupVisual>
+      }
+      className={className}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="font-medium text-gray-12">Address</span>
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="select-all break-all text-gray-12">{url}</span>
+          <CopyButton text={url} label="Copy address" />
+        </span>
+      </div>
+      {CONNECT_STEPS.map(({ client, steps, command, guide }) => (
+        <SetupSection key={client} name={client} guide={guide}>
+          {command ? <CommandLine command={command(url)} /> : null}
+          <StepPath steps={steps} />
+        </SetupSection>
+      ))}
+      <div className="flex flex-col gap-1 text-13 text-gray-11">
+        <p>{CONNECT_FINISH}</p>
+        <p>Then ask, for example: “{CONNECT_TRY}”</p>
+      </div>
+    </SetupCard>
   );
 }

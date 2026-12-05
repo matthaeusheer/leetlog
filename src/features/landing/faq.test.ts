@@ -12,11 +12,11 @@ describe("FAQ", () => {
     }
   });
 
-  it("answers how to install with one sentence that points to Settings → Install app", () => {
+  it("answers how to install with one sentence that points to Settings → Install App", () => {
     const item = FAQ.find((faq) => faq.question === "Can I install LeetLog as an app?");
     expect(item).toBeDefined();
     expect(item?.answer.match(/[.!?](\s|$)/g)).toHaveLength(1);
-    expect(item?.answer).toContain("Settings → Install app");
+    expect(item?.answer).toContain("Settings → Install App");
   });
 
   it("asks about installing right after trying without an account", () => {
@@ -26,10 +26,10 @@ describe("FAQ", () => {
     );
   });
 
-  it("points to Settings → Browser extension, after installing the app", () => {
+  it("points to Settings → Browser Extension, after installing the app", () => {
     const questions = FAQ.map((item) => item.question);
     const index = questions.indexOf("Is there a browser extension?");
     expect(index).toBeGreaterThan(questions.indexOf("Can I install LeetLog as an app?"));
-    expect(FAQ[index]?.answer).toContain("Settings → Browser extension");
+    expect(FAQ[index]?.answer).toContain("Settings → Browser Extension");
   });
 });

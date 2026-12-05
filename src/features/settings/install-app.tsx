@@ -1,5 +1,5 @@
-import { ChevronDown } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { Wordmark } from "@/components/shell/wordmark";
+import { SetupCard, SetupVisual, StepPath } from "./setup-card";
 
 type InstallPath = { platform: string; steps: readonly string[] };
 
@@ -15,37 +15,55 @@ export const INSTALL_STEPS: readonly InstallPath[] = [
 export const INSTALL_UPDATES_LINE = "Updates arrive on their own; no reinstall needed.";
 
 /** Under the title, also while collapsed; the steps stay behind the expand. */
-const INSTALL_DESCRIPTION =
-  "Installation instructions to install LeetLog as a native app on your device.";
+export const INSTALL_DESCRIPTION =
+  "LeetLog on your home screen or dock, in its own window. No app store.";
 
-/** Collapsed by default: native `<details>`, like the landing FAQ rows. */
+/** A home screen with LeetLog's tile among the others. */
+function HomeScreen() {
+  return (
+    <div className="grid grid-cols-4 gap-x-4 gap-y-3">
+      {Array.from({ length: 8 }, (_, index) =>
+        index === 5 ? (
+          <span key="leetlog" className="flex flex-col items-center gap-1">
+            <Wordmark className="size-10" />
+            <span className="text-12 text-gray-12 leading-none">LeetLog</span>
+          </span>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed grid
+          <span key={index} className="flex flex-col items-center gap-1">
+            <span className="size-10 rounded-control bg-gray-4" />
+            <span className="h-2 w-6 rounded-full bg-gray-4" />
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
+
 export function InstallAppCard({ className }: { className?: string }) {
   return (
-    <Card className={className}>
-      <details className="group bg-card-body">
-        <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-card p-6 group-open:pb-4 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
-          <span className="flex min-w-0 flex-col gap-1">
-            <span className="font-semibold text-16 text-gray-12 tracking-tight">Install app</span>
-            <span className="text-14 text-gray-11">{INSTALL_DESCRIPTION}</span>
-          </span>
-          <ChevronDown
-            aria-hidden
-            className="mt-1 size-4 shrink-0 text-gray-10 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
-            strokeWidth={1.5}
-          />
-        </summary>
-        <div className="flex flex-col gap-4 px-6 pb-6 text-14">
-          <dl className="flex flex-col gap-3">
-            {INSTALL_STEPS.map(({ platform, steps }) => (
-              <div key={platform} className="flex flex-col gap-1">
-                <dt className="font-medium text-gray-12">{platform}</dt>
-                <dd className="text-gray-11">{steps.join(" → ")}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-gray-11">{INSTALL_UPDATES_LINE}</p>
-        </div>
-      </details>
-    </Card>
+    <SetupCard
+      title="Install App"
+      description={INSTALL_DESCRIPTION}
+      visual={
+        <SetupVisual>
+          <HomeScreen />
+        </SetupVisual>
+      }
+      className={className}
+    >
+      {/* A platform and its steps per row: side by side from sm up, in the same two columns. */}
+      <dl className="flex flex-col gap-4 sm:gap-3">
+        {INSTALL_STEPS.map(({ platform, steps }) => (
+          <div key={platform} className="grid gap-1 sm:grid-cols-2 sm:gap-6">
+            <dt className="font-medium text-gray-12">{platform}</dt>
+            <dd>
+              <StepPath steps={steps} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-13 text-gray-11">{INSTALL_UPDATES_LINE}</p>
+    </SetupCard>
   );
 }

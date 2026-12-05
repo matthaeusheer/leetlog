@@ -8,6 +8,7 @@ import { FormStep } from "./form-step";
 import { draftKey, readFacts } from "./log-form";
 import { PickStep } from "./pick-step";
 import { SavedStep } from "./saved-step";
+import { BrandBar } from "./shared";
 
 /** `popup`: the toolbar icon's. `page`: a card at a problem page's top right (#379, #390). */
 export type PanelMode = "popup" | "page";
@@ -112,6 +113,8 @@ export function Panel({
       aria-label="Log an attempt"
       className="flex min-h-0 flex-1 flex-col bg-gray-1 text-gray-12"
     >
+      {/* Close only in a page: the popup closes by clicking outside it. */}
+      <BrandBar onClose={mode === "page" ? () => close(mode) : null} />
       {step.step === "pick" ? (
         <PickStep
           account={account}
@@ -129,7 +132,6 @@ export function Panel({
           mode={mode}
           onBack={step.back ? toSearch : null}
           onCancel={() => (step.back ? toSearch() : close(mode))}
-          onClose={() => close(mode)}
           onSignedOut={() => setAccount({ status: "signed_out" })}
           onRetry={refresh}
           onSaved={(saved, summary) => {
@@ -143,8 +145,6 @@ export function Panel({
           facts={step.facts}
           saved={step.saved}
           summary={step.summary}
-          mode={mode}
-          onClose={() => close(mode)}
           onAnother={toSearch}
         />
       ) : null}

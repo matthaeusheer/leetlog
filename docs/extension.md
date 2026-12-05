@@ -15,7 +15,7 @@
 
 - Output: `extension/dist/` (unpacked), `extension/leetlog-extension.zip`, `public/extension/leetlog-extension.zip`. All git-ignored.
 - Origin: `LEETLOG_URL`, else as `siteUrl()` (`NEXT_PUBLIC_SITE_URL` → preview host → `https://leetlog.dev`). The only LeetLog origin the build talks to, and its host permission.
-- Download: Settings → Browser extension → `/extension/leetlog-extension.zip` (signed in). `next dev` serves the last `ext:build`.
+- Download: Settings → Browser Extension → `/extension/leetlog-extension.zip` (signed in). `next dev` serves the last `ext:build`.
 - Test needs the Vercel Authentication cookie: open `test.leetlog.dev` once in that browser.
 
 ## Load unpacked
