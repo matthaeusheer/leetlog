@@ -679,7 +679,7 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
         ),
         "PR Size (30 d)": (
             "max without (gen) (last_over_time(leetlog_code_pr_size_lines_30d[2h]))",
-            "short",
+            "suffix: lines",
             None,
             "No PRs Merged",
         ),

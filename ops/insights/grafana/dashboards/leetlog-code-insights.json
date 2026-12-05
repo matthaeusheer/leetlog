@@ -1703,7 +1703,7 @@
       "fieldConfig": {
         "defaults": {
           "noValue": "No PRs Merged",
-          "unit": "short",
+          "unit": "suffix: lines",
           "color": {
             "mode": "thresholds"
           },

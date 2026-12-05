@@ -48,8 +48,8 @@ First matching rule wins; Lines changed (PR size) uses the same rules.
 
 | # | Path | Area |
 |---|---|---|
-| 1 | `content/`, `supabase/seed-content/` (Library and seed content) · `public/`, `docs/assets/` · lockfiles (`pnpm-lock.yaml`, `uv.lock`, `devbox.lock`, `*.lock`) · images, fonts, media, archives (`png`, `svg`, `woff2`, `gif`, `pdf` …) · `LICENSE`, `LICENSE.md` | left out |
-| 1 | Generated: `supabase/seed.sql`, `supabase/demo-seed.sql` (whole files, ADR 0003), `supabase/migrations/*_library_content.sql`, `src/lib/database.types.ts`, `src/data/leetcode-problems.json`, `extension/src/data/problem-table.json` | left out |
+| 1a | `content/`, `supabase/seed-content/` (Library and seed content) · `public/`, `docs/assets/` · lockfiles (`pnpm-lock.yaml`, `uv.lock`, `devbox.lock`, `*.lock`) · images, fonts, media, archives (`png`, `svg`, `woff2`, `gif`, `pdf` …) · `LICENSE`, `LICENSE.md` | left out |
+| 1b | Generated: `supabase/seed.sql`, `supabase/demo-seed.sql` (whole files, ADR 0003), `supabase/migrations/*_library_content.sql`, `src/lib/database.types.ts`, `src/data/leetcode-problems.json`, `extension/src/data/problem-table.json` | left out |
 | 2 | `*.md` anywhere else | Docs |
 | 3 | `*.test.*`, `*.spec.*`, `e2e/`, `supabase/tests/`, `tests/` under `ops/` | Tests |
 | 4 | `src/` | App |
@@ -59,9 +59,9 @@ First matching rule wins; Lines changed (PR size) uses the same rules.
 
 | Metric | Source |
 |---|---|
-| Lines of code | `git log --first-parent --diff-merges=first-parent --no-renames --numstat` of `main` in the mirror, summed per area up to each grid time; a rename is a delete + add, so totals match a direct count of the tree; binary files skipped |
-| PR size | That log's entry for the PR's merge commit (its diff against the first parent); PRs whose merge is not on `main` are skipped |
-| Main pipeline | GitHub REST: `Deploy to Test` (`deploy-test.yml`) runs on `main` since 30 days before the grid; success ratio over completed runs without `cancelled`/`skipped` (absent when none); duration = `updated_at − run_started_at` of successful runs; runs placed in the window by completion (`updated_at`) |
+| Lines of code | Mirror: `git log --first-parent --diff-merges=first-parent --no-renames --numstat` of `main`, summed per area up to each grid time · rename = delete + add, so totals = direct count of the tree · binary diffs skipped (a text file turned binary would drift) |
+| PR size | That log's entry for the PR's merge commit (diff against its first parent) · merge not on `main`: skipped |
+| Main pipeline | GitHub REST: `Deploy to Test` (`deploy-test.yml`) runs on `main`, from 30 d before the grid (GitHub lists at most 1,000) · success ratio: completed runs minus `cancelled`/`skipped`, absent when none · duration: `updated_at − run_started_at`, successful runs · window by completion (`updated_at`) |
 
 ### Recording an Incident
 

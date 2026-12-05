@@ -24,12 +24,14 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import itertools
 import json
 import os
 import re
 import statistics
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -322,7 +324,7 @@ def delivery_samples(prs: Iterable[PullRequest], unmerged: Iterable[UnmergedPull
 AREAS = ("app", "tests", "database", "extension", "ops", "docs")
 # Library and seed content, images, licence text: not code we maintain
 EXCLUDED_PREFIXES = ("content/", "public/", "docs/assets/", "supabase/seed-content/")
-LOCKFILES = {"pnpm-lock.yaml", "uv.lock", "devbox.lock"}
+LOCKFILE = "pnpm-lock.yaml"  # and every *.lock (uv.lock, devbox.lock …)
 # Written by a tool: `pnpm types`, `pnpm catalog:build`, `pnpm ext:problems`, `pnpm seed:generate` (ADR 0003)
 GENERATED = {
     "src/lib/database.types.ts",
@@ -346,7 +348,7 @@ def code_area(path: str) -> str | None:
     extension = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if (
         path.startswith(EXCLUDED_PREFIXES)
-        or name in LOCKFILES
+        or name == LOCKFILE
         or extension == "lock"
         or extension in BINARY_EXTENSIONS
         or path in GENERATED
@@ -394,16 +396,11 @@ def _commit_lines(header: str, totals: dict[str, list[int]]) -> CommitLines:
     return CommitLines(commit, datetime.fromtimestamp(int(stamp), timezone.utc), areas)
 
 
-def _ended(chunks: Iterable[str]) -> Iterable[str]:
-    yield from chunks
-    yield "\0"  # ends a last token that came without its NUL
-
-
 def parse_numstat(chunks: Iterable[str]) -> Iterable[CommitLines]:
     """CommitLines from `git log --numstat -z` text read in chunks (see NUMSTAT_FORMAT), one at a
     time, so the whole log is never held in memory. Binary files ("-") are skipped."""
     header, totals, rest = None, {}, ""
-    for chunk in _ended(chunks):
+    for chunk in itertools.chain(chunks, ["\0"]):  # the NUL ends a last token that came without one
         *tokens, rest = (rest + chunk).split("\0")
         for token in tokens:
             token = token.strip("\n")
@@ -437,6 +434,7 @@ def lines_samples(commits: Iterable[CommitLines], now: datetime) -> list[Sample]
 
 
 SIZE_BUCKETS = (("XS", 10), ("S", 100), ("M", 400), ("L", 1000))  # upper bounds; above: XL
+SIZES = (*(size for size, _ in SIZE_BUCKETS), "XL")
 
 
 def size_bucket(lines_changed: int) -> str:
@@ -455,7 +453,7 @@ def pr_size_samples(commits: Iterable[CommitLines], prs: Iterable[PullRequest], 
     )
     for end in gauge_times(now):
         buckets = [size_bucket(size) for merged, size in sizes if _within(merged, end - WINDOW, end)]
-        for size in (*(s for s, _ in SIZE_BUCKETS), "XL"):
+        for size in SIZES:
             result.append(Sample("leetlog_code_prs_by_size_30d", (("size", size),), _ms(end), buckets.count(size)))
     return result
 
@@ -504,7 +502,7 @@ def codebase_samples(
 
 @dataclass(frozen=True)
 class Inputs:
-    """Everything the core reads. #404 adds its inputs here and its samples below."""
+    """Everything the core reads."""
 
     deployments: list[Deployment] = field(default_factory=list)
     prs: list[PullRequest] = field(default_factory=list)  # merged into `main`
@@ -515,7 +513,7 @@ class Inputs:
     unmerged_prs: list[UnmergedPullRequest] = field(default_factory=list)
     # main's first-parent history, oldest first (#404)
     commits: list[CommitLines] = field(default_factory=list)
-    # `Deploy to Test` runs on main created in the last 90 days (#404)
+    # `Deploy to Test` runs on main created since 30 days before the grid's first midnight (#404)
     runs: list[WorkflowRun] = field(default_factory=list)
 
     def contains(self, deploy_commit: str, merge_commit: str) -> bool:
@@ -698,10 +696,15 @@ def load_config(env: dict[str, str]) -> Config:
     )
 
 
-def _post(url: str, body: bytes, headers: dict[str, str], timeout: float) -> bytes:
-    request = urllib.request.Request(url, data=body, method="POST", headers={"User-Agent": USER_AGENT, **headers})
+def _request(url: str, headers: dict[str, str], timeout: float, body: bytes | None = None) -> bytes:
+    """GET, or POST when there is a body."""
+    request = urllib.request.Request(url, data=body, headers={"User-Agent": USER_AGENT, **headers})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read()
+
+
+def _post(url: str, body: bytes, headers: dict[str, str], timeout: float) -> bytes:
+    return _request(url, headers, timeout, body)
 
 
 def graphql_nodes(config: Config, query: str) -> list[dict]:
@@ -787,23 +790,26 @@ def line_history(config: Config, mirror: str) -> list[CommitLines]:
         stderr=subprocess.DEVNULL,
         text=True,
     )
-    with process:
-        assert process.stdout is not None
-        commits = list(parse_numstat(iter(lambda: process.stdout.read(1 << 16), "")))
-        try:
-            code = process.wait(timeout=GIT_TIMEOUT)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            raise FetchError("git log timed out") from None
+    killed = threading.Event()
+
+    def kill() -> None:  # a stalled git: ends the read below
+        killed.set()
+        process.kill()
+
+    timer = threading.Timer(GIT_TIMEOUT, kill)
+    timer.start()
+    try:
+        with process:
+            assert process.stdout is not None
+            commits = list(parse_numstat(iter(lambda: process.stdout.read(1 << 16), "")))
+            code = process.wait()
+    finally:
+        timer.cancel()
+    if killed.is_set():
+        raise FetchError("git log timed out")
     if code != 0:
         raise FetchError(f"git log failed (exit {code})")
     return commits
-
-
-def _get(url: str, headers: dict[str, str], timeout: float) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **headers})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return response.read()
 
 
 def workflow_runs(config: Config, since: datetime) -> list[WorkflowRun]:
@@ -818,7 +824,7 @@ def workflow_runs(config: Config, since: datetime) -> list[WorkflowRun]:
     page = 1
     while True:
         query = {"branch": "main", "created": f">={since.date().isoformat()}", "per_page": RUNS_PER_PAGE, "page": page}
-        reply = json.loads(_get(f"{base}?{urllib.parse.urlencode(query)}", headers, config.timeout))
+        reply = json.loads(_request(f"{base}?{urllib.parse.urlencode(query)}", headers, config.timeout))
         batch = reply.get("workflow_runs") or []
         runs += [parse_workflow_run(r) for r in batch]
         if len(batch) < RUNS_PER_PAGE:
