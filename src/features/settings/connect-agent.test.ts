@@ -1,0 +1,29 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { CONNECT_DESCRIPTION, CONNECT_FINISH, ConnectAgentCard } from "./connect-agent";
+
+const URL = "https://leetlog.dev/api/mcp";
+const html = renderToStaticMarkup(createElement(ConnectAgentCard, { url: URL }));
+const summary = html.slice(html.indexOf("<summary"), html.indexOf("</summary>"));
+
+describe("Connect an agent card", () => {
+  it("shows the title and the one-line description while collapsed", () => {
+    expect(summary).toContain("Connect an agent (MCP)");
+    expect(summary).toContain(CONNECT_DESCRIPTION);
+    expect(summary).not.toContain(URL);
+  });
+
+  it("gives this site's address and a ready Claude Code command", () => {
+    expect(html).toContain(URL);
+    expect(html).toContain(`claude mcp add --scope user --transport http leetlog ${URL}`);
+  });
+
+  it("covers the Claude app, Claude Code and any other client, and how to revoke", () => {
+    for (const client of ["Claude (app, desktop, web)", "Claude Code", "Other MCP clients"]) {
+      expect(html).toContain(client);
+    }
+    expect(html).toContain("Add custom connector");
+    expect(CONNECT_FINISH).toContain("Account → Connected agents");
+  });
+});

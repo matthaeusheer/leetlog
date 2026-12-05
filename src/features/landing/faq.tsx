@@ -50,6 +50,11 @@ export const FAQ: readonly FaqItem[] = [
       "Yes, install it from your browser with Add to Home Screen or Install app, no app store needed, and find the steps under Settings → Install app once you log in.",
   },
   {
+    question: "Can I use LeetLog with Claude or another AI agent?",
+    answer:
+      "Yes. LeetLog has an MCP server: connect Claude, Claude Code or any MCP client, allow it once, and it can read your log, talk your templates through with you and save what you learned. The steps are under Settings → Connect an agent once you log in.",
+  },
+  {
     question: "Is LeetLog affiliated with LeetCode?",
     answer:
       "No. LeetLog is an independent tool for keeping track of your own practice. LeetCode is a trademark of its owner.",
