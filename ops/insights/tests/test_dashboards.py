@@ -187,6 +187,13 @@ class BusinessDashboardTest(DashboardContract, unittest.TestCase):
                 ("Latest Payments", 12, 12, 8),
             ],
         ),
+        (
+            "Price Feedback",
+            [
+                ("Price Feedback in Range", 0, 6, 10),
+                ("Latest Price Feedback", 6, 18, 10),
+            ],
+        ),
     ]
     USER_PANELS = {
         "Users",
@@ -267,6 +274,29 @@ class BusinessDashboardTest(DashboardContract, unittest.TestCase):
                 self.assertIn("current Plan", panel["description"], title)
             else:
                 self.assertIn("last_sign_in_at is not null", sql, title)
+
+    def test_price_feedback_reads_the_view_in_the_range(self):
+        for title in ("Price Feedback in Range", "Latest Price Feedback"):
+            sql = self.sql(title)
+            self.assertIn("from insights.price_feedback", sql, title)
+            self.assertIn("$__timeFilter(created_at)", sql, title)
+        self.assertIn("count(*)", self.sql("Price Feedback in Range"))
+
+    def test_latest_price_feedback_shows_the_50_newest_with_the_price_in_usd(self):
+        sql = self.sql("Latest Price Feedback")
+        self.assertIn("order by created_at desc", sql)
+        self.assertIn("limit 50", sql)
+        self.assertIn("price_cents / 100.0", sql)
+        for column in ('"Time"', '"Plan"', '"Price"', '"Viewer"', '"Note"'):
+            self.assertIn(column, sql)
+        for name in ("'Pro'", "'Lifetime'", "'Visitor'", "'Free'"):
+            self.assertIn(name, sql)
+        price = next(
+            o for o in self.panel("Latest Price Feedback")["fieldConfig"]["overrides"]
+            if o["matcher"] == {"id": "byName", "options": "Price"}
+        )
+        self.assertIn({"id": "unit", "value": "currencyUSD"}, price["properties"])
+        self.assertIn({"id": "decimals", "value": 2}, price["properties"])
 
     def test_login_methods_have_readable_names(self):
         sql = self.sql("Logins per Day by Method")
