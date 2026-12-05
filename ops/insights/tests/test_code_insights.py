@@ -9,6 +9,7 @@ import http.server
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -438,6 +439,215 @@ class ParseGitHubTest(unittest.TestCase):
         )
 
 
+class CodeAreaTest(unittest.TestCase):
+    """docs/specs/code-insights-grill.md Q3, with the edge cases in ops/insights/README.md."""
+
+    def test_paths_fall_into_their_code_area(self):
+        cases = {
+            "src/features/tracker/tracker-view.tsx": "app",
+            "src/app/globals.css": "app",
+            "src/features/tracker/tracker-store.test.ts": "tests",
+            "src/lib/x.spec.tsx": "tests",
+            "e2e/login.ts": "tests",
+            "supabase/tests/helpers.ts": "tests",
+            "ops/insights/tests/test_code_insights.py": "tests",
+            "ops/links-dashboard/tests/conftest.py": "tests",
+            "extension/src/api.test.ts": "tests",
+            "scripts/lib/merge-gate.test.ts": "tests",
+            "supabase/migrations/20261120000000_schema.sql": "database",
+            "supabase/config.toml": "database",
+            "extension/src/api.ts": "extension",
+            "extension/src/panel/panel.html": "extension",
+            "ops/insights/code_insights.py": "ops",
+            "scripts/build-extension.ts": "ops",
+            ".github/workflows/ci.yml": "ops",
+            "package.json": "ops",
+            "biome.json": "ops",
+            ".husky/pre-commit": "ops",
+            "docs/ops/beta-users.sql": "ops",
+            "README.md": "docs",
+            "docs/adr/0003-generated-seed-sql.md": "docs",
+            "ops/insights/README.md": "docs",
+            ".claude/skills/renovate-fix/SKILL.md": "docs",
+        }
+        for path, area in cases.items():
+            self.assertEqual(ci.code_area(path), area, path)
+
+    def test_content_lockfiles_generated_files_and_binaries_are_left_out(self):
+        for path in (
+            "content/library/arrays.md",
+            "content/library/releases.lock",
+            "pnpm-lock.yaml",
+            "devbox.lock",
+            "ops/links-dashboard/uv.lock",
+            "public/landing/showcase-graph.webp",
+            "docs/assets/hero.gif",
+            "src/app/_fonts/geist-sans-latin.woff2",
+            "src/app/icon.svg",
+            "extension/icons/16.png",
+            "ops/links-dashboard/docs/screenshot.png",
+            "src/lib/database.types.ts",
+            "src/data/leetcode-problems.json",
+            "extension/src/data/problem-table.json",
+            "supabase/seed.sql",
+            "supabase/demo-seed.sql",
+            "supabase/migrations/20261226000001_library_content.sql",
+            "supabase/seed-content/templates.md",
+            "LICENSE",
+            "LICENSE.md",
+        ):
+            self.assertIsNone(ci.code_area(path), path)
+
+
+# `git log --numstat -z` output with the collector's NUMSTAT_FORMAT: a header token per commit,
+# then one token per file (added, deleted, path), each ended by NUL
+NUMSTAT = (
+    "\0commit aaa 1764583200\0\n"  # 2025-12-01T10:00:00Z
+    "10\t0\tsrc/a.ts\0"
+    "4\t1\tsrc/a.test.ts\0"
+    "7000\t0\tpnpm-lock.yaml\0"
+    "-\t-\tsrc/logo.bin\0"
+    "\0commit bbb 1764669600\0"  # an empty commit, no files
+    "\0commit ccc 1764756000\0\n"
+    "0\t3\tsrc/a.ts\0"
+    "2\t2\tREADME.md\0"
+)
+
+
+class ParseNumstatTest(unittest.TestCase):
+    def test_sums_added_and_deleted_lines_per_code_area_and_commit(self):
+        chunks = [NUMSTAT[i : i + 7] for i in range(0, len(NUMSTAT), 7)]  # tokens cut across reads
+        self.assertEqual(
+            list(ci.parse_numstat(chunks)),
+            [
+                ci.CommitLines("aaa", at("2025-12-01T10:00:00"), (("app", 10, 0), ("tests", 4, 1))),
+                ci.CommitLines("bbb", at("2025-12-02T10:00:00"), ()),
+                ci.CommitLines("ccc", at("2025-12-03T10:00:00"), (("app", 0, 3), ("docs", 2, 2))),
+            ],
+        )
+
+    def test_lines_changed_counts_only_classified_files(self):
+        first = next(ci.parse_numstat([NUMSTAT]))
+        self.assertEqual(first.changed, 15)
+
+
+def commit(sha, when, *areas):
+    return ci.CommitLines(sha, at(when), tuple(areas))
+
+
+def code(**inputs):
+    return ci.code_samples(ci.Inputs(**inputs), NOW)
+
+
+class LinesOfCodeTest(unittest.TestCase):
+    COMMITS = [
+        commit("old", "2026-08-01T10:00:00", ("app", 100, 0)),  # before the grid: still counted
+        commit("a", "2026-12-01T10:00:00", ("app", 10, 0), ("tests", 5, 1)),
+        commit("b", "2026-12-03T12:00:00", ("app", 0, 3), ("docs", 4, 0)),
+        commit("c", "2026-12-05T09:00:00", ("ops", 2, 0)),
+    ]
+
+    def test_lines_per_area_are_the_running_total_at_each_grid_time(self):
+        result = code(commits=self.COMMITS)
+        app = series(result, "leetlog_code_lines", area="app")
+        self.assertEqual(app[ms("2026-12-01T00:00:00")], 100)
+        self.assertEqual(app[ms("2026-12-02T00:00:00")], 110)
+        self.assertEqual(app[ms("2026-12-04T00:00:00")], 107)
+        self.assertEqual(app[ms("2026-12-05T10:00:00")], 107)
+        self.assertEqual(series(result, "leetlog_code_lines", area="tests")[ms("2026-12-05T10:00:00")], 4)
+        docs = series(result, "leetlog_code_lines", area="docs")
+        self.assertEqual((docs[ms("2026-12-03T00:00:00")], docs[ms("2026-12-04T00:00:00")]), (0, 4))
+        ops = series(result, "leetlog_code_lines", area="ops")
+        self.assertEqual((ops[ms("2026-12-05T00:00:00")], ops[ms("2026-12-05T10:00:00")]), (0, 2))
+
+    def test_every_area_has_a_sample_at_every_grid_time(self):
+        result = code(commits=self.COMMITS)
+        for area in ("app", "tests", "database", "extension", "ops", "docs"):
+            self.assertEqual(len(series(result, "leetlog_code_lines", area=area)), 91, area)
+        self.assertEqual(set(series(result, "leetlog_code_lines", area="database").values()), {0})
+
+
+def merged_as(number, merged_at, merge_commit):
+    moment = at(merged_at)
+    return ci.PullRequest(number, "matthaeusheer", moment, moment, merge_commit, moment)
+
+
+class PrSizeTest(unittest.TestCase):
+    COMMITS = [
+        commit("old", "2026-10-01T10:00:00", ("app", 90, 10)),
+        commit("a", "2026-12-01T10:00:00", ("app", 10, 0), ("tests", 5, 1)),
+        commit("b", "2026-12-03T12:00:00", ("app", 0, 3), ("docs", 4, 0)),
+    ]
+    PRS = [
+        merged_as(1, "2026-10-01T10:00:00", "old"),  # 100 Lines changed, out of the window at now
+        merged_as(2, "2026-12-01T10:00:00", "a"),  # 16
+        merged_as(3, "2026-12-03T12:00:00", "b"),  # 7
+        merged_as(4, "2026-12-04T12:00:00", "f" * 40),  # merge not on main's first-parent history: skipped
+        merged_as(5, "2026-12-04T12:00:00", None),
+    ]
+
+    def test_median_lines_changed_of_prs_merged_in_the_trailing_30_days(self):
+        result = code(commits=self.COMMITS, prs=self.PRS)
+        size = series(result, "leetlog_code_pr_size_lines_30d")
+        self.assertEqual(size[ms("2026-12-05T10:00:00")], 11.5)
+        self.assertEqual(size[ms("2026-10-15T00:00:00")], 100)
+        self.assertNotIn(ms("2026-11-15T00:00:00"), size)  # no PR merged in (Oct 16, Nov 15]: absent
+
+    def test_prs_per_size_bucket_always_emit_all_five_buckets(self):
+        result = code(commits=self.COMMITS, prs=self.PRS)
+        now = ms("2026-12-05T10:00:00")
+        counts = {size: series(result, "leetlog_code_prs_by_size_30d", size=size)[now] for size in ("XS", "S", "M", "L", "XL")}
+        self.assertEqual(counts, {"XS": 1, "S": 1, "M": 0, "L": 0, "XL": 0})
+        quiet = ms("2026-11-15T00:00:00")
+        self.assertEqual(
+            {size: series(result, "leetlog_code_prs_by_size_30d", size=size)[quiet] for size in ("XS", "S", "M", "L", "XL")},
+            {"XS": 0, "S": 0, "M": 0, "L": 0, "XL": 0},
+        )
+
+    def test_size_buckets_are_upper_bounds_in_lines_changed(self):
+        cases = {0: "XS", 10: "XS", 11: "S", 100: "S", 101: "M", 400: "M", 401: "L", 1000: "L", 1001: "XL"}
+        for lines, size in cases.items():
+            self.assertEqual(ci.size_bucket(lines), size, lines)
+
+
+def run_json(conclusion, started, updated, status="completed"):
+    """A workflow run as GitHub's REST API lists it (fields the collector reads)."""
+    return {"status": status, "conclusion": conclusion, "run_started_at": started + "Z", "updated_at": updated + "Z"}
+
+
+class MainPipelineTest(unittest.TestCase):
+    RUNS = [
+        run_json("success", "2026-12-01T10:00:00", "2026-12-01T10:05:00"),  # 300 s
+        run_json("success", "2026-12-02T10:00:00", "2026-12-02T10:15:00"),  # 900 s
+        run_json("failure", "2026-12-03T10:00:00", "2026-12-03T10:02:00"),
+        run_json("cancelled", "2026-12-03T11:00:00", "2026-12-03T11:01:00"),  # superseded: not counted
+        run_json("skipped", "2026-12-03T12:00:00", "2026-12-03T12:00:00"),
+        run_json(None, "2026-12-05T09:50:00", "2026-12-05T09:55:00", status="in_progress"),
+        run_json("success", "2026-10-01T10:00:00", "2026-10-01T10:01:00"),  # out of the window at now
+    ]
+
+    def result(self):
+        return code(runs=[ci.parse_workflow_run(r) for r in self.RUNS])
+
+    def test_success_ratio_over_completed_runs_without_cancelled_or_skipped(self):
+        ratio = series(self.result(), "leetlog_code_pipeline_success_ratio_30d")
+        self.assertAlmostEqual(ratio[ms("2026-12-05T10:00:00")], 2 / 3)
+        self.assertEqual(ratio[ms("2026-10-15T00:00:00")], 1)
+        self.assertNotIn(ms("2026-11-15T00:00:00"), ratio)  # no completed run in the window: absent
+
+    def test_duration_is_the_median_of_successful_runs_from_start_to_finish(self):
+        duration = series(self.result(), "leetlog_code_pipeline_duration_seconds_30d")
+        self.assertEqual(duration[ms("2026-12-05T10:00:00")], 600)
+        self.assertEqual(duration[ms("2026-10-15T00:00:00")], 60)
+        self.assertNotIn(ms("2026-11-15T00:00:00"), duration)
+
+    def test_parses_a_run_without_a_conclusion(self):
+        run = ci.parse_workflow_run(run_json(None, "2026-12-05T09:50:00", "2026-12-05T09:55:00", status="queued"))
+        self.assertEqual(
+            run, ci.WorkflowRun("queued", "", at("2026-12-05T09:50:00"), at("2026-12-05T09:55:00"))
+        )
+
+
 class FakeServer:
     """GitHub GraphQL and VictoriaMetrics on one local port, recording every request."""
 
@@ -463,6 +673,20 @@ class FakeServer:
                         index = int(payload["variables"]["after"] or 0)
                         page = {"nodes": pages[index], "pageInfo": {"hasNextPage": index + 1 < len(pages), "endCursor": str(index + 1)}}
                         status, reply = 200, json.dumps({"data": {"repository": {"page": page}}}).encode()
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(reply)))
+                self.end_headers()
+                self.wfile.write(reply)
+
+            def do_GET(self):  # noqa: N802 - GitHub REST: the workflow runs, by ?page=
+                fake.requests.append((self.path, dict(self.headers), ""))
+                pages = fake.pages.get("runs", [[]])
+                if isinstance(pages, int):
+                    status, reply = pages, b""
+                else:
+                    query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                    runs = pages[int(query["page"][0]) - 1]
+                    status, reply = 200, json.dumps({"total_count": 0, "workflow_runs": runs}).encode()
                 self.send_response(status)
                 self.send_header("Content-Length", str(len(reply)))
                 self.end_headers()
@@ -519,6 +743,7 @@ class RunnerTest(unittest.TestCase):
             victoriametrics=fake.url,
             state_dir=self.state,
             graphql_url=fake.url + "/graphql",
+            api_url=fake.url,
             repo_url="file://" + self.origin,
         )
         return fake, config
@@ -554,7 +779,8 @@ class RunnerTest(unittest.TestCase):
 
     @staticmethod
     def writes(fake):
-        return [(path, body) for path, _, body in fake.requests if path != "/graphql"]
+        """The requests to VictoriaMetrics (not GitHub's GraphQL or REST)."""
+        return [(path, body) for path, _, body in fake.requests if path != "/graphql" and not path.startswith("/repos/")]
 
     def test_imports_a_new_generation_then_deletes_every_other_then_records_success(self):
         fake, config = self.start(self.github())
@@ -602,9 +828,13 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual([path for path, _ in writes], ["/api/v1/import/prometheus"] * 2)  # no delete
         gen = str(ms("2026-12-05T10:00:00"))
         lines = writes[0][1].splitlines()
-        # the gauges at run time: 4 DORA (no recovery time without failures) and 4 Delivery
-        self.assertEqual(len(lines), 8)
-        self.assertTrue(all(f'{{gen="{gen}"}}' in line and line.endswith(f" {ms('2026-12-05T10:15:00')}") for line in lines))
+        names = {line.split("{")[0] for line in lines}  # the gauges at run time, no daily counts
+        self.assertIn("leetlog_code_releases_deployed_30d", names)
+        self.assertIn("leetlog_code_prs_open", names)
+        self.assertIn("leetlog_code_lines", names)
+        self.assertNotIn("leetlog_code_deployments", names)
+        self.assertNotIn("leetlog_code_recovery_time_seconds_30d", names)  # absent without failures
+        self.assertTrue(all(f'gen="{gen}"}}' in line and line.endswith(f" {ms('2026-12-05T10:15:00')}") for line in lines))
         self.assertIn("appended", output)
         self.assertTrue(os.path.isdir(os.path.join(self.state, "leetlog.git")))  # the mirror was reused
 
@@ -651,6 +881,72 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(set(fake.paths()), {"/graphql"})
         self.assertEqual(output.strip(), "fetch failed, nothing written: git fetch failed (exit 128)")
+
+    def test_lines_and_pr_size_come_from_mains_first_parent_history(self):
+        origin = self.origin
+        with open(os.path.join(origin, "a.ts"), "w") as handle:  # root config: Ops & Scripts
+            handle.write("1\n2\n3\n")
+        git(origin, "add", ".")
+        git(origin, "commit", "--quiet", "-m", "code")
+        git(origin, "checkout", "--quiet", "-b", "feature")
+        os.makedirs(os.path.join(origin, "docs"))
+        with open(os.path.join(origin, "docs", "x.md"), "w") as handle:
+            handle.write("a\nb\n")
+        with open(os.path.join(origin, "pnpm-lock.yaml"), "w") as handle:
+            handle.write("lock\n" * 50)
+        git(origin, "add", ".")
+        git(origin, "commit", "--quiet", "-m", "docs")
+        git(origin, "checkout", "--quiet", "main")
+        git(origin, "merge", "--quiet", "--no-ff", "-m", "Merge pull request #7", "feature")
+        merge = git(origin, "rev-parse", "HEAD")
+        os.makedirs(os.path.join(origin, "src"))
+        git(origin, "mv", "a.ts", "src/a.ts")  # a rename moves the lines between areas
+        git(origin, "commit", "--quiet", "-m", "move")
+        pages = self.github()
+        pages["pullRequests("] = [[{**pages["pullRequests("][0][0], "number": 7, "mergeCommit": {"oid": merge}}]]
+        fake, config = self.start(pages)
+        code, output = self.run_quietly(config, at("2099-01-01T00:00:00"))  # after the test's commits
+        self.assertEqual(code, 0, output)
+        grid = self.writes(fake)[0][1]
+        now = ms("2099-01-01T00:00:00")
+        lines = {
+            area: re.search(rf'leetlog_code_lines{{area="{area}",gen="\d+"}} (\d+) {now}\n', grid).group(1)
+            for area in ("app", "docs", "ops", "tests")
+        }
+        self.assertEqual(lines, {"app": "3", "docs": "2", "ops": "0", "tests": "0"})
+        self.assertNotIn("leetlog_code_pr_size_lines_30d", grid)  # merged in 2026: outside the window
+        fake.requests.clear()
+        code, output = self.run_quietly(config)  # PR #7 was merged on 2026-12-01
+        self.assertEqual(code, 0, output)
+        grid = self.writes(fake)[0][1]
+        # the merge's first-parent diff: docs/x.md (2 lines); the lockfile is left out
+        self.assertRegex(grid, rf'leetlog_code_pr_size_lines_30d{{gen="\d+"}} 2 {ms("2026-12-05T10:00:00")}\n')
+        self.assertRegex(grid, rf'leetlog_code_prs_by_size_30d{{size="XS",gen="\d+"}} 1 {ms("2026-12-05T10:00:00")}\n')
+
+    def test_pipeline_runs_are_read_page_by_page_from_github_rest(self):
+        page = [run_json("success", "2026-12-01T10:00:00", "2026-12-01T10:10:00")] * ci.RUNS_PER_PAGE
+        fake, config = self.start({**self.github(), "runs": [page, [run_json("failure", "2026-12-02T10:00:00", "2026-12-02T10:01:00")]]})
+        code, output = self.run_quietly(config)
+        self.assertEqual(code, 0, output)
+        gets = [(path, headers) for path, headers, body in fake.requests if "/actions/" in path]
+        self.assertEqual(len(gets), 2)
+        path, query = gets[0][0].split("?")
+        self.assertEqual(path, "/repos/matthaeusheer/leetlog/actions/workflows/deploy-test.yml/runs")
+        self.assertEqual(
+            urllib.parse.parse_qs(query),
+            {"branch": ["main"], "created": [">=2026-08-08"], "per_page": ["100"], "page": ["1"]},
+        )
+        self.assertEqual(gets[0][1]["Authorization"], f"Bearer {self.TOKEN}")
+        grid = self.writes(fake)[0][1]
+        now = ms("2026-12-05T10:00:00")
+        self.assertRegex(grid, rf'leetlog_code_pipeline_success_ratio_30d{{gen="\d+"}} 0\.99\d* {now}\n')
+        self.assertRegex(grid, rf'leetlog_code_pipeline_duration_seconds_30d{{gen="\d+"}} 600 {now}\n')
+
+    def test_a_failed_runs_fetch_writes_nothing(self):
+        fake, config = self.start({**self.github(), "runs": 502})
+        code, output = self.run_quietly(config)
+        self.assertEqual((code, output.strip()), (1, "fetch failed, nothing written: HTTP 502"))
+        self.assertFalse(self.writes(fake))
 
     def test_the_token_goes_to_github_as_a_header_and_to_git_only_through_the_environment(self):
         fake, config = self.start(self.github())

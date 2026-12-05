@@ -1,5 +1,5 @@
 # Installed by ops/insights/install.sh to /etc/systemd/system/; started by leetlog-code-insights.timer.
-# Reads GitHub (deployments, PRs, incident issues) and a bare git mirror, and rewrites the
+# Reads GitHub (deployments, PRs, incident issues, pipeline runs) and a bare git mirror, and rewrites the
 # leetlog_code_* series in VictoriaMetrics (127.0.0.1:8428). See ops/insights/README.md.
 [Unit]
 Description=LeetLog Code Insights collector (DORA metrics from GitHub and git into VictoriaMetrics)

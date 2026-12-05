@@ -3,8 +3,10 @@
 One run (leetlog-code-insights.service, every 15 min):
   * reads Production deployments, PRs into `main` (open, closed, merged) and `incident` issues
     through GitHub GraphQL;
+  * reads the `Deploy to Test` runs on `main` through GitHub REST (the main pipeline);
   * fetches `main` and the tags into a bare git repo in $STATE_DIRECTORY (for "does this
-    Release contain that PR", by git ancestry);
+    Release contain that PR", by git ancestry, and for Lines of code and PR size from the
+    first-parent numstat of `main`);
   * computes every `leetlog_code_*` series for a daily grid (UTC midnights over 90 days, plus
     now), trailing 30-day windows included;
   * rewrites that history in VictoriaMetrics (it keeps duplicate samples, so nothing is
@@ -22,12 +24,14 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import itertools
 import json
 import os
 import re
 import statistics
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -314,9 +318,191 @@ def delivery_samples(prs: Iterable[PullRequest], unmerged: Iterable[UnmergedPull
     return result
 
 
+# --- Codebase (#404): Lines of code, PR size, main pipeline ---
+
+# Code areas (grill doc Q3); edge cases: ops/insights/README.md
+AREAS = ("app", "tests", "database", "extension", "ops", "docs")
+# Library and seed content, images, licence text: not code we maintain
+EXCLUDED_PREFIXES = ("content/", "public/", "docs/assets/", "supabase/seed-content/")
+LOCKFILE = "pnpm-lock.yaml"  # and every *.lock (uv.lock, devbox.lock …)
+# Written by a tool: `pnpm types`, `pnpm catalog:build`, `pnpm ext:problems`, `pnpm seed:generate` (ADR 0003)
+GENERATED = {
+    "src/lib/database.types.ts",
+    "src/data/leetcode-problems.json",
+    "extension/src/data/problem-table.json",
+    "supabase/seed.sql",
+    "supabase/demo-seed.sql",
+}
+GENERATED_PATTERN = re.compile(r"^supabase/migrations/\d+_library_content\.sql$")  # `pnpm library:generate`
+BINARY_EXTENSIONS = {
+    *("png", "jpg", "jpeg", "gif", "webp", "avif", "ico", "svg", "bmp"),
+    *("woff", "woff2", "ttf", "otf", "eot"),
+    *("mp4", "webm", "mov", "mp3", "wav", "pdf", "zip", "gz"),
+}
+TEST_FILE = re.compile(r"\.(test|spec)\.[^/]+$")
+
+
+def code_area(path: str) -> str | None:
+    """The Code area a tracked path counts in, or None when it is left out of Lines of code."""
+    name = path.rsplit("/", 1)[-1]
+    extension = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if (
+        path.startswith(EXCLUDED_PREFIXES)
+        or name == LOCKFILE
+        or extension == "lock"
+        or extension in BINARY_EXTENSIONS
+        or path in GENERATED
+        or GENERATED_PATTERN.match(path)
+        or name in ("LICENSE", "LICENSE.md")
+    ):
+        return None
+    if extension == "md":
+        return "docs"
+    if (
+        TEST_FILE.search(name)
+        or path.startswith("e2e/")
+        or "/e2e/" in path
+        or path.startswith("supabase/tests/")
+        or (path.startswith("ops/") and "/tests/" in path)
+    ):
+        return "tests"
+    for prefix, area in (("src/", "app"), ("supabase/", "database"), ("extension/", "extension")):
+        if path.startswith(prefix):
+            return area
+    return "ops"  # ops/, scripts/, .github/, root config and dotfiles
+
+
+@dataclass(frozen=True)
+class CommitLines:
+    """One commit on `main`'s first-parent history: (area, added, deleted) per Code area it
+    changed, against its first parent; files outside every area are left out."""
+
+    commit: str
+    at: datetime
+    areas: tuple[tuple[str, int, int], ...]
+
+    @property
+    def changed(self) -> int:
+        """Lines changed: added + deleted."""
+        return sum(added + deleted for _, added, deleted in self.areas)
+
+
+NUMSTAT_HEADER = "commit "
+
+
+def _commit_lines(header: str, totals: dict[str, list[int]]) -> CommitLines:
+    _, commit, stamp = header.split()
+    areas = tuple((area, *totals[area]) for area in AREAS if area in totals)
+    return CommitLines(commit, datetime.fromtimestamp(int(stamp), timezone.utc), areas)
+
+
+def parse_numstat(chunks: Iterable[str]) -> Iterable[CommitLines]:
+    """CommitLines from `git log --numstat -z` text read in chunks (see NUMSTAT_FORMAT), one at a
+    time, so the whole log is never held in memory. Binary files ("-") are skipped."""
+    header, totals, rest = None, {}, ""
+    for chunk in itertools.chain(chunks, ["\0"]):  # the NUL ends a last token that came without one
+        *tokens, rest = (rest + chunk).split("\0")
+        for token in tokens:
+            token = token.strip("\n")
+            if token.startswith(NUMSTAT_HEADER):
+                if header:
+                    yield _commit_lines(header, totals)
+                header, totals = token, {}
+            elif token:
+                added, deleted, path = token.split("\t", 2)
+                area = code_area(path)
+                if area and added != "-":
+                    counts = totals.setdefault(area, [0, 0])
+                    counts[0] += int(added)
+                    counts[1] += int(deleted)
+    if header:
+        yield _commit_lines(header, totals)
+
+
+def lines_samples(commits: Iterable[CommitLines], now: datetime) -> list[Sample]:
+    """leetlog_code_lines{area}: the running total of added - deleted lines at each gauge time."""
+    ordered = sorted(commits, key=lambda c: c.at)
+    totals = dict.fromkeys(AREAS, 0)
+    result, index = [], 0
+    for moment in gauge_times(now):
+        while index < len(ordered) and ordered[index].at <= moment:
+            for area, added, deleted in ordered[index].areas:
+                totals[area] += added - deleted
+            index += 1
+        result += [Sample("leetlog_code_lines", (("area", area),), _ms(moment), totals[area]) for area in AREAS]
+    return result
+
+
+SIZE_BUCKETS = (("XS", 10), ("S", 100), ("M", 400), ("L", 1000))  # upper bounds; above: XL
+SIZES = (*(size for size, _ in SIZE_BUCKETS), "XL")
+
+
+def size_bucket(lines_changed: int) -> str:
+    return next((size for size, bound in SIZE_BUCKETS if lines_changed <= bound), "XL")
+
+
+def pr_size_samples(commits: Iterable[CommitLines], prs: Iterable[PullRequest], now: datetime) -> list[Sample]:
+    """Median Lines changed and PRs per size bucket over the PRs merged in each trailing window.
+    A PR's size is its merge commit's first-parent diff; PRs whose merge is not on `main` are skipped."""
+    changed = {c.commit: c.changed for c in commits}
+    sizes = [(pr.merged_at, changed[pr.merge_commit]) for pr in prs if pr.merge_commit in changed]
+    result = _trailing_gauge(
+        "leetlog_code_pr_size_lines_30d",
+        now,
+        lambda start, end: _median([size for merged, size in sizes if _within(merged, start, end)]),
+    )
+    for end in gauge_times(now):
+        buckets = [size_bucket(size) for merged, size in sizes if _within(merged, end - WINDOW, end)]
+        for size in SIZES:
+            result.append(Sample("leetlog_code_prs_by_size_30d", (("size", size),), _ms(end), buckets.count(size)))
+    return result
+
+
+@dataclass(frozen=True)
+class WorkflowRun:
+    """A `Deploy to Test` run on `main`; conclusion is "" until it completes."""
+
+    status: str
+    conclusion: str
+    started_at: datetime
+    updated_at: datetime
+
+
+# Runs that never really ran (superseded by a newer push, or skipped) say nothing about main's health
+NOT_COUNTED = {"cancelled", "skipped"}
+
+
+def pipeline_samples(runs: Iterable[WorkflowRun], now: datetime) -> list[Sample]:
+    """Success ratio and median duration of the runs completed in each trailing window."""
+    completed = [r for r in runs if r.status == "completed" and r.conclusion not in NOT_COUNTED]
+    successes = [r for r in completed if r.conclusion == "success"]
+
+    def success_ratio(start: datetime, end: datetime) -> float | None:
+        total = sum(_within(r.updated_at, start, end) for r in completed)
+        return sum(_within(r.updated_at, start, end) for r in successes) / total if total else None
+
+    return [
+        *_trailing_gauge("leetlog_code_pipeline_success_ratio_30d", now, success_ratio),
+        *_trailing_gauge(
+            "leetlog_code_pipeline_duration_seconds_30d",
+            now,
+            lambda start, end: _median(
+                [(r.updated_at - r.started_at).total_seconds() for r in successes if _within(r.updated_at, start, end)]
+            ),
+        ),
+    ]
+
+
+def codebase_samples(
+    commits: list[CommitLines], prs: list[PullRequest], runs: list[WorkflowRun], now: datetime
+) -> list[Sample]:
+    """The Codebase row's samples (#404)."""
+    return [*lines_samples(commits, now), *pr_size_samples(commits, prs, now), *pipeline_samples(runs, now)]
+
+
 @dataclass(frozen=True)
 class Inputs:
-    """Everything the core reads. #404 adds its inputs here and its samples below."""
+    """Everything the core reads."""
 
     deployments: list[Deployment] = field(default_factory=list)
     prs: list[PullRequest] = field(default_factory=list)  # merged into `main`
@@ -325,6 +511,10 @@ class Inputs:
     ancestry: dict[str, frozenset[str]] = field(default_factory=dict)
     # PRs into `main` still open or closed without a merge (Delivery: open PRs)
     unmerged_prs: list[UnmergedPullRequest] = field(default_factory=list)
+    # main's first-parent history, oldest first (#404)
+    commits: list[CommitLines] = field(default_factory=list)
+    # `Deploy to Test` runs on main created since 30 days before the grid's first midnight (#404)
+    runs: list[WorkflowRun] = field(default_factory=list)
 
     def contains(self, deploy_commit: str, merge_commit: str) -> bool:
         return merge_commit in self.ancestry.get(deploy_commit, frozenset())
@@ -335,6 +525,7 @@ def code_samples(inputs: Inputs, now: datetime) -> list[Sample]:
     return [
         *dora_samples(inputs.deployments, inputs.prs, inputs.incidents, inputs.contains, now),
         *delivery_samples(inputs.prs, inputs.unmerged_prs, now),
+        *codebase_samples(inputs.commits, inputs.prs, inputs.runs, now),
     ]
 
 
@@ -412,12 +603,30 @@ def parse_incident(node: dict) -> Incident:
     )
 
 
+def parse_workflow_run(run: dict) -> WorkflowRun:
+    """A run from GitHub's REST API (`.../actions/workflows/<file>/runs`)."""
+    return WorkflowRun(
+        status=run["status"],
+        conclusion=run.get("conclusion") or "",
+        started_at=_time(run.get("run_started_at") or run["created_at"]),
+        updated_at=_time(run["updated_at"]),
+    )
+
+
 # --- Runner (I/O) ---
 
 OWNER, REPO = "matthaeusheer", "leetlog"
 USER_AGENT = "leetlog-code-insights"
 METRIC_PREFIX = "leetlog_code_"
 GIT_TIMEOUT = 300
+PIPELINE_WORKFLOW = "deploy-test.yml"  # `Deploy to Test`: CI and the Test deploy on every merge to main
+RUNS_PER_PAGE = 100
+# main's first-parent history, each merge diffed against its first parent; renames as delete + add,
+# so a moved file leaves one Code area and enters another and every area's total stays exact
+NUMSTAT_ARGS = (
+    *("log", "--first-parent", "--diff-merges=first-parent", "--no-renames", "--no-ext-diff"),
+    *("--numstat", "-z", f"--format=%x00{NUMSTAT_HEADER}%H %ct", "refs/heads/main", "--"),
+)
 
 DEPLOYMENTS_QUERY = """
 query($owner: String!, $repo: String!, $after: String) {
@@ -469,6 +678,7 @@ class Config:
     victoriametrics: str
     state_dir: str
     graphql_url: str = "https://api.github.com/graphql"
+    api_url: str = "https://api.github.com"
     repo_url: str = f"https://github.com/{OWNER}/{REPO}.git"
     timeout: float = 30.0
 
@@ -486,10 +696,15 @@ def load_config(env: dict[str, str]) -> Config:
     )
 
 
-def _post(url: str, body: bytes, headers: dict[str, str], timeout: float) -> bytes:
-    request = urllib.request.Request(url, data=body, method="POST", headers={"User-Agent": USER_AGENT, **headers})
+def _request(url: str, headers: dict[str, str], timeout: float, body: bytes | None = None) -> bytes:
+    """GET, or POST when there is a body."""
+    request = urllib.request.Request(url, data=body, headers={"User-Agent": USER_AGENT, **headers})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read()
+
+
+def _post(url: str, body: bytes, headers: dict[str, str], timeout: float) -> bytes:
+    return _request(url, headers, timeout, body)
 
 
 def graphql_nodes(config: Config, query: str) -> list[dict]:
@@ -566,7 +781,58 @@ def ancestry(config: Config, mirror: str, commits: Iterable[str]) -> dict[str, f
     return result
 
 
-def fetch_inputs(config: Config) -> Inputs:
+def line_history(config: Config, mirror: str) -> list[CommitLines]:
+    """main's first-parent history with Lines changed per Code area, read from git as a stream."""
+    process = subprocess.Popen(
+        ["git", "-C", mirror, *NUMSTAT_ARGS],
+        env=git_env(config.token),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+    killed = threading.Event()
+
+    def kill() -> None:  # a stalled git: ends the read below
+        killed.set()
+        process.kill()
+
+    timer = threading.Timer(GIT_TIMEOUT, kill)
+    timer.start()
+    try:
+        with process:
+            assert process.stdout is not None
+            commits = list(parse_numstat(iter(lambda: process.stdout.read(1 << 16), "")))
+            code = process.wait()
+    finally:
+        timer.cancel()
+    if killed.is_set():
+        raise FetchError("git log timed out")
+    if code != 0:
+        raise FetchError(f"git log failed (exit {code})")
+    return commits
+
+
+def workflow_runs(config: Config, since: datetime) -> list[WorkflowRun]:
+    """`Deploy to Test` runs on main created since `since` (GitHub REST, every page)."""
+    runs: list[WorkflowRun] = []
+    base = f"{config.api_url}/repos/{OWNER}/{REPO}/actions/workflows/{PIPELINE_WORKFLOW}/runs"
+    headers = {
+        "Authorization": f"Bearer {config.token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    page = 1
+    while True:
+        query = {"branch": "main", "created": f">={since.date().isoformat()}", "per_page": RUNS_PER_PAGE, "page": page}
+        reply = json.loads(_request(f"{base}?{urllib.parse.urlencode(query)}", headers, config.timeout))
+        batch = reply.get("workflow_runs") or []
+        runs += [parse_workflow_run(r) for r in batch]
+        if len(batch) < RUNS_PER_PAGE:
+            return runs
+        page += 1
+
+
+def fetch_inputs(config: Config, now: datetime) -> Inputs:
     deployments = [parse_deployment(n) for n in graphql_nodes(config, DEPLOYMENTS_QUERY)]
     pull_requests = graphql_nodes(config, PULL_REQUESTS_QUERY)
     prs = [parse_pull_request(n) for n in pull_requests if n.get("mergedAt")]
@@ -574,7 +840,16 @@ def fetch_inputs(config: Config) -> Inputs:
     incidents = [parse_incident(n) for n in graphql_nodes(config, INCIDENTS_QUERY)]
     mirror = sync_mirror(config)
     released = [a.commit for a in production_attempts(deployments) if a.succeeded]
-    return Inputs(deployments, prs, incidents, ancestry(config, mirror, released), unmerged_prs=unmerged)
+    return Inputs(
+        deployments,
+        prs,
+        incidents,
+        ancestry(config, mirror, released),
+        unmerged_prs=unmerged,
+        commits=line_history(config, mirror),
+        # the grid's first trailing window starts 30 days before its first midnight
+        runs=workflow_runs(config, day_starts(now)[0] - WINDOW),
+    )
 
 
 def _read_state(path: str) -> dict:
@@ -644,7 +919,7 @@ def run(config: Config, now: datetime | None = None) -> int:
     """One collection: 0 on success, 1 when it failed (a failed fetch writes nothing)."""
     now = now or datetime.now(timezone.utc)
     try:
-        inputs = fetch_inputs(config)
+        inputs = fetch_inputs(config, now)
     except Exception as error:  # noqa: BLE001 - one short line, then exit non-zero
         log(f"fetch failed, nothing written: {describe(error)}")
         return 1
@@ -656,7 +931,8 @@ def run(config: Config, now: datetime | None = None) -> int:
         return 1
     log(
         f"{done} (from {len(inputs.deployments)} deployments, "
-        f"{len(inputs.prs)} merged and {len(inputs.unmerged_prs)} other PRs, {len(inputs.incidents)} incidents)"
+        f"{len(inputs.prs)} merged and {len(inputs.unmerged_prs)} other PRs, {len(inputs.incidents)} incidents, "
+        f"{len(inputs.commits)} commits on main and {len(inputs.runs)} pipeline runs)"
     )
     return 0
 

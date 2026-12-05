@@ -505,7 +505,18 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
                 ("Open PRs Over Time", 12, 12, 8),
             ],
         ),
-        # Codebase (#404) comes here, before the Collector row.
+        (
+            "Codebase",
+            [
+                # tiles on the DORA row's columns
+                ("Lines of Code", 0, 6, 5),
+                ("Main Pipeline Success (30 d)", 6, 6, 5),
+                ("Main Pipeline Duration (30 d)", 12, 6, 5),
+                ("PR Size (30 d)", 18, 6, 5),
+                ("Lines of Code by Area", 0, 18, 8),
+                ("PRs by Size (30 d)", 18, 6, 8),
+            ],
+        ),
         ("Collector", [("Code Data Age", 0, 24, 8)]),
     ]
     # Title -> (metric, unit, threshold steps from the grill doc's DORA tiers, no-data text)
@@ -550,7 +561,7 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
 
     def test_collector_row_is_collapsed_and_dora_is_not(self):
         rows = {p["title"]: p["collapsed"] for p in self.dashboard["panels"] if p["type"] == "row"}
-        self.assertEqual(rows, {"DORA": False, "Delivery": False, "Collector": True})
+        self.assertEqual(rows, {"DORA": False, "Delivery": False, "Codebase": False, "Collector": True})
 
     def test_every_panel_reads_victoriametrics_and_only_contract_metrics(self):
         for panel in all_panels(self.dashboard):
@@ -645,6 +656,76 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
             for expr in self.exprs(panel):
                 if "leetlog_code_" in expr:
                     self.assertTrue(expr.startswith("max without (gen) ("), (panel["title"], expr))
+
+    # Title -> (query, unit, threshold steps or None for a plain value, no-data text)
+    CODEBASE_TILES = {
+        "Lines of Code": (
+            "max without (gen) (sum by (gen) (last_over_time(leetlog_code_lines[2h])))",
+            "short",
+            None,
+            "No data",
+        ),
+        "Main Pipeline Success (30 d)": (
+            "max without (gen) (last_over_time(leetlog_code_pipeline_success_ratio_30d[2h]))",
+            "percentunit",
+            [("red", None), ("orange", 0.75), ("green", 0.9)],
+            "No Runs",
+        ),
+        "Main Pipeline Duration (30 d)": (
+            "max without (gen) (last_over_time(leetlog_code_pipeline_duration_seconds_30d[2h]))",
+            "s",
+            None,
+            "No Successful Runs",
+        ),
+        "PR Size (30 d)": (
+            "max without (gen) (last_over_time(leetlog_code_pr_size_lines_30d[2h]))",
+            "suffix: lines",
+            None,
+            "No PRs Merged",
+        ),
+    }
+
+    def test_codebase_tiles_show_the_last_value(self):
+        for title, (expr, unit, steps, no_value) in self.CODEBASE_TILES.items():
+            panel = self.panel(title)
+            defaults = panel["fieldConfig"]["defaults"]
+            self.assertEqual(panel["type"], "stat", title)
+            self.assertEqual(self.exprs(panel), [expr], title)
+            self.assertTrue(panel["targets"][0]["instant"], title)
+            self.assertEqual((defaults["unit"], defaults["noValue"]), (unit, no_value), title)
+            if steps:
+                self.assertEqual([(s["color"], s["value"]) for s in defaults["thresholds"]["steps"]], steps, title)
+                self.assertEqual(panel["options"]["colorMode"], "background", title)
+            else:
+                self.assertEqual(panel["options"]["colorMode"], "none", title)
+        for title in ("Main Pipeline Success (30 d)", "Main Pipeline Duration (30 d)"):
+            self.assertIn("Deploy to Test runs on main", self.panel(title)["description"], title)
+
+    def test_lines_of_code_are_stacked_by_area_in_distinct_colours(self):
+        panel = self.panel("Lines of Code by Area")
+        custom = panel["fieldConfig"]["defaults"]["custom"]
+        self.assertEqual((custom["stacking"]["mode"], panel["interval"]), ("normal", "1d"))
+        areas = ["app", "tests", "database", "extension", "ops", "docs"]
+        self.assertEqual(self.exprs(panel), [f'max without (gen) (leetlog_code_lines{{area="{a}"}})' for a in areas])
+        legends = [t["legendFormat"] for t in panel["targets"]]
+        self.assertEqual(legends, ["App", "Tests", "Database", "Extension", "Ops & Scripts", "Docs"])
+        colours = {o["matcher"]["options"]: o["properties"][0]["value"]["fixedColor"] for o in panel["fieldConfig"]["overrides"]}
+        self.assertEqual(set(colours), set(legends))
+        self.assertEqual(len(set(colours.values())), len(legends))
+
+    def test_prs_by_size_are_bars_from_xs_to_xl(self):
+        panel = self.panel("PRs by Size (30 d)")
+        self.assertEqual(panel["type"], "bargauge")
+        sizes = ["XS", "S", "M", "L", "XL"]
+        self.assertEqual(
+            self.exprs(panel),
+            [f'max without (gen) (last_over_time(leetlog_code_prs_by_size_30d{{size="{s}"}}[2h]))' for s in sizes],
+        )
+        self.assertEqual(
+            [t["legendFormat"] for t in panel["targets"]],
+            ["XS (≤ 10)", "S (≤ 100)", "M (≤ 400)", "L (≤ 1,000)", "XL (> 1,000)"],
+        )
+        self.assertIn("XS ≤ 10, S ≤ 100, M ≤ 400, L ≤ 1,000, XL > 1,000", panel["description"])
 
     def test_data_age_reads_the_code_job(self):
         self.assertEqual(

@@ -30,7 +30,7 @@ Logins, App errors, Web Vitals and the funnel events are recorded only where the
 |---|---|
 | **DORA** | 4 tiles, last 30 d, coloured by DORA tier (Elite green, High blue, Medium orange, Low red): Deployment Frequency, Lead Time for Changes, Change Failure Rate, Failed Deployment Recovery Time · each tile's daily trend below it · Production Deployments per Day |
 | **Delivery** | 4 tiles: PRs Merged (30 d), PR Cycle Time (30 d, median opened → merged), Open PRs, Oldest Open PR (age) · below them: PRs Merged per Day (stacked by author: Owner, Agent, Renovate, Other), PR Cycle Time (Trailing 30 d), Open PRs Over Time (count, oldest age on the right axis) |
-| Codebase | Follows (#404) |
+| **Codebase** | 4 tiles: Lines of Code (now), Main Pipeline Success (30 d; green ≥ 90 %, orange ≥ 75 %, red below), Main Pipeline Duration (30 d, median of successful runs), PR Size (30 d, median Lines changed) · Lines of Code by Area (stacked) · PRs by Size (30 d, XS ≤ 10, S ≤ 100, M ≤ 400, L ≤ 1,000, XL > 1,000 Lines changed) |
 | **Collector** (collapsed) | Code Data Age |
 
 ### Delivery definitions
@@ -41,6 +41,27 @@ Logins, App errors, Web Vitals and the funnel events are recorded only where the
 | Owner · Agent · Renovate · Other | Author `matthaeusheer` · `matthaeusheer-bot` · `renovate` / `renovate[bot]` / `app/renovate` · anyone else |
 | PR cycle time | Opened → merged; median of the PRs merged in the window; closed unmerged PRs left out |
 | Open PRs at t | Opened by t, not merged or closed by t (drafts count); Oldest Open PR = 0 / "No Open PRs" when none |
+
+### Code areas (Lines of code, PR size)
+
+First matching rule wins; Lines changed (PR size) uses the same rules.
+
+| # | Path | Area |
+|---|---|---|
+| 1a | `content/`, `supabase/seed-content/` (Library and seed content) · `public/`, `docs/assets/` · lockfiles (`pnpm-lock.yaml`, `uv.lock`, `devbox.lock`, `*.lock`) · images, fonts, media, archives (`png`, `svg`, `woff2`, `gif`, `pdf` …) · `LICENSE`, `LICENSE.md` | left out |
+| 1b | Generated: `supabase/seed.sql`, `supabase/demo-seed.sql` (whole files, ADR 0003), `supabase/migrations/*_library_content.sql`, `src/lib/database.types.ts`, `src/data/leetcode-problems.json`, `extension/src/data/problem-table.json` | left out |
+| 2 | `*.md` anywhere else | Docs |
+| 3 | `*.test.*`, `*.spec.*`, `e2e/`, `supabase/tests/`, `tests/` under `ops/` | Tests |
+| 4 | `src/` | App |
+| 5 | `supabase/` | Database |
+| 6 | `extension/` | Extension |
+| 7 | Everything else: `ops/`, `scripts/`, `.github/`, root config, dotfiles (`.husky/`, `.vscode/`), `docs/ops/*.sql` | Ops & Scripts (`area="ops"`) |
+
+| Metric | Source |
+|---|---|
+| Lines of code | Mirror: `git log --first-parent --diff-merges=first-parent --no-renames --numstat` of `main`, summed per area up to each grid time · rename = delete + add, so totals = direct count of the tree · binary diffs skipped (a text file turned binary would drift) |
+| PR size | That log's entry for the PR's merge commit (diff against its first parent) · merge not on `main`: skipped |
+| Main pipeline | GitHub REST: `Deploy to Test` (`deploy-test.yml`) runs on `main`, from 30 d before the grid (GitHub lists at most 1,000) · success ratio: completed runs minus `cancelled`/`skipped`, absent when none · duration: `updated_at − run_started_at`, successful runs · window by completion (`updated_at`) |
 
 ### Recording an Incident
 
@@ -90,7 +111,9 @@ The Code Insights dashboard is fed by its own collector:
 leetlog-code-insights.timer (2 min after boot, then every 15 min)
   leetlog-code-insights.service (oneshot, code_insights.py, stdlib Python + git)
     GitHub GraphQL: deployments in environment production, PRs into main (open, closed, merged), issues labelled incident
-    git fetch main + tags -> bare repo /var/lib/leetlog-code-insights/leetlog.git (ancestry)
+    GitHub REST: Deploy to Test runs on main (the main pipeline)
+    git fetch main + tags -> bare repo /var/lib/leetlog-code-insights/leetlog.git (ancestry,
+      first-parent numstat of main for Lines of code and PR size, streamed)
     -> computes leetlog_code_* for UTC midnights over 90 days, plus now
     -> POST 127.0.0.1:8428
          history changed: /api/v1/import/prometheus (the whole grid, label gen=<run ms>),
