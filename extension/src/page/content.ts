@@ -1,6 +1,6 @@
 /**
  * The content script on LeetCode and NeetCode (isolated world): knows the problem page's
- * problem, counts its Active time, notes an opened solution, and opens the Log panel drawer on an
+ * problem, counts its Active time, notes an opened solution, and opens the in-page Log panel on an
  * Accepted submission reported by the detector (`detector/main.ts`).
  */
 import { todayIso } from "@/lib/dates";
@@ -8,10 +8,10 @@ import type { ProblemFacts, ProblemSite } from "@/lib/extension/problem-facts";
 import { isObject } from "../is-object";
 import { draftKey } from "../problem-key";
 import { opensOnAccept, type ProblemState, prefillOf } from "../problem-state";
-import type { StateMessage, TabProblem } from "../protocol";
+import { readTabMessage, type StateMessage, type TabProblem } from "../protocol";
 import { isProblemSite } from "../sites";
 import { type Clock, startClock, takeSeconds, turned } from "./active-time";
-import { createDrawer } from "./drawer";
+import { createPagePanel } from "./page-panel";
 import { type ProblemPage, pageOf, resolveFacts } from "./problem-page";
 
 const FLUSH_MS = 15_000;
@@ -91,8 +91,8 @@ async function onLocation() {
     void tell({ type: "saw-solutions", key: current.key });
 }
 
-const drawer = createDrawer({
-  // Saved in the drawer: what was counted until now went into that Attempt.
+const panel = createPagePanel({
+  // Saved in the in-page panel: what was counted until now went into that Attempt.
   onSaved: (key) => {
     if (current?.key === key) restartClock();
   },
@@ -107,7 +107,7 @@ async function onAccepted(site: ProblemSite, slug: string) {
   const state = await tell<ProblemState>({ type: "problem-state", key });
   const today = todayIso();
   if (!state || !opensOnAccept(state, today)) return;
-  drawer.show(facts, key, prefillOf(state, { accepted: true, today }));
+  panel.show(facts, key, prefillOf(state, { accepted: true, today }));
 }
 
 window.addEventListener("message", (event) => {
@@ -119,11 +119,12 @@ window.addEventListener("message", (event) => {
   void onAccepted(site, slug);
 });
 
-// The toolbar popup asks which problem this page is about.
+// The toolbar popup opens and asks which problem this page is about. One panel at a time: the
+// in-page one stores its draft and closes first, so the popup shows the same draft.
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
-  if (sender.id !== chrome.runtime.id || !isObject(message) || message.type !== "problem")
-    return false;
+  if (!readTabMessage(message, sender, chrome.runtime.id)) return false;
   (async (): Promise<TabProblem | null> => {
+    await panel.closeForPopup();
     const page = current?.page;
     if (!page) return null;
     const facts = await factsOf(page);

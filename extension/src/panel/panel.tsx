@@ -3,14 +3,14 @@ import type { SolveStatus } from "@/lib/enums";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import type { Prefill } from "../problem-state";
 import type { Context, Saved } from "../protocol";
-import { activeTabProblem, ask, closeDrawer, lastProblem } from "./chrome";
+import { activeTabProblem, ask, closePagePanel, lastProblem } from "./chrome";
 import { FormStep } from "./form-step";
 import { draftKey, readFacts } from "./log-form";
 import { PickStep } from "./pick-step";
 import { SavedStep } from "./saved-step";
 
-/** `popup`: the toolbar icon's. `drawer`: inside a problem page, at its right edge (#379). */
-export type PanelMode = "popup" | "drawer";
+/** `popup`: the toolbar icon's. `page`: a card at a problem page's top right (#379, #390). */
+export type PanelMode = "popup" | "page";
 
 /** What LeetLog said about the user. */
 export type Account =
@@ -34,7 +34,7 @@ export type SavedSummary = { date: string; minutes: string; solved: SolveStatus 
 
 function close(mode: PanelMode) {
   if (mode === "popup") window.close();
-  else closeDrawer();
+  else closePagePanel();
 }
 
 export function Panel({
@@ -42,7 +42,7 @@ export function Panel({
   opened,
 }: {
   mode: PanelMode;
-  /** The problem the drawer was opened on. */
+  /** The problem the in-page panel was opened on. */
   opened: { facts: ProblemFacts; prefill: Prefill | null } | null;
 }) {
   const [account, setAccount] = useState<Account>({ status: "loading" });

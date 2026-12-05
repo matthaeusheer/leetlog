@@ -30,17 +30,20 @@ body {
   overflow: hidden;
 }
 
-/* The toolbar popup has a fixed size; in a page (the drawer, #379) the panel fills its frame. */
+#root {
+  display: flex;
+  flex-direction: column;
+}
+/* The toolbar popup has a fixed size, which the panel fills. */
 html[data-mode="popup"] body {
   width: 400px;
   height: 600px;
 }
-html[data-mode="drawer"],
-html[data-mode="drawer"] body {
+html[data-mode="popup"] #root {
   height: 100%;
 }
-#root {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+/* In a page (#390) the panel is as tall as its content (reported to the content script, which
+   sizes the frame), and scrolls inside once the frame stops at the viewport. */
+html[data-mode="page"] #root {
+  max-height: 100vh;
 }
