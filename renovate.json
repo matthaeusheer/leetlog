@@ -103,6 +103,44 @@
       "groupName": "Node.js"
     },
     {
+      "description": "Low-risk majors: CI and dev tooling and type packages that never ship to users, proven by CI. Still one PR each and labelled major, but also low-risk-major and merged once every check is green (ADR 0014).",
+      "matchPackageNames": [
+        "renovate",
+        "@biomejs/biome",
+        "/^@commitlint\\//",
+        "husky",
+        "tsx",
+        "vitest",
+        "/^@types\\//",
+        "!@types/node",
+        "!@types/react",
+        "!@types/react-dom"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": true,
+      "addLabels": [
+        "low-risk-major"
+      ]
+    },
+    {
+      "description": "Low-risk majors: GitHub Actions (CI proves them; a broken deploy action shows on Test first). Not setup-node's Node version, which moves with the Node.js group.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepNames": [
+        "!node"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": true,
+      "addLabels": [
+        "low-risk-major"
+      ]
+    },
+    {
       "description": "The local Postgres major must match the hosted Supabase projects, which are upgraded by hand.",
       "matchFileNames": [
         "supabase/config.toml"

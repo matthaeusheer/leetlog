@@ -47,15 +47,22 @@ function notGreen(check: CheckRun | StatusContext): string | null {
     : `check "${check.name}" concluded ${check.conclusion ?? "without a conclusion"}`;
 }
 
-const MAJOR = "the PR is labelled major: majors are never merged here";
+const MAJOR = "the PR is labelled major without low-risk-major: such majors are never merged here";
+
+/**
+ * Renovate adds this next to `major` for the majors renovate.json lists as low-risk (CI and dev
+ * tooling, type packages, GitHub Actions). Only a Renovate PR may use it to pass.
+ */
+const LOW_RISK_MAJOR = "low-risk-major";
 
 /** Who opens each kind of PR: Renovate its own, the fix agent (the bot user) its fixes and reverts. */
 const RENOVATE = "app/renovate";
 const FIX_AGENT = "matthaeusheer-bot";
 
 /**
- * The PRs the gate may merge (ADR 0014), by branch prefix: a non-major Renovate PR, the fix agent's
- * non-major fix-forward of a broken Test environment, or its revert of a Renovate merge.
+ * The PRs the gate may merge (ADR 0014), by branch prefix: a non-major or low-risk major Renovate
+ * PR, the fix agent's non-major fix-forward of a broken Test environment, or its revert of a
+ * Renovate merge. `majorAllowed`: true, false, or "low-risk" (only with the low-risk-major label).
  */
 const KINDS = [
   // A revert restores the previous version, so it needs no `major` check.
@@ -78,7 +85,7 @@ const KINDS = [
     what: "a Renovate update",
     author: RENOVATE,
     label: null,
-    majorAllowed: false,
+    majorAllowed: "low-risk",
   },
 ] as const;
 
@@ -97,7 +104,8 @@ function notAllowedKind(pr: PullRequest): string | null {
   if (kind.label && !labels.has(kind.label)) {
     return `branch ${branch} looks like ${kind.what} but the PR is not labelled ${kind.label}`;
   }
-  return !kind.majorAllowed && labels.has("major") ? MAJOR : null;
+  if (!labels.has("major") || kind.majorAllowed === true) return null;
+  return kind.majorAllowed === "low-risk" && labels.has(LOW_RISK_MAJOR) ? null : MAJOR;
 }
 
 export function decideMerge(pr: PullRequest): Decision {
