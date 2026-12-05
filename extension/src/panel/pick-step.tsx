@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import { factsOf, PROBLEM_TABLE } from "../problem-table/lookup";
 import { customFacts, factsOfProblem } from "./log-form";
+import { SCROLLS } from "./page-height";
 import type { Account } from "./panel";
 import { type Hit, searchProblems } from "./search";
 import { DifficultyText, LoginButton } from "./shared";
@@ -89,6 +90,7 @@ export function PickStep({
         </div>
       </div>
       <div
+        {...SCROLLS}
         className="min-h-0 flex-1 overflow-y-auto pb-2"
         onScroll={(event) => {
           const list = event.currentTarget;

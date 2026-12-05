@@ -16,12 +16,21 @@ import type { Prefill } from "../problem-state";
 import type { Saved } from "../protocol";
 import { ask, drafts, LEETLOG_URL, lastProblem, markSaved } from "./chrome";
 import { attemptRequest, type Draft, draftKey, newDraft, type Target, targetOf } from "./log-form";
+import { SCROLLS } from "./page-height";
 import type { Account, PanelMode, SavedSummary } from "./panel";
 import { DifficultyText, LoginButton, ProblemHeader } from "./shared";
 
 const REFLECTION_MAX = COLUMN_LIMITS["attempts.reflection"];
+/**
+ * The popup has a fixed height, which Reflection fills. The in-page panel is as tall as its
+ * content: Reflection is fixed there, about as tall as in the popup.
+ */
+const REFLECTION_HEIGHT: Record<PanelMode, { field: string; box: string }> = {
+  popup: { field: "min-h-32 flex-1", box: "min-h-32 flex-1" },
+  page: { field: "h-40", box: "" },
+};
 
-/** The attempt form, as the phone Log sheet's: Date, Minutes, Solved?, Redo, Reflection. */
+/** The attempt form, as the phone Log sheet's: Date, Minutes taken, Solved?, Redo date, Reflection. */
 export function FormStep({
   facts,
   prefill,
@@ -146,7 +155,7 @@ export function FormStep({
         }
       }}
     >
-      <ProblemHeader facts={facts} onBack={onBack} onClose={mode === "drawer" ? onClose : null}>
+      <ProblemHeader facts={facts} onBack={onBack} onClose={mode === "page" ? onClose : null}>
         {target === null ? null : target.problem ? (
           <div className="flex animate-fade-in items-center gap-3">
             <DifficultyText value={target.problem.difficulty} />
@@ -182,6 +191,7 @@ export function FormStep({
       </ProblemHeader>
 
       <div
+        {...SCROLLS}
         className={cn(
           "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4",
           ready ? "animate-fade-in" : "invisible",
@@ -198,7 +208,7 @@ export function FormStep({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="attempt-minutes">Minutes</Label>
+            <Label htmlFor="attempt-minutes">Minutes taken</Label>
             <input
               id="attempt-minutes"
               inputMode="numeric"
@@ -237,15 +247,16 @@ export function FormStep({
           </div>
         </fieldset>
         <div className="flex flex-col gap-1">
-          <Label>Redo</Label>
+          <Label>Redo date</Label>
           <DatePicker
             ariaLabel="Redo date"
+            placeholder="(Optional)"
             className="px-3 text-14"
             value={draft?.form.redo ?? null}
             onChange={(value) => set({ redo: value })}
           />
         </div>
-        <div className="flex min-h-32 flex-1 flex-col gap-1">
+        <div className={cn("flex flex-col gap-1", REFLECTION_HEIGHT[mode].box)}>
           <Label htmlFor="attempt-reflection">Reflection</Label>
           {ready ? (
             <textarea
@@ -256,10 +267,10 @@ export function FormStep({
               onChange={(event) => set({ reflection: event.target.value })}
               maxLength={REFLECTION_MAX}
               placeholder="What did you learn?"
-              className={cn(fieldClass, "min-h-32 flex-1 resize-none py-2 text-14")}
+              className={cn(fieldClass, REFLECTION_HEIGHT[mode].field, "resize-none py-2 text-14")}
             />
           ) : (
-            <div className={cn(fieldClass, "min-h-32 flex-1")} />
+            <div className={cn(fieldClass, REFLECTION_HEIGHT[mode].field)} />
           )}
         </div>
       </div>

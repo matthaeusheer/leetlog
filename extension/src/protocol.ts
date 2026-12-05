@@ -5,6 +5,7 @@
 import type { Difficulty, SolveStatus } from "@/lib/enums";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import type { Tint } from "@/lib/tints";
+import { isObject } from "./is-object";
 import type { Prefill } from "./problem-state";
 
 /** One of the user's Problems, as the context answer lists it. */
@@ -81,8 +82,22 @@ export type StateMessage =
   /** An Attempt was saved on `date` (local): Active time starts again, no reopening that day. */
   | { type: "saved"; key: string; date: string };
 
-/** Toolbar popup → the active tab's content script: which problem is this page about? */
+/**
+ * Toolbar popup → the active tab's content script: which problem is this page about? Sent as the
+ * popup opens, so it also closes the in-page Log panel (one panel at a time).
+ */
 export type TabMessage = { type: "problem" };
+
+/** A `TabMessage` from this very Extension (`ownId`: `chrome.runtime.id`), or null. */
+export function readTabMessage(
+  message: unknown,
+  sender: { id?: string },
+  ownId: string,
+): TabMessage | null {
+  return sender.id === ownId && isObject(message) && message.type === "problem"
+    ? { type: "problem" }
+    : null;
+}
 
 /** The content script's answer to `TabMessage` (null: not a problem it knows yet). */
 export type TabProblem = { facts: ProblemFacts; prefill: Prefill };

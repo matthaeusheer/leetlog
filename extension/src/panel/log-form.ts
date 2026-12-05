@@ -149,3 +149,7 @@ export function attemptRequest(target: Target, draft: Draft): AttemptRequest {
     },
   };
 }
+
+/** Open in Tracker: the Tracker with the saved Problem's row highlighted (`base`: LeetLog). */
+export const trackerHref = (base: string, problemId: string) =>
+  `${base}/tracker?highlight=${encodeURIComponent(problemId)}`;

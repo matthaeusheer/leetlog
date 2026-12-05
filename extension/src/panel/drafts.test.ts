@@ -71,4 +71,35 @@ describe("the draft store", () => {
     expect(await drafts.load("number:15")).toBeNull();
     await expect(drafts.save("number:15", draft)).resolves.toBeUndefined();
   });
+
+  it("settles once every save started before has landed (the popup reads them next)", async () => {
+    const area = fakeArea();
+    let land = () => {};
+    const slow: StorageArea = {
+      ...area,
+      set: (items) =>
+        new Promise((resolve) => {
+          land = () => area.set(items).then(resolve);
+        }),
+    };
+    const drafts = draftStore(slow);
+    void drafts.save("number:15", draft);
+    let settled = false;
+    const waiting = drafts.settled().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    land();
+    await waiting;
+    expect(await drafts.load("number:15")).toEqual(draft);
+  });
+
+  it("settles at once with nothing pending, and after a failed save", async () => {
+    await expect(draftStore(fakeArea()).settled()).resolves.toBeUndefined();
+    const broken: StorageArea = { ...fakeArea(), set: () => Promise.reject(new Error("gone")) };
+    const drafts = draftStore(broken);
+    void drafts.save("number:15", draft);
+    await expect(drafts.settled()).resolves.toBeUndefined();
+  });
 });

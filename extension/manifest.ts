@@ -34,10 +34,10 @@ export function manifest({ leetlogUrl, version }: { leetlogUrl: string; version:
     content_scripts: [
       // In the page's own world, from the start: wraps fetch/XHR to see submit answers.
       { matches: SITES, js: ["detector.js"], run_at: "document_start", world: "MAIN" },
-      // Isolated: problem facts, Active time, the Log panel drawer.
+      // Isolated: problem facts, Active time, the in-page Log panel.
       { matches: SITES, js: ["content.js"], run_at: "document_idle" },
     ],
-    // The drawer frames the panel; no other site can.
+    // The in-page panel frames the panel; no other site can.
     web_accessible_resources: [
       { resources: ["panel.html", "panel.js", "panel.css", "fonts/*"], matches: SITES },
     ],

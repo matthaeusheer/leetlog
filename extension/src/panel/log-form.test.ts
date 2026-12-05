@@ -9,6 +9,7 @@ import {
   readFacts,
   readPrefill,
   targetOf,
+  trackerHref,
 } from "./log-form";
 
 const topics: ContextTopic[] = [
@@ -202,5 +203,19 @@ describe("the request Save sends", () => {
         reflection: null,
       },
     });
+  });
+});
+
+describe("trackerHref (Open in Tracker)", () => {
+  it("opens the Tracker with the saved Problem highlighted", () => {
+    expect(trackerHref("https://leetlog.dev", "p-two-sum")).toBe(
+      "https://leetlog.dev/tracker?highlight=p-two-sum",
+    );
+  });
+
+  it("encodes the id", () => {
+    expect(trackerHref("http://localhost:3000", "a b&c")).toBe(
+      "http://localhost:3000/tracker?highlight=a%20b%26c",
+    );
   });
 });

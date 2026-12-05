@@ -32,7 +32,8 @@
 | Detector | `extension/src/detector/` (`submissions.ts` pure) | leetcode.com, neetcode.io: main world, `document_start` |
 | Content script | `extension/src/page/` | leetcode.com, neetcode.io: isolated world; acts on `/problems/<slug>` |
 | Background worker | `extension/src/background.ts` | Service worker: the only caller of LeetLog |
-| Log panel | `extension/src/panel/` | Drawer iframe (`?mode=drawer`) or toolbar popup |
+| Log panel | `extension/src/panel/` | In-page card iframe (`?mode=page`) or toolbar popup |
+| Panel ↔ page messages | `extension/src/panel-messages.ts` (pure) | Content script, in-page panel |
 | Session state per problem | `extension/src/problem-state.ts` | Background, `chrome.storage.session` |
 | Problem table | `extension/src/data/problem-table.json` | Content script, panel |
 
@@ -51,7 +52,7 @@ Permissions: `storage`; hosts `leetcode.com`, `neetcode.io`, the `LEETLOG_URL` o
 - Facts: problem table (LeetCode or NeetCode slug) → LeetCode GraphQL `question(titleSlug)` → slug + tab title.
 - **Active time**: seconds the tab is visible, summed per problem across tabs, minutes rounded up. Reset by Save.
 - Solved? = **With solutions** if `/solutions`, `/editorial` (LeetCode) or `/solution` (NeetCode) was opened first, else **Yes**.
-- No drawer if an Attempt for that problem was saved today (session storage, local date).
+- No in-page panel if an Attempt for that problem was saved today (session storage, local date).
 
 ```mermaid
 sequenceDiagram
@@ -59,13 +60,14 @@ sequenceDiagram
     participant D as Detector (main world)
     participant C as Content script
     participant B as Background
-    participant P as Log panel (drawer)
+    participant P as Log panel (in page)
     participant L as LeetLog
     Site->>D: submit / check answer
     D->>C: postMessage {accepted, site, slug}
     C->>B: problem-state (Active time, solutions seen, saved today?)
     B-->>C: state
-    C->>P: open drawer: facts + prefill
+    C->>P: open card: facts + prefill
+    P->>C: height → frame fits the content
     P->>B: context
     B->>L: GET /api/extension/context (session cookie)
     P->>B: save (Save or Ctrl/Cmd+Enter)
@@ -73,19 +75,43 @@ sequenceDiagram
     P->>B: saved → reset Active time, mark today
 ```
 
-## Drawer
+## In-page panel
 
 - Closed shadow root → iframe of `panel.html`. Site CSS and scripts can't reach the form.
-- Right edge, full height, `min(400px, 100vw)`, top z-index; slides in (none with reduced motion).
+- Card at the top right, 12px from the edges, `min(400px, 100vw - 24px)`, top z-index, LeetLog radius + popover shadow; fades and slides in (none with reduced motion).
+- Height: panel → page origin (`panel-messages.ts`); accepted only from its own frame, extension origin.
+- Frame = content height, at most viewport − margins (`card-size.ts`); beyond that the form scrolls inside.
+- Reflection: fixed height (popup: fills the 600px).
+- Fades in once first sized (fallback 1.5 s); grows or shrinks with its content after that.
 - Labelled dialog "Log an attempt"; Reflection focused; Esc / Close → focus back where it was.
 - Second accept while open: nothing changes, typed text stays.
+
+## One panel at a time
+
 - Toolbar popup on a problem page: starts on that problem; elsewhere: the search.
+- Opening it closes the in-page panel; nothing reopens when the popup closes.
+- Card on another problem (left open across in-app navigation): it closes too, its draft stays for that problem.
+- Typed text carries over (drafts per problem, session storage):
+
+```mermaid
+sequenceDiagram
+    participant Pop as Toolbar popup
+    participant C as Content script
+    participant P as In-page panel
+    Pop->>C: problem?
+    C->>P: flush
+    P->>P: wait for draft writes
+    P->>C: flushed (or 500 ms)
+    C->>C: close the card
+    C-->>Pop: facts + prefill
+    Pop->>Pop: load the draft
+```
 
 ## What leaves the browser
 
 | To | What |
 |---|---|
-| LeetLog | Problem facts, the form (date, minutes, Solved?, Redo, Reflection) |
+| LeetLog | Problem facts, the form (date, minutes taken, Solved?, redo date, Reflection) |
 | LeetCode | GraphQL question query (slug), only for problems outside the table |
 | Nobody | Code, submission results, browsing |
 
@@ -101,6 +127,6 @@ sequenceDiagram
 | "Log in to LeetLog" | Signed out, or the Demo → log in to the build's LeetLog, same browser profile |
 | Brave: always signed out | Shields block LeetLog's cookies → Shields on the LeetLog site: cookies allowed, not "Block all" |
 | Test build signed out | No Vercel Authentication cookie → open `test.leetlog.dev` once |
-| No drawer on accept | Saved today already; or tab opened before install/reload → reload the tab |
+| No panel on accept | Saved today already; or tab opened before install/reload → reload the tab |
 | LeetCode changed its API | Detector sees nothing → record new submit/check answers in `submissions.test.ts`, adapt `submissions.ts` |
 | Wrong problem or no number | Not in the table, GraphQL failed → regenerate the table; pick the Problem in the popup |
