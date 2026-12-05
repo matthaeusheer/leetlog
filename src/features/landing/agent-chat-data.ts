@@ -1,5 +1,5 @@
 /**
- * The landing's Agent conversation: a user and Claude extend a Template over LeetLog's MCP server
+ * The landing's Agent conversation: a user and their Agent extend a Template over LeetLog's MCP server
  * (ADR 0018). Pure: the script and when each part plays.
  */
 
@@ -30,11 +30,10 @@ export const AGENT_CHAT: ChatLine[] = [
     kind: "diff",
     lines: [
       { sign: "-", text: "visited = set()" },
-      { sign: "+", text: "old_to_new = {}  # visited, and the copies" },
+      { sign: "+", text: "visited = set()  # or dict() for an old → new mapping" },
     ],
   },
-  { kind: "claude", text: "Save it to your template?" },
-  { kind: "user", text: "Yes. Anything I'm missing?" },
+  { kind: "user", text: "Save it. Anything I'm missing?" },
   { kind: "tool", name: "update_template", result: "DFS on a graph · variation added" },
   { kind: "tool", name: "link", result: "Clone Graph ↔ DFS on a graph" },
   {

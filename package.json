@@ -14,6 +14,7 @@
     "test": "vitest run --passWithNoTests",
     "check:tokens": "node scripts/check-arbitrary.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
+    "check:links": "tsx scripts/check-links.ts",
     "check": "biome check && node scripts/check-arbitrary.mjs && node scripts/check-secrets.mjs && tsc --noEmit && vitest run --passWithNoTests",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",

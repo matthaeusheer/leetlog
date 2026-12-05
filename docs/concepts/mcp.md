@@ -2,6 +2,7 @@
 
 - Agents read and change the log at `<site>/api/mcp`. Why and how: [ADR 0019](../adr/0019-mcp-server-with-supabase-oauth.md).
 - Sign-in: OAuth in the browser, once per client. Same account rules as a Login (allowlist, never the Demo).
+- Users: Settings → Connect an agent (address and steps per client); FAQ has the short version.
 - Revoke: Account page, Connected agents.
 
 ## Connect

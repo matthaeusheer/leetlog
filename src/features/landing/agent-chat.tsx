@@ -19,17 +19,14 @@ const TIMELINE = chatTimeline(AGENT_CHAT);
 /** The finished conversation fades out this long before it starts over. */
 const FADE_MS = 500;
 
-/** A terminal window: hairline border, three neutral dots, the command's name. */
+/** A terminal window: hairline border, three neutral dots; no client named, any Agent fits. */
 function TerminalFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="overflow-hidden rounded-card border border-gray-6 bg-gray-2">
-      <div className="grid h-8 grid-cols-3 items-center border-b border-gray-6 px-3" aria-hidden>
-        <div className="flex gap-2">
-          <span className="size-3 rounded-full bg-gray-6" />
-          <span className="size-3 rounded-full bg-gray-6" />
-          <span className="size-3 rounded-full bg-gray-6" />
-        </div>
-        <div className="justify-self-center font-mono text-12 text-gray-10">claude</div>
+      <div className="flex h-8 items-center gap-2 border-b border-gray-6 px-3" aria-hidden>
+        <span className="size-3 rounded-full bg-gray-6" />
+        <span className="size-3 rounded-full bg-gray-6" />
+        <span className="size-3 rounded-full bg-gray-6" />
       </div>
       {children}
     </div>
@@ -144,7 +141,7 @@ function Transcript({ time }: { time: number | null }) {
   const at = time ?? Number.POSITIVE_INFINITY;
   const typing = time === null ? null : typingAt(at);
   return (
-    <div className="flex h-full flex-col gap-4 p-4 sm:p-6">
+    <div className="flex h-full flex-col gap-3 p-4">
       {AGENT_CHAT.map((line, index) => {
         const step = TIMELINE.steps[index] as Step;
         return <Part key={step.line} line={line} step={step} time={at} />;
@@ -198,7 +195,7 @@ function useLoopTime(ref: React.RefObject<Element | null>): number | null {
 }
 
 /**
- * The Agents section: a scripted Claude Code session extending a Template through LeetLog's MCP
+ * The Agents section: a scripted Agent session extending a Template through LeetLog's MCP
  * server (docs/concepts/mcp.md). Plays only on screen with motion allowed; otherwise, and without
  * JavaScript, it shows the whole conversation. The finished conversation, drawn invisibly
  * underneath, sizes the frame, so nothing moves while it plays.
@@ -213,11 +210,11 @@ export function AgentChat() {
       <LandingContainer className="grid gap-8 lg:grid-cols-3 lg:items-center lg:gap-12">
         <div className="flex flex-col gap-2">
           <h2 id="agents-title" className="font-semibold text-20 text-gray-12 tracking-tight">
-            Think it through with Claude
+            Think it through with your agent
           </h2>
           <p className="max-w-prose text-16 text-gray-11">
-            Connect Claude to LeetLog. It reads your templates, talks them through with you and
-            saves what you learned.
+            LeetLog has an MCP server. Connect Claude or any other MCP agent: it reads your
+            templates, talks them through with you and saves what you learned.
           </p>
         </div>
         <div ref={ref} className="lg:col-span-2">
@@ -251,7 +248,7 @@ export function AgentChat() {
 /** A part as a screen reader hears it. */
 function describe(line: ChatLine): string {
   if (line.kind === "user") return `You: ${line.text}`;
-  if (line.kind === "claude") return `Claude: ${line.text}`;
-  if (line.kind === "tool") return `Claude uses LeetLog, ${line.name}: ${line.result}`;
+  if (line.kind === "claude") return `Agent: ${line.text}`;
+  if (line.kind === "tool") return `The agent uses LeetLog, ${line.name}: ${line.result}`;
   return `Change: ${line.lines.map((diff) => `${diff.sign === "+" ? "add" : "remove"} ${diff.text}`).join("; ")}`;
 }

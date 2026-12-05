@@ -42,6 +42,9 @@ jobs:
         run: pnpm exec tsc --noEmit
       - name: Unit tests
         run: pnpm test
+      - name: External links answer
+        # Internal links are a unit test (scripts/lib/link-check.test.ts); these need the network.
+        run: pnpm check:links
       - name: Build
         run: pnpm build
         env:
