@@ -487,7 +487,7 @@ export function TrackerView({
             groups={groups}
             topics={topicMap}
             marked={marked}
-            highlighted={highlighted?.problemId ?? null}
+            highlightedProblemId={highlighted?.problemId ?? null}
             onOpen={openFromList}
           />
         </div>
@@ -507,7 +507,7 @@ export function TrackerView({
             topics={topics}
             store={store}
             sort={sort}
-            highlighted={highlighted?.problemId ?? null}
+            highlightedProblemId={highlighted?.problemId ?? null}
             onSort={(next) => setSortParam(formatSort(next))}
             onOpenProblem={setOpenProblemId}
             onLog={log}

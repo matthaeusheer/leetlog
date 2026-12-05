@@ -15,7 +15,7 @@ export function ProblemList({
   groups,
   topics,
   marked = null,
-  highlighted = null,
+  highlightedProblemId = null,
   onOpen,
   className,
 }: {
@@ -24,7 +24,7 @@ export function ProblemList({
   /** The Problem just logged: highlighted for a moment. */
   marked?: string | null;
   /** The Problem a `?highlight=` link points at: the Draft attempt's yellow until cleared. */
-  highlighted?: string | null;
+  highlightedProblemId?: string | null;
   onOpen: (group: ProblemGroup) => void;
   className?: string;
 }) {
@@ -44,7 +44,7 @@ export function ProblemList({
                 "flex w-full flex-col justify-center gap-1 px-4 py-2 text-left transition-colors duration-150 ease-out hover:bg-gray-2 focus-visible:-outline-offset-2 active:bg-gray-3",
                 marked === problem.id
                   ? "bg-accent-subtle hover:bg-accent-subtle"
-                  : highlighted === problem.id && "bg-highlight hover:bg-highlight",
+                  : highlightedProblemId === problem.id && "bg-highlight hover:bg-highlight",
               )}
             >
               <span className="flex w-full items-baseline gap-2 text-13">

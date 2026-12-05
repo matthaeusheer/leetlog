@@ -3,7 +3,7 @@
 import * as React from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
-import { fieldClass } from "@/components/ui/input";
+import { fieldClass, Label } from "@/components/ui/input";
 import { ProblemName } from "@/components/ui/problem-name";
 import { cn } from "@/lib/cn";
 import { difficultyTint, SOLVE_STATUSES, solveTint } from "@/lib/enums";
@@ -69,10 +69,10 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-medium text-12 text-gray-11">
+      <Label>
         {label}
         {optional ? <span className="font-normal text-gray-10"> (Optional)</span> : null}
-      </span>
+      </Label>
       {children}
     </div>
   );
@@ -196,19 +196,20 @@ export function ExtensionSection() {
           <p className="max-w-prose text-16 text-gray-11">
             The leetlog.dev extension for Chrome and Brave opens the Log panel on LeetCode and
             NeetCode when a submission is Accepted, with the problem, time and outcome filled in.
-            You write the reflection.
+            You write the Reflection.
           </p>
         </div>
-        {/* Mirrors the Agents section: the visual on the left from lg up, the text first below. */}
+        {/* The visual on the left from lg up; the text first below. */}
         <div ref={ref} className="lg:order-first lg:col-span-2">
-          <BrowserFrame address="/problems/climbing-stairs">
+          <BrowserFrame address="/problems">
             <div className="grid" aria-hidden>
               <div className="col-start-1 row-start-1">
                 <ProblemPage accepted={phase !== "idle"} />
               </div>
               <div
                 className={cn(
-                  "col-start-1 row-start-1 self-start justify-self-end p-3 transition duration-500 ease-out motion-reduce:transition-none max-sm:w-full sm:p-6",
+                  // Phones: under the page, so "Accepted" stays in view; wider: over it, top right.
+                  "col-start-1 row-start-2 self-start justify-self-end p-3 pt-0 transition duration-500 ease-out motion-reduce:transition-none max-sm:w-full sm:row-start-1 sm:p-6",
                   phase === "panel" ? "translate-x-0 opacity-100" : "translate-x-8 opacity-0",
                 )}
               >
