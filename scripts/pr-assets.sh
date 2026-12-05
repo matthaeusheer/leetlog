@@ -21,13 +21,18 @@ done
 
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 branch="pr-assets"
-index="$(mktemp)"
-trap 'rm -f "$index"' EXIT
-export GIT_INDEX_FILE="$index"
-
 parent=""
-if git fetch -q origin "$branch" 2>/dev/null; then
-  parent="$(git rev-parse FETCH_HEAD)"
+# Fetch before the scratch index exists: git refuses to run on an empty index file.
+if [[ -n "$(git ls-remote --heads origin "$branch")" ]]; then
+  git fetch -q origin "+refs/heads/$branch:refs/remotes/origin/$branch"
+  parent="$(git rev-parse "refs/remotes/origin/$branch")"
+fi
+
+scratch="$(mktemp -d)"
+trap 'rm -rf "$scratch"' EXIT
+export GIT_INDEX_FILE="$scratch/index"
+
+if [[ -n "$parent" ]]; then
   git read-tree "$parent"
 else
   # First upload: the branch starts with a note and a Vercel config that skips its deploys.
