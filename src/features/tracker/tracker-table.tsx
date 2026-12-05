@@ -62,10 +62,6 @@ export const SOLVED_OPTIONS: ChipOption<SolveStatus>[] = SOLVE_STATUSES.map((val
   label: value,
   tint: solveTint[value],
 }));
-const SOLVED_BEFORE_OPTIONS: ChipOption<"Yes" | "No">[] = [
-  { value: "Yes", label: "Yes", tint: null },
-  { value: "No", label: "No", tint: null },
-];
 
 /** The control in an attempt's row for one column, when that row is rendered. */
 export function attemptCell(attemptId: string, column: ColumnDef["id"]): HTMLElement | null {
@@ -341,32 +337,6 @@ export function TrackerTable({
                         placeholder=""
                         onChange={(value) => store.patchProblem(problem.id, { difficulty: value })}
                         cell={`${r}:${COLUMN_INDEX.difficulty}`}
-                        disabled={demo}
-                      />
-                    </div>
-                  </td>
-                  <td rowSpan={span} className={problemCell}>
-                    <div className="h-8">
-                      <ChipSelect
-                        variant="cell"
-                        ariaLabel="Solved before"
-                        className={cellTriggerClass}
-                        value={
-                          problem.solved_before === null
-                            ? null
-                            : problem.solved_before
-                              ? "Yes"
-                              : "No"
-                        }
-                        options={SOLVED_BEFORE_OPTIONS}
-                        appearance="text"
-                        placeholder=""
-                        onChange={(value) =>
-                          store.patchProblem(problem.id, {
-                            solved_before: value === null ? null : value === "Yes",
-                          })
-                        }
-                        cell={`${r}:${COLUMN_INDEX.solvedBefore}`}
                         disabled={demo}
                       />
                     </div>

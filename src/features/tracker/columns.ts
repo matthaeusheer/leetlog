@@ -20,13 +20,6 @@ export const COLUMNS: ColumnDef[] = [
   { id: "name", header: "Name", width: "w-col-md sm:w-col-name", scope: "problem" },
   { id: "topic", header: "Topic", width: "w-col-topic", scope: "problem" },
   { id: "difficulty", header: "Difficulty", width: "w-col-difficulty", scope: "problem" },
-  {
-    id: "solvedBefore",
-    header: "Before?",
-    title: "Solved before?",
-    width: "w-col-before",
-    scope: "problem",
-  },
   // Its latest attempt's redo date (grouping.ts), as on the Dashboard.
   { id: "redo", header: "Redo", width: "w-col-date", scope: "problem" },
   // Its Templates and Patterns.

@@ -114,7 +114,6 @@ function newProblem(request: AttemptRequest["problem"]): Problem {
     url: facts.url,
     topic_id: request.topic_id,
     difficulty: request.difficulty ?? facts.difficulty,
-    solved_before: null,
     catalog_position: null,
     created_at: "",
     updated_at: "",

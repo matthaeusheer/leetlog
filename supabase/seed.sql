@@ -130,21 +130,21 @@ begin
 
   -- Problems (generated)
   insert into public.problems
-    (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)
-  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id, v.before,
+    (user_id, name, leetcode_number, url, difficulty, topic_id, created_at, updated_at)
+  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id,
          (current_date - v.created)::timestamptz + interval '12 hours',
          (current_date - v.created)::timestamptz + interval '12 hours'
   from (values
-      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', false, 19),
-      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', false, 19),
-      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', false, 13),
-      ('Check if two CSV columns hold the same values', null::int, null::text, 'Easy', 'Arrays & Hashing', false, 7),
-      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', false, 6),
-      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', true, 6),
-      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', false, 3),
-      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', false, 2),
-      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', false, 0)
-  ) as v (name, num, url, diff, topic, before, created)
+      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', 19),
+      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', 19),
+      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', 13),
+      ('Check if two CSV columns hold the same values', null::int, null::text, 'Easy', 'Arrays & Hashing', 7),
+      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', 6),
+      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', 6),
+      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', 3),
+      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', 2),
+      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', 0)
+  ) as v (name, num, url, diff, topic, created)
   join public.topics t on t.user_id = uid and t.name = v.topic;
 
   -- Attempts (generated): problem, days ago, minutes, outcome, redo in N days, reflection
@@ -232,32 +232,32 @@ begin
 
   -- Problems (generated)
   insert into public.problems
-    (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)
-  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id, v.before,
+    (user_id, name, leetcode_number, url, difficulty, topic_id, created_at, updated_at)
+  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id,
          (current_date - v.created)::timestamptz + interval '12 hours',
          (current_date - v.created)::timestamptz + interval '12 hours'
   from (values
-      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', false, 65),
-      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', false, 65),
-      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', true, 59),
-      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', false, 48),
-      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', false, 46),
-      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', false, 46),
-      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', false, 43),
-      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', false, 36),
-      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', false, 31),
-      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', false, 31),
-      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', false, 27),
-      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', false, 21),
-      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', false, 19),
-      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', false, 19),
-      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', false, 17),
-      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', false, 11),
-      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', false, 3),
-      ('Merge two sorted event logs', null::int, null::text, 'Easy', 'Two Pointers', true, 3),
-      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', false, 1),
-      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', false, 0)
-  ) as v (name, num, url, diff, topic, before, created)
+      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', 65),
+      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', 65),
+      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', 59),
+      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', 48),
+      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', 46),
+      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', 46),
+      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', 43),
+      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', 36),
+      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', 31),
+      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', 31),
+      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', 27),
+      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', 21),
+      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', 19),
+      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', 19),
+      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', 17),
+      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', 11),
+      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', 3),
+      ('Merge two sorted event logs', null::int, null::text, 'Easy', 'Two Pointers', 3),
+      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', 1),
+      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', 0)
+  ) as v (name, num, url, diff, topic, created)
   join public.topics t on t.user_id = uid and t.name = v.topic;
 
   -- Attempts (generated): problem, days ago, minutes, outcome, redo in N days, reflection
@@ -386,50 +386,50 @@ begin
 
   -- Problems (generated)
   insert into public.problems
-    (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)
-  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id, v.before,
+    (user_id, name, leetcode_number, url, difficulty, topic_id, created_at, updated_at)
+  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id,
          (current_date - v.created)::timestamptz + interval '12 hours',
          (current_date - v.created)::timestamptz + interval '12 hours'
   from (values
-      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', false, 150),
-      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', false, 150),
-      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', false, 144),
-      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', false, 142),
-      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', false, 131),
-      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', false, 121),
-      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', false, 115),
-      ('Product of Array Except Self', 238, 'https://leetcode.com/problems/product-of-array-except-self/', 'Medium', 'Arrays & Hashing', false, 106),
-      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', false, 96),
-      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', false, 89),
-      ('Trapping Rain Water', 42, 'https://leetcode.com/problems/trapping-rain-water/', 'Hard', 'Two Pointers', false, 87),
-      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', false, 86),
-      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', false, 82),
-      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', false, 77),
-      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', false, 75),
-      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', true, 74),
-      ('Largest Rectangle in Histogram', 84, 'https://leetcode.com/problems/largest-rectangle-in-histogram/', 'Hard', 'Stack', false, 72),
-      ('Daily Temperatures', 739, 'https://leetcode.com/problems/daily-temperatures/', 'Medium', 'Stack', false, 69),
-      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', false, 65),
-      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', false, 62),
-      ('Sliding Window Maximum', 239, 'https://leetcode.com/problems/sliding-window-maximum/', 'Hard', 'Sliding Window', false, 60),
-      ('Koko Eating Bananas', 875, 'https://leetcode.com/problems/koko-eating-bananas/', 'Medium', 'Binary Search', false, 58),
-      ('Merge Two Sorted Lists', 21, 'https://leetcode.com/problems/merge-two-sorted-lists/', 'Easy', 'Linked List', false, 54),
-      ('Linked List Cycle', 141, 'https://leetcode.com/problems/linked-list-cycle/', 'Easy', 'Linked List', false, 47),
-      ('Merge k Sorted Lists', 23, 'https://leetcode.com/problems/merge-k-sorted-lists/', 'Hard', 'Linked List', false, 46),
-      ('LRU cache for API responses', null::int, null::text, 'Medium', 'Linked List', false, 39),
-      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', false, 38),
-      ('Binary Tree Level Order Traversal', 102, 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'Medium', 'Trees', false, 35),
-      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', false, 28),
-      ('Validate Binary Search Tree', 98, 'https://leetcode.com/problems/validate-binary-search-tree/', 'Medium', 'Trees', false, 27),
-      ('Binary Tree Maximum Path Sum', 124, 'https://leetcode.com/problems/binary-tree-maximum-path-sum/', 'Hard', 'Trees', false, 21),
-      ('Binary Tree Right Side View', 199, 'https://leetcode.com/problems/binary-tree-right-side-view/', 'Medium', 'Trees', false, 19),
-      ('Kth Largest Element in an Array', 215, 'https://leetcode.com/problems/kth-largest-element-in-an-array/', 'Medium', 'Heap / Prio Queue', false, 15),
-      ('K Closest Points to Origin', 973, 'https://leetcode.com/problems/k-closest-points-to-origin/', 'Medium', 'Heap / Prio Queue', false, 7),
-      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', false, 4),
-      ('Find Median from Data Stream', 295, 'https://leetcode.com/problems/find-median-from-data-stream/', 'Hard', 'Heap / Prio Queue', false, 3),
-      ('Course Schedule', 207, 'https://leetcode.com/problems/course-schedule/', 'Medium', 'Graphs', false, 2),
-      ('Merge Intervals', 56, 'https://leetcode.com/problems/merge-intervals/', 'Medium', 'Intervals', false, 1)
-  ) as v (name, num, url, diff, topic, before, created)
+      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', 150),
+      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', 150),
+      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', 144),
+      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', 142),
+      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', 131),
+      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', 121),
+      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', 115),
+      ('Product of Array Except Self', 238, 'https://leetcode.com/problems/product-of-array-except-self/', 'Medium', 'Arrays & Hashing', 106),
+      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', 96),
+      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', 89),
+      ('Trapping Rain Water', 42, 'https://leetcode.com/problems/trapping-rain-water/', 'Hard', 'Two Pointers', 87),
+      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', 86),
+      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', 82),
+      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', 77),
+      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', 75),
+      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', 74),
+      ('Largest Rectangle in Histogram', 84, 'https://leetcode.com/problems/largest-rectangle-in-histogram/', 'Hard', 'Stack', 72),
+      ('Daily Temperatures', 739, 'https://leetcode.com/problems/daily-temperatures/', 'Medium', 'Stack', 69),
+      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', 65),
+      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', 62),
+      ('Sliding Window Maximum', 239, 'https://leetcode.com/problems/sliding-window-maximum/', 'Hard', 'Sliding Window', 60),
+      ('Koko Eating Bananas', 875, 'https://leetcode.com/problems/koko-eating-bananas/', 'Medium', 'Binary Search', 58),
+      ('Merge Two Sorted Lists', 21, 'https://leetcode.com/problems/merge-two-sorted-lists/', 'Easy', 'Linked List', 54),
+      ('Linked List Cycle', 141, 'https://leetcode.com/problems/linked-list-cycle/', 'Easy', 'Linked List', 47),
+      ('Merge k Sorted Lists', 23, 'https://leetcode.com/problems/merge-k-sorted-lists/', 'Hard', 'Linked List', 46),
+      ('LRU cache for API responses', null::int, null::text, 'Medium', 'Linked List', 39),
+      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', 38),
+      ('Binary Tree Level Order Traversal', 102, 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'Medium', 'Trees', 35),
+      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', 28),
+      ('Validate Binary Search Tree', 98, 'https://leetcode.com/problems/validate-binary-search-tree/', 'Medium', 'Trees', 27),
+      ('Binary Tree Maximum Path Sum', 124, 'https://leetcode.com/problems/binary-tree-maximum-path-sum/', 'Hard', 'Trees', 21),
+      ('Binary Tree Right Side View', 199, 'https://leetcode.com/problems/binary-tree-right-side-view/', 'Medium', 'Trees', 19),
+      ('Kth Largest Element in an Array', 215, 'https://leetcode.com/problems/kth-largest-element-in-an-array/', 'Medium', 'Heap / Prio Queue', 15),
+      ('K Closest Points to Origin', 973, 'https://leetcode.com/problems/k-closest-points-to-origin/', 'Medium', 'Heap / Prio Queue', 7),
+      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', 4),
+      ('Find Median from Data Stream', 295, 'https://leetcode.com/problems/find-median-from-data-stream/', 'Hard', 'Heap / Prio Queue', 3),
+      ('Course Schedule', 207, 'https://leetcode.com/problems/course-schedule/', 'Medium', 'Graphs', 2),
+      ('Merge Intervals', 56, 'https://leetcode.com/problems/merge-intervals/', 'Medium', 'Intervals', 1)
+  ) as v (name, num, url, diff, topic, created)
   join public.topics t on t.user_id = uid and t.name = v.topic;
 
   -- Attempts (generated): problem, days ago, minutes, outcome, redo in N days, reflection
@@ -619,59 +619,59 @@ begin
 
   -- Problems (generated)
   insert into public.problems
-    (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)
-  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id, v.before,
+    (user_id, name, leetcode_number, url, difficulty, topic_id, created_at, updated_at)
+  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id,
          (current_date - v.created)::timestamptz + interval '12 hours',
          (current_date - v.created)::timestamptz + interval '12 hours'
   from (values
-      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', true, 169),
-      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', false, 169),
-      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', false, 168),
-      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', false, 165),
-      ('Longest Consecutive Sequence', 128, 'https://leetcode.com/problems/longest-consecutive-sequence/', 'Medium', 'Arrays & Hashing', false, 160),
-      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', false, 160),
-      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', false, 157),
-      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', false, 152),
-      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', false, 150),
-      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', false, 150),
-      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', false, 142),
-      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', false, 141),
-      ('Longest Repeating Character Replacement', 424, 'https://leetcode.com/problems/longest-repeating-character-replacement/', 'Medium', 'Sliding Window', false, 140),
-      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', false, 140),
-      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', false, 137),
-      ('Daily Temperatures', 739, 'https://leetcode.com/problems/daily-temperatures/', 'Medium', 'Stack', false, 135),
-      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', false, 133),
-      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', false, 133),
-      ('Koko Eating Bananas', 875, 'https://leetcode.com/problems/koko-eating-bananas/', 'Medium', 'Binary Search', false, 126),
-      ('Find Minimum in Rotated Sorted Array', 153, 'https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/', 'Medium', 'Binary Search', false, 123),
-      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', false, 99),
-      ('Linked List Cycle', 141, 'https://leetcode.com/problems/linked-list-cycle/', 'Easy', 'Linked List', false, 94),
-      ('Reorder List', 143, 'https://leetcode.com/problems/reorder-list/', 'Medium', 'Linked List', false, 91),
-      ('Remove Nth Node From End of List', 19, 'https://leetcode.com/problems/remove-nth-node-from-end-of-list/', 'Medium', 'Linked List', false, 89),
-      ('LRU Cache', 146, 'https://leetcode.com/problems/lru-cache/', 'Medium', 'Linked List', false, 88),
-      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', false, 84),
-      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', false, 78),
-      ('Binary Tree Level Order Traversal', 102, 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'Medium', 'Trees', false, 75),
-      ('Validate Binary Search Tree', 98, 'https://leetcode.com/problems/validate-binary-search-tree/', 'Medium', 'Trees', false, 73),
-      ('Count Good Nodes in Binary Tree', 1448, 'https://leetcode.com/problems/count-good-nodes-in-binary-tree/', 'Medium', 'Trees', false, 70),
-      ('Kth Smallest Element in a BST', 230, 'https://leetcode.com/problems/kth-smallest-element-in-a-bst/', 'Medium', 'Trees', false, 67),
-      ('Retry queue with exponential backoff', null::int, null::text, 'Medium', 'Heap / Prio Queue', false, 65),
-      ('Kth Largest Element in an Array', 215, 'https://leetcode.com/problems/kth-largest-element-in-an-array/', 'Medium', 'Heap / Prio Queue', false, 35),
-      ('K Closest Points to Origin', 973, 'https://leetcode.com/problems/k-closest-points-to-origin/', 'Medium', 'Heap / Prio Queue', false, 34),
-      ('Subsets', 78, 'https://leetcode.com/problems/subsets/', 'Medium', 'Backtracking', false, 31),
-      ('Combination Sum', 39, 'https://leetcode.com/problems/combination-sum/', 'Medium', 'Backtracking', false, 30),
-      ('Permutations', 46, 'https://leetcode.com/problems/permutations/', 'Medium', 'Backtracking', false, 29),
-      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', false, 28),
-      ('Max Area of Island', 695, 'https://leetcode.com/problems/max-area-of-island/', 'Medium', 'Graphs', false, 26),
-      ('Rotting Oranges', 994, 'https://leetcode.com/problems/rotting-oranges/', 'Medium', 'Graphs', false, 23),
-      ('Course Schedule', 207, 'https://leetcode.com/problems/course-schedule/', 'Medium', 'Graphs', false, 21),
-      ('Climbing Stairs', 70, 'https://leetcode.com/problems/climbing-stairs/', 'Easy', '1-D DP', true, 19),
-      ('House Robber', 198, 'https://leetcode.com/problems/house-robber/', 'Medium', '1-D DP', false, 16),
-      ('Coin Change', 322, 'https://leetcode.com/problems/coin-change/', 'Medium', '1-D DP', false, 9),
-      ('Longest Increasing Subsequence', 300, 'https://leetcode.com/problems/longest-increasing-subsequence/', 'Medium', '1-D DP', false, 4),
-      ('Merge Intervals', 56, 'https://leetcode.com/problems/merge-intervals/', 'Medium', 'Intervals', false, 2),
-      ('Binary Tree Maximum Path Sum', 124, 'https://leetcode.com/problems/binary-tree-maximum-path-sum/', 'Hard', 'Trees', false, 1)
-  ) as v (name, num, url, diff, topic, before, created)
+      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', 169),
+      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', 169),
+      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', 168),
+      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', 165),
+      ('Longest Consecutive Sequence', 128, 'https://leetcode.com/problems/longest-consecutive-sequence/', 'Medium', 'Arrays & Hashing', 160),
+      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', 160),
+      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', 157),
+      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', 152),
+      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', 150),
+      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', 150),
+      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', 142),
+      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', 141),
+      ('Longest Repeating Character Replacement', 424, 'https://leetcode.com/problems/longest-repeating-character-replacement/', 'Medium', 'Sliding Window', 140),
+      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', 140),
+      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', 137),
+      ('Daily Temperatures', 739, 'https://leetcode.com/problems/daily-temperatures/', 'Medium', 'Stack', 135),
+      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', 133),
+      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', 133),
+      ('Koko Eating Bananas', 875, 'https://leetcode.com/problems/koko-eating-bananas/', 'Medium', 'Binary Search', 126),
+      ('Find Minimum in Rotated Sorted Array', 153, 'https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/', 'Medium', 'Binary Search', 123),
+      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', 99),
+      ('Linked List Cycle', 141, 'https://leetcode.com/problems/linked-list-cycle/', 'Easy', 'Linked List', 94),
+      ('Reorder List', 143, 'https://leetcode.com/problems/reorder-list/', 'Medium', 'Linked List', 91),
+      ('Remove Nth Node From End of List', 19, 'https://leetcode.com/problems/remove-nth-node-from-end-of-list/', 'Medium', 'Linked List', 89),
+      ('LRU Cache', 146, 'https://leetcode.com/problems/lru-cache/', 'Medium', 'Linked List', 88),
+      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', 84),
+      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', 78),
+      ('Binary Tree Level Order Traversal', 102, 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'Medium', 'Trees', 75),
+      ('Validate Binary Search Tree', 98, 'https://leetcode.com/problems/validate-binary-search-tree/', 'Medium', 'Trees', 73),
+      ('Count Good Nodes in Binary Tree', 1448, 'https://leetcode.com/problems/count-good-nodes-in-binary-tree/', 'Medium', 'Trees', 70),
+      ('Kth Smallest Element in a BST', 230, 'https://leetcode.com/problems/kth-smallest-element-in-a-bst/', 'Medium', 'Trees', 67),
+      ('Retry queue with exponential backoff', null::int, null::text, 'Medium', 'Heap / Prio Queue', 65),
+      ('Kth Largest Element in an Array', 215, 'https://leetcode.com/problems/kth-largest-element-in-an-array/', 'Medium', 'Heap / Prio Queue', 35),
+      ('K Closest Points to Origin', 973, 'https://leetcode.com/problems/k-closest-points-to-origin/', 'Medium', 'Heap / Prio Queue', 34),
+      ('Subsets', 78, 'https://leetcode.com/problems/subsets/', 'Medium', 'Backtracking', 31),
+      ('Combination Sum', 39, 'https://leetcode.com/problems/combination-sum/', 'Medium', 'Backtracking', 30),
+      ('Permutations', 46, 'https://leetcode.com/problems/permutations/', 'Medium', 'Backtracking', 29),
+      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', 28),
+      ('Max Area of Island', 695, 'https://leetcode.com/problems/max-area-of-island/', 'Medium', 'Graphs', 26),
+      ('Rotting Oranges', 994, 'https://leetcode.com/problems/rotting-oranges/', 'Medium', 'Graphs', 23),
+      ('Course Schedule', 207, 'https://leetcode.com/problems/course-schedule/', 'Medium', 'Graphs', 21),
+      ('Climbing Stairs', 70, 'https://leetcode.com/problems/climbing-stairs/', 'Easy', '1-D DP', 19),
+      ('House Robber', 198, 'https://leetcode.com/problems/house-robber/', 'Medium', '1-D DP', 16),
+      ('Coin Change', 322, 'https://leetcode.com/problems/coin-change/', 'Medium', '1-D DP', 9),
+      ('Longest Increasing Subsequence', 300, 'https://leetcode.com/problems/longest-increasing-subsequence/', 'Medium', '1-D DP', 4),
+      ('Merge Intervals', 56, 'https://leetcode.com/problems/merge-intervals/', 'Medium', 'Intervals', 2),
+      ('Binary Tree Maximum Path Sum', 124, 'https://leetcode.com/problems/binary-tree-maximum-path-sum/', 'Hard', 'Trees', 1)
+  ) as v (name, num, url, diff, topic, created)
   join public.topics t on t.user_id = uid and t.name = v.topic;
 
   -- Attempts (generated): problem, days ago, minutes, outcome, redo in N days, reflection
@@ -921,43 +921,43 @@ begin
 
   -- Problems (generated)
   insert into public.problems
-    (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)
-  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id, v.before,
+    (user_id, name, leetcode_number, url, difficulty, topic_id, created_at, updated_at)
+  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id,
          (current_date - v.created)::timestamptz + interval '12 hours',
          (current_date - v.created)::timestamptz + interval '12 hours'
   from (values
-      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', false, 230),
-      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', false, 230),
-      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', true, 227),
-      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', false, 223),
-      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', false, 220),
-      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', false, 216),
-      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', false, 215),
-      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', false, 213),
-      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', false, 210),
-      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', false, 207),
-      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', false, 192),
-      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', true, 183),
-      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', false, 179),
-      ('Daily Temperatures', 739, 'https://leetcode.com/problems/daily-temperatures/', 'Medium', 'Stack', false, 178),
-      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', false, 170),
-      ('Koko Eating Bananas', 875, 'https://leetcode.com/problems/koko-eating-bananas/', 'Medium', 'Binary Search', false, 148),
-      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', false, 148),
-      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', false, 146),
-      ('Linked List Cycle', 141, 'https://leetcode.com/problems/linked-list-cycle/', 'Easy', 'Linked List', false, 136),
-      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', false, 125),
-      ('Merge Two Sorted Lists', 21, 'https://leetcode.com/problems/merge-two-sorted-lists/', 'Easy', 'Linked List', false, 125),
-      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', false, 118),
-      ('Binary Tree Level Order Traversal', 102, 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'Medium', 'Trees', false, 108),
-      ('Binary Tree Right Side View', 199, 'https://leetcode.com/problems/binary-tree-right-side-view/', 'Medium', 'Trees', false, 107),
-      ('Validate Binary Search Tree', 98, 'https://leetcode.com/problems/validate-binary-search-tree/', 'Medium', 'Trees', false, 107),
-      ('Kth Largest Element in an Array', 215, 'https://leetcode.com/problems/kth-largest-element-in-an-array/', 'Medium', 'Heap / Prio Queue', false, 103),
-      ('Subsets', 78, 'https://leetcode.com/problems/subsets/', 'Medium', 'Backtracking', false, 95),
-      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', false, 91),
-      ('Parse nested JSON paths', null::int, null::text, 'Medium', 'Recursion', false, 91),
-      ('Course Schedule', 207, 'https://leetcode.com/problems/course-schedule/', 'Medium', 'Graphs', false, 83),
-      ('Minimum Window Substring', 76, 'https://leetcode.com/problems/minimum-window-substring/', 'Hard', 'Sliding Window', false, 81)
-  ) as v (name, num, url, diff, topic, before, created)
+      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', 230),
+      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', 230),
+      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', 227),
+      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', 223),
+      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', 220),
+      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', 216),
+      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', 215),
+      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', 213),
+      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', 210),
+      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', 207),
+      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', 192),
+      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', 183),
+      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', 179),
+      ('Daily Temperatures', 739, 'https://leetcode.com/problems/daily-temperatures/', 'Medium', 'Stack', 178),
+      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', 170),
+      ('Koko Eating Bananas', 875, 'https://leetcode.com/problems/koko-eating-bananas/', 'Medium', 'Binary Search', 148),
+      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', 148),
+      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', 146),
+      ('Linked List Cycle', 141, 'https://leetcode.com/problems/linked-list-cycle/', 'Easy', 'Linked List', 136),
+      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', 125),
+      ('Merge Two Sorted Lists', 21, 'https://leetcode.com/problems/merge-two-sorted-lists/', 'Easy', 'Linked List', 125),
+      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', 118),
+      ('Binary Tree Level Order Traversal', 102, 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'Medium', 'Trees', 108),
+      ('Binary Tree Right Side View', 199, 'https://leetcode.com/problems/binary-tree-right-side-view/', 'Medium', 'Trees', 107),
+      ('Validate Binary Search Tree', 98, 'https://leetcode.com/problems/validate-binary-search-tree/', 'Medium', 'Trees', 107),
+      ('Kth Largest Element in an Array', 215, 'https://leetcode.com/problems/kth-largest-element-in-an-array/', 'Medium', 'Heap / Prio Queue', 103),
+      ('Subsets', 78, 'https://leetcode.com/problems/subsets/', 'Medium', 'Backtracking', 95),
+      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', 91),
+      ('Parse nested JSON paths', null::int, null::text, 'Medium', 'Recursion', 91),
+      ('Course Schedule', 207, 'https://leetcode.com/problems/course-schedule/', 'Medium', 'Graphs', 83),
+      ('Minimum Window Substring', 76, 'https://leetcode.com/problems/minimum-window-substring/', 'Hard', 'Sliding Window', 81)
+  ) as v (name, num, url, diff, topic, created)
   join public.topics t on t.user_id = uid and t.name = v.topic;
 
   -- Attempts (generated): problem, days ago, minutes, outcome, redo in N days, reflection

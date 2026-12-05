@@ -16,7 +16,7 @@ import { saveAttempt, saveProblemWithAttempt } from "./save-rows";
 type ProblemPatch = Partial<
   Pick<
     Database["public"]["Tables"]["problems"]["Update"],
-    "name" | "leetcode_number" | "url" | "topic_id" | "difficulty" | "solved_before"
+    "name" | "leetcode_number" | "url" | "topic_id" | "difficulty"
   >
 >;
 type AttemptPatch = Partial<

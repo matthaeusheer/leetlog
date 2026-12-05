@@ -12,7 +12,7 @@ const int = (value: number | null) => (value === null ? "null::int" : String(val
 export function renderLogSql(log: GeneratedLog, indent = "  "): string {
   const problemRows = log.problems.map(
     (p) =>
-      `${indent}    (${text(p.name)}, ${int(p.leetcodeNumber)}, ${text(p.url)}, '${p.difficulty}', ${text(p.topic)}, ${p.solvedBefore}, ${p.createdAgo})`,
+      `${indent}    (${text(p.name)}, ${int(p.leetcodeNumber)}, ${text(p.url)}, '${p.difficulty}', ${text(p.topic)}, ${p.createdAgo})`,
   );
   const attemptRows = log.attempts.map(
     (a) =>
@@ -21,13 +21,13 @@ export function renderLogSql(log: GeneratedLog, indent = "  "): string {
   const lines = [
     `${indent}-- Problems (generated)`,
     `${indent}insert into public.problems`,
-    `${indent}  (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)`,
-    `${indent}select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id, v.before,`,
+    `${indent}  (user_id, name, leetcode_number, url, difficulty, topic_id, created_at, updated_at)`,
+    `${indent}select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id,`,
     `${indent}       (current_date - v.created)::timestamptz + interval '12 hours',`,
     `${indent}       (current_date - v.created)::timestamptz + interval '12 hours'`,
     `${indent}from (values`,
     problemRows.join(",\n"),
-    `${indent}) as v (name, num, url, diff, topic, before, created)`,
+    `${indent}) as v (name, num, url, diff, topic, created)`,
     `${indent}join public.topics t on t.user_id = uid and t.name = v.topic;`,
   ];
   if (log.attempts.length > 0) {

@@ -192,7 +192,6 @@ describe("logAttempt", () => {
       topic_id: TOPIC_ID,
       // The body's difficulty is null: the page's stands.
       difficulty: "Easy",
-      solved_before: null,
     });
     expect(saved[0]?.attempt.problem_id).toBe(NEW_ID);
   });

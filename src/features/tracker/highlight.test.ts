@@ -10,7 +10,6 @@ const problem = (id: string): Problem => ({
   url: null,
   topic_id: null,
   difficulty: null,
-  solved_before: null,
   catalog_position: null,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",

@@ -59,7 +59,6 @@ export type SheetProblem = {
   name: string;
   topic: string | null;
   difficulty: Difficulty | null;
-  solvedBefore: boolean | null;
   attempts: SheetAttempt[];
 };
 
@@ -75,9 +74,10 @@ function matchEnum<T extends string>(value: string, options: readonly T[]): T | 
 /**
  * Maps the Google Sheet export to problems with attempts. Only the tracker
  * columns (Name · Date · Topic · Difficulty · Time · Redo · Review ·
- * Solved before? · Solved? · Reflection) are read; side tables to the right
- * are ignored. Rows with the same name become one problem with several
- * attempts; problem fields come from the first row that sets them.
+ * Solved? · Reflection) are read; side tables to the right are ignored. An
+ * older sheet's "Solved before?" column before Solved? is skipped. Rows with
+ * the same name become one problem with several attempts; problem fields come
+ * from the first row that sets them.
  */
 export function parseSheet(text: string): SheetParseResult {
   const rows = parseCsv(text);
@@ -87,6 +87,10 @@ export function parseSheet(text: string): SheetParseResult {
 
   const warnings: string[] = [];
   const problems = new Map<string, SheetProblem>();
+  const solvedColumn = rows[headerIndex]
+    .slice(0, 10)
+    .findIndex((cell) => normalize(cell).toLowerCase() === "solved?");
+  const solvedAt = solvedColumn === -1 ? 7 : solvedColumn;
 
   rows.slice(headerIndex + 1).forEach((cells, offset) => {
     const rowNumber = headerIndex + offset + 2; // 1-based, as in the sheet
@@ -98,23 +102,20 @@ export function parseSheet(text: string): SheetParseResult {
       return;
     }
     const minutes = Number.parseInt(cells[4] ?? "", 10);
-    const solvedRaw = cells[8] ?? "";
+    const solvedRaw = cells[solvedAt] ?? "";
     const solved = matchEnum(solvedRaw, SOLVE_STATUSES);
     if (solvedRaw.trim() && !solved)
       warnings.push(`Row ${rowNumber}: unknown Solved? value “${solvedRaw}”.`);
-    const beforeRaw = normalize(cells[7] ?? "").toLowerCase();
 
     const key = name.toLowerCase();
     const problem = problems.get(key) ?? {
       name,
       topic: null,
       difficulty: null,
-      solvedBefore: null,
       attempts: [],
     };
     problem.topic ??= normalize(cells[2] ?? "") || null;
     problem.difficulty ??= matchEnum(cells[3] ?? "", DIFFICULTIES);
-    problem.solvedBefore ??= beforeRaw === "yes" ? true : beforeRaw === "no" ? false : null;
     problem.attempts.push({
       row: rowNumber,
       date,
@@ -123,7 +124,7 @@ export function parseSheet(text: string): SheetParseResult {
       redoOn: parseSheetDate(cells[5] ?? "") ?? parseSheetDate(cells[6] ?? ""),
       reviewOn: parseSheetDate(cells[6] ?? ""),
       solved,
-      reflection: (cells[9] ?? "").trim() || null,
+      reflection: (cells[solvedAt + 1] ?? "").trim() || null,
     });
     problems.set(key, problem);
   });
