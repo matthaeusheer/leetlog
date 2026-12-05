@@ -1,6 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseAttemptRequest } from "./attempt-request";
-import { parseSubmissionsRequest, type SubmissionInput } from "./submission-request";
+import {
+  MAX_SUBMISSIONS_PER_ATTEMPT,
+  parseSubmissionsRequest,
+  type SubmissionInput,
+} from "./submission-request";
 
 const ATTEMPT_ID = "6a1e9d3b-8f5c-4e2a-b1d7-2c9e4f0a7b12";
 const SUBMISSION_ID = "9c2d4e6f-1a3b-4c5d-8e7f-0a1b2c3d4e5f";
@@ -118,6 +123,24 @@ describe("parseSubmissionsRequest", () => {
       ok: true,
       value: { submissions: [{ error_message: "e".repeat(8000) }] },
     });
+  });
+
+  it("never cuts a character in half", () => {
+    const result = parseSubmissionsRequest(withField("failed_input", `${"x".repeat(7999)}😀`));
+    expect(result).toMatchObject({
+      ok: true,
+      value: { submissions: [{ failed_input: "x".repeat(7999) }] },
+    });
+  });
+
+  it("holds the database's cap of 50 per Attempt", () => {
+    const sql = readFileSync(
+      new URL("../../../supabase/migrations/20261231000000_submissions.sql", import.meta.url),
+      "utf8",
+    );
+    expect(sql).toMatch(
+      new RegExp(`max_per_attempt constant int := ${MAX_SUBMISSIONS_PER_ATTEMPT};`),
+    );
   });
 
   it("stores the time in UTC", () => {

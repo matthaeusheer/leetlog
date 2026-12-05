@@ -12,10 +12,8 @@ import {
   uuid,
   wholeNumber,
 } from "./fields";
-import type { ProblemFacts, ProblemSite } from "./problem-facts";
+import { PROBLEM_SITES, type ProblemFacts } from "./problem-facts";
 import { readSubmissions, type SubmissionInput } from "./submission-request";
-
-export type { Parsed } from "./fields";
 
 /** The body of `POST /api/extension/attempts` (docs/specs/browser-extension-grill.md). */
 export type AttemptRequest = {
@@ -38,7 +36,6 @@ export type AttemptRequest = {
   submissions?: SubmissionInput[];
 };
 
-const SITES: readonly ProblemSite[] = ["leetcode", "neetcode"];
 const MAX_MINUTES = 9999;
 /** Far above any LeetCode number; keeps the value inside Postgres `int`. */
 const MAX_NUMBER = 1_000_000;
@@ -65,7 +62,7 @@ function facts(value: unknown): ProblemFacts {
     return valid;
   });
   return {
-    site: oneOf(raw.site, SITES, "problem.facts.site"),
+    site: oneOf(raw.site, PROBLEM_SITES, "problem.facts.site"),
     slug: text(raw.slug, "problem.facts.slug", MAX_SLUG, { required: true }),
     name: text(raw.name, "problem.facts.name", limit("problems.name"), {
       required: true,

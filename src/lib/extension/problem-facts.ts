@@ -1,6 +1,7 @@
 import type { Difficulty } from "@/lib/enums";
 
-export type ProblemSite = "leetcode" | "neetcode";
+export const PROBLEM_SITES = ["leetcode", "neetcode"] as const;
+export type ProblemSite = (typeof PROBLEM_SITES)[number];
 
 /** What a problem page tells about its problem (docs/specs/browser-extension-grill.md). */
 export type ProblemFacts = {

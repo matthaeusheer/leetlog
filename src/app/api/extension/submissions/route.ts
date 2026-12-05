@@ -10,7 +10,7 @@ import { parseSubmissionsRequest } from "@/lib/extension/submission-request";
 import { getViewer } from "@/lib/supabase/server";
 import { submissionStore } from "../store";
 
-/** Appends Submissions to an Attempt the Extension saved earlier that day (ADR 0021). */
+/** Appends Submissions to one of the user's Attempts: later submits of a day already saved (ADR 0021). */
 export async function POST(request: Request) {
   const refused = checkWriteRequest({
     origin: request.headers.get("origin"),

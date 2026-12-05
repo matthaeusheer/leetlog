@@ -17,7 +17,7 @@ import {
   uuid,
   wholeNumber,
 } from "./fields";
-import type { ProblemSite } from "./problem-facts";
+import { PROBLEM_SITES, type ProblemSite } from "./problem-facts";
 
 export const SUBMISSION_STATUSES = [
   "accepted",
@@ -73,7 +73,6 @@ export type SubmissionsRequest = {
 /** The answer of `POST /api/extension/submissions`. */
 export type AppendedSubmissions = { attemptId: string };
 
-const SITES: readonly ProblemSite[] = ["leetcode", "neetcode"];
 /** Postgres `int`. */
 const MAX_INT = 2_147_483_647;
 const TIMESTAMP = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/i;
@@ -105,17 +104,18 @@ function percentile(value: unknown, path: string): number {
   return value;
 }
 
-/** Text that is kept up to its limit. */
-function cut(value: unknown, path: string, column: string): string {
+/** Text truncated to its column's limit, never inside a character (an emoji is two UTF-16 units). */
+function truncatedText(value: unknown, path: string, column: string): string {
   if (typeof value !== "string") throw new Invalid(`${path} must be text`);
-  return value.slice(0, limit(column));
+  const kept = value.slice(0, limit(column));
+  return /[\uD800-\uDBFF]$/.test(kept) ? kept.slice(0, -1) : kept;
 }
 
 function submission(value: unknown, path: string): SubmissionInput {
   const raw: Fields = object(value, path);
   const at = (field: string) => `${path}.${field}`;
   const output = (field: string) =>
-    optional(raw[field], (v) => cut(v, at(field), `submissions.${field}`));
+    optional(raw[field], (v) => truncatedText(v, at(field), `submissions.${field}`));
   const passed = optional(raw.passed_tests, (v) => count(v, at("passed_tests")));
   const total = optional(raw.total_tests, (v) => count(v, at("total_tests")));
   if (passed !== null && total !== null && passed > total) {
@@ -124,7 +124,7 @@ function submission(value: unknown, path: string): SubmissionInput {
   return {
     id: uuid(raw.id, at("id")),
     submitted_at: timestamp(raw.submitted_at, at("submitted_at")),
-    site: oneOf(raw.site, SITES, at("site")),
+    site: oneOf(raw.site, PROBLEM_SITES, at("site")),
     external_id: optional(raw.external_id, (v) =>
       text(v, at("external_id"), limit("submissions.external_id"), { required: true }),
     ),

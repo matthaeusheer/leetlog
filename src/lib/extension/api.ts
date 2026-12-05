@@ -42,7 +42,7 @@ export type ExtensionContext = {
 /** A Submission as it is inserted: the Extension's, in one Attempt. */
 export type SubmissionRow = SubmissionInput & { attempt_id: string };
 /** What tells a stored Submission apart: its id, and LeetCode's id per site. */
-export type StoredSubmission = Pick<SubmissionInput, "id" | "site" | "external_id">;
+export type StoredSubmission = { id: string; site: string; external_id: string | null };
 
 /** What saving Submissions needs from the database, as the signed-in user (RLS scopes it). */
 export type SubmissionStore = {
@@ -264,7 +264,10 @@ async function saveSubmissions(
   return error;
 }
 
-/** Adds Submissions to one of the user's Attempts (a submit after the Attempt was saved). */
+/**
+ * Adds Submissions to one of the user's Attempts. Which one is the Extension's choice (the Attempt
+ * it saved that same day, ADR 0021); any Attempt of the user's is taken.
+ */
 export async function appendSubmissions(
   store: SubmissionStore,
   request: SubmissionsRequest,

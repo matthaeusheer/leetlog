@@ -1,9 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import type { StoredSubmission, SubmissionRow } from "@/lib/extension/api";
 import type { Attempt, Problem } from "@/lib/types";
 
 type Client = SupabaseClient<Database>;
+type Submission = Database["public"]["Tables"]["submissions"]["Row"];
+/** A Submission as it is inserted: user_id and created_at are the database's. */
+type SubmissionRow = Omit<Submission, "user_id" | "created_at">;
 type DbError = { message: string; code?: string; hint?: string | null };
 /** `orphan`: a new Problem was saved without its attempt and could not be removed again. */
 export type SaveError = DbError & { orphan?: boolean };
@@ -91,7 +93,7 @@ export async function storedSubmissions(
   client: Client,
   ids: string[],
   externalIds: string[],
-): Promise<StoredSubmission[]> {
+): Promise<Pick<Submission, "id" | "site" | "external_id">[]> {
   const columns = "id, site, external_id";
   const [byId, byExternal] = await Promise.all([
     ids.length ? client.from("submissions").select(columns).in("id", ids) : null,
@@ -100,7 +102,7 @@ export async function storedSubmissions(
       : null,
   ]);
   for (const result of [byId, byExternal]) if (result?.error) throw result.error;
-  return [...(byId?.data ?? []), ...(byExternal?.data ?? [])] as StoredSubmission[];
+  return [...(byId?.data ?? []), ...(byExternal?.data ?? [])];
 }
 
 /**
