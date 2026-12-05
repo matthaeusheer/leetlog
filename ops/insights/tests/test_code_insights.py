@@ -302,7 +302,6 @@ class PrsMergedTest(unittest.TestCase):
             self.assertEqual(set(series(result, "leetlog_code_prs_merged", author=kind).values()), {0}, kind)
         self.assertEqual(at_now(result, "leetlog_code_prs_merged_30d"), 0)
 
-
     def test_merges_over_the_trailing_30_days(self):
         result = delivery(
             [
@@ -603,7 +602,8 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual([path for path, _ in writes], ["/api/v1/import/prometheus"] * 2)  # no delete
         gen = str(ms("2026-12-05T10:00:00"))
         lines = writes[0][1].splitlines()
-        self.assertEqual(len(lines), 8)  # the gauges at run time; no recovery time without failures
+        # the gauges at run time: 4 DORA (no recovery time without failures) and 4 Delivery
+        self.assertEqual(len(lines), 8)
         self.assertTrue(all(f'{{gen="{gen}"}}' in line and line.endswith(f" {ms('2026-12-05T10:15:00')}") for line in lines))
         self.assertIn("appended", output)
         self.assertTrue(os.path.isdir(os.path.join(self.state, "leetlog.git")))  # the mirror was reused

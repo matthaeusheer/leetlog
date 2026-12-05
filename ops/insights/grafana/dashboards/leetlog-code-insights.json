@@ -929,7 +929,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "decimals": 1
         },
         "overrides": []
       },
@@ -1031,7 +1032,7 @@
       "id": 17,
       "type": "stat",
       "title": "Oldest Open PR",
-      "description": "Age of the oldest PR into main open now (since it was opened), at the collector's latest run (within 2 h). Stuck work shows here first.",
+      "description": "Age of the oldest PR into main open now (since it was opened), at the collector's latest run (within 2 h).",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -1069,7 +1070,8 @@
                 }
               }
             }
-          ]
+          ],
+          "decimals": 1
         },
         "overrides": []
       },
@@ -1106,7 +1108,7 @@
       "id": 18,
       "type": "timeseries",
       "title": "PRs Merged per Day",
-      "description": "PRs merged into main per UTC day, stacked by author: Owner (matthaeusheer), Agent (matthaeusheer-bot), Renovate (renovate), Other (anyone else).",
+      "description": "PRs merged into main per UTC day, stacked by author: Owner (matthaeusheer), Agent (matthaeusheer-bot), Renovate (renovate, renovate[bot], app/renovate), Other (anyone else).",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"

@@ -276,6 +276,9 @@ AUTHOR_KINDS = {
 }
 
 
+AUTHORS = ("owner", "agent", "renovate", "other")
+
+
 def author_kind(login: str) -> str:
     return AUTHOR_KINDS.get(login, "other")
 
@@ -288,7 +291,7 @@ def delivery_samples(prs: Iterable[PullRequest], unmerged: Iterable[UnmergedPull
         "leetlog_code_prs_merged",
         "author",
         ((author_kind(pr.author), pr.merged_at) for pr in prs),
-        ("owner", "agent", "renovate", "other"),
+        AUTHORS,
         now,
     )
     result += _trailing_gauge(
@@ -304,16 +307,16 @@ def delivery_samples(prs: Iterable[PullRequest], unmerged: Iterable[UnmergedPull
     # (opened, merged or closed; None while open) of every PR
     spans = [(pr.created_at, pr.merged_at) for pr in prs] + [(pr.created_at, pr.closed_at) for pr in unmerged]
     for moment in gauge_times(now):
-        opened = [start for start, end in spans if start <= moment and (end is None or end > moment)]
-        oldest = (moment - min(opened)).total_seconds() if opened else 0
-        result.append(Sample("leetlog_code_prs_open", (), _ms(moment), len(opened)))
+        open_since = [start for start, end in spans if start <= moment and (end is None or end > moment)]
+        oldest = (moment - min(open_since)).total_seconds() if open_since else 0
+        result.append(Sample("leetlog_code_prs_open", (), _ms(moment), len(open_since)))
         result.append(Sample("leetlog_code_pr_oldest_open_age_seconds", (), _ms(moment), oldest))
     return result
 
 
 @dataclass(frozen=True)
 class Inputs:
-    """Everything the core reads. #403 and #404 add their inputs here and their samples below."""
+    """Everything the core reads. #404 adds its inputs here and its samples below."""
 
     deployments: list[Deployment] = field(default_factory=list)
     prs: list[PullRequest] = field(default_factory=list)  # merged into `main`
