@@ -143,19 +143,23 @@ function Transcript({ time }: { time: number | null }) {
   const typing = time === null ? null : typingAt(at);
   return (
     <div className="flex h-full flex-col gap-3 p-4">
-      {AGENT_CHAT.map((line, index) => {
-        const step = TIMELINE.steps[index] as Step;
-        return <Part key={step.line} line={line} step={step} time={at} />;
-      })}
-      {time !== null && thinkingAt(at) ? (
-        <div className="flex gap-2 text-gray-10">
-          <span style={tintStyle(TINT.orange)} className="tint-text animate-pulse">
-            *
-          </span>
-          Thinking…
-        </div>
-      ) : null}
-      <div className="mt-auto flex gap-2 rounded-control border border-gray-6 px-3 py-2 text-gray-12">
+      {/* Phones: a fixed-height terminal that keeps the newest lines in view (older ones leave
+          at the top). Wider: the whole conversation, top down. */}
+      <div className="flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden *:shrink-0 sm:justify-start">
+        {AGENT_CHAT.map((line, index) => {
+          const step = TIMELINE.steps[index] as Step;
+          return <Part key={step.line} line={line} step={step} time={at} />;
+        })}
+        {time !== null && thinkingAt(at) ? (
+          <div className="flex gap-2 text-gray-10">
+            <span style={tintStyle(TINT.orange)} className="tint-text animate-pulse">
+              *
+            </span>
+            Thinking…
+          </div>
+        ) : null}
+      </div>
+      <div className="flex shrink-0 gap-2 rounded-control border border-gray-6 px-3 py-2 text-gray-12">
         <span className="select-none text-gray-10">&gt;</span>
         <span>
           {typing}
@@ -199,7 +203,8 @@ function useLoopTime(ref: React.RefObject<Element | null>): number | null {
  * The Agents section: a scripted Agent session extending a Template through LeetLog's MCP
  * server (docs/concepts/mcp.md). Plays only on screen with motion allowed; otherwise, and without
  * JavaScript, it shows the whole conversation. The finished conversation, drawn invisibly
- * underneath, sizes the frame, so nothing moves while it plays.
+ * underneath, sizes the frame, so nothing moves while it plays; on phones the frame has a fixed
+ * height instead, so it fits the screen.
  */
 export function AgentChat({ signedIn }: { signedIn: boolean }) {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -226,13 +231,17 @@ export function AgentChat({ signedIn }: { signedIn: boolean }) {
         </div>
         <div ref={ref} className="lg:col-span-2">
           <TerminalFrame>
-            <div className="grid font-mono text-13 sm:text-14" aria-hidden>
-              <div className="invisible col-start-1 row-start-1">
+            <div
+              className="grid font-mono text-12 max-sm:h-phone-chat max-sm:grid-rows-1 sm:text-14"
+              aria-hidden
+            >
+              {/* Sizes the frame from sm up; phones have a fixed height. */}
+              <div className="invisible col-start-1 row-start-1 max-sm:hidden">
                 <Transcript time={null} />
               </div>
               <div
                 className={cn(
-                  "col-start-1 row-start-1 transition-opacity duration-500 motion-reduce:transition-none",
+                  "col-start-1 row-start-1 min-h-0 transition-opacity duration-500 motion-reduce:transition-none",
                   fading ? "opacity-0" : "opacity-100",
                 )}
               >

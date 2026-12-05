@@ -59,9 +59,18 @@ function usePhase(ref: React.RefObject<Element | null>): ExtensionPhase {
   return phase;
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** `phone={false}`: left out on phones, so the panel fits over the page there. */
+function Field({
+  label,
+  phone = true,
+  children,
+}: {
+  label: string;
+  phone?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className={cn("flex flex-col gap-1", !phone && "max-sm:hidden")}>
       <Label>{label}</Label>
       {children}
     </div>
@@ -116,13 +125,13 @@ function LogPanel() {
             ))}
           </div>
         </Field>
-        <Field label="Redo date">
+        <Field label="Redo date" phone={false}>
           {/* As the panel's DatePicker draws an empty value (#390). */}
           <div className={cn(fieldClass, "flex h-8 items-center text-14 text-gray-9 sm:text-13")}>
             (Optional)
           </div>
         </Field>
-        <Field label="Reflection">
+        <Field label="Reflection" phone={false}>
           <div className={cn(fieldClass, "flex h-16 items-start py-2 text-14 sm:text-13")}>
             <span className="h-4 w-px shrink-0 animate-pulse bg-gray-12 motion-reduce:animate-none" />
             <span className="text-gray-9">What did you learn?</span>
@@ -208,8 +217,8 @@ export function ExtensionSection({ signedIn }: { signedIn: boolean }) {
               </div>
               <div
                 className={cn(
-                  // Phones: under the page, so "Accepted" stays in view; wider: over it, top right.
-                  "col-start-1 row-start-2 self-start justify-self-end p-3 pt-0 transition duration-500 ease-out motion-reduce:transition-none max-sm:w-full sm:row-start-1 sm:p-6",
+                  // Over the page, top right; on phones full width, ending above "Accepted".
+                  "col-start-1 row-start-1 self-start justify-self-end p-3 pb-16 transition duration-500 ease-out motion-reduce:transition-none max-sm:w-full sm:p-6",
                   phase === "panel" ? "translate-x-0 opacity-100" : "translate-x-8 opacity-0",
                 )}
               >
