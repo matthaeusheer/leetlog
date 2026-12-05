@@ -431,7 +431,7 @@ function FormStep({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="attempt-minutes">Minutes</Label>
+            <Label htmlFor="attempt-minutes">Minutes taken</Label>
             <input
               id="attempt-minutes"
               inputMode="numeric"
@@ -471,9 +471,10 @@ function FormStep({
           </div>
         </fieldset>
         <div className="flex flex-col gap-1">
-          <Label>Redo</Label>
+          <Label>Redo date</Label>
           <DatePicker
             ariaLabel="Redo date"
+            placeholder="(Optional)"
             className="h-10 px-3 text-16"
             value={form.redo}
             onChange={(value) => set({ redo: value })}

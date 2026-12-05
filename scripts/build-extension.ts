@@ -57,7 +57,7 @@ await build({
   ...shared,
   entryPoints: {
     panel: join(extension, "src/panel/main.tsx"),
-    // Content scripts: the page-world detector and the isolated drawer side.
+    // Content scripts: the page-world detector and the isolated in-page panel side.
     detector: join(extension, "src/detector/main.ts"),
     content: join(extension, "src/page/content.ts"),
   },

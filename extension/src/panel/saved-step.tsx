@@ -6,6 +6,7 @@ import { solveTint } from "@/lib/enums";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import type { Saved } from "../protocol";
 import { LEETLOG_URL } from "./chrome";
+import { trackerHref } from "./log-form";
 import type { PanelMode, SavedSummary } from "./panel";
 import { ProblemHeader } from "./shared";
 
@@ -25,10 +26,10 @@ export function SavedStep({
   onClose: () => void;
   onAnother: () => void;
 }) {
-  const tracker = `${LEETLOG_URL}/tracker?problem=${encodeURIComponent(saved.problemId)}`;
+  const tracker = trackerHref(LEETLOG_URL, saved.problemId);
   return (
     <div className="flex min-h-0 flex-1 animate-fade-in flex-col">
-      <ProblemHeader facts={facts} onBack={null} onClose={mode === "drawer" ? onClose : null} />
+      <ProblemHeader facts={facts} onBack={null} onClose={mode === "page" ? onClose : null} />
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-4">
         <span className="flex size-10 items-center justify-center rounded-full bg-gray-3 text-gray-12">
           <Check className="size-5" strokeWidth={1.5} />
