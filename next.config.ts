@@ -54,6 +54,11 @@ const nextConfig: NextConfig = {
     // the sidebar's prefetched data is still there when clicked. Writes clear it again
     // (server actions that revalidate, and `router.refresh()` after Tracker edits).
     staleTimes: { dynamic: 30, static: 30 },
+    // Experimental, production builds only: the CSS ships in a <style> tag instead of a <link>,
+    // so no request blocks the first paint. Cost: every full page load carries it twice (tag and
+    // RSC payload) and returning visitors no longer reuse a cached file. Measured once (#384):
+    // /home HTML +11-14 KB brotli (what Vercel serves), +36 KB gzip. The CSP allows inline styles.
+    inlineCss: true,
   },
   turbopack: {
     rules: {
