@@ -6,6 +6,7 @@ import { isAuthorizationId } from "@/features/agents/authorization-id";
 import { ConsentButtons } from "@/features/agents/consent-buttons";
 import { GlowMark } from "@/features/landing/glow-mark";
 import { LandingContainer } from "@/features/landing/landing-container";
+import { judgeRedirect, KNOWN_CLIENT_HOSTS, type RedirectVerdict } from "@/lib/mcp/redirect-policy";
 import { getViewer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -31,9 +32,18 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
   const { data, error } = authorizationId
     ? await viewer.supabase.auth.oauth.getAuthorizationDetails(authorizationId)
     : { data: null, error: true };
-  // Allowed before: Supabase hands back the callback at once.
-  if (data && "redirect_url" in data && !("authorization_id" in data)) redirect(data.redirect_url);
+  // Allowed before: Supabase hands back the callback at once, if it still passes the policy.
+  if (data && "redirect_url" in data && !("authorization_id" in data)) {
+    if (judgeRedirect(data.redirect_url).ok) redirect(data.redirect_url);
+  }
   const details = !error && data && "client" in data ? data : null;
+  // Anyone can register a client under any name: where the code goes is what can be trusted.
+  const verdict: RedirectVerdict | null = details
+    ? judgeRedirect(details.redirect_uri)
+    : data && "redirect_url" in data
+      ? judgeRedirect(data.redirect_url)
+      : null;
+  const refused = verdict !== null && !verdict.ok;
 
   return (
     <div
@@ -57,14 +67,30 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
           <div className="flex flex-col items-center gap-12">
             <GlowMark className="size-login-mark" />
             <h1 className="text-balance text-center font-semibold text-32 tracking-tight">
-              {details ? `Connect ${details.client.name || "this agent"}?` : "Request expired"}
+              {refused
+                ? "Not allowed"
+                : details
+                  ? `Connect ${details.client.name || "this agent"}?`
+                  : "Request expired"}
             </h1>
           </div>
-          {details && authorizationId ? (
+          {refused ? (
+            <p className="text-center text-14 text-gray-11">
+              This app wants your sign-in sent to{" "}
+              <span className="text-gray-12">{verdict.host ?? "an unknown address"}</span>. LeetLog
+              sends sign-ins only to apps on your computer and to{" "}
+              {[...new Set(Object.values(KNOWN_CLIENT_HOSTS))].join(", ")}.
+            </p>
+          ) : details && authorizationId && verdict?.ok ? (
             <>
               <p className="text-center text-14 text-gray-11">
                 It can read, add, change and delete your Problems, Attempts, templates, patterns and
-                links as <span className="text-gray-12">{viewer.user.email}</span>.
+                links as <span className="text-gray-12">{viewer.user.email}</span>. Your sign-in
+                goes back to{" "}
+                <span className="text-gray-12">
+                  {verdict.kind === "known" ? `${verdict.label} (${verdict.host})` : verdict.label}
+                </span>
+                .
               </p>
               <ConsentButtons authorizationId={authorizationId} />
             </>
