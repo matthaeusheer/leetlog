@@ -1,9 +1,7 @@
+import { isObject } from "./is-object";
 import type { Answer, Context, Failure, Message, Result, Saved } from "./protocol";
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function isContext(value: unknown): value is Context {
   return (

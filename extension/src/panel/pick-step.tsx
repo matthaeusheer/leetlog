@@ -1,17 +1,15 @@
 import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
 import { fieldClass } from "@/components/ui/input";
 import { ProblemName } from "@/components/ui/problem-name";
 import { cn } from "@/lib/cn";
-import { type Difficulty, difficultyTint } from "@/lib/enums";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import { factsOf, PROBLEM_TABLE } from "../problem-table/lookup";
 import { customFacts, factsOfProblem } from "./log-form";
 import type { Account } from "./panel";
 import { type Hit, searchProblems } from "./search";
-import { LoginButton } from "./shared";
+import { DifficultyText, LoginButton } from "./shared";
 
 /** Rows drawn at first while browsing; more as the list scrolls. */
 const PAGE = 60;
@@ -143,12 +141,4 @@ function Group({ heading, children }: { heading?: string; children: React.ReactN
       <ul>{children}</ul>
     </section>
   );
-}
-
-export function DifficultyText({ value }: { value: Difficulty | null }) {
-  return value ? (
-    <Chip appearance="text" tint={difficultyTint[value]}>
-      {value}
-    </Chip>
-  ) : null;
 }

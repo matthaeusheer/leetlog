@@ -1,3 +1,4 @@
+import { isObject } from "../is-object";
 import type { Draft } from "./log-form";
 
 /** The part of `chrome.storage.session` the drafts use. */
@@ -6,9 +7,6 @@ export type StorageArea = {
   set(items: Record<string, unknown>): Promise<void>;
   remove(key: string): Promise<void>;
 };
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 
 function isDraft(value: unknown): value is Draft {
   if (!isObject(value) || !isObject(value.form)) return false;

@@ -1,6 +1,8 @@
 import { ChevronLeft, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
 import { ProblemName } from "@/components/ui/problem-name";
+import { type Difficulty, difficultyTint } from "@/lib/enums";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import { LEETLOG_URL } from "./chrome";
 
@@ -55,4 +57,13 @@ export function ProblemHeader({
       {children ? <div className="flex min-h-8 items-center gap-2 px-2">{children}</div> : null}
     </header>
   );
+}
+
+/** Difficulty as colored text, as in the Tracker. */
+export function DifficultyText({ value }: { value: Difficulty | null }) {
+  return value ? (
+    <Chip appearance="text" tint={difficultyTint[value]}>
+      {value}
+    </Chip>
+  ) : null;
 }

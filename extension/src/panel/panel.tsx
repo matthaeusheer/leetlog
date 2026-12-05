@@ -4,7 +4,7 @@ import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import type { Context, Saved } from "../protocol";
 import { ask, lastProblem } from "./chrome";
 import { FormStep } from "./form-step";
-import { readFacts } from "./log-form";
+import { draftKey, readFacts } from "./log-form";
 import { PickStep } from "./pick-step";
 import { SavedStep } from "./saved-step";
 
@@ -46,8 +46,8 @@ export function Panel({ mode, facts }: { mode: PanelMode; facts: ProblemFacts | 
       setAccount({ status: "signed_out" });
     else
       setAccount((before) =>
-        // A blip while already loaded keeps what is shown.
-        before.status === "ready"
+        // A blip while already answered keeps what is shown.
+        before.status === "ready" || before.status === "signed_out"
           ? before
           : {
               status: "failed",
@@ -104,7 +104,7 @@ export function Panel({ mode, facts }: { mode: PanelMode; facts: ProblemFacts | 
         />
       ) : step.step === "form" ? (
         <FormStep
-          key={`${step.facts.number}:${step.facts.name}`}
+          key={draftKey(step.facts)}
           facts={step.facts}
           account={account}
           mode={mode}
@@ -112,6 +112,7 @@ export function Panel({ mode, facts }: { mode: PanelMode; facts: ProblemFacts | 
           onCancel={() => (step.back ? toSearch() : close(mode))}
           onClose={() => close(mode)}
           onSignedOut={() => setAccount({ status: "signed_out" })}
+          onRetry={refresh}
           onSaved={(saved, summary) => {
             setStep({ step: "saved", facts: step.facts, saved, summary });
             // The new Problem is one of the user's now.
