@@ -29,8 +29,18 @@ Logins, App errors, Web Vitals and the funnel events are recorded only where the
 | Row | Panels |
 |---|---|
 | **DORA** | 4 tiles, last 30 d, coloured by DORA tier (Elite green, High blue, Medium orange, Low red): Deployment Frequency, Lead Time for Changes, Change Failure Rate, Failed Deployment Recovery Time · each tile's daily trend below it · Production Deployments per Day |
-| Delivery, Codebase | Follow (#403, #404) |
+| **Delivery** | 4 tiles: PRs Merged (30 d), PR Cycle Time (30 d, median opened → merged), Open PRs, Oldest Open PR (age) · below them: PRs Merged per Day (stacked by author: Owner, Agent, Renovate, Other), PR Cycle Time (Trailing 30 d), Open PRs Over Time (count, oldest age on the right axis) |
+| Codebase | Follows (#404) |
 | **Collector** (collapsed) | Code Data Age |
+
+### Delivery definitions
+
+| Term | Means |
+|---|---|
+| PRs | PRs into `main` only |
+| Owner · Agent · Renovate · Other | Author `matthaeusheer` · `matthaeusheer-bot` · `renovate` / `renovate[bot]` / `app/renovate` · anyone else |
+| PR cycle time | Opened → merged; median of the PRs merged in the window; closed unmerged PRs left out |
+| Open PRs at t | Opened by t, not merged or closed by t (drafts count); Oldest Open PR = 0 / "No Open PRs" when none |
 
 ### Recording an Incident
 
@@ -79,7 +89,7 @@ The Code Insights dashboard is fed by its own collector:
 ```
 leetlog-code-insights.timer (2 min after boot, then every 15 min)
   leetlog-code-insights.service (oneshot, code_insights.py, stdlib Python + git)
-    GitHub GraphQL: deployments in environment production, merged PRs, issues labelled incident
+    GitHub GraphQL: deployments in environment production, PRs into main (open, closed, merged), issues labelled incident
     git fetch main + tags -> bare repo /var/lib/leetlog-code-insights/leetlog.git (ancestry)
     -> computes leetlog_code_* for UTC midnights over 90 days, plus now
     -> POST 127.0.0.1:8428

@@ -1,7 +1,8 @@
-"""LeetLog Code Insights collector (stdlib only): DORA metrics from GitHub and git into VictoriaMetrics.
+"""LeetLog Code Insights collector (stdlib only): DORA and delivery metrics from GitHub and git into VictoriaMetrics.
 
 One run (leetlog-code-insights.service, every 15 min):
-  * reads Production deployments, merged PRs and `incident` issues through GitHub GraphQL;
+  * reads Production deployments, PRs into `main` (open, closed, merged) and `incident` issues
+    through GitHub GraphQL;
   * fetches `main` and the tags into a bare git repo in $STATE_DIRECTORY (for "does this
     Release contain that PR", by git ancestry);
   * computes every `leetlog_code_*` series for a daily grid (UTC midnights over 90 days, plus
@@ -71,6 +72,16 @@ class PullRequest:
     merged_at: datetime
     merge_commit: str | None
     first_commit_at: datetime
+
+
+@dataclass(frozen=True)
+class UnmergedPullRequest:
+    """A PR into `main` that is still open (closed_at None) or was closed without a merge."""
+
+    number: int
+    author: str
+    created_at: datetime
+    closed_at: datetime | None
 
 
 @dataclass(frozen=True)
@@ -255,15 +266,62 @@ def dora_samples(
     return result
 
 
+# GitHub login -> author kind of `leetlog_code_prs_merged{author}`; any other login is "other"
+AUTHOR_KINDS = {
+    "matthaeusheer": "owner",
+    "matthaeusheer-bot": "agent",
+    "renovate": "renovate",
+    "renovate[bot]": "renovate",
+    "app/renovate": "renovate",
+}
+
+
+def author_kind(login: str) -> str:
+    return AUTHOR_KINDS.get(login, "other")
+
+
+def delivery_samples(prs: Iterable[PullRequest], unmerged: Iterable[UnmergedPullRequest], now: datetime) -> list[Sample]:
+    """The Delivery row: merges per day by author kind, merges and cycle time over trailing
+    30 days, and the PRs open at each gauge time with the oldest one's age."""
+    prs, unmerged = list(prs), list(unmerged)
+    result = _daily_counts(
+        "leetlog_code_prs_merged",
+        "author",
+        ((author_kind(pr.author), pr.merged_at) for pr in prs),
+        ("owner", "agent", "renovate", "other"),
+        now,
+    )
+    result += _trailing_gauge(
+        "leetlog_code_prs_merged_30d", now, lambda start, end: sum(_within(pr.merged_at, start, end) for pr in prs)
+    )
+    result += _trailing_gauge(
+        "leetlog_code_pr_cycle_time_seconds_30d",
+        now,
+        lambda start, end: _median(
+            [(pr.merged_at - pr.created_at).total_seconds() for pr in prs if _within(pr.merged_at, start, end)]
+        ),
+    )
+    # (opened, merged or closed; None while open) of every PR
+    spans = [(pr.created_at, pr.merged_at) for pr in prs] + [(pr.created_at, pr.closed_at) for pr in unmerged]
+    for moment in gauge_times(now):
+        opened = [start for start, end in spans if start <= moment and (end is None or end > moment)]
+        oldest = (moment - min(opened)).total_seconds() if opened else 0
+        result.append(Sample("leetlog_code_prs_open", (), _ms(moment), len(opened)))
+        result.append(Sample("leetlog_code_pr_oldest_open_age_seconds", (), _ms(moment), oldest))
+    return result
+
+
 @dataclass(frozen=True)
 class Inputs:
     """Everything the core reads. #403 and #404 add their inputs here and their samples below."""
 
     deployments: list[Deployment] = field(default_factory=list)
-    prs: list[PullRequest] = field(default_factory=list)
+    prs: list[PullRequest] = field(default_factory=list)  # merged into `main`
     incidents: list[Incident] = field(default_factory=list)
     # Release commit -> every commit it contains (git ancestry, the commit itself included)
     ancestry: dict[str, frozenset[str]] = field(default_factory=dict)
+    # PRs into `main` still open or closed without a merge (Delivery: open PRs)
+    unmerged_prs: list[UnmergedPullRequest] = field(default_factory=list)
 
     def contains(self, deploy_commit: str, merge_commit: str) -> bool:
         return merge_commit in self.ancestry.get(deploy_commit, frozenset())
@@ -271,7 +329,10 @@ class Inputs:
 
 def code_samples(inputs: Inputs, now: datetime) -> list[Sample]:
     """Every `leetlog_code_*` sample of one run."""
-    return dora_samples(inputs.deployments, inputs.prs, inputs.incidents, inputs.contains, now)
+    return [
+        *dora_samples(inputs.deployments, inputs.prs, inputs.incidents, inputs.contains, now),
+        *delivery_samples(inputs.prs, inputs.unmerged_prs, now),
+    ]
 
 
 def _label_value(value: str) -> str:
@@ -331,6 +392,15 @@ def parse_pull_request(node: dict) -> PullRequest:
     )
 
 
+def parse_unmerged_pull_request(node: dict) -> UnmergedPullRequest:
+    return UnmergedPullRequest(
+        number=node["number"],
+        author=(node.get("author") or {}).get("login", ""),
+        created_at=_time(node["createdAt"]),
+        closed_at=_time(node["closedAt"]) if node.get("closedAt") else None,
+    )
+
+
 def parse_incident(node: dict) -> Incident:
     return Incident(
         number=node["number"],
@@ -360,11 +430,11 @@ query($owner: String!, $repo: String!, $after: String) {
 PULL_REQUESTS_QUERY = """
 query($owner: String!, $repo: String!, $after: String) {
   repository(owner: $owner, name: $repo) {
-    page: pullRequests(states: MERGED, first: 100, after: $after,
+    page: pullRequests(baseRefName: "main", states: [OPEN, CLOSED, MERGED], first: 100, after: $after,
                        orderBy: {field: CREATED_AT, direction: ASC}) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number createdAt mergedAt author { login } mergeCommit { oid }
+        number createdAt mergedAt closedAt author { login } mergeCommit { oid }
         commits(first: 1) { nodes { commit { authoredDate } } }
       }
     }
@@ -495,11 +565,13 @@ def ancestry(config: Config, mirror: str, commits: Iterable[str]) -> dict[str, f
 
 def fetch_inputs(config: Config) -> Inputs:
     deployments = [parse_deployment(n) for n in graphql_nodes(config, DEPLOYMENTS_QUERY)]
-    prs = [parse_pull_request(n) for n in graphql_nodes(config, PULL_REQUESTS_QUERY)]
+    pull_requests = graphql_nodes(config, PULL_REQUESTS_QUERY)
+    prs = [parse_pull_request(n) for n in pull_requests if n.get("mergedAt")]
+    unmerged = [parse_unmerged_pull_request(n) for n in pull_requests if not n.get("mergedAt")]
     incidents = [parse_incident(n) for n in graphql_nodes(config, INCIDENTS_QUERY)]
     mirror = sync_mirror(config)
     released = [a.commit for a in production_attempts(deployments) if a.succeeded]
-    return Inputs(deployments, prs, incidents, ancestry(config, mirror, released))
+    return Inputs(deployments, prs, incidents, ancestry(config, mirror, released), unmerged_prs=unmerged)
 
 
 def _read_state(path: str) -> dict:
@@ -581,7 +653,7 @@ def run(config: Config, now: datetime | None = None) -> int:
         return 1
     log(
         f"{done} (from {len(inputs.deployments)} deployments, "
-        f"{len(inputs.prs)} merged PRs and {len(inputs.incidents)} incidents)"
+        f"{len(inputs.prs)} merged and {len(inputs.unmerged_prs)} other PRs, {len(inputs.incidents)} incidents)"
     )
     return 0
 
