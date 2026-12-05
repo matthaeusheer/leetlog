@@ -27,7 +27,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "DORA",
+      "title": "DORA (Last 30 d)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -40,8 +40,8 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Deployment Frequency (30 d)",
-      "description": "Releases first deployed successfully to Production in the last 30 days (each Release once, re-runs not counted). Always the last 30 days up to the collector's latest run (within 2 h), whatever the time range. DORA tiers: Elite ≥ 30 (daily), High ≥ 4 (weekly), Medium ≥ 1 (monthly), Low 0.",
+      "title": "Deployment Frequency",
+      "description": "Releases first deployed successfully to Production in the last 30 days (each Release once, re-runs not counted). Always the last 30 days up to the collector's latest run (within 2 h), whatever the time range. DORA tiers: Elite \u2265 30 (daily), High \u2265 4 (weekly), Medium \u2265 1 (monthly), Low 0.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -116,8 +116,8 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "Lead Time for Changes (30 d)",
-      "description": "Median, over the merged PRs first deployed in the last 30 days, of the PR's first commit (authored time) to the first successful Production deployment whose commit contains the PR's merge commit (git ancestry). Always the last 30 days up to the collector's latest run (within 2 h), whatever the time range. DORA tiers: Elite < 1 day, High < 1 week, Medium < 1 month, Low ≥ 1 month.",
+      "title": "Lead Time for Changes",
+      "description": "Median, over the merged PRs first deployed in the last 30 days, of the PR's first commit (authored time) to the first successful Production deployment whose commit contains the PR's merge commit (git ancestry). Always the last 30 days up to the collector's latest run (within 2 h), whatever the time range. DORA tiers: Elite < 1 day, High < 1 week, Medium < 1 month, Low \u2265 1 month.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -192,8 +192,8 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "Change Failure Rate (30 d)",
-      "description": "Failed deployments / all Production deployments (attempts) in the last 30 days. Failed: the deployment failed, or an Incident (a GitHub issue labelled incident) was attributed to it (the latest successful deployment before the issue was opened). Always the last 30 days up to the collector's latest run (within 2 h), whatever the time range. DORA tiers: Elite ≤ 5 %, High ≤ 10 %, Medium ≤ 15 %, Low > 15 %.",
+      "title": "Change Failure Rate",
+      "description": "Failed deployments / all Production deployments (attempts) in the last 30 days. Failed: the deployment failed, or an Incident (a GitHub issue labelled incident) was attributed to it (the latest successful deployment before the issue was opened). Always the last 30 days up to the collector's latest run (within 2 h), whatever the time range. DORA tiers: Elite \u2264 5 %, High \u2264 10 %, Medium \u2264 15 %, Low > 15 %.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -268,8 +268,8 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "Failed Deployment Recovery Time (30 d)",
-      "description": "Median time to recover, over the Failed deployments recovered in the last 30 days: a failed deployment recovers at the next successful Production deployment; an Incident runs from its issue's opening to its close (open Incidents are not recovered yet). Always the last 30 days up to the collector's latest run (within 2 h), whatever the time range. DORA tiers: Elite < 1 hour, High < 1 day, Medium < 1 week, Low ≥ 1 week.",
+      "title": "Recovery Time",
+      "description": "Failed Deployment Recovery Time (DORA). Median time to recover, over the Failed deployments recovered in the last 30 days: a failed deployment recovers at the next successful Production deployment; an Incident runs from its issue's opening to its close (open Incidents are not recovered yet). Always the last 30 days up to the collector's latest run (within 2 h), whatever the time range. DORA tiers: Elite < 1 hour, High < 1 day, Medium < 1 week, Low \u2265 1 week.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -344,7 +344,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Deployment Frequency (Trailing 30 d)",
+      "title": "Deployment Trend",
       "description": "Each day's Deployment Frequency: Releases first deployed successfully to Production in the 30 days before it (each Release once).",
       "datasource": {
         "type": "prometheus",
@@ -426,7 +426,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Lead Time (Trailing 30 d)",
+      "title": "Lead Time Trend",
       "description": "Each day's median Lead time over the PRs first deployed in the 30 days before it: first commit to the first successful Production deployment containing the PR. Gaps: nothing deployed in that window.",
       "datasource": {
         "type": "prometheus",
@@ -507,7 +507,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Change Failure Rate (Trailing 30 d)",
+      "title": "Failure Rate Trend",
       "description": "Each day's Change Failure Rate over the 30 days before it, and the Failed deployments counted in it (bars, right axis). Failed: a failed deployment, or a successful one an Incident (issue labelled incident) was attributed to. Gaps: no Production deployments in that window.",
       "datasource": {
         "type": "prometheus",
@@ -573,22 +573,22 @@
                 "value": 0
               },
               {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              },
-              {
-                "id": "custom.drawStyle",
-                "value": "bars"
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 30
-              },
-              {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "viz": true,
+                  "legend": false,
+                  "tooltip": false
                 }
               }
             ]
@@ -634,7 +634,7 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "Recovery Time (Trailing 30 d)",
+      "title": "Recovery Time Trend",
       "description": "Each day's median Failed deployment recovery time over the failures recovered in the 30 days before it. Gaps: nothing recovered in that window.",
       "datasource": {
         "type": "prometheus",
@@ -1883,10 +1883,10 @@
       },
       "options": {
         "legend": {
-          "displayMode": "table",
-          "placement": "right",
+          "displayMode": "list",
+          "placement": "bottom",
           "showLegend": true,
-          "calcs": ["lastNotNull"]
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -1966,7 +1966,7 @@
       "id": 27,
       "type": "bargauge",
       "title": "PRs by Size (30 d)",
-      "description": "PRs merged into main in the last 30 days per size bucket of Lines changed (added + deleted, files in a Code area only): XS ≤ 10, S ≤ 100, M ≤ 400, L ≤ 1,000, XL > 1,000. Always the last 30 days up to the collector's latest run (within 2 h), whatever the time range.",
+      "description": "PRs merged into main in the last 30 days per size bucket of Lines changed (added + deleted, files in a Code area only): XS \u2264 10, S \u2264 100, M \u2264 400, L \u2264 1,000, XL > 1,000. Always the last 30 days up to the collector's latest run (within 2 h), whatever the time range.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -2023,7 +2023,7 @@
           },
           "editorMode": "code",
           "expr": "max without (gen) (last_over_time(leetlog_code_prs_by_size_30d{size=\"XS\"}[2h]))",
-          "legendFormat": "XS (≤ 10)",
+          "legendFormat": "XS (\u2264 10)",
           "refId": "A",
           "instant": true,
           "range": false
@@ -2035,7 +2035,7 @@
           },
           "editorMode": "code",
           "expr": "max without (gen) (last_over_time(leetlog_code_prs_by_size_30d{size=\"S\"}[2h]))",
-          "legendFormat": "S (≤ 100)",
+          "legendFormat": "S (\u2264 100)",
           "refId": "B",
           "instant": true,
           "range": false
@@ -2047,7 +2047,7 @@
           },
           "editorMode": "code",
           "expr": "max without (gen) (last_over_time(leetlog_code_prs_by_size_30d{size=\"M\"}[2h]))",
-          "legendFormat": "M (≤ 400)",
+          "legendFormat": "M (\u2264 400)",
           "refId": "C",
           "instant": true,
           "range": false
@@ -2059,7 +2059,7 @@
           },
           "editorMode": "code",
           "expr": "max without (gen) (last_over_time(leetlog_code_prs_by_size_30d{size=\"L\"}[2h]))",
-          "legendFormat": "L (≤ 1,000)",
+          "legendFormat": "L (\u2264 1,000)",
           "refId": "D",
           "instant": true,
           "range": false
