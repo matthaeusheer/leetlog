@@ -2,27 +2,33 @@
 import { todayIso } from "@/lib/dates";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import { isObject } from "../is-object";
+import { type PanelMessage, panelMessage, readPageMessage } from "../panel-messages";
 import { draftKey } from "../problem-key";
 import type { Answer, Message, StateMessage, TabMessage, TabProblem } from "../protocol";
 import { siteOfOrigin } from "../sites";
 import { draftStore, type StorageArea } from "./drafts";
 import { readFacts, readPrefill } from "./log-form";
 
-/** Tells the content script around the drawer (a problem page; none for the popup). */
-function tellPage(type: "close" | "saved") {
+/** The problem page around the in-page panel; null in the popup. */
+function pageOrigin(): string | null {
   const parent = window.location.ancestorOrigins?.[0];
-  if (parent && siteOfOrigin(parent))
-    window.parent.postMessage({ source: "leetlog-panel", type }, parent);
+  return parent && siteOfOrigin(parent) ? parent : null;
 }
 
-/** Esc, Close: the content script removes the drawer. */
-export const closeDrawer = () => tellPage("close");
+/** Tells the content script around the in-page panel (to its origin only, never `"*"`). */
+export function tellPage(message: PanelMessage) {
+  const parent = pageOrigin();
+  if (parent) window.parent.postMessage(panelMessage(message), parent);
+}
+
+/** Esc, Close: the content script removes the in-page panel. */
+export const closePagePanel = () => tellPage({ type: "close" });
 
 /** An Attempt for the problem was saved: Active time starts again, no reopening today. */
 export async function markSaved(facts: ProblemFacts) {
   const message: StateMessage = { type: "saved", key: draftKey(facts), date: todayIso() };
   // The page's own clock too: what it counted went into this Attempt.
-  tellPage("saved");
+  tellPage({ type: "saved" });
   try {
     await chrome.runtime.sendMessage(message);
   } catch {}
@@ -63,9 +69,24 @@ const session: StorageArea = {
 
 export const drafts = draftStore(session);
 
+// The toolbar popup opens over this page: store every draft write still under way, then say so
+// (the content script closes this panel and the popup reads the draft).
+window.addEventListener("message", async (event) => {
+  const parent = pageOrigin();
+  if (!parent || event.origin !== parent || event.source !== window.parent) return;
+  if (!readPageMessage(event.data)) return;
+  await Promise.all([drafts.settled(), lastProblem.settled()]);
+  tellPage({ type: "flushed" });
+});
+
 /** The problem whose form was open last (with a draft): the popup reopens on it. */
 export const lastProblem = {
   key: "panel:last",
+  /** The last write, landed or failed. */
+  writing: Promise.resolve(),
+  settled(): Promise<void> {
+    return this.writing;
+  },
   async load(): Promise<unknown> {
     try {
       return (await session.get(this.key))[this.key] ?? null;
@@ -73,10 +94,9 @@ export const lastProblem = {
       return null;
     }
   },
-  async save(value: unknown) {
-    try {
-      await session.set({ [this.key]: value });
-    } catch {}
+  save(value: unknown): Promise<void> {
+    this.writing = session.set({ [this.key]: value }).catch(() => {});
+    return this.writing;
   },
   async clear() {
     try {

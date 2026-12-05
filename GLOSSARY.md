@@ -190,7 +190,7 @@ LeetLog's browser add-on for Chrome and Brave, named leetlog.dev, that logs Atte
 _Avoid_: Plugin, add-on, app
 
 **Log panel**:
-The Extension's attempt form: it slides in at the right edge of a problem page after an Accepted submission, or opens from the Extension's toolbar icon. Filled in as far as the page tells (Problem, Topic, Difficulty, date, minutes, Solved?), Reflection left empty; nothing is saved until Save.
+The Extension's attempt form: a card at the top right of a problem page after an Accepted submission, or the Extension's toolbar popup. One at a time: the popup opening closes the card, typed text carries over. Filled in as far as the page tells (Problem, Topic, Difficulty, date, minutes, Solved?), Reflection left empty; nothing is saved until Save.
 _Avoid_: Popup (only the toolbar variant is one), sidebar, overlay
 
 **Accepted submission**:

@@ -26,6 +26,14 @@ function isDraft(value: unknown): value is Draft {
  */
 export function draftStore(area: StorageArea) {
   const storageKey = (key: string) => `draft:${key}`;
+  /** Writes not yet landed. */
+  const pending = new Set<Promise<void>>();
+  const track = (write: Promise<void>) => {
+    const done = write.catch(() => {});
+    pending.add(done);
+    done.then(() => pending.delete(done));
+    return done;
+  };
   return {
     async load(key: string): Promise<Draft | null> {
       try {
@@ -35,15 +43,15 @@ export function draftStore(area: StorageArea) {
         return null;
       }
     },
-    async save(key: string, draft: Draft): Promise<void> {
-      try {
-        await area.set({ [storageKey(key)]: draft });
-      } catch {}
+    save(key: string, draft: Draft): Promise<void> {
+      return track(Promise.resolve().then(() => area.set({ [storageKey(key)]: draft })));
     },
-    async clear(key: string): Promise<void> {
-      try {
-        await area.remove(storageKey(key));
-      } catch {}
+    clear(key: string): Promise<void> {
+      return track(Promise.resolve().then(() => area.remove(storageKey(key))));
+    },
+    /** Resolves once every save and clear started so far has landed (or failed). */
+    async settled(): Promise<void> {
+      await Promise.all(pending);
     },
   };
 }
