@@ -58,21 +58,10 @@ function usePhase(ref: React.RefObject<Element | null>): ExtensionPhase {
   return phase;
 }
 
-function Field({
-  label,
-  optional = false,
-  children,
-}: {
-  label: string;
-  optional?: boolean;
-  children: React.ReactNode;
-}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <Label>
-        {label}
-        {optional ? <span className="font-normal text-gray-10"> (Optional)</span> : null}
-      </Label>
+      <Label>{label}</Label>
       {children}
     </div>
   );
@@ -126,8 +115,11 @@ function LogPanel() {
             ))}
           </div>
         </Field>
-        <Field label="Redo date" optional>
-          <div className={cn(fieldClass, "h-8")} />
+        <Field label="Redo date">
+          {/* As the panel's DatePicker draws an empty value (#390). */}
+          <div className={cn(fieldClass, "flex h-8 items-center text-14 text-gray-9 sm:text-13")}>
+            (Optional)
+          </div>
         </Field>
         <Field label="Reflection">
           <div className={cn(fieldClass, "flex h-16 items-start py-2 text-14 sm:text-13")}>
