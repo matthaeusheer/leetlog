@@ -39,16 +39,30 @@
 | Log panel | `extension/src/panel/` | In-page card iframe (`?mode=page`) or toolbar popup |
 | Panel ↔ page messages | `extension/src/panel-messages.ts` (pure) | Content script, in-page panel |
 | Session state per problem | `extension/src/problem-state.ts` | Background, `chrome.storage.session` |
+| Submissions not yet sent | `extension/src/submission-buffer.ts` | Background, `chrome.storage.session` |
 | Problem table | `extension/src/data/problem-table.json` | Content script, panel |
 
 Permissions: `storage`; hosts `leetcode.com`, `neetcode.io`, the `LEETLOG_URL` origin. No `tabs`, `scripting`, `cookies`, `<all_urls>`.
 
 ## How detection works
 
-| Site | Accepted submission | Ignored |
+| Site | Judged submit ([Submission](../GLOSSARY.md#submission)) | Ignored |
 |---|---|---|
-| LeetCode | `POST /problems/<slug>/submit/` → `submission_id`; `GET /submissions/detail/<id>/check/` with `state: SUCCESS`, `status_msg: Accepted` | Run code (`interpret_solution`, `runcode_…` ids), wrong answers, an id already reported |
-| NeetCode | `POST /api/executeCodeFunctionHttp` answer `data.status.description: Accepted`; slug from the request's `problemId` | `runCodeFunctionHttp`, wrong answers |
+| LeetCode | `POST /problems/<slug>/submit/` → `submission_id`; `GET /submissions/detail/<id>/check/` with `state: SUCCESS` and a `status_msg` | Run code (`interpret_solution`, `runcode_…` ids), an id already reported |
+| NeetCode | `POST /api/executeCodeFunctionHttp` answer with `data.status.description`; slug from the request's `problemId` | `runCodeFunctionHttp` |
+
+| Field | LeetCode | NeetCode |
+|---|---|---|
+| Code, language | submit request `typed_code`, `lang` (else the check's `lang`) | request `data.rawCode`, `data.lang` |
+| Verdict | `status_msg` | `data.status.description` |
+| Tests passed / total | `total_correct` / `total_testcases` | `correct_test_case_count` / `test_case_count` |
+| Runtime, memory | `runtime` or `status_runtime` ("4 ms"); `memory` bytes → KB | `time` s → ms; `memory` KB |
+| Beats % | `runtime_percentile`, `memory_percentile` | — |
+| Failing test | `last_testcase`, `code_output`, `expected_output` | — |
+| Error | `full_compile_error` / `full_runtime_error` | `compile_output` / `stderr` |
+| Time, id | `task_finish_time` (ms), submission id | now, — |
+
+- Every judged submit (Accepted or not) is a Submission; only an **Accepted** one opens the panel.
 
 - Scripts on the whole site: both are single-page apps, problems are reached from lists without a page load.
 - The detector wraps `fetch` and `XMLHttpRequest`, reads clones of those calls only, never changes or delays them.
@@ -57,6 +71,22 @@ Permissions: `storage`; hosts `leetcode.com`, `neetcode.io`, the `LEETLOG_URL` o
 - **Active time**: seconds the tab is visible, summed per problem across tabs, minutes rounded up. Reset by Save.
 - Solved? = **With solutions** if `/solutions`, `/editorial` (LeetCode) or `/solution` (NeetCode) was opened first, else **Yes**.
 - No in-page panel if an Attempt for that problem was saved today (session storage, local date).
+
+### Submissions ([ADR 0021](adr/0021-extension-sends-submitted-code.md))
+
+| When | Background |
+|---|---|
+| Submit, no Save today | Buffered per problem key (≤ 50, latest kept; code over 64 KB kept without code) |
+| Save | Buffer sent as `submissions` with `POST /api/extension/attempts`; cleared on success, kept on failure |
+| Save refused (400) | Sent again without them: the Attempt is never blocked; dropped if that saves |
+| Save OK | Remembers the Attempt id + local date |
+| Submit, saved today | `POST /api/extension/submissions` at once (with what is still buffered) |
+| Append fails (offline, signed out, 5xx, other 400) | Kept, retried with the next submit |
+| Append: Attempt gone | Kept for the next Save |
+| Append: Attempt full (50) | Dropped |
+| Browser closed | Unsent Submissions gone (session storage) |
+
+- Nothing new in the Log panel: the background adds them to the panel's save.
 
 ```mermaid
 sequenceDiagram
@@ -67,7 +97,10 @@ sequenceDiagram
     participant P as Log panel (in page)
     participant L as LeetLog
     Site->>D: submit / check answer
-    D->>C: postMessage {accepted, site, slug}
+    D->>C: postMessage {submission, site, slug}
+    C->>B: submission → buffer (or append if saved today)
+    B-->>L: POST /api/extension/submissions (saved today only)
+    Note over C: Accepted only, from here
     C->>B: problem-state (Active time, solutions seen, saved today?)
     B-->>C: state
     C->>P: open card: facts + prefill
@@ -75,7 +108,7 @@ sequenceDiagram
     P->>B: context
     B->>L: GET /api/extension/context (session cookie)
     P->>B: save (Save or Ctrl/Cmd+Enter)
-    B->>L: POST /api/extension/attempts
+    B->>L: POST /api/extension/attempts + buffered submissions
     P->>B: saved → reset Active time, mark today
 ```
 
@@ -116,8 +149,9 @@ sequenceDiagram
 | To | What |
 |---|---|
 | LeetLog | Problem facts, the form (date, minutes taken, Solved?, redo date, Reflection) |
+| LeetLog, only with a Save | Each judged submit: code, language, verdict, tests, runtime, memory, beats %, failing test, error, time, LeetCode submission id |
 | LeetCode | GraphQL question query (slug), only for problems outside the table |
-| Nobody | Code, submission results, browsing |
+| Nobody | Run code, browsing |
 
 ## Regenerate the problem table
 
@@ -132,5 +166,5 @@ sequenceDiagram
 | Brave: always signed out | Shields block LeetLog's cookies → Shields on the LeetLog site: cookies allowed, not "Block all" |
 | Test build signed out | No Vercel Authentication cookie → open `test.leetlog.dev` once |
 | No panel on accept | Saved today already; or tab opened before install/reload → reload the tab |
-| LeetCode changed its API | Detector sees nothing → record new submit/check answers in `submissions.test.ts`, adapt `submissions.ts` |
+| LeetCode changed its API | Detector sees nothing, or Submissions miss fields → record new submit/check answers in `submissions.test.ts`, adapt `submissions.ts` |
 | Wrong problem or no number | Not in the table, GraphQL failed → regenerate the table; pick the Problem in the popup |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askLeetlog } from "./api";
+import { appendSubmissions, askLeetlog } from "./api";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -136,6 +136,37 @@ describe("saving an Attempt", () => {
     const { fetcher } = fakeFetch(json(402, { error: "Limit reached", code: "limit" }));
     expect(await askLeetlog({ type: "save", body }, { origin: ORIGIN, fetch: fetcher })).toEqual({
       kind: "limit",
+    });
+  });
+});
+
+describe("appending Submissions to a saved Attempt", () => {
+  const body = { attempt_id: "22222222-2222-4222-8222-222222222222", submissions: [] };
+
+  it("posts them as JSON with the session cookie", async () => {
+    const { fetcher, calls } = fakeFetch(json(200, { attemptId: body.attempt_id }));
+    expect(await appendSubmissions(body, { origin: ORIGIN, fetch: fetcher })).toEqual({
+      kind: "ok",
+      value: { attemptId: body.attempt_id },
+    });
+    expect(calls[0]?.url).toBe("https://leetlog.dev/api/extension/submissions");
+    expect(calls[0]?.init).toMatchObject({ method: "POST", credentials: "include" });
+    expect(JSON.parse(String(calls[0]?.init?.body))).toEqual(body);
+  });
+
+  it("maps a full Attempt as invalid, with LeetLog's words", async () => {
+    const error = "An attempt holds at most 50 submissions.";
+    const { fetcher } = fakeFetch(json(400, { error, code: "invalid" }));
+    expect(await appendSubmissions(body, { origin: ORIGIN, fetch: fetcher })).toEqual({
+      kind: "invalid",
+      error,
+    });
+  });
+
+  it("reads an answer that is not the contract's as a server error", async () => {
+    const { fetcher } = fakeFetch(json(200, { ok: true }));
+    expect(await appendSubmissions(body, { origin: ORIGIN, fetch: fetcher })).toMatchObject({
+      kind: "server",
     });
   });
 });

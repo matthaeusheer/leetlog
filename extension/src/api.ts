@@ -1,3 +1,4 @@
+import type { AppendedSubmissions, SubmissionsRequest } from "@/lib/extension/submission-request";
 import { isObject } from "./is-object";
 import type { Answer, Context, Failure, Message, Result, Saved } from "./protocol";
 
@@ -17,6 +18,9 @@ function isSaved(value: unknown): value is Saved {
     isObject(value) && typeof value.problemId === "string" && typeof value.attemptId === "string"
   );
 }
+
+const isAppended = (value: unknown): value is AppendedSubmissions =>
+  isObject(value) && typeof value.attemptId === "string";
 
 /** A failing answer as the contract words it: `{ error, code }`. */
 function failure(status: number, body: unknown): Failure {
@@ -38,30 +42,28 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+type Leetlog = { origin: string; fetch: Fetch };
+
+const post = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
 /**
- * Asks LeetLog what a message wants, as the signed-in user: the browser's LeetLog session cookie
- * goes along (ADR 0018). Only the background worker calls this: from an extension page inside
- * another site's frame the cookie would count as third-party.
+ * One call to LeetLog as the signed-in user: the browser's LeetLog session cookie goes along
+ * (ADR 0018). Only the background worker calls LeetLog: from an extension page inside another
+ * site's frame the cookie would count as third-party.
  */
-export async function askLeetlog<M extends Message>(
-  message: M,
-  { origin, fetch }: { origin: string; fetch: Fetch },
-): Promise<Answer<M>> {
-  const request: [string, RequestInit] =
-    message.type === "context"
-      ? [`${origin}/api/extension/context`, { method: "GET" }]
-      : [
-          `${origin}/api/extension/attempts`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(message.body),
-          },
-        ];
-  const [url, init] = request;
+async function call<T>(
+  { origin, fetch }: Leetlog,
+  path: string,
+  init: RequestInit,
+  valid: (body: unknown) => body is T,
+): Promise<Result<T>> {
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await fetch(`${origin}${path}`, {
       ...init,
       credentials: "include",
       cache: "no-store",
@@ -69,14 +71,29 @@ export async function askLeetlog<M extends Message>(
       redirect: "manual",
     });
   } catch {
-    return { kind: "network" } as Answer<M>;
+    return { kind: "network" };
   }
-  if (response.type === "opaqueredirect") return { kind: "signed_out" } as Answer<M>;
+  if (response.type === "opaqueredirect") return { kind: "signed_out" };
   const body = await readJson(response);
-  if (!response.ok) return failure(response.status, body) as Answer<M>;
-  const valid = message.type === "context" ? isContext(body) : isSaved(body);
-  const result: Result<unknown> = valid
+  if (!response.ok) return failure(response.status, body);
+  return valid(body)
     ? { kind: "ok", value: body }
     : { kind: "server", error: "LeetLog answered something unexpected" };
-  return result as Answer<M>;
+}
+
+/** Asks LeetLog what a panel message wants. */
+export function askLeetlog<M extends Message>(message: M, leetlog: Leetlog): Promise<Answer<M>> {
+  const answer =
+    message.type === "context"
+      ? call(leetlog, "/api/extension/context", { method: "GET" }, isContext)
+      : call(leetlog, "/api/extension/attempts", post(message.body), isSaved);
+  return answer as Promise<Answer<M>>;
+}
+
+/** Appends Submissions to one of the user's Attempts (`POST /api/extension/submissions`). */
+export function appendSubmissions(
+  body: SubmissionsRequest,
+  leetlog: Leetlog,
+): Promise<Result<AppendedSubmissions>> {
+  return call(leetlog, "/api/extension/submissions", post(body), isAppended);
 }
