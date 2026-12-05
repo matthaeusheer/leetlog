@@ -492,7 +492,20 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
                 ("Production Deployments per Day", 0, 24, 7),
             ],
         ),
-        # Delivery (#403) and Codebase (#404) come here, before the Collector row.
+        (
+            "Delivery",
+            [
+                ("PRs Merged (30 d)", 0, 6, 5),
+                ("PR Cycle Time (30 d)", 6, 6, 5),
+                ("Open PRs", 12, 6, 5),
+                ("Oldest Open PR", 18, 6, 5),
+                # each tile's trend right below it; open PRs and the oldest one's age share one
+                ("PRs Merged per Day", 0, 6, 8),
+                ("PR Cycle Time (Trailing 30 d)", 6, 6, 8),
+                ("Open PRs Over Time", 12, 12, 8),
+            ],
+        ),
+        # Codebase (#404) comes here, before the Collector row.
         ("Collector", [("Code Data Age", 0, 24, 8)]),
     ]
     # Title -> (metric, unit, threshold steps from the grill doc's DORA tiers, no-data text)
@@ -537,7 +550,7 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
 
     def test_collector_row_is_collapsed_and_dora_is_not(self):
         rows = {p["title"]: p["collapsed"] for p in self.dashboard["panels"] if p["type"] == "row"}
-        self.assertEqual(rows, {"DORA": False, "Collector": True})
+        self.assertEqual(rows, {"DORA": False, "Delivery": False, "Collector": True})
 
     def test_every_panel_reads_victoriametrics_and_only_contract_metrics(self):
         for panel in all_panels(self.dashboard):
@@ -573,6 +586,57 @@ class CodeInsightsDashboardTest(DashboardContract, unittest.TestCase):
                 'max without (gen) (leetlog_code_deployments{result="failure"})',
             ],
         )
+
+    # Title -> (metric, unit, no-data text); trailing-30 d tiles say so in their description
+    DELIVERY_TILES = {
+        "PRs Merged (30 d)": ("leetlog_code_prs_merged_30d", "short", "No PRs Merged"),
+        "PR Cycle Time (30 d)": ("leetlog_code_pr_cycle_time_seconds_30d", "s", "No PRs Merged"),
+        "Open PRs": ("leetlog_code_prs_open", "short", "No data"),
+        "Oldest Open PR": ("leetlog_code_pr_oldest_open_age_seconds", "s", "No data"),
+    }
+
+    def test_delivery_tiles_show_the_last_value_without_tier_colours(self):
+        for title, (metric, unit, no_value) in self.DELIVERY_TILES.items():
+            panel = self.panel(title)
+            defaults = panel["fieldConfig"]["defaults"]
+            self.assertEqual(panel["type"], "stat", title)
+            self.assertEqual(self.exprs(panel), [f"max without (gen) (last_over_time({metric}[2h]))"], title)
+            self.assertTrue(panel["targets"][0]["instant"], title)
+            self.assertEqual((defaults["unit"], defaults["noValue"]), (unit, no_value), title)
+            self.assertEqual(panel["options"]["colorMode"], "none", title)  # no tiers: no judgement colour
+            if title.endswith("(30 d)"):
+                self.assertIn("last 30 days", panel["description"], title)
+
+    def test_oldest_open_pr_reads_no_open_prs_at_zero(self):
+        mappings = self.panel("Oldest Open PR")["fieldConfig"]["defaults"]["mappings"]
+        self.assertEqual(mappings[0]["options"]["0"]["text"], "No Open PRs")
+
+    def test_prs_merged_per_day_are_stacked_daily_bars_with_a_fixed_colour_per_author_kind(self):
+        panel = self.panel("PRs Merged per Day")
+        custom = panel["fieldConfig"]["defaults"]["custom"]
+        self.assertEqual((custom["drawStyle"], custom["stacking"]["mode"], panel["interval"]), ("bars", "normal", "1d"))
+        kinds = ["owner", "agent", "renovate", "other"]
+        self.assertEqual(self.exprs(panel), [f'max without (gen) (leetlog_code_prs_merged{{author="{k}"}})' for k in kinds])
+        legends = [t["legendFormat"] for t in panel["targets"]]
+        self.assertEqual(legends, ["Owner", "Agent", "Renovate", "Other"])
+        colours = {
+            o["matcher"]["options"]: o["properties"][0]["value"]["fixedColor"] for o in panel["fieldConfig"]["overrides"]
+        }
+        self.assertEqual(set(colours), set(legends))
+        self.assertEqual(len(set(colours.values())), 4)  # distinct
+
+    def test_open_prs_over_time_puts_the_oldest_age_on_the_right_axis(self):
+        panel = self.panel("Open PRs Over Time")
+        self.assertEqual(
+            self.exprs(panel),
+            [
+                "max without (gen) (leetlog_code_prs_open)",
+                "max without (gen) (leetlog_code_pr_oldest_open_age_seconds)",
+            ],
+        )
+        age = next(o for o in panel["fieldConfig"]["overrides"] if o["matcher"]["options"] == "Oldest Open PR Age")
+        self.assertIn({"id": "custom.axisPlacement", "value": "right"}, age["properties"])
+        self.assertIn({"id": "unit", "value": "s"}, age["properties"])
 
     def test_code_metrics_are_read_across_generations(self):
         # The collector writes each changed history under a new gen label and deletes the

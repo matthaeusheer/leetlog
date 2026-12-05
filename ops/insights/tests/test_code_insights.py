@@ -256,6 +256,120 @@ class LeadTimeTest(unittest.TestCase):
         self.assertIsNone(at_now(result, "leetlog_code_lead_time_seconds_30d"))
 
 
+def merged(number, author, created, merged_at):
+    return ci.PullRequest(
+        number=number,
+        author=author,
+        created_at=at(created),
+        merged_at=at(merged_at),
+        merge_commit=f"m{number}",
+        first_commit_at=at(created),
+    )
+
+
+def unmerged(number, created, closed=None, author="matthaeusheer"):
+    return ci.UnmergedPullRequest(number=number, author=author, created_at=at(created), closed_at=at(closed) if closed else None)
+
+
+def delivery(prs=(), unmerged_prs=(), now=NOW):
+    return ci.code_samples(ci.Inputs(prs=list(prs), unmerged_prs=list(unmerged_prs)), now)
+
+
+class PrsMergedTest(unittest.TestCase):
+    def test_counts_merges_per_utc_day_by_author_kind(self):
+        result = delivery(
+            [
+                merged(1, "matthaeusheer", "2026-12-01T08:00:00", "2026-12-01T09:00:00"),
+                merged(2, "matthaeusheer-bot", "2026-12-01T08:00:00", "2026-12-01T23:59:59"),
+                merged(3, "matthaeusheer-bot", "2026-11-30T08:00:00", "2026-12-02T00:00:00"),
+                merged(4, "renovate", "2026-12-01T08:00:00", "2026-12-01T10:00:00"),
+                merged(5, "renovate[bot]", "2026-12-01T08:00:00", "2026-12-01T11:00:00"),
+                merged(6, "app/renovate", "2026-12-01T08:00:00", "2026-12-01T12:00:00"),
+                merged(7, "dependabot", "2026-12-01T08:00:00", "2026-12-01T13:00:00"),
+                merged(8, "", "2026-12-01T08:00:00", "2026-12-01T14:00:00"),  # deleted account
+            ]
+        )
+        day1, day2 = ms("2026-12-01T00:00:00"), ms("2026-12-02T00:00:00")
+        expected = {"owner": (1, 0), "agent": (1, 1), "renovate": (3, 0), "other": (2, 0)}
+        for kind, (first, second) in expected.items():
+            merges = series(result, "leetlog_code_prs_merged", author=kind)
+            self.assertEqual((merges[day1], merges[day2]), (first, second), kind)
+            self.assertEqual(len(merges), 90, kind)
+
+    def test_closed_unmerged_and_open_prs_are_not_merges(self):
+        result = delivery(unmerged_prs=[unmerged(1, "2026-12-01T08:00:00", "2026-12-01T09:00:00"), unmerged(2, "2026-12-01T08:00:00")])
+        for kind in ("owner", "agent", "renovate", "other"):
+            self.assertEqual(set(series(result, "leetlog_code_prs_merged", author=kind).values()), {0}, kind)
+        self.assertEqual(at_now(result, "leetlog_code_prs_merged_30d"), 0)
+
+    def test_merges_over_the_trailing_30_days(self):
+        result = delivery(
+            [
+                merged(1, "matthaeusheer", "2026-11-01T08:00:00", "2026-11-05T10:00:00"),  # left the window by now
+                merged(2, "matthaeusheer", "2026-11-01T08:00:00", "2026-11-05T10:00:01"),  # (Nov 5 10:00, Dec 5 10:00]
+                merged(3, "renovate", "2026-12-05T09:00:00", "2026-12-05T10:00:00"),
+            ]
+        )
+        merges = series(result, "leetlog_code_prs_merged_30d")
+        self.assertEqual(at_now(result, "leetlog_code_prs_merged_30d"), 2)
+        self.assertEqual(merges[ms("2026-12-05T00:00:00")], 2)  # PRs 1 and 2, not yet 3
+        self.assertEqual(merges[ms("2026-11-05T00:00:00")], 0)
+        self.assertEqual(len(merges), 91)
+
+
+class PrCycleTimeTest(unittest.TestCase):
+    def test_median_opened_to_merged_of_the_prs_merged_in_the_window(self):
+        result = delivery(
+            [
+                merged(1, "matthaeusheer", "2026-12-01T08:00:00", "2026-12-01T09:00:00"),  # 1 h
+                merged(2, "matthaeusheer-bot", "2026-12-01T08:00:00", "2026-12-01T11:00:00"),  # 3 h
+                merged(3, "renovate", "2026-11-25T08:00:00", "2026-12-03T08:00:00"),  # 8 d
+                merged(4, "renovate", "2026-10-01T08:00:00", "2026-10-02T08:00:00"),  # outside the window at now
+            ],
+            [unmerged(5, "2026-11-01T08:00:00", "2026-12-02T08:00:00")],  # closed unmerged: no cycle
+        )
+        cycle = series(result, "leetlog_code_pr_cycle_time_seconds_30d")
+        self.assertEqual(at_now(result, "leetlog_code_pr_cycle_time_seconds_30d"), 3 * 3600)
+        self.assertEqual(cycle[ms("2026-12-02T00:00:00")], 2 * 3600)  # median of 1 h and 3 h
+        self.assertEqual(cycle[ms("2026-10-03T00:00:00")], 86400)
+
+    def test_absent_when_nothing_was_merged_in_the_window(self):
+        result = delivery([merged(1, "matthaeusheer", "2026-10-01T08:00:00", "2026-10-02T08:00:00")])
+        cycle = series(result, "leetlog_code_pr_cycle_time_seconds_30d")
+        self.assertIsNone(at_now(result, "leetlog_code_pr_cycle_time_seconds_30d"))
+        self.assertNotIn(ms("2026-10-02T00:00:00"), cycle)  # merged after that midnight
+        self.assertIn(ms("2026-10-03T00:00:00"), cycle)
+        self.assertNotIn(ms("2026-11-02T00:00:00"), cycle)  # (Oct 3, Nov 2]: left again
+
+
+class OpenPrsTest(unittest.TestCase):
+    def test_open_at_t_means_created_by_t_and_not_merged_or_closed_by_t(self):
+        result = delivery(
+            [merged(1, "matthaeusheer-bot", "2026-12-01T08:00:00", "2026-12-03T08:00:00")],
+            [
+                unmerged(2, "2026-12-02T00:00:00", "2026-12-04T00:00:00"),  # closed unmerged
+                unmerged(3, "2026-11-20T12:00:00"),  # still open
+                unmerged(4, "2026-12-05T09:00:00"),  # still open, opened this morning
+            ],
+        )
+        open_prs = series(result, "leetlog_code_prs_open")
+        oldest = series(result, "leetlog_code_pr_oldest_open_age_seconds")
+        self.assertEqual(open_prs[ms("2026-11-20T00:00:00")], 0)
+        self.assertEqual(open_prs[ms("2026-11-21T00:00:00")], 1)  # PR 3
+        self.assertEqual(open_prs[ms("2026-12-02T00:00:00")], 3)  # PRs 1, 3 and 2 (created at that instant)
+        self.assertEqual(open_prs[ms("2026-12-04T00:00:00")], 1)  # 1 merged, 2 closed by then
+        self.assertEqual(at_now(result, "leetlog_code_prs_open"), 2)  # PRs 3 and 4
+        self.assertEqual(oldest[ms("2026-11-21T00:00:00")], 12 * 3600)
+        self.assertEqual(at_now(result, "leetlog_code_pr_oldest_open_age_seconds"), (14 * 86400) + 22 * 3600)
+        self.assertEqual(len(open_prs), 91)
+
+    def test_no_open_prs_read_zero_with_an_oldest_age_of_zero(self):
+        result = delivery([merged(1, "matthaeusheer", "2026-12-01T08:00:00", "2026-12-01T09:00:00")])
+        self.assertEqual(set(series(result, "leetlog_code_prs_open").values()), {0})
+        self.assertEqual(set(series(result, "leetlog_code_pr_oldest_open_age_seconds").values()), {0})
+        self.assertEqual(len(series(result, "leetlog_code_pr_oldest_open_age_seconds")), 91)
+
+
 class ExpositionTest(unittest.TestCase):
     def test_prometheus_lines_carry_millisecond_timestamps(self):
         text = ci.prometheus_text(
@@ -299,6 +413,23 @@ class ParseGitHubTest(unittest.TestCase):
         )
         bare = ci.parse_pull_request({**node, "author": None, "mergeCommit": None, "commits": {"nodes": []}})
         self.assertEqual((bare.author, bare.merge_commit, bare.first_commit_at), ("", None, at("2026-11-21T10:00:00")))
+
+    def test_open_and_closed_unmerged_pull_requests(self):
+        node = {
+            "number": 13,
+            "createdAt": "2026-11-21T10:00:00Z",
+            "mergedAt": None,
+            "closedAt": "2026-11-22T10:00:00Z",
+            "author": {"login": "matthaeusheer-bot"},
+            "mergeCommit": None,
+            "commits": {"nodes": []},
+        }
+        self.assertEqual(
+            ci.parse_unmerged_pull_request(node),
+            ci.UnmergedPullRequest(13, "matthaeusheer-bot", at("2026-11-21T10:00:00"), at("2026-11-22T10:00:00")),
+        )
+        still_open = ci.parse_unmerged_pull_request({**node, "closedAt": None, "author": None})
+        self.assertEqual((still_open.author, still_open.closed_at), ("", None))
 
     def test_incidents(self):
         self.assertEqual(
@@ -407,9 +538,11 @@ class RunnerTest(unittest.TestCase):
                 "mergeCommit": {"oid": oid},
                 "commits": {"nodes": [{"commit": {"authoredDate": "2026-12-01T08:00:00Z"}}]},
             }
+        still_open = {**pr(3, None), "createdAt": "2026-12-04T10:00:00Z", "mergedAt": None, "closedAt": None}
+        closed = {**pr(4, None), "mergedAt": None, "closedAt": "2026-12-02T09:00:00Z"}
         return {
             "deployments(": [[deployment], []],  # two pages: the cursor is followed
-            "pullRequests(": [[pr(1, self.merge)], [pr(2, self.later)]],
+            "pullRequests(": [[pr(1, self.merge), still_open], [pr(2, self.later), closed]],
             "issues(": [[]],
         }
 
@@ -446,6 +579,14 @@ class RunnerTest(unittest.TestCase):
         self.assertIn(f'leetlog_code_lead_time_seconds_30d{{gen="{gen}"}} 14400 {ms("2026-12-05T10:00:00")}\n', grid)
         self.assertIn(f'leetlog_code_releases_deployed_30d{{gen="{gen}"}} 1 {ms("2026-12-05T10:00:00")}\n', grid)
         self.assertIn(f'leetlog_code_deployments{{result="success",gen="{gen}"}} 1 {ms("2026-12-01T00:00:00")}\n', grid)
+        # open and closed-unmerged PRs are fetched too: PR 3 is open, PR 4 was closed unmerged
+        self.assertIn(f'leetlog_code_prs_merged{{author="owner",gen="{gen}"}} 2 {ms("2026-12-01T00:00:00")}\n', grid)
+        self.assertIn(f'leetlog_code_prs_open{{gen="{gen}"}} 1 {ms("2026-12-05T10:00:00")}\n', grid)
+        self.assertIn(f'leetlog_code_prs_open{{gen="{gen}"}} 1 {ms("2026-12-02T00:00:00")}\n', grid)
+        self.assertIn(f'leetlog_code_pr_oldest_open_age_seconds{{gen="{gen}"}} 86400 {ms("2026-12-05T10:00:00")}\n', grid)
+        query = next(json.loads(body)["query"] for path, _, body in fake.requests if "pullRequests(" in body)
+        self.assertIn('baseRefName: "main"', query)
+        self.assertIn("states: [OPEN, CLOSED, MERGED]", query)
         self.assertTrue(all(line.startswith("leetlog_code_") for line in grid.splitlines()))
         self.assertEqual(writes[3][1], f'leetlog_collector_last_success_timestamp{{job="code"}} {NOW.timestamp():.3f}\n')
         self.assertIn("new generation", output)
@@ -461,7 +602,8 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual([path for path, _ in writes], ["/api/v1/import/prometheus"] * 2)  # no delete
         gen = str(ms("2026-12-05T10:00:00"))
         lines = writes[0][1].splitlines()
-        self.assertEqual(len(lines), 4)  # the gauges at run time; no recovery time without failures
+        # the gauges at run time: 4 DORA (no recovery time without failures) and 4 Delivery
+        self.assertEqual(len(lines), 8)
         self.assertTrue(all(f'{{gen="{gen}"}}' in line and line.endswith(f" {ms('2026-12-05T10:15:00')}") for line in lines))
         self.assertIn("appended", output)
         self.assertTrue(os.path.isdir(os.path.join(self.state, "leetlog.git")))  # the mirror was reused
