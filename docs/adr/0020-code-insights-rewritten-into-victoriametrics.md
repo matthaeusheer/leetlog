@@ -9,7 +9,12 @@ The owner wants a Code Insights dashboard (DORA metrics, lines of code, PR flow)
 ## Decision
 
 - **A oneshot collector** (`ops/insights/code_insights.py`, timer every 15 min) keeps a bare mirror of the repo, reads GitHub, and computes every metric itself for a daily grid (UTC midnights over 90 d, plus now), trailing windows included.
-- **It rewrites its own history each run**: delete the series named `leetlog_code_*`, then import the new grid. Its data age goes to `leetlog_collector_last_success_timestamp{job="code"}`, outside that prefix.
+- **It rewrites its own history each run**, as generations:
+  - changed grid: import under a new `gen` label, then delete every other generation of `leetlog_code_*`;
+  - unchanged grid: only its samples at "now";
+  - dashboards: `max without (gen) (...)`;
+  - not delete-then-import of the same series: VictoriaMetrics (v1.156) later drops samples of series deleted and imported again (reproduced);
+  - data age: `leetlog_collector_last_success_timestamp{job="code"}`, outside the prefix.
 - **DORA definitions are ours and explicit** (`docs/specs/code-insights-grill.md`): a Production deployment is a GitHub deployment to environment `production` from a Release tag; a failed one ended in failure, or has an issue labelled `incident` attributed to it.
 - **GitHub access** is the bot's token copied by `install.sh` into a root-only file, unless the owner put a read-only token there.
 
@@ -23,5 +28,6 @@ The owner wants a Code Insights dashboard (DORA metrics, lines of code, PR flow)
 ## Consequences
 
 - Graphs reach back at most 90 days (VictoriaMetrics' retention); the 30-day stats are always exact.
-- A run deletes and re-imports a few hundred series on the shared VictoriaMetrics; for a moment during it, panels can show partial data.
+- A changed history (a few times a day): a few new series on the shared VictoriaMetrics, the previous ones deleted; two generations exist for a moment (`max without (gen)` hides it).
+- Each such import writes old timestamps: VictoriaMetrics resets its rollup result cache and logs a warning.
 - Change Failure Rate only sees breakage that someone records as an `incident` issue.
