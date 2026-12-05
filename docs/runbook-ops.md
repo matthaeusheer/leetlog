@@ -1,5 +1,17 @@
 # Runbook: operations
 
+## Function region
+
+| What | Where |
+|---|---|
+| Vercel functions | `fra1` (Frankfurt), `regions` in `vercel.json`, pinned by `scripts/vercel-config.test.ts` |
+| Supabase (Production, Test) | `eu-central-1` (Frankfurt) |
+
+- Verify after a deploy: `curl -sI https://leetlog.dev/login | grep x-vercel-id` contains `fra1` (before: `iad1`, Vercel's Washington default). Test: same with `TEST_URL`.
+- Takes effect: Test env at the next merge to `main`; Production at the next Release.
+- Still `iad1` after a deploy → set the region in Vercel, project, Settings, Functions.
+- Moving the database → move `regions` with it.
+
 ## Backups
 
 | Copy | Where | Notes |
