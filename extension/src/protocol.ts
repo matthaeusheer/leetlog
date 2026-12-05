@@ -2,7 +2,9 @@
  * What the Extension says to LeetLog (`/api/extension/*`, docs/specs/browser-extension-grill.md)
  * and how its pages ask the background worker to say it.
  */
-import type { Difficulty, SolveStatus } from "@/lib/enums";
+
+import type { Difficulty } from "@/lib/enums";
+import type { AttemptRequest } from "@/lib/extension/attempt-request";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import type { Tint } from "@/lib/tints";
 import { isObject } from "./is-object";
@@ -27,24 +29,8 @@ export type Context = {
   canCreateProblem: boolean;
 };
 
-/** `POST /api/extension/attempts` body. */
-export type AttemptRequest = {
-  problem: {
-    /** The client's id for the Problem, used only when it is new. */
-    id: string;
-    facts: ProblemFacts;
-    topic_id: string | null;
-    difficulty: Difficulty | null;
-  };
-  attempt: {
-    id: string;
-    attempted_on: string;
-    time_taken_min: number | null;
-    solved: SolveStatus | null;
-    redo_on: string | null;
-    reflection: string | null;
-  };
-};
+/** `POST /api/extension/attempts` body. The panel never sets `submissions`: the background does. */
+export type { AttemptRequest } from "@/lib/extension/attempt-request";
 
 /** `POST /api/extension/attempts`, 200. */
 export type Saved = { problemId: string; attemptId: string; created: boolean };
@@ -80,7 +66,9 @@ export type StateMessage =
   | { type: "active-time"; key: string; seconds: number }
   | { type: "saw-solutions"; key: string }
   /** An Attempt was saved on `date` (local): Active time starts again, no reopening that day. */
-  | { type: "saved"; key: string; date: string };
+  | { type: "saved"; key: string; date: string }
+  /** A judged submit (`SubmissionInput`, read by the background) for `submission-buffer.ts`. */
+  | { type: "submission"; key: string; submission: unknown };
 
 /**
  * Toolbar popup → the active tab's content script: which problem is this page about? Sent as the

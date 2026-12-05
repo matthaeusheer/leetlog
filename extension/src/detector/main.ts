@@ -1,18 +1,24 @@
 /**
  * Runs in the problem page's own JavaScript world (manifest `world: "MAIN"`, `document_start`):
- * wraps `fetch` and `XMLHttpRequest` to read the submit answers, and posts an Accepted
- * submission to the content script. The page's calls behave exactly as before: the wrappers
+ * wraps `fetch` and `XMLHttpRequest` to read the submit calls, and posts each judged submit (a
+ * Submission) to the content script. The page's calls behave exactly as before: the wrappers
  * return the original results, read clones, and swallow their own errors.
  */
 import { siteOfOrigin } from "../sites";
-import { type Accepted, createDetector, parseJson as parse } from "./submissions";
+import { createDetector, type Judged, parseJson as parse } from "./submissions";
 
 const site = siteOfOrigin(location.origin);
 
-function report(accepted: Accepted | null) {
-  if (!accepted) return;
+function report(judged: Judged | null) {
+  if (!judged) return;
   window.postMessage(
-    { source: "leetlog-detector", type: "accepted", site: accepted.site, slug: accepted.slug },
+    {
+      source: "leetlog-detector",
+      type: "submission",
+      site: judged.site,
+      slug: judged.slug,
+      submission: judged.submission,
+    },
     location.origin,
   );
 }

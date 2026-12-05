@@ -1,7 +1,8 @@
 /**
  * The content script on LeetCode and NeetCode (isolated world): knows the problem page's
- * problem, counts its Active time, notes an opened solution, and opens the in-page Log panel on an
- * Accepted submission reported by the detector (`detector/main.ts`).
+ * problem, counts its Active time, notes an opened solution, hands each Submission the detector
+ * (`detector/main.ts`) reports to the background, and opens the in-page Log panel on an Accepted
+ * one.
  */
 import { todayIso } from "@/lib/dates";
 import type { ProblemFacts, ProblemSite } from "@/lib/extension/problem-facts";
@@ -98,10 +99,7 @@ const panel = createPagePanel({
   },
 });
 
-async function onAccepted(site: ProblemSite, slug: string) {
-  if (site !== currentPage()?.site) return;
-  const facts = await factsOf({ site, slug, solutions: false });
-  const key = draftKey(facts);
+async function onAccepted(facts: ProblemFacts, key: string) {
   accepted.add(key);
   await flush();
   const state = await tell<ProblemState>({ type: "problem-state", key });
@@ -110,13 +108,23 @@ async function onAccepted(site: ProblemSite, slug: string) {
   panel.show(facts, key, prefillOf(state, { accepted: true, today }));
 }
 
+async function onSubmission(site: ProblemSite, slug: string, submission: Record<string, unknown>) {
+  if (site !== currentPage()?.site) return;
+  const facts = await factsOf({ site, slug, solutions: false });
+  const key = draftKey(facts);
+  // Sent before the panel opens, so it reaches the background ahead of any Save (ADR 0021); not
+  // awaited: an append to today's Attempt may be on its way to LeetLog.
+  void tell({ type: "submission", key, submission: { ...submission, id: crypto.randomUUID() } });
+  if (submission.status === "accepted") await onAccepted(facts, key);
+}
+
 window.addEventListener("message", (event) => {
   // Only the detector, from this very page.
   if (event.source !== window || event.origin !== location.origin || !isObject(event.data)) return;
-  const { source, type, site, slug } = event.data;
-  if (source !== "leetlog-detector" || type !== "accepted") return;
-  if (!isProblemSite(site) || typeof slug !== "string" || !slug) return;
-  void onAccepted(site, slug);
+  const { source, type, site, slug, submission } = event.data;
+  if (source !== "leetlog-detector" || type !== "submission") return;
+  if (!isProblemSite(site) || typeof slug !== "string" || !slug || !isObject(submission)) return;
+  void onSubmission(site, slug, submission);
 });
 
 // The toolbar popup opens and asks which problem this page is about. One panel at a time: the
