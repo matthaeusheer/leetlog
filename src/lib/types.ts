@@ -5,7 +5,7 @@ type Tables = Database["public"]["Tables"];
 type Row<T extends keyof Tables> = Omit<Tables[T]["Row"], "fts" | "user_id">;
 
 export type Topic = Omit<Row<"topics">, "hue"> & { hue: Tint };
-/** `solved_before` is unused and dropped once no deployed version reads it (ADR 0012). */
+/** `solved_before` is unused; dropped once no deployed version reads it (ADR 0012, #429). */
 export type Problem = Omit<Row<"problems">, "solved_before">;
 export type Attempt = Row<"attempts">;
 export type Template = Row<"templates">;
