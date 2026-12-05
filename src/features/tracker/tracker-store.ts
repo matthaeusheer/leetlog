@@ -29,10 +29,10 @@ export type TrackerApi = {
   deleteProblem: (id: string) => Promise<ActionResult<unknown>>;
 };
 
-/** What a new Problem is known by when it is picked from the LeetCode list. */
 /** How an edit ended (patchAttempt). */
 export type EditOutcome = "ok" | "refused" | "kept";
 
+/** What a new Problem is known by when it is picked from the LeetCode list. */
 export type ProblemFields = Partial<
   Pick<Problem, "leetcode_number" | "difficulty" | "url" | "topic_id">
 >;

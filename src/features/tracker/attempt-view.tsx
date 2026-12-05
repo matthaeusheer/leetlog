@@ -169,6 +169,9 @@ export function AttemptView({
                   size="sm"
                   variant="danger"
                   onClick={() => {
+                    // Nothing typed is sent for an Attempt that is gone.
+                    minutes.discard();
+                    reflection.discard();
                     void store.removeAttempt(id);
                     onDeleted();
                   }}
@@ -227,16 +230,17 @@ function useKeptField({
   latest.current = { draft, stored, save };
   const seq = useRef(0);
   const timer = useRef<number | undefined>(undefined);
+  const discarded = useRef(false);
 
   const commit = useCallback(() => {
     window.clearTimeout(timer.current);
     timer.current = undefined;
-    const { draft: value, stored: now, save: send } = latest.current;
-    if (value === now && !kept.has(key)) return;
-    const mine = ++seq.current;
+    const { draft: value, stored: saved, save: send } = latest.current;
+    if (discarded.current || (value === saved && !kept.has(key))) return;
+    const ticket = ++seq.current;
     void send(value).then((outcome) => {
       // A later save of the field decides.
-      if (seq.current !== mine) return;
+      if (seq.current !== ticket || discarded.current) return;
       if (outcome === "refused") kept.set(key, value);
       else kept.delete(key);
       setFailed(outcome === "refused");
@@ -262,5 +266,13 @@ function useKeptField({
     [commit],
   );
 
-  return { draft, failed, change, commit };
+  /** The Attempt is deleted: nothing more is sent or kept. */
+  const discard = useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    discarded.current = true;
+    kept.delete(key);
+  }, [key, kept]);
+
+  return { draft, failed, change, commit, discard };
 }

@@ -205,6 +205,7 @@ export function TrackerView({
     },
     [store.problems, log],
   );
+  /** A row not saved yet is edited in the Log sheet on phones (saved ones in the Attempt view). */
   const editInSheet = (attempt: Attempt) => {
     const problem = store.problems.find((item) => item.id === attempt.problem_id);
     if (!problem) return;
@@ -297,6 +298,12 @@ export function TrackerView({
     setLogParam(null);
     startLog(logParam);
   }, [logParam, setLogParam, startLog]);
+
+  // An `attempt` that names no Attempt view (unknown, gone, not saved) leaves the URL.
+  const staleAttempt = !highlightParam && attemptParam !== null && stage.stage !== "attempt";
+  useEffect(() => {
+    if (staleAttempt) setAttemptParam(null);
+  }, [staleAttempt, setAttemptParam]);
 
   // `/tracker?problem=<problemId>` (`&attempt=<attemptId>`): the row is there when the sheet closes.
   const [linkedRow] = useState(() =>

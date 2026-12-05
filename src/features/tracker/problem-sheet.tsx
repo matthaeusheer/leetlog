@@ -66,7 +66,11 @@ export function ProblemSheet({
       backRef.current?.focus();
       return;
     }
-    const row = document.querySelector<HTMLElement>(`[data-attempt-row="${lastAttempt.current}"]`);
+    if (!lastAttempt.current) return;
+    // Its row, or (it was deleted) the newest one.
+    const row =
+      document.querySelector<HTMLElement>(`[data-attempt-row="${lastAttempt.current}"]`) ??
+      document.querySelector<HTMLElement>("[data-attempt-row]");
     lastAttempt.current = null;
     if (!row) return;
     row.focus({ preventScroll: true });
