@@ -14,6 +14,7 @@ import {
 } from "../../../src/lib/knowledge/neetcode150";
 import { REFLECTIONS, TOPIC_NOTES } from "./reflections";
 import { createRng, hashSeed, type Rng } from "./rng";
+import { type GeneratedSubmission, generateSubmissions } from "./submissions";
 
 export type ProblemSpec = {
   /** LeetCode number, looked up in the NeetCode 150 catalog. */
@@ -51,6 +52,12 @@ export type Profile = {
    * Absent: no change. Draws nothing from the RNG, so the rest of the log stays.
    */
   pace?: { start: number; end: number };
+  /**
+   * How many of the most recent Attempts on problems with a hand-written
+   * solution get Submissions (./submissions.ts). Absent: none. Draws from its
+   * own RNG, so the rest of the log stays.
+   */
+  submissions?: number;
 };
 
 export type GeneratedProblem = {
@@ -72,7 +79,11 @@ export type GeneratedAttempt = {
   reflection: string | null;
 };
 
-export type GeneratedLog = { problems: GeneratedProblem[]; attempts: GeneratedAttempt[] };
+export type GeneratedLog = {
+  problems: GeneratedProblem[];
+  attempts: GeneratedAttempt[];
+  submissions: GeneratedSubmission[];
+};
 
 const FIRST_TRY: Record<Difficulty, Record<SolveStatus, number>> = {
   Easy: { Yes: 78, "With hints": 15, "With solutions": 5, No: 2 },
@@ -290,7 +301,10 @@ export function generateLog(profile: Profile): GeneratedLog {
     latest.redoIn = redo.in;
   }
 
-  return { problems, attempts };
+  const submissions = profile.submissions
+    ? generateSubmissions(attempts, profile.seed, profile.submissions)
+    : [];
+  return { problems, attempts, submissions };
 }
 
 export type { Rng };
