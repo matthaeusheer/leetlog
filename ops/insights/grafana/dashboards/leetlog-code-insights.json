@@ -1,7 +1,7 @@
 {
   "title": "LeetLog Code Insights",
   "uid": "leetlog-code",
-  "description": "How LeetLog's code reaches users: the four DORA metrics over the last 30 days, coloured by DORA tier (Elite green, High blue, Medium orange, Low red), with their trends; then Delivery: PRs merged by author, PR cycle time and open PRs. Data: VictoriaMetrics, rewritten every 15 minutes by leetlog-code-insights from GitHub (Production deployments, PRs into main, issues labelled incident) and git. Definitions: docs/specs/code-insights-grill.md. Source: leetlog ops/insights.",
+  "description": "How LeetLog's code reaches users: the four DORA metrics over the last 30 days, coloured by DORA tier (Elite green, High blue, Medium orange, Low red), with their trends; then Delivery (PRs merged by author, PR cycle time, open PRs) and Codebase (lines of code, PR size, main pipeline). Data: VictoriaMetrics, rewritten every 15 minutes by leetlog-code-insights from GitHub (Production deployments, PRs into main, issues labelled incident) and git. Definitions: docs/specs/code-insights-grill.md. Source: leetlog ops/insights.",
   "tags": ["leetlog", "insights"],
   "editable": false,
   "graphTooltip": 1,
@@ -16,7 +16,44 @@
   "timezone": "browser",
   "fiscalYearStartMonth": 0,
   "weekStart": "",
-  "links": [],
+  "links": [
+    {
+      "title": "How It Runs",
+      "type": "link",
+      "url": "https://github.com/matthaeusheer/leetlog/blob/main/ops/insights/README.md#the-code-insights-collector",
+      "tooltip": "The leetlog-code-insights timer that feeds this dashboard: what it does, logs, how to stop it",
+      "icon": "doc",
+      "targetBlank": true,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": []
+    },
+    {
+      "title": "Definitions",
+      "type": "link",
+      "url": "https://github.com/matthaeusheer/leetlog/blob/main/docs/specs/code-insights-grill.md",
+      "tooltip": "How each metric is defined",
+      "icon": "info",
+      "targetBlank": true,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": []
+    },
+    {
+      "title": "Record an Incident",
+      "type": "link",
+      "url": "https://github.com/matthaeusheer/leetlog/issues/new?labels=incident",
+      "tooltip": "An issue labelled incident counts as a Failed deployment (Change Failure Rate, Recovery Time)",
+      "icon": "external link",
+      "targetBlank": true,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": []
+    }
+  ],
   "annotations": {
     "list": []
   },
@@ -2085,6 +2122,22 @@
       "collapsed": true,
       "panels": [
         {
+          "id": 28,
+          "type": "text",
+          "title": "How It Runs",
+          "description": "Where this dashboard's data comes from and how to check it.",
+          "gridPos": {
+            "h": 7,
+            "w": 24,
+            "x": 0,
+            "y": 50
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "- **Runs:** `leetlog-code-insights.timer` on the agent VM (systemd), every 15 minutes; each run takes about 10 s, reads GitHub and git, writes `leetlog_code_*` to VictoriaMetrics and exits\n- **Logs:** `sudo journalctl -u leetlog-code-insights` \u00b7 **Next run:** `systemctl list-timers leetlog-code-insights.timer`\n- **Run now:** `sudo systemctl start leetlog-code-insights` \u00b7 **Stop:** `sudo systemctl disable --now leetlog-code-insights.timer`\n- **Code and docs:** [leetlog `ops/insights`](https://github.com/matthaeusheer/leetlog/tree/main/ops/insights), installed by `sudo ops/insights/install.sh`\n"
+          }
+        },
+        {
           "id": 11,
           "type": "timeseries",
           "title": "Code Data Age",
@@ -2098,7 +2151,7 @@
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 50
+            "y": 57
           },
           "fieldConfig": {
             "defaults": {
