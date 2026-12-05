@@ -4,7 +4,7 @@ import { admin, createUser } from "./helpers";
 
 // public.feedback (migration 20270102000000_feedback.sql): one row per issue filed
 // from the Feedback button, written with the secret key. At most 5 per user per
-// rolling 24 hours (ADR 0022).
+// rolling 24 hours (ADR 0024).
 
 const dbUrl = process.env.SUPABASE_TEST_DB_URL;
 if (!dbUrl) throw new Error("Missing SUPABASE_TEST_DB_URL. Run these tests with `pnpm test:db`.");

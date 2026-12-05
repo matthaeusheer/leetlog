@@ -1,5 +1,5 @@
 /**
- * The few GitHub REST calls Feedback needs (ADR 0022). `fetch` is injected so
+ * The few GitHub REST calls Feedback needs (ADR 0024). `fetch` is injected so
  * tests can stand in for GitHub; the token never leaves the server.
  */
 

@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Feedback config and records (ADR 0022). Users have no grant on `feedback`, so
+ * Feedback config and records (ADR 0024). Users have no grant on `feedback`, so
  * these use the service role, always for the caller's own user id.
  */
 

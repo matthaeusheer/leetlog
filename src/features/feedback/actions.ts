@@ -16,7 +16,7 @@ const FAILED = "Feedback couldn't be sent. Try again.";
 const FEEDBACK_LIMIT_MESSAGE = "That's 5 today. Try again tomorrow.";
 
 /**
- * Files the user's Feedback as a public GitHub issue (ADR 0022). Every argument is
+ * Files the user's Feedback as a public GitHub issue (ADR 0024). Every argument is
  * untrusted. Order: limit (fail fast), issue, record; the record's trigger enforces
  * the limit again, so only a race can file one past it.
  */
@@ -55,7 +55,7 @@ export async function sendFeedback(input: unknown): Promise<ActionResult<{ url: 
   try {
     await recordFeedback(userId, issue.number);
   } catch (error) {
-    // The issue exists: say so rather than invite a duplicate.
+    // The issue exists: report success, so a retry does not file it twice.
     console.error("feedback record failed", error);
   }
   return { ok: true, data: { url: issue.url } };

@@ -25,7 +25,7 @@ const PLACEHOLDER: Record<FeedbackKind | "none", string> = {
 };
 
 /**
- * "Send feedback" (ADR 0022). The draft lives here, above the dialog's content, so closing
+ * "Send feedback" (ADR 0024). The draft lives here, above the dialog's content, so closing
  * keeps it while the page is open; a sent one clears it.
  */
 export function FeedbackDialog({
