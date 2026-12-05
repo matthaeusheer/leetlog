@@ -5,8 +5,10 @@ import { redirect } from "next/navigation";
 import { requireWritableUser, type ServerClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { isAuthorizationId, isClientId } from "./authorization-id";
+import { mayApprove } from "./consent-guard";
 
 const FAILED = "That request expired. Start the connection again from your Agent.";
+const UNTRUSTED = "LeetLog does not send sign-ins to this app's address.";
 
 /** Allow or Deny on the consent page: Supabase answers with the client's callback URL. */
 async function decide(
@@ -15,6 +17,9 @@ async function decide(
   allow: boolean,
 ): Promise<ActionResult> {
   if (!isAuthorizationId(authorizationId)) return { ok: false, error: FAILED };
+  if (allow && !(await mayApprove(supabase.auth.oauth, authorizationId))) {
+    return { ok: false, error: UNTRUSTED };
+  }
   const { data, error } = allow
     ? await supabase.auth.oauth.approveAuthorization(authorizationId, { skipBrowserRedirect: true })
     : await supabase.auth.oauth.denyAuthorization(authorizationId, { skipBrowserRedirect: true });

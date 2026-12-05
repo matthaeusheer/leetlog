@@ -4,6 +4,7 @@
 - Sign-in: OAuth in the browser, once per client. Same account rules as a Login (allowlist, never the Demo).
 - Users: Settings → Connect an agent (address and steps per client); FAQ has the short version.
 - Revoke: Account page, Connected agents.
+- Return addresses: only localhost or known hosted clients (Claude); others are refused at registration, on the consent page and in Allow (ADR 0019).
 
 ## Connect
 

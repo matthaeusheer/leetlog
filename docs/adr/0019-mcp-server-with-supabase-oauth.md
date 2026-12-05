@@ -14,6 +14,7 @@ The owner wants an Agent (Claude in the app or Claude Code) to read and change t
 | Sign-in | Supabase Auth's OAuth 2.1 server, dynamic client registration, PKCE |
 | Origin | LeetLog fronts the authorization server: metadata, `/oauth/authorize`, `/api/oauth/token`, `/api/oauth/register` on its own origin, passed on to Supabase |
 | Consent | Our page `/oauth/consent`: signed-in, allowlisted, never the Demo |
+| Return addresses | Codes go only to loopback (`http://localhost`, `127.0.0.1`, `[::1]`, any port) or known hosted clients (`claude.ai`, `claude.com`): checked at registration, on the consent page and in Allow |
 | Token check | Only tokens issued to an OAuth client (`client_id`); every request asks Auth (`getUser`), so a revoked Connection stops at once |
 | Data access | The Agent's token is the user's: RLS, the Problem limit and text limits apply unchanged |
 | Writes | Partial patches. Templates and Patterns need the `version` read before (as the Editor does), so an edit in the app is never overwritten |
@@ -40,6 +41,19 @@ sequenceDiagram
   L->>S: token
   C->>L: POST /api/mcp (Bearer)
 ```
+
+## Consent phishing
+
+Dynamic registration is how MCP clients connect to a server they have never seen, and big remote MCP servers accept it. A registered client gets nothing without a person's Allow. The risk is the Allow itself:
+
+| Step | Attack | Defence |
+|---|---|---|
+| Register | Any name ("Claude Code"), a return address on the attacker's server | Our `/api/oauth/register` refuses it, as early feedback only: Supabase's own endpoint is public |
+| Consent page | Victim sees a trusted name | The page judges the return address, not the name: "Not allowed" with the address shown; otherwise "Your sign-in goes back to …" |
+| Allow | Posted without the page | The action checks the address again (`mayApprove`) |
+
+- New hosted clients: add their callback host to `KNOWN_CLIENT_HOSTS` (`src/lib/mcp/redirect-policy.ts`).
+- Spam registrations: harmless without an Allow, and they would reach Supabase directly anyway; no rate limit of our own.
 
 ## Considered options
 
