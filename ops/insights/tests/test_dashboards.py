@@ -190,8 +190,8 @@ class BusinessDashboardTest(DashboardContract, unittest.TestCase):
         (
             "Price Feedback",
             [
-                ("Price Feedback in Range", 0, 6, 10),
-                ("Latest Price Feedback", 6, 18, 10),
+                ("Price Feedback in Range", 0, 24, 4),
+                ("Latest Price Feedback", 0, 24, 10),
             ],
         ),
     ]

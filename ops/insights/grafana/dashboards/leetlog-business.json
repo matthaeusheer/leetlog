@@ -1345,8 +1345,8 @@
         "uid": "${env}"
       },
       "gridPos": {
-        "h": 10,
-        "w": 6,
+        "h": 4,
+        "w": 24,
         "x": 0,
         "y": 44
       },
@@ -1403,16 +1403,16 @@
       "id": 18,
       "type": "table",
       "title": "Latest Price Feedback",
-      "description": "The 50 most recent Price feedback answers in the selected time range: when, the Plan asked about, the price the sender would pay (USD; Pro per month, Lifetime once; 0 = would not pay), who sent it (Visitor = not signed in, else the sender's Plan when sending) and the optional note. No user is stored or shown.",
+      "description": "The 50 most recent Price feedback answers in the selected time range: when, the Plan asked about, the price the sender would pay (USD; Pro per month, Lifetime once; 0 = would not pay), who sent it (Visitor = not signed in, else the sender's Plan when sending) and the optional note (inspect a cell to read a long one). No user is stored or shown.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "${env}"
       },
       "gridPos": {
         "h": 10,
-        "w": 18,
-        "x": 6,
-        "y": 44
+        "w": 24,
+        "x": 0,
+        "y": 48
       },
       "fieldConfig": {
         "defaults": {
@@ -1500,7 +1500,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "select created_at as \"Time\",\n  case plan when 'pro' then 'Pro' else 'Lifetime' end as \"Plan\",\n  price_cents / 100.0 as \"Price\",\n  case viewer when 'visitor' then 'Visitor' when 'free' then 'Free' when 'pro' then 'Pro' else 'Lifetime' end as \"Viewer\",\n  note as \"Note\"\nfrom insights.price_feedback\nwhere $__timeFilter(created_at)\norder by created_at desc\nlimit 50",
+          "rawSql": "select created_at as \"Time\",\n  case plan when 'pro' then 'Pro' when 'lifetime' then 'Lifetime' else plan end as \"Plan\",\n  price_cents / 100.0 as \"Price\",\n  case viewer when 'visitor' then 'Visitor' when 'free' then 'Free' when 'pro' then 'Pro' when 'lifetime' then 'Lifetime' else viewer end as \"Viewer\",\n  note as \"Note\"\nfrom insights.price_feedback\nwhere $__timeFilter(created_at)\norder by created_at desc\nlimit 50",
           "refId": "A"
         }
       ]
