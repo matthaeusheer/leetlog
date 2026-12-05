@@ -25,12 +25,12 @@ describe("the Extension's manifest", () => {
     expect(JSON.stringify(built)).not.toMatch(/<all_urls>|"tabs"|"scripting"|"cookies"/);
   });
 
-  it("watches submissions on LeetCode and NeetCode problem pages only", () => {
+  it("watches submissions on LeetCode and NeetCode only, in-app navigation included", () => {
     const built = manifest({ leetlogUrl: "https://leetlog.dev", version: "0.1.0" });
-    const problemPages = ["https://leetcode.com/problems/*", "https://neetcode.io/problems/*"];
+    const sites = ["https://leetcode.com/*", "https://neetcode.io/*"];
     expect(built.content_scripts).toEqual([
-      { matches: problemPages, js: ["detector.js"], run_at: "document_start", world: "MAIN" },
-      { matches: problemPages, js: ["content.js"], run_at: "document_idle" },
+      { matches: sites, js: ["detector.js"], run_at: "document_start", world: "MAIN" },
+      { matches: sites, js: ["content.js"], run_at: "document_idle" },
     ]);
   });
 

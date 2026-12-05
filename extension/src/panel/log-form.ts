@@ -99,12 +99,8 @@ export function readPrefill(value: unknown): Prefill | null {
   return valid ? { date, minutes, solved: solved as SolveStatus | null } : null;
 }
 
-/** One draft per problem, however it was picked: by LeetCode number, else by name. */
-export function draftKey(facts: Pick<ProblemFacts, "name" | "number">): string {
-  return facts.number !== null
-    ? `number:${facts.number}`
-    : `name:${facts.name.trim().toLowerCase()}`;
-}
+/** One draft per problem, however it was picked (shared with the content script). */
+export { draftKey } from "../problem-key";
 
 export function newDraft(
   target: Target,

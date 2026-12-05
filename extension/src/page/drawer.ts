@@ -3,11 +3,14 @@
  * shadow root at the page's right edge, so neither the site's CSS nor its scripts reach it.
  */
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
+import { isObject } from "../is-object";
 import type { Prefill } from "../problem-state";
 
 const SLIDE_MS = 200;
 
-// LeetLog's tokens (src/styles/tokens.css): gray-1, gray-6, --shadow-color, --ease-out.
+// LeetLog's tokens (src/styles/tokens.css): gray-1, gray-6, --shadow-color, --ease-out. Copied:
+// the drawer lives in another site's page, where LeetLog's stylesheet is not loaded. The shadow
+// is --shadow-popover's, turned to the left edge (a sheet over the page, as dialog.tsx's).
 const STYLE = `
 :host { all: initial; }
 .drawer {
@@ -39,8 +42,11 @@ type Open = {
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** One drawer per page; it closes when the panel asks (Esc, Close). */
-export function createDrawer() {
+/**
+ * One drawer per page; it closes when the panel asks (Esc, Close) and passes on its Save
+ * (`onSaved`, with the problem's key).
+ */
+export function createDrawer({ onSaved }: { onSaved: (key: string) => void }) {
   let open: Open | null = null;
   const panelOrigin = new URL(chrome.runtime.getURL("")).origin;
 
@@ -57,13 +63,9 @@ export function createDrawer() {
     // Only the panel in this drawer: an extension page of this Extension.
     if (!open || event.origin !== panelOrigin || event.source !== open.frame.contentWindow) return;
     const data: unknown = event.data;
-    if (
-      typeof data === "object" &&
-      data !== null &&
-      (data as { source?: unknown }).source === "leetlog-panel" &&
-      (data as { type?: unknown }).type === "close"
-    )
-      close();
+    if (!isObject(data) || data.source !== "leetlog-panel") return;
+    if (data.type === "close") close();
+    else if (data.type === "saved") onSaved(open.key);
   });
 
   return {
@@ -102,6 +104,5 @@ export function createDrawer() {
       // From off-screen to in place on the next frame: slides in.
       requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add("open")));
     },
-    close,
   };
 }

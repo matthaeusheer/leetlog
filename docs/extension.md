@@ -1,6 +1,6 @@
 # Extension (leetlog.dev)
 
-- Chrome/Brave add-on: logs Attempts from LeetCode and NeetCode problem pages. Glossary: [Extension](../GLOSSARY.md#extension).
+- The [Extension](../GLOSSARY.md#extension) for Chrome and Brave: logs Attempts from LeetCode and NeetCode problem pages.
 - Signed in = the browser is logged in to LeetLog ([ADR 0018](adr/0018-extension-signs-in-with-the-site-session.md)).
 - Design record: [specs/browser-extension-grill.md](specs/browser-extension-grill.md).
 
@@ -29,8 +29,8 @@
 
 | Piece | File | Runs in |
 |---|---|---|
-| Detector | `extension/src/detector/` (`submissions.ts` pure) | Problem page, main world, `document_start` |
-| Content script | `extension/src/page/` | Problem page, isolated world |
+| Detector | `extension/src/detector/` (`submissions.ts` pure) | leetcode.com, neetcode.io: main world, `document_start` |
+| Content script | `extension/src/page/` | leetcode.com, neetcode.io: isolated world; acts on `/problems/<slug>` |
 | Background worker | `extension/src/background.ts` | Service worker: the only caller of LeetLog |
 | Log panel | `extension/src/panel/` | Drawer iframe (`?mode=drawer`) or toolbar popup |
 | Session state per problem | `extension/src/problem-state.ts` | Background, `chrome.storage.session` |
@@ -45,6 +45,7 @@ Permissions: `storage`; hosts `leetcode.com`, `neetcode.io`, the `LEETLOG_URL` o
 | LeetCode | `POST /problems/<slug>/submit/` → `submission_id`; `GET /submissions/detail/<id>/check/` with `state: SUCCESS`, `status_msg: Accepted` | Run code (`interpret_solution`, `runcode_…` ids), wrong answers, an id already reported |
 | NeetCode | `POST /api/executeCodeFunctionHttp` answer `data.status.description: Accepted`; slug from the request's `problemId` | `runCodeFunctionHttp`, wrong answers |
 
+- Scripts on the whole site: both are single-page apps, problems are reached from lists without a page load.
 - The detector wraps `fetch` and `XMLHttpRequest`, reads clones of those calls only, never changes or delays them.
 - Slug fallback: the page's `/problems/<slug>/…`.
 - Facts: problem table (LeetCode or NeetCode slug) → LeetCode GraphQL `question(titleSlug)` → slug + tab title.
@@ -97,10 +98,9 @@ sequenceDiagram
 
 | Symptom | Cause / fix |
 |---|---|
-| "Log in to LeetLog" | Signed out, or the Demo. Log in on the build's LeetLog in the same browser profile. |
-| Brave: always signed out | Shields block LeetLog's cookies. Shields on the LeetLog site → cookies allowed (not "Block all"). |
-| Test build signed out | Open `test.leetlog.dev` once (Vercel Authentication cookie). |
-| No drawer on accept | Already saved today for that problem; or the page was opened before install/reload → reload it. |
-| No drawer after navigating from a list | The scripts load on `/problems/*` pages only: reload the problem page. |
-| LeetCode changed its API | Detector sees nothing. Record the new submit/check answers, add them to `submissions.test.ts`, adapt `submissions.ts`. |
-| Wrong problem or no number | Not in the table and GraphQL failed. Regenerate the table; pick the Problem in the popup. |
+| "Log in to LeetLog" | Signed out, or the Demo → log in to the build's LeetLog, same browser profile |
+| Brave: always signed out | Shields block LeetLog's cookies → Shields on the LeetLog site: cookies allowed, not "Block all" |
+| Test build signed out | No Vercel Authentication cookie → open `test.leetlog.dev` once |
+| No drawer on accept | Saved today already; or tab opened before install/reload → reload the tab |
+| LeetCode changed its API | Detector sees nothing → record new submit/check answers in `submissions.test.ts`, adapt `submissions.ts` |
+| Wrong problem or no number | Not in the table, GraphQL failed → regenerate the table; pick the Problem in the popup |

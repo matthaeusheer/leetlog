@@ -4,6 +4,7 @@
  */
 import type { ProblemSite } from "@/lib/extension/problem-facts";
 import { isObject } from "../is-object";
+import { SITE_ORIGINS } from "../sites";
 
 /** One call the page made, as the main-world script saw it. */
 export type Exchange = {
@@ -19,11 +20,6 @@ export type Exchange = {
 
 export type Accepted = { site: ProblemSite; slug: string };
 
-const ORIGINS: Record<ProblemSite, string> = {
-  leetcode: "https://leetcode.com",
-  neetcode: "https://neetcode.io",
-};
-
 const LEETCODE_SUBMIT = /^\/problems\/([^/]+)\/submit\/?$/;
 const LEETCODE_CHECK = /^\/submissions\/detail\/([^/]+)\/check\/?$/;
 const NEETCODE_SUBMIT = /^\/api\/executeCodeFunctionHttp\/?$/;
@@ -35,7 +31,7 @@ const PROBLEM_PATH = /^\/problems\/([^/]+)/;
 function pathOn(site: ProblemSite, url: string): string | null {
   try {
     const parsed = new URL(url);
-    return parsed.origin === ORIGINS[site] ? parsed.pathname : null;
+    return parsed.origin === SITE_ORIGINS[site] ? parsed.pathname : null;
   } catch {
     return null;
   }
@@ -43,7 +39,8 @@ function pathOn(site: ProblemSite, url: string): string | null {
 
 const slugOfPage = (pathname: string) => PROBLEM_PATH.exec(pathname)?.[1] ?? null;
 
-function parseJson(value: unknown): unknown {
+/** A JSON text parsed (anything else as is); null when it is not JSON. */
+export function parseJson(value: unknown): unknown {
   if (typeof value !== "string") return value;
   try {
     return JSON.parse(value);
@@ -112,5 +109,3 @@ export function createDetector(site: ProblemSite) {
     },
   };
 }
-
-export type Detector = ReturnType<typeof createDetector>;

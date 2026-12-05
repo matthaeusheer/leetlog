@@ -3,14 +3,10 @@ import { DIFFICULTIES, type Difficulty } from "@/lib/enums";
 import type { ProblemFacts, ProblemSite } from "@/lib/extension/problem-facts";
 import { isObject } from "../is-object";
 import { leetcodeUrl, neetcodeUrl, PROBLEM_TABLE } from "../problem-table/lookup";
+import { siteOfOrigin } from "../sites";
 
 /** A problem page: `solutions` when it shows the problem's solutions or editorial. */
 export type ProblemPage = { site: ProblemSite; slug: string; solutions: boolean };
-
-const SITES: Record<string, ProblemSite> = {
-  "leetcode.com": "leetcode",
-  "neetcode.io": "neetcode",
-};
 
 /** LeetCode: `/solutions…`, `/editorial…`. NeetCode: `/solution`. */
 const SOLUTION_VIEWS: Record<ProblemSite, string[]> = {
@@ -18,8 +14,9 @@ const SOLUTION_VIEWS: Record<ProblemSite, string[]> = {
   neetcode: ["solution"],
 };
 
-export function pageOf(hostname: string, pathname: string): ProblemPage | null {
-  const site = SITES[hostname];
+/** The problem a page's URL is about (its `location.origin` and `pathname`), or null. */
+export function pageOf(origin: string, pathname: string): ProblemPage | null {
+  const site = siteOfOrigin(origin);
   const [, problems, slug, view] = pathname.split("/");
   if (!site || problems !== "problems" || !slug) return null;
   return { site, slug, solutions: SOLUTION_VIEWS[site].includes(view ?? "") };
@@ -29,7 +26,7 @@ const QUESTION_QUERY =
   "query q($s:String!){question(titleSlug:$s){questionFrontendId title difficulty}}";
 
 /** LeetCode's GraphQL: the question's number, title and difficulty. */
-export const questionQuery = (slug: string) => ({
+const questionQuery = (slug: string) => ({
   query: QUESTION_QUERY,
   variables: { s: slug },
 });

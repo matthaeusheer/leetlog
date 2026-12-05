@@ -4,34 +4,38 @@ import { factsFromGraphql, pageOf, resolveFacts } from "./problem-page";
 
 describe("the problem page the user is on", () => {
   it("is a LeetCode problem, its solutions or editorial", () => {
-    expect(pageOf("leetcode.com", "/problems/two-sum/")).toEqual({
+    expect(pageOf("https://leetcode.com", "/problems/two-sum/")).toEqual({
       site: "leetcode",
       slug: "two-sum",
       solutions: false,
     });
-    expect(pageOf("leetcode.com", "/problems/two-sum/description/")?.solutions).toBe(false);
-    expect(pageOf("leetcode.com", "/problems/two-sum/submissions/1234567/")?.solutions).toBe(false);
-    expect(pageOf("leetcode.com", "/problems/two-sum/solutions/")?.solutions).toBe(true);
-    expect(pageOf("leetcode.com", "/problems/two-sum/solutions/1234/hash-map/")?.solutions).toBe(
-      true,
-    );
-    expect(pageOf("leetcode.com", "/problems/two-sum/editorial/")?.solutions).toBe(true);
+    expect(pageOf("https://leetcode.com", "/problems/two-sum/description/")?.solutions).toBe(false);
+    expect(
+      pageOf("https://leetcode.com", "/problems/two-sum/submissions/1234567/")?.solutions,
+    ).toBe(false);
+    expect(pageOf("https://leetcode.com", "/problems/two-sum/solutions/")?.solutions).toBe(true);
+    expect(
+      pageOf("https://leetcode.com", "/problems/two-sum/solutions/1234/hash-map/")?.solutions,
+    ).toBe(true);
+    expect(pageOf("https://leetcode.com", "/problems/two-sum/editorial/")?.solutions).toBe(true);
   });
 
   it("is a NeetCode problem or its solution", () => {
-    expect(pageOf("neetcode.io", "/problems/two-integer-sum/question")).toEqual({
+    expect(pageOf("https://neetcode.io", "/problems/two-integer-sum/question")).toEqual({
       site: "neetcode",
       slug: "two-integer-sum",
       solutions: false,
     });
-    expect(pageOf("neetcode.io", "/problems/two-integer-sum/solution")?.solutions).toBe(true);
-    expect(pageOf("neetcode.io", "/problems/two-integer-sum")?.solutions).toBe(false);
+    expect(pageOf("https://neetcode.io", "/problems/two-integer-sum/solution")?.solutions).toBe(
+      true,
+    );
+    expect(pageOf("https://neetcode.io", "/problems/two-integer-sum")?.solutions).toBe(false);
   });
 
   it("is none elsewhere", () => {
-    expect(pageOf("leetcode.com", "/problemset/")).toBeNull();
-    expect(pageOf("neetcode.io", "/practice")).toBeNull();
-    expect(pageOf("example.com", "/problems/two-sum/")).toBeNull();
+    expect(pageOf("https://leetcode.com", "/problemset/")).toBeNull();
+    expect(pageOf("https://neetcode.io", "/practice")).toBeNull();
+    expect(pageOf("https://example.com", "/problems/two-sum/")).toBeNull();
   });
 });
 

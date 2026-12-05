@@ -2,28 +2,27 @@
 import { todayIso } from "@/lib/dates";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import { isObject } from "../is-object";
+import { draftKey } from "../problem-key";
 import type { Answer, Message, StateMessage, TabMessage, TabProblem } from "../protocol";
+import { siteOfOrigin } from "../sites";
 import { draftStore, type StorageArea } from "./drafts";
-import { draftKey, readFacts, readPrefill } from "./log-form";
+import { readFacts, readPrefill } from "./log-form";
 
-/** The pages the drawer opens in (manifest `content_scripts`). */
-const PROBLEM_SITES = ["https://leetcode.com", "https://neetcode.io"];
-
-/** The problem page around the drawer, or null (the popup). */
-function pageOrigin(): string | null {
+/** Tells the content script around the drawer (a problem page; none for the popup). */
+function tellPage(type: "close" | "saved") {
   const parent = window.location.ancestorOrigins?.[0];
-  return parent && PROBLEM_SITES.includes(parent) ? parent : null;
+  if (parent && siteOfOrigin(parent))
+    window.parent.postMessage({ source: "leetlog-panel", type }, parent);
 }
 
-/** Tells the content script around the drawer to close it (Esc, Close). */
-export function closeDrawer() {
-  const origin = pageOrigin();
-  if (origin) window.parent.postMessage({ source: "leetlog-panel", type: "close" }, origin);
-}
+/** Esc, Close: the content script removes the drawer. */
+export const closeDrawer = () => tellPage("close");
 
 /** An Attempt for the problem was saved: Active time starts again, no reopening today. */
 export async function markSaved(facts: ProblemFacts) {
   const message: StateMessage = { type: "saved", key: draftKey(facts), date: todayIso() };
+  // The page's own clock too: what it counted went into this Attempt.
+  tellPage("saved");
   try {
     await chrome.runtime.sendMessage(message);
   } catch {}

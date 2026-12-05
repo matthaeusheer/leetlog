@@ -3,7 +3,6 @@
 const ICON_SIZES = [16, 32, 48, 128] as const;
 
 const SITES = ["https://leetcode.com/*", "https://neetcode.io/*"];
-const PROBLEM_PAGES = ["https://leetcode.com/problems/*", "https://neetcode.io/problems/*"];
 
 /** The one LeetLog origin a build talks to. */
 export function leetlogOrigin(leetlogUrl: string | undefined): string {
@@ -30,11 +29,13 @@ export function manifest({ leetlogUrl, version }: { leetlogUrl: string; version:
     background: { service_worker: "background.js", type: "module" },
     permissions: ["storage"],
     host_permissions: [`${leetlogOrigin(leetlogUrl)}/*`, ...SITES],
+    // On the whole site: both are single-page apps, so a problem is often reached from a list
+    // without a page load. The scripts act on `/problems/<slug>` paths only.
     content_scripts: [
       // In the page's own world, from the start: wraps fetch/XHR to see submit answers.
-      { matches: PROBLEM_PAGES, js: ["detector.js"], run_at: "document_start", world: "MAIN" },
+      { matches: SITES, js: ["detector.js"], run_at: "document_start", world: "MAIN" },
       // Isolated: problem facts, Active time, the Log panel drawer.
-      { matches: PROBLEM_PAGES, js: ["content.js"], run_at: "document_idle" },
+      { matches: SITES, js: ["content.js"], run_at: "document_idle" },
     ],
     // The drawer frames the panel; no other site can.
     web_accessible_resources: [

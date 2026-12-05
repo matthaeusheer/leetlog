@@ -63,8 +63,6 @@ export function problemStates(area: StorageArea) {
   };
 }
 
-export type ProblemStates = ReturnType<typeof problemStates>;
-
 /** After a Save the same day, an Accepted submission does not open the panel again. */
 export const opensOnAccept = (state: ProblemState, today: string) => state.savedOn !== today;
 
