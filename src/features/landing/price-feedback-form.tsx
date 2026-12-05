@@ -8,11 +8,8 @@ import { sendPriceFeedback } from "./actions";
 import { PLANS } from "./plans";
 import { FEEDBACK_PLANS, HONEYPOT_FIELD, MAX_NOTE_LENGTH, SEND_FAILED } from "./price-feedback";
 
-const PLAN_NAME: Record<CheckoutPlan, "Pro" | "Lifetime"> = { pro: "Pro", lifetime: "Lifetime" };
-
-/** `/month` or `once`, as the Plan's card says it. */
-const cadenceOf = (plan: CheckoutPlan) =>
-  PLANS.find((p) => p.name === PLAN_NAME[plan])?.cadence ?? "";
+/** The Plan's card: its name (`Pro`) and cadence (`/month`, `once`), as the pricing section shows them. */
+const cardOf = (plan: CheckoutPlan) => PLANS.find((p) => p.name.toLowerCase() === plan);
 
 /**
  * Price feedback (ADR 0024) below the pricing cards: a quiet text button that opens an
@@ -96,7 +93,7 @@ export function PriceFeedbackForm() {
                   onChange={() => setPlan(option)}
                   className="size-4 accent-accent"
                 />
-                {PLAN_NAME[option]}
+                {cardOf(option)?.name}
               </label>
             ))}
           </div>
@@ -121,11 +118,11 @@ export function PriceFeedbackForm() {
                 className="pl-6 tabular-nums"
               />
             </div>
-            <span className="text-14 text-gray-11">{cadenceOf(plan)}</span>
+            <span className="text-14 text-gray-11">{cardOf(plan)?.cadence}</span>
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor={`${formId}-note`}>Note</Label>
+          <Label htmlFor={`${formId}-note`}>Note (optional)</Label>
           <Textarea id={`${formId}-note`} name="note" rows={3} maxLength={MAX_NOTE_LENGTH} />
         </div>
         {/* Honeypot: hidden from people and assistive tech; bots fill it in. */}

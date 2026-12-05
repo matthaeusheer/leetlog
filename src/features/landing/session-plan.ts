@@ -6,7 +6,11 @@ import { createClient, sessionUserId } from "@/lib/supabase/server";
  * Read from the session's token and the user's own profile (RLS): one cheap query, only
  * when signed in. Only for what a public page shows or labels, never for access.
  */
-export async function sessionPlan(): Promise<string | null> {
+export type UserPlan = "free" | "pro" | "lifetime";
+
+const USER_PLANS: readonly string[] = ["free", "pro", "lifetime"] satisfies UserPlan[];
+
+export async function sessionPlan(): Promise<UserPlan | null> {
   const userId = await sessionUserId();
   if (!userId) return null;
   const { data: profile } = await (await createClient())
@@ -14,5 +18,6 @@ export async function sessionPlan(): Promise<string | null> {
     .select("plan")
     .eq("user_id", userId)
     .maybeSingle();
-  return profile?.plan ?? null;
+  const plan = profile?.plan;
+  return plan && USER_PLANS.includes(plan) ? (plan as UserPlan) : null;
 }

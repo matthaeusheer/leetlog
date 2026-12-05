@@ -116,13 +116,15 @@ describe("Server Actions and the demo", () => {
     }
   });
 
-  it("keeps the public list to existing actions that write only anonymous rows", () => {
+  // A tripwire on the action's own text, not proof: the table holding no user id column
+  // (its migration) is what keeps the rows anonymous.
+  it("keeps the public list to existing actions that write through the admin client", () => {
     const all = serverFiles.flatMap((path) => exportedFunctions(readFileSync(path, "utf8")));
     for (const name of PUBLIC) {
       const fn = all.find((candidate) => candidate.name === name);
       expect(fn, `${name} no longer exists`).toBeDefined();
       expect(fn?.body, `${name} writes without the admin client`).toContain("createAdminClient()");
-      expect(fn?.body, `${name} stores a user id`).not.toMatch(/user_?id/i);
+      expect(fn?.body, `${name} mentions a user id`).not.toMatch(/user_?id/i);
     }
   });
 });
