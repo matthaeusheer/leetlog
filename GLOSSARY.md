@@ -244,8 +244,32 @@ _Avoid_: Test user, test account, fixture, dummy account, fake user, impersonati
 ## Insights
 
 **Insights**:
-What the owner reads about how LeetLog is doing, on two dashboards: the **Business dashboard** (Sign-ups, Logins, Customers, Revenue) and the **Technical dashboard** (availability, performance, App errors, database health). One of each, with the environment as a choice on the dashboard.
+What the owner reads about how LeetLog is doing, on three dashboards: the **Business dashboard** (Sign-ups, Logins, Customers, Revenue), the **Technical dashboard** (availability, performance, App errors, database health), both with the environment as a choice, and the **Code Insights dashboard** (how the code is delivered).
 _Avoid_: Analytics (suggests tracking visitors), metrics (too narrow), reports
+
+**Code Insights dashboard**:
+How LeetLog's code reaches users: the four DORA metrics (Deployment Frequency, Lead Time for Changes, Change Failure Rate, Failed Deployment Recovery Time), then PRs, PR size, PR cycle time, open PRs, Lines of code and the main pipeline. Read over the last 30 days.
+_Avoid_: Engineering metrics, dev stats, velocity
+
+**Production deployment**:
+One attempt to deploy a Release to Production. It succeeds or fails; several attempts at one Release are several Production deployments.
+_Avoid_: Deploy (also used for Test), release (a Release is what triggers it)
+
+**Failed deployment**:
+A Production deployment that failed, or a successful one that an Incident is attributed to. It is recovered when Production is good again: the next successful Production deployment, or the Incident's close.
+_Avoid_: Broken release, outage
+
+**Incident**:
+Something broken in Production that users could notice, recorded as a GitHub issue labelled `incident`. It is attributed to the latest successful Production deployment before it was opened.
+_Avoid_: Bug (most bugs are not incidents), outage
+
+**Lead time**:
+How long a change takes from its first commit to the first successful Production deployment that contains it. Measured per merged PR.
+_Avoid_: Cycle time (that is PR opened to merged), delivery time
+
+**Lines of code**:
+Lines of text we write and maintain on `main`, by Code area (App, Tests, Database, Extension, Ops & Scripts, Docs). Library content, lockfiles, generated files and binaries are not code.
+_Avoid_: LOC count of everything, codebase size
 
 **Seeded account**:
 A Persona or the Demo user: an account the deploy creates, not a person. Business numbers leave them out.
