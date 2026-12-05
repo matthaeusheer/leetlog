@@ -43,6 +43,7 @@ describe("RLS audit: every table in public", () => {
         "telemetry_events",
         "assessments",
         "assessment_users",
+        "price_feedback",
       ]),
     );
   });
