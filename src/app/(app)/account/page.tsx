@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
@@ -11,7 +10,6 @@ import { BillingButtons } from "@/features/billing/billing-buttons";
 import { isPersonaAdmin } from "@/lib/auth/persona-env";
 import { billingView } from "@/lib/billing/policy";
 import { DEV_PERSONAS } from "@/lib/dev-personas";
-import { MCP_PATH, publicOrigin } from "@/lib/mcp/oauth";
 import { oauthServerEnabled } from "@/lib/mcp/supabase-auth";
 import { isStripeTestMode } from "@/lib/stripe/mode";
 import { requireUser } from "@/lib/supabase/server";
@@ -40,7 +38,6 @@ export default async function AccountPage({
     loadConnectedAgents(supabase),
     oauthServerEnabled(),
   ]);
-  const mcpUrl = `${publicOrigin("https://leetlog.dev", await headers())}${MCP_PATH}`;
   const view = billingView(profile ?? { plan: "free", stripe_customer_id: null });
   const isAdmin = isPersonaAdmin(user.email);
   const notice = checkout ? CHECKOUT_MESSAGES[checkout] : undefined;
@@ -99,10 +96,9 @@ export default async function AccountPage({
           <CardBody
             title="Connected agents"
             description={
-              <>
-                Let Claude or another agent read and change your log: add{" "}
-                <code className="font-mono text-13 text-gray-12">{mcpUrl}</code> as an MCP server.
-              </>
+              agents.length
+                ? "Agents you allowed to read and change your log."
+                : "None yet. Connect Claude or another MCP client under Settings → Connect an agent."
             }
           >
             <ConnectedAgents agents={agents} />

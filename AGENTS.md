@@ -26,6 +26,24 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 Read `docs/ui-rules.md` before any UI change.
 
+### Proof of work in PRs
+
+A PR that changes what a user sees shows it in its body under `## Screenshots`, so it can be reviewed without a demo.
+
+| Change | Show |
+|---|---|
+| New or changed screen | Each screen at 1280 and 390 px; light and dark where the page has both |
+| Changed screen | Before (`origin/main`) and after, side by side in a table |
+| Motion (animation, multi-step flow) | A GIF, or key frames in order |
+| Shared code (component, layout, tokens, CSS) | The other screens that use it, unchanged |
+| No visible change | One line: "No UI change" |
+
+- Capture: Playwright scripts, `deviceScaleFactor: 2`, cropped to what changed (`locator.screenshot`); seeded data only.
+- Before: run `origin/main` from a temporary worktree on its own port.
+- GIF: record with Playwright (`recordVideo`), then `ffmpeg -i in.webm -vf "fps=12,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" out.gif`.
+- Upload: `scripts/pr-assets.sh <pr-number> <files…>` prints the Markdown to paste.
+- Open every image before posting it.
+
 ### Writing docs
 
 Docs are for scanning: tables, one-line bullets and a Mermaid diagram wherever there is a flow, fragments over sentences, bare minimum words. Any prose paragraph gets the same treatment when you touch the doc. Example: `docs/concepts/environments-and-secrets.md`.

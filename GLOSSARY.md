@@ -93,7 +93,7 @@ _Avoid_: Guest, anonymous user, demo account
 ## Settings
 
 **Settings**:
-The page where a user changes how LeetLog looks and reads for them: Avatar, Display Name, Progress Goal, theme. Install app steps at the bottom. Separate from the Account page, which holds billing, data export and deletion.
+The page where a user changes how LeetLog looks and reads for them: Avatar, Display Name, Progress Goal, theme. Install app steps at the bottom, then Connect an agent (the MCP server's address and steps per client; only where Agents can connect, never in the Demo). Separate from the Account page, which holds billing, data export and deletion.
 _Avoid_: Preferences, profile page
 
 **Progress Goal**:

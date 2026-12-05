@@ -63,10 +63,11 @@ describe("Install app placement", () => {
   const settings = readFileSync("src/app/(app)/settings/page.tsx", "utf8");
   const account = readFileSync("src/app/(app)/account/page.tsx", "utf8");
 
-  it("ends the Settings page", () => {
+  it("ends the Settings page, followed only by Connect an agent", () => {
     const jsx = settings.slice(settings.indexOf("return ("));
     expect(jsx.indexOf("<InstallAppCard")).toBeGreaterThan(jsx.indexOf("<ThemeCard"));
     expect(jsx.slice(jsx.indexOf("<InstallAppCard"))).not.toMatch(/<Card\b/);
+    expect(jsx.indexOf("<ConnectAgentCard")).toBeGreaterThan(jsx.indexOf("<InstallAppCard"));
   });
 
   it("is gone from Account", () => {
