@@ -10,6 +10,7 @@ import { type GeneratedLog, generateLog, type Profile } from "./generate";
 import { HASH_MAP_PROBLEMS, knowledgeLinks, PATTERNS, TEMPLATES } from "./knowledge";
 import { DEMO_PROFILE, PERSONAS } from "./profiles";
 import { REFLECTIONS } from "./reflections";
+import { renderLogSql } from "./render";
 import { createRng, hashSeed } from "./rng";
 import { SUBMIT_CATALOG } from "./submit-catalog";
 
@@ -443,6 +444,21 @@ describe("committed seed SQL", () => {
   it("matches the generator (run `pnpm seed:generate`)", () => {
     expect(read(DEMO_SEED_PATH)).toBe(buildDemoSeed(read(DEMO_SEED_PATH)));
     expect(read(PERSONA_SEED_PATH)).toBe(buildPersonaSeed(read(PERSONA_SEED_PATH)));
+  });
+
+  it("keeps today's Submissions in the past: the day's last one at most now, the others the same gaps before it", () => {
+    const log = generateLog(DEMO_PROFILE);
+    const today = log.submissions.filter((s) => s.ago === 0);
+    expect(today.length).toBeGreaterThanOrEqual(2);
+    const sql = renderLogSql({ ...log, problems: [], attempts: [] });
+    // Each row carries the seconds until its day's last submit; the time is capped at now() minus that.
+    expect(sql.replace(/\s+/g, " ")).toContain(
+      "least((current_date - v.ago)::timestamptz + make_interval(secs => v.at), now() - make_interval(secs => v.lead + 120))",
+    );
+    const last = Math.max(...today.map((s) => s.at));
+    for (const s of today) {
+      expect(sql, s.externalId).toContain(`, ${s.ago}, ${s.at}, ${last - s.at}, '${s.externalId}'`);
+    }
   });
 
   it("inserts the Submissions of the demo and the seasoned personas, none for Newton or Emil", () => {
