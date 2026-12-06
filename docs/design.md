@@ -118,7 +118,7 @@ Color is spent where it carries meaning, and only once per row:
 4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `sheet-wide` (960px, the Attempt view), `col-xs/sm/md/lg` (table columns). Tracker: `col-*` per column, `cell` (6px cell padding), `table-min` (their sum, checked by `columns.test.ts`; fits 1280px beside the nav), `reflection-max` (the reflection editor's height cap), `num-1…4` (LeetCode number gutter in `ch`).
 
 ## Radius
-`rounded-chip` 4px · `rounded-control` 6px (inputs, buttons) · `rounded-card` 8px (cards, popovers, dialogs) · `rounded-full` only for the Attempt view's Submission chips on phones (and marketing pill buttons).
+`rounded-chip` 4px · `rounded-control` 6px (inputs, buttons, the Tracker's Reflection editor box: a field, though a popover) · `rounded-card` 8px (cards, popovers, dialogs) · `rounded-full` only for the Attempt view's Submission chips on phones (and marketing pill buttons).
 
 ## Elevation
 1px hairline borders on tables, sheets, cards and controls; none inside page headers or under section headings. One shadow, `shadow-popover`, used only for popovers, menus and dialogs. Cards have no shadow.
