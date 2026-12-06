@@ -210,3 +210,57 @@ describe("decideMerge", () => {
     });
   });
 });
+
+describe("improvement-feedback record PRs (ADR 0025)", () => {
+  const record: PullRequest = {
+    ...renovatePr,
+    number: 460,
+    headRefName: "improvement-feedback/451",
+    author: { login: "matthaeusheer-bot" },
+    labels: [{ name: "improvement-feedback" }],
+    files: [{ path: "docs/improvements/log.md" }, { path: "docs/improvements/lessons.md" }],
+  };
+  const reason = (pr: Partial<PullRequest>) => {
+    const d = decideMerge({ ...record, ...pr });
+    return d.merge ? null : d.reason;
+  };
+
+  it("merges a green record PR that changes only docs/improvements", () => {
+    expect(decideMerge(record)).toEqual({ merge: true });
+  });
+
+  it("refuses one opened by someone else", () => {
+    expect(reason({ author: { login: "matthaeusheer" } })).toMatch(
+      /opened by matthaeusheer, not matthaeusheer-bot/,
+    );
+  });
+
+  it("refuses one without the improvement-feedback label", () => {
+    expect(reason({ labels: [] })).toMatch(/not labelled improvement-feedback/);
+  });
+
+  it("refuses one that changes a file outside docs/improvements", () => {
+    expect(
+      reason({ files: [{ path: "docs/improvements/log.md" }, { path: "src/app/page.tsx" }] }),
+    ).toBe("src/app/page.tsx is outside docs/improvements/, the only place a record PR may change");
+  });
+
+  it("refuses a path that only starts like the folder", () => {
+    expect(reason({ files: [{ path: "docs/improvements-evil.md" }] })).toMatch(/outside/);
+  });
+
+  it("refuses one whose files are unknown or empty", () => {
+    expect(reason({ files: undefined })).toBe("the PR's changed files are unknown or empty");
+    expect(reason({ files: [] })).toBe("the PR's changed files are unknown or empty");
+  });
+
+  it("still requires green checks", () => {
+    expect(reason({ statusCheckRollup: [] })).toBe("no checks ran on the head commit");
+  });
+
+  it("does not restrict files on Renovate PRs", () => {
+    expect(decideMerge({ ...renovatePr, files: [{ path: "package.json" }] })).toEqual({
+      merge: true,
+    });
+  });
+});
