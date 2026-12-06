@@ -9,13 +9,14 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="2026-11-21">
+    <LegalPage title="Privacy Policy" updated="2026-12-06">
       <LegalSection title="What we collect">
         <p>We only collect what LeetLog needs to work:</p>
         <LegalList
           items={[
             "Your Google account email address, used to sign you in.",
             "What you add to LeetLog: your problems, attempts, templates and patterns.",
+            "When you use LeetLog: on which days, about how many minutes and how often you come back, so we can see what helps you practise.",
           ]}
         />
         <p>We do not sell your data or use it for advertising.</p>
