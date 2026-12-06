@@ -14,3 +14,10 @@ One entry per Improvement proposal, newest first. Written only by `/improvement-
 A revised proposal gets one entry per round, the latest on top.
 
 <!-- entries below -->
+
+## 2026-12-06 #464 Write the Reflection on its Tracker cell, without a Save button
+- **Verdict**: accepted
+- **What**: Reflection editor opens on the cell itself; Save button and "⌘↵ to save" line removed
+- **Why proposed**: owner's #442 example; one step, one button and one line fewer
+- **Owner**: "small improvement, not disruptive, makes UX cleaners, I like it"
+- **Lesson**: Make it easier, not bigger: now also "small and not disruptive"; Edit in place confirmed

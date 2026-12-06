@@ -4,8 +4,8 @@ The owner's steer for every Improvement proposal and every UI or feature change.
 
 ## Wanted
 
-- **Edit in place.** Write where the value is shown; no separate input field, dialog or extra click to start typing. (Owner's example: the Reflection input. #442)
-- **Make it easier, not bigger.** Fewer steps, fields and clicks beat new features. (#442)
+- **Edit in place.** Write where the value is shown; no separate input field, dialog or extra click to start typing. (Owner's example: the Reflection input. #442, #464)
+- **Make it easier, not bigger.** Small, non-disruptive cleanups that remove steps, fields and clicks beat new features. (#442, #464)
 
 ## Avoid
 
