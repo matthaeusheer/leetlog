@@ -66,3 +66,6 @@ __pycache__/
 # screenshots and proof-of-work captures go in PR bodies (scripts/pr-assets.sh), not the repo
 /screenshots/
 /docs/screenshots/
+
+# assessment worker bundle (ops/assessment/build.ts)
+/ops/assessment/dist
