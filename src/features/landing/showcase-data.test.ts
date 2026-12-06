@@ -3,8 +3,13 @@ import { describe, expect, it } from "vitest";
 import { keyIndex, nextIndex, SHOWCASE_QUOTE, SHOWCASE_VIEWS } from "./showcase-data";
 
 describe("showcase", () => {
-  it("shows the Dashboard and the Graph, same aspect ratio so nothing shifts", () => {
-    expect(SHOWCASE_VIEWS.map((view) => view.id)).toEqual(["dashboard", "graph"]);
+  it("shows the Dashboard, Tracker, Graph and Goal, same aspect ratio so nothing shifts", () => {
+    expect(SHOWCASE_VIEWS.map((view) => view.id)).toEqual([
+      "dashboard",
+      "tracker",
+      "graph",
+      "goal",
+    ]);
     const [first, ...rest] = SHOWCASE_VIEWS;
     for (const view of rest) expect(view.width / view.height).toBe(first.width / first.height);
   });

@@ -382,7 +382,7 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 
 **Hero**: headline and the "Start free" (`/login?mode=signup`) and "See it in action" (`#product-shot`, only when signed out and the demo is off) pills on the left; signed in, just "Open app" (with `DEMO_ENABLED`, a "Try the demo" pill (`/demo`) replaces "See it in action"; the landing nav gets the same link from `sm`; the showcase below keeps `#product-shot`), the app icon's "L" without its box in the centre (solid black, no rim, lit from behind by the heatmap lamp), the pitch on the right in `gray-12` as four short stacked lines ("Explore patterns. / Build templates. / Connect it all. / Become a LeetCode mastermind."). Below `lg` it is one screen tall (`min-h-hero-screen`) and stacks: headline at the top, the mark in the middle of the screen, then the pills and the pitch. No logo strip.
 
-**Landing showcase** (no heading, `aria-label="Product tour"`, `src/features/landing/showcase.tsx`, content in `showcase-data.ts`): the Dashboard and the Graph in one browser frame, then a dot per view and a quote.
+**Landing showcase** (no heading, `aria-label="Product tour"`, `src/features/landing/showcase.tsx`, content in `showcase-data.ts`): the Dashboard, Tracker, Graph and Goal in one browser frame, then a dot per view and a quote.
 - Views stacked in one grid cell, cross-fade (500ms): the frame never changes size (explicit `width`/`height`, `next/image`, lazy).
 - Turns every 6s (`SHOWCASE_INTERVAL_MS`) only while on screen, tab visible, nothing inside hovered or focused, motion allowed; picking a view restarts the interval.
 - Dots: a `tablist` (`role="tab"`, `aria-label="Show the Dashboard"`, arrow keys / Home / End).
@@ -390,8 +390,8 @@ The public pages (`/home`, `/privacy`, `/terms`, built from `src/features/landin
 - Frame: 3:2, as wide as the screen's height allows (`max-w-showcase` = `(100dvh − 4rem nav − 5rem room) × 1.5`, at most the column): fits a 1280x800 or 1440x900 laptop.
 
 Images: a real signed-in user, not the Demo (its banner and "Create account" are not the product).
-- Persona: Peter (display name "Peter"; Easy, Medium and Hard solve times falling and converging over the 14 weeks: the profile's `pace`).
-- Re-capture after persona data or app UI changes: a server with `NEXT_PUBLIC_DEV_LOGIN=true` (`pnpm demo:serve`, or `next dev` with `ALLOWED_EMAILS` empty) on the local stack. With `next dev` use `localhost`: it blocks its dev resources for `127.0.0.1`.
+- Persona: Peter (display name "Peter"; on the Assessment allowlist, so Goal shows; Easy, Medium and Hard solve times falling and converging over the 14 weeks: the profile's `pace`).
+- Re-capture after persona data or app UI changes: a server with `NEXT_PUBLIC_DEV_LOGIN=true` and `FEEDBACK_GITHUB_APP_ID` / `FEEDBACK_GITHUB_APP_PRIVATE_KEY` set (placeholders; the nav then shows Feedback) (`pnpm demo:serve`, or `next dev` with `ALLOWED_EMAILS` empty) on the local stack. With `next dev` use `localhost`: it blocks its dev resources for `127.0.0.1`.
 - Only Peter's profile changed: re-seed just him with `leetlog.only_persona` (command in the `supabase/seed.sql` header).
 
 ```
@@ -404,12 +404,12 @@ node scripts/capture-showcase.mjs http://localhost:<port> [--persona peter@leetl
 | Theme | Dark, through the app's `leetlog-theme` setting |
 | Viewport | 1440x960 (3:2) at 2x: 2880x1920 |
 | Dashboard | Scrolled so the heatmap card is at the top: Topics, Recent, Solve time trend below; fails if the chart is not wholly in view |
-| Hidden | Only the framework's dev badge |
-| Checks | No demo banner, a user menu; both views rendered before either is written |
-| Output | `public/landing/showcase-dashboard.webp`, `showcase-graph.webp` (WebP 80, about 130 and 70 KB), all or nothing, in this repo whatever the current directory |
+| Hidden | Only the framework's dev badge; nothing focused (no autofocus ring); platform reads as Mac (⌘K) |
+| Checks | No demo banner, a user menu, Feedback in the nav; every view rendered before any is written |
+| Output | `public/landing/showcase-{dashboard,tracker,graph,goal}.webp` (WebP 80, 70–180 KB each), all or nothing, in this repo whatever the current directory |
 | URL | Required; 127.0.0.1 or localhost; port 3000 (the demo server) needs `--allow-demo-port` |
 
-- Same size for both views: the frame never shifts.
+- Same size for every view: the frame never shifts.
 - Deterministic: Graph seeded, 300 fixed ticks; Dashboard shows relative dates, streak and year, so same day + same data + same sharp = same bytes.
 - A dev server caches optimised images in `.next/dev/cache/images`: delete it to see replaced files.
 - Look at the images before committing.

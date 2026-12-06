@@ -10,8 +10,8 @@ import { tintColor } from "@/lib/tints";
 
 /** The drawing is 100 x 100 per lane and stretches to the box; strokes keep their width. */
 const SIZE = 100;
-/** More month labels than this crowd a phone: every other one shows there. */
-const PHONE_TICKS = 6;
+/** More label characters than this crowd a phone (5 months fit): every other one shows there. */
+const PHONE_CHARS = 15;
 
 type Active = { lane: number; week: number };
 
@@ -96,6 +96,7 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
     return { line, area, empty };
   });
   const ticks = investmentTicks(weeks);
+  const crowded = ticks.reduce((sum, tick) => sum + tick.label.length, 0) > PHONE_CHARS;
 
   function open(lane: number, week: number) {
     setActive({ lane, week });
@@ -249,8 +250,10 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
             <span
               key={`${label} ${at}`}
               className={cn(
-                "-translate-x-1/2 absolute bottom-0",
-                ticks.length > PHONE_TICKS && index % 2 === 1 && "max-sm:hidden",
+                "absolute bottom-0 whitespace-nowrap",
+                // A label on an edge stays inside the axis.
+                at === 0 ? "" : at === 1 ? "-translate-x-full" : "-translate-x-1/2",
+                crowded && (ticks.length - 1 - index) % 2 === 1 && "max-sm:hidden",
               )}
               style={{ left: `${at * 100}%` }}
             >

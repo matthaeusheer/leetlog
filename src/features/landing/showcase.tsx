@@ -47,8 +47,8 @@ export function BrowserFrame({
 }
 
 /**
- * "See it in action" (the hero's `#product-shot` anchor): the Dashboard and
- * the Graph in one browser frame, switching every few seconds, with a dot per
+ * "See it in action" (the hero's `#product-shot` anchor): the Dashboard, Tracker,
+ * Graph and Goal in one browser frame, switching every few seconds, with a dot per
  * view and a quote underneath. It only turns while on screen, the tab is
  * visible, nothing inside is hovered or focused, and motion is allowed. All
  * views are stacked in one grid cell, so the frame never changes size.
