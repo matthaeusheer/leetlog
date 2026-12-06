@@ -91,8 +91,8 @@ Under Recent (`SolveTimeChart`):
 - No data: no chart.
 
 ### Investment & Solve Time (Dashboard)
-- **Investment** (`InvestmentChart`): ridgeline, one lane per Topic in Topic order; area `solid` tint at 30 percent, 1.5px `line` edge, monotone curve. One scale for all lanes: the highest weekly share fills a lane.
-- Weeks without any Attempt: empty, the curve bridges them; no tooltip there.
+- **Investment** (`InvestmentChart`): ridgeline, one lane per Topic in Topic order; area `solid` tint at 30 percent, 1.5px `line` edge, monotone curve. Height = the Topic's Attempts that week (counts, not shares: a share makes 2 Attempts in a quiet week look like 20). One scale for all lanes: the busiest Topic-week fills a lane.
+- Weeks without Attempts in a Topic: zero, never bridged. Weeks without any Attempt: no tooltip.
 - Untouched Topic: flat `gray-6` baseline, name in `gray-9`. Months only on the axis; every other month below `sm` past six. No legend.
 - **Speed** (`SpeedTable`): compact, median per Topic × difficulty. Cell vs the difficulty's own median: below 0.8 green, 1.25+ amber, 1.75+ red (`tint-chip`), else plain. Under 2 solves: plain. None: `–` in `gray-8`.
 - Tooltips on data only (`useChartTooltip`; one shows at a time). Keyboard: one tab stop per chart, arrows move.
