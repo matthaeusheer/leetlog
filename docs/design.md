@@ -49,7 +49,7 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 | 12 | Primary text |
 
 - **Accent** (blue): `accent` (solid), `accent-text`, `accent-subtle`. Focus rings, selection, links. Nothing else.
-  - Tracker cells: one indicator for every cell, a 2px inset `accent` ring, on keyboard focus and while its picker or editor is open (`cellTriggerClass`, `cellRingClass`). Never under Done/Retry: on their row the Reflection ends where they begin (`row-done`).
+  - Tracker cells: one indicator for every cell, a 2px inset `accent` ring, on keyboard focus and while its picker or editor is open (`cellTriggerClass`, `cellRingClass`). Reflection: its open box covers the cell and is the one outline (1px `accent` ring, `rounded-control`; no field border, no cell ring). Never under Done/Retry: on their row the Reflection ends where they begin (`row-done`).
   - Dropdown cells (Topic, Difficulty, Solved?): a letter typed on the focused cell opens it with that letter searched; best match preselected (`y` + Enter = Yes). Plain focus opens nothing; `g` + key needs the focus off the cell.
 - **Semantic states**: `danger`, `danger-subtle`, `warning` (overdue dates). Never used for data.
 - Every color has a light value (`:root`) and a dark value (`.dark` on `<html>`).
