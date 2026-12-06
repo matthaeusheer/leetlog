@@ -26,7 +26,7 @@ import type { SkillsData } from "./queries";
 import { SpeedTable } from "./speed-table";
 import { useSkillsRange } from "./use-skills-range";
 
-const months = (range: SkillRange) => `${range} months`;
+const months = (range: SkillRange) => (range === "all" ? "All time" : `${range} months`);
 
 function RangeSelect({
   range,
@@ -46,7 +46,9 @@ function RangeSelect({
       <DropdownMenuContent align="end">
         <DropdownMenuRadioGroup
           value={String(range)}
-          onValueChange={(value) => onChange(Number(value) as SkillRange)}
+          onValueChange={(value) =>
+            onChange(SKILL_RANGES.find((option) => String(option) === value) ?? range)
+          }
         >
           {SKILL_RANGES.map((option) => (
             <DropdownMenuRadioItem key={option} value={String(option)}>
@@ -116,7 +118,7 @@ export function InvestmentCard({ data, today }: { data: SkillsData; today: strin
   return (
     <Card>
       <CardHeader
-        title="Investment"
+        title="Investment & Solve Time"
         action={
           <div className={cn(range === null && "invisible")}>
             <RangeSelect range={range ?? DEFAULT_RANGE} onChange={setRange} />

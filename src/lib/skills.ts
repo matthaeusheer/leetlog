@@ -1,22 +1,28 @@
 import { addDays, daysBetween } from "./dates";
 import { DIFFICULTIES, type Difficulty, type SolveStatus } from "./enums";
-import { isTimedSolve, percentile } from "./solve-time";
+import { isTimedSolve, monthTicks, percentile } from "./solve-time";
 import type { Tint } from "./tints";
 
 /**
  * Skills (GLOSSARY.md): Investment and Speed over a range of whole weeks that
- * ends today. Reasons: docs/specs/skills-grill.md.
+ * ends today: 3, 6 or 12 months, or all time. Reasons: docs/specs/skills-grill.md.
  */
-export const SKILL_RANGES = [3, 6, 12] as const;
+export const SKILL_RANGES = [3, 6, 12, "all"] as const;
 export type SkillRange = (typeof SKILL_RANGES)[number];
 export const DEFAULT_RANGE: SkillRange = 6;
-/** The widest range, which the server reads. */
-export const WIDEST_RANGE: SkillRange = 12;
+
+/** A range as remembered in the browser ("3", "6", "12" or "all"); the default for anything else. */
+export function parseSkillRange(stored: string | null): SkillRange {
+  return SKILL_RANGES.find((range) => String(range) === stored) ?? DEFAULT_RANGE;
+}
 
 export const WEEK_DAYS = 7;
 /** Speed's second group: each Topic and difficulty's latest this many solves. */
 export const RECENT_SOLVES = 10;
-const WEEKS: Record<SkillRange, number> = { 3: 13, 6: 26, 12: 52 };
+const WEEKS: Record<Exclude<SkillRange, "all">, number> = { 3: 13, 6: 26, 12: 52 };
+/** All time never draws fewer weeks than the shortest range, nor more buckets than the widest. */
+const MIN_WEEKS = WEEKS[3];
+const MAX_BUCKETS = WEEKS[12];
 
 export type SkillRow = {
   date: string;
@@ -45,31 +51,50 @@ function withNoTopic(topics: SkillTopic[], has: (id: string) => boolean): SkillT
   return has(NO_TOPIC.id) ? [...topics, NO_TOPIC] : topics;
 }
 
-/** First day of the range's first week. */
-export function rangeStart(today: string, range: SkillRange): string {
-  return addDays(today, 1 - WEEKS[range] * WEEK_DAYS);
+/** The range's buckets: `days` long each, from `start`, the last one ending today. */
+export type Span = { start: string; buckets: number; days: number };
+
+/**
+ * A month range is weekly. All time starts at the week of the first Attempt; past a year
+ * its weeks group into buckets of 2, 3, ... weeks, so it never has more buckets than
+ * 12 months has weeks. `null` for all time without any Attempt.
+ */
+export function skillSpan(rows: SkillRow[], range: SkillRange, today: string): Span | null {
+  if (range !== "all") {
+    const buckets = WEEKS[range];
+    return { start: addDays(today, 1 - buckets * WEEK_DAYS), buckets, days: WEEK_DAYS };
+  }
+  let first: string | null = null;
+  for (const row of rows) if (row.date <= today && (!first || row.date < first)) first = row.date;
+  if (!first) return null;
+  const weeks = Math.max(Math.floor(daysBetween(first, today) / WEEK_DAYS) + 1, MIN_WEEKS);
+  const size = Math.ceil(weeks / MAX_BUCKETS);
+  const buckets = Math.ceil(weeks / size);
+  const days = size * WEEK_DAYS;
+  return { start: addDays(today, 1 - buckets * days), buckets, days };
 }
 
-/** Week index of a date in the range, or -1 outside it. */
-function weekOf(date: string, today: string, range: SkillRange): number {
-  const index = Math.floor(daysBetween(rangeStart(today, range), date) / WEEK_DAYS);
-  return index >= 0 && index < WEEKS[range] ? index : -1;
+/** Bucket index of a date in the span, or -1 outside it. */
+function bucketOf(date: string, span: Span): number {
+  const index = Math.floor(daysBetween(span.start, date) / span.days);
+  return index >= 0 && index < span.buckets ? index : -1;
 }
 
-/** Each Topic's share of every week's Attempts; `null` with no Attempt in the range. */
+/** Each Topic's share of every bucket's Attempts; `null` with no Attempt in the range. */
 export function investment(
   rows: SkillRow[],
   topics: SkillTopic[],
   range: SkillRange,
   today: string,
 ): Investment | null {
-  const count = WEEKS[range];
-  const start = rangeStart(today, range);
+  const span = skillSpan(rows, range, today);
+  if (!span) return null;
+  const { start, buckets: count, days } = span;
   const totals = new Array<number>(count).fill(0);
   const counts = new Map<string, number[]>();
   const known = new Set(topics.map((topic) => topic.id));
   for (const row of rows) {
-    const week = weekOf(row.date, today, range);
+    const week = bucketOf(row.date, span);
     if (week < 0) continue;
     totals[week] += 1;
     const key = topicKey(row, known);
@@ -87,11 +112,35 @@ export function investment(
   });
   return {
     weeks: totals.map((total, index) => {
-      const from = addDays(start, index * WEEK_DAYS);
-      return { from, to: addDays(from, WEEK_DAYS - 1), total };
+      const from = addDays(start, index * days);
+      return { from, to: addDays(from, days - 1), total };
     }),
     lanes: withNoTopic(topics, (id) => counts.has(id)).map(lane),
   };
+}
+
+/** More month labels than this crowd the axis: only past a year (All time). */
+const MAX_TICKS = 13;
+/** Steps that keep January and spread evenly over a year. */
+const TICK_STEPS = [2, 3, 4, 6, 12];
+
+/**
+ * Month labels under the Investment chart. Past 13 months only every 2nd, 3rd, 4th, ...
+ * month keeps its label, January always among them and named by its year.
+ */
+export function investmentTicks(weeks: Week[]): { label: string; at: number }[] {
+  if (!weeks.length) return [];
+  const days = daysBetween(weeks[0].from, weeks[0].to) + 1;
+  const ticks = monthTicks(weeks, days);
+  if (ticks.length <= MAX_TICKS) return ticks;
+  const step = TICK_STEPS.find((each) => ticks.length / each <= MAX_TICKS) ?? 12;
+  const axis = daysBetween(weeks[0].from, weeks[weeks.length - 1].from);
+  return ticks.flatMap((tick) => {
+    const first = addDays(weeks[0].from, Math.round(tick.at * axis + (days - 1) / 2));
+    const month = Number(first.slice(5, 7)) - 1;
+    if (month % step) return [];
+    return [month ? tick : { ...tick, label: first.slice(0, 4) }];
+  });
 }
 
 export type SpeedCell = { median: number; count: number; low: number; high: number };
@@ -157,8 +206,10 @@ export function speed(
   range: SkillRange,
   today: string,
 ): Speed | null {
+  const span = skillSpan(rows, range, today);
+  if (!span) return null;
   return speedOf(
-    timed(rows).filter((row) => weekOf(row.date, today, range) >= 0),
+    timed(rows).filter((row) => bucketOf(row.date, span) >= 0),
     topics,
   );
 }

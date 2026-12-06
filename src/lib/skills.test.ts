@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { investment, recentSpeed, type SkillRow, speed, speedLevel } from "./skills";
+import {
+  investment,
+  investmentTicks,
+  parseSkillRange,
+  recentSpeed,
+  type SkillRow,
+  skillSpan,
+  speed,
+  speedLevel,
+} from "./skills";
+import { monthTicks } from "./solve-time";
 
 const today = "2026-12-05";
 const topics = [
@@ -137,6 +147,87 @@ describe("speed", () => {
 
   it("is null with no solve in the range", () => {
     expect(speed([row(today, "arrays", { solved: "No" })], topics, 3, today)).toBeNull();
+  });
+});
+
+describe("parseSkillRange", () => {
+  it("reads every range as stored, the old numbers included", () => {
+    expect(["3", "6", "12", "all"].map(parseSkillRange)).toEqual([3, 6, 12, "all"]);
+  });
+
+  it("falls back to 6 months for anything else", () => {
+    expect([null, "", "0", "24", "All"].map(parseSkillRange)).toEqual([6, 6, 6, 6, 6]);
+  });
+});
+
+describe("All time", () => {
+  const old = row("2024-12-05", "trees", { minutes: 50 });
+
+  it("starts at the week of the first Attempt, weekly up to a year", () => {
+    const result = investment(
+      [row(today, "arrays"), row("2026-07-08", "trees")],
+      topics,
+      "all",
+      today,
+    );
+    expect(result?.weeks).toHaveLength(22);
+    expect(result?.weeks[0]).toMatchObject({ from: "2026-07-05", to: "2026-07-11", total: 1 });
+    expect(result?.weeks.at(-1)).toMatchObject({ from: "2026-11-29", to: today, total: 1 });
+  });
+
+  it("never draws fewer weeks than 3 months", () => {
+    expect(skillSpan([row(today, "arrays")], "all", today)).toEqual(skillSpan([], 3, today));
+  });
+
+  it("groups weeks past a year, so no more buckets than 12 months has weeks", () => {
+    const span = skillSpan([row(today, "arrays"), old], "all", today);
+    expect(span).toEqual({ start: "2024-12-01", buckets: 35, days: 21 });
+    const result = investment([row(today, "arrays"), old], topics, "all", today);
+    expect(result?.weeks[0]).toMatchObject({ from: "2024-12-01", to: "2024-12-21", total: 1 });
+    expect(result?.weeks.at(-1)).toMatchObject({ from: "2026-11-15", to: today, total: 1 });
+  });
+
+  it("counts Attempts and solves older than 12 months", () => {
+    const rows = [row(today, "trees", { minutes: 10 }), old];
+    expect(investment(rows, topics, 12, today)?.weeks.reduce((sum, w) => sum + w.total, 0)).toBe(1);
+    expect(speed(rows, topics, 12, today)?.rows[1].cells.Medium?.count).toBe(1);
+    expect(speed(rows, topics, "all", today)?.rows[1].cells.Medium).toMatchObject({
+      count: 2,
+      median: 30,
+    });
+  });
+
+  it("is null without any Attempt", () => {
+    expect(skillSpan([], "all", today)).toBeNull();
+    expect(investment([], topics, "all", today)).toBeNull();
+    expect(speed([], topics, "all", today)).toBeNull();
+  });
+});
+
+describe("investmentTicks", () => {
+  it("labels every month up to a year", () => {
+    const weeks = investment([row(today, "arrays")], topics, 12, today)?.weeks ?? [];
+    expect(investmentTicks(weeks)).toEqual(monthTicks(weeks, 7));
+  });
+
+  it("past a year labels every other month, Januaries by their year", () => {
+    const weeks =
+      investment([row(today, "arrays"), row("2024-12-05", "trees")], topics, "all", today)?.weeks ??
+      [];
+    expect(investmentTicks(weeks).map((tick) => tick.label)).toEqual([
+      "2025",
+      "Mar",
+      "May",
+      "Jul",
+      "Sep",
+      "Nov",
+      "2026",
+      "Mar",
+      "May",
+      "Jul",
+      "Sep",
+      "Nov",
+    ]);
   });
 });
 

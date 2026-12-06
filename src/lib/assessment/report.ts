@@ -12,7 +12,7 @@ export const DIFFICULTIES = ["Easy", "Medium", "Hard"] as const;
 
 export const ReportSchema = z.strictObject({
   v: z.literal(1),
-  /** 2–3 sentences. */
+  /** The road to the goal: 3–4 short sentences. */
   summary: text(800),
   /** Each Topic's standing, with a note. */
   topics: z

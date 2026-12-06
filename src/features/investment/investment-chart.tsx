@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useChartTooltip } from "@/features/dashboard/chart-tooltip";
 import { cn } from "@/lib/cn";
 import { formatDayOrdinal } from "@/lib/dates";
-import { type Investment, type Lane, WEEK_DAYS, type Week } from "@/lib/skills";
-import { monotonePath, monthTicks } from "@/lib/solve-time";
+import { type Investment, investmentTicks, type Lane, type Week } from "@/lib/skills";
+import { monotonePath } from "@/lib/solve-time";
 import { tintColor } from "@/lib/tints";
 
 /** The drawing is 100 x 100 per lane and stretches to the box; strokes keep their width. */
@@ -15,7 +15,7 @@ const PHONE_TICKS = 6;
 
 type Active = { lane: number; week: number };
 
-/** A week with its year (docs/design.md Dates): the 12-month range always crosses one. */
+/** A week (or All time's longer bucket) with its year (docs/design.md Dates): ranges cross years. */
 const dates = (week: Week) =>
   `${formatDayOrdinal(week.from)} – ${formatDayOrdinal(week.to)}, ${week.to.slice(0, 4)}`;
 const attempts = (count: number, total: number) =>
@@ -87,7 +87,7 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
     const area = `${line}L${points[points.length - 1].x} ${SIZE}L${points[0].x} ${SIZE}Z`;
     return { line, area };
   });
-  const ticks = monthTicks(weeks, WEEK_DAYS);
+  const ticks = investmentTicks(weeks);
 
   function open(lane: number, week: number) {
     setActive({ lane, week });

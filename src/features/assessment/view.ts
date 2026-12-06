@@ -53,6 +53,28 @@ export function topicGroups(topics: Report["topics"]) {
   })).filter((group) => group.topics.length > 0);
 }
 
+const topicKey = (topic: string) => topic.trim().toLowerCase();
+
+export type PlanBlock = {
+  /** The Focus Topic and why it was picked; null for the problems outside focus. */
+  focus: Report["focus"][number] | null;
+  problems: Report["next"];
+};
+
+/**
+ * The Plan: one block per Focus Topic in focus order, each with its Next problems, then the
+ * problems outside focus in one last block. With no Focus Topics, all problems in one block.
+ */
+export function planBlocks(focus: Report["focus"], next: Report["next"]): PlanBlock[] {
+  const keys = new Set(focus.map((item) => topicKey(item.topic)));
+  const blocks: PlanBlock[] = focus.map((item) => ({
+    focus: item,
+    problems: next.filter((problem) => topicKey(problem.topic) === topicKey(item.topic)),
+  }));
+  const rest = next.filter((problem) => !keys.has(topicKey(problem.topic)));
+  return rest.length > 0 ? [...blocks, { focus: null, problems: rest }] : blocks;
+}
+
 /**
  * A Next problem on LeetCode: by its catalog slug, else a slug from its name. Builds the URL here
  * rather than importing the catalog module, which this client-side file must not pull in.

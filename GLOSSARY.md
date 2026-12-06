@@ -251,22 +251,30 @@ _Avoid_: Grant, token, integration
 Something the user has not connected yet, found for an Agent: a Problem with Attempts but no Template or Pattern linked, a Template without a Problem, a Pattern without any link.
 _Avoid_: Orphan, missing link
 
-## Skills
+## Goal
 
-**Skills**:
-The page that shows where a user is strong and where the gaps are: Investment, Speed and, for Assessment users, the Assessment. One range (3, 6 or 12 months) drives it all. For everyone, the Demo included.
-_Avoid_: Insights (the owner's dashboards), analytics, stats page
+**Goal** (page):
+Assessment users only: their Interview goal on top, the Assessment below. Not in the Demo.
+_Avoid_: Skills (the old page name), Insights (the owner's dashboards)
+
+**Interview goal**:
+What the user practises for, in their own words, often with a date ("By the end of January, ready for a Google-level interview"). Edited in place on the Goal page; each Assessment plans for the goal it was made with.
+_Avoid_: Target, objective
+
+**Investment & Solve Time**:
+The Dashboard card with Investment and Speed side by side, one row per Topic. One range (3, 6, 12 months or All time) drives both. For everyone, the Demo included.
+_Avoid_: Skills, analytics, stats
 
 **Investment**:
 How a user's Attempts in a range spread over their Topics, week by week: each Topic's share of that week's Attempts, drawn as one lane per Topic. A flat lane is a Topic not touched.
 _Avoid_: Effort, activity (the Heatmap counts activity), focus
 
 **Speed**:
-The median Solve time per Topic and difficulty in the range, compared with the user's own median for that difficulty.
+The median Solve time per Topic and difficulty, in the range and over the latest 10 solves, compared with the user's own median for that difficulty.
 _Avoid_: Performance, pace (the Library's Pace limit)
 
 **Assessment**:
-A written judgment of a user's log by Claude on the owner's VM: a summary, each Topic's standing (Strong, Solid, Weak, Untouched), up to three Focus Topics, Next problems, and what changed since the previous one. Made only on request (Update), kept per user; the newest is shown. Only for Assessment users, never in the Demo. See ADR 0023.
+A written judgment of a user's log by Claude on the owner's VM: a summary (the road to the Interview goal: what ready means, where the user is now, problems and hours to go), each Topic's standing (Strong, Solid, Weak, Untouched), up to three Focus Topics, Next problems, and what changed since the previous one. Made only on request (Update), kept per user; the newest is shown. Only for Assessment users, never in the Demo. See ADR 0023.
 _Avoid_: Report, review, AI insights, analysis
 
 **Assessment user**:

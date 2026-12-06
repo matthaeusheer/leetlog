@@ -48,14 +48,20 @@ export async function loadAssessmentCard(supabase: ServerClient) {
   if (!state.allowed) return null;
   const now = new Date();
   const report = state.latest?.report;
-  const [date, requestedAt, catalog] = await Promise.all([
+  const [date, requestedAt, catalog, profile] = await Promise.all([
     state.latest?.finishedAt ? viewerDay(new Date(state.latest.finishedAt)) : null,
     state.open ? viewerClock(new Date(state.open.requestedAt)) : null,
     report ? loadLeetcodeCatalog() : [],
+    supabase.from("profiles").select("interview_goal").maybeSingle(),
   ]);
+  if (profile.error) throw profile.error;
+  const goal = profile.data?.interview_goal ?? null;
   const slugs = new Map(catalog.map((problem) => [problem.number, problem.slug]));
   return {
     state,
+    goal,
+    /** The goal changed since the shown Assessment: an Update would plan for the new one. */
+    goalChanged: state.latest !== null && (state.latest.goal ?? null) !== goal,
     now: now.toISOString(),
     /** When the shown Assessment was made, `DD.MM.YYYY`. */
     date: date && formatDate(date),

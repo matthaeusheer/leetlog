@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Standing } from "@/lib/assessment/report";
 import type { AssessmentState } from "./state";
-import { nextProblemUrl, topicGroups, updateStatus } from "./view";
+import { nextProblemUrl, planBlocks, topicGroups, updateStatus } from "./view";
 
 const NOW = new Date("2026-12-06T12:00:00Z");
 const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
@@ -83,6 +83,47 @@ describe("topicGroups", () => {
     expect(groups.map((group) => [group.label, group.topics.map((t) => t.topic)])).toEqual([
       ["Strong", ["Arrays & Hashing", "Stack"]],
       ["Weak", ["Graphs", "Tries"]],
+    ]);
+  });
+});
+
+describe("planBlocks", () => {
+  const focus = (topic: string) => ({ topic, why: "w" });
+  const problem = (number: number, topic: string) => ({
+    number,
+    name: `P${number}`,
+    difficulty: "Medium" as const,
+    topic,
+    why: "w",
+  });
+  const shape = (blocks: ReturnType<typeof planBlocks>) =>
+    blocks.map((block) => [block.focus?.topic ?? null, block.problems.map((p) => p.number)]);
+
+  it("puts each Focus Topic's problems under it, in focus order, the rest last", () => {
+    const blocks = planBlocks(
+      [focus("Graphs"), focus("1-D DP"), focus("Tries")],
+      [
+        problem(1, "1-D DP"),
+        problem(2, " graphs "),
+        problem(3, "Binary Search"),
+        problem(4, "1-d dp"),
+      ],
+    );
+    expect(shape(blocks)).toEqual([
+      ["Graphs", [2]],
+      ["1-D DP", [1, 4]],
+      ["Tries", []],
+      [null, [3]],
+    ]);
+  });
+
+  it("has no last block when every problem is in focus", () => {
+    expect(shape(planBlocks([focus("Graphs")], [problem(1, "Graphs")]))).toEqual([["Graphs", [1]]]);
+  });
+
+  it("is one unlabelled block without Focus Topics", () => {
+    expect(shape(planBlocks([], [problem(1, "Graphs"), problem(2, "Tries")]))).toEqual([
+      [null, [1, 2]],
     ]);
   });
 });

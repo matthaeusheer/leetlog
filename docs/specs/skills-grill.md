@@ -1,5 +1,7 @@
 # Skills page and Assessment: grill
 
+> Later changed: Investment and Speed moved to the Dashboard ("Investment & Solve Time", ranges incl. All time, Speed also over the last 10 solves); Skills became the Goal page (Interview goal + Assessment, Assessment users only).
+
 Asked for (user feedback): see where I am good and where I have gaps. (a) Which Topics I invested in recently: one line per Topic over time, normalized. (b) How fast I am per Topic and difficulty. Very clean. Then recommendations for the next Problems, which needs AI: an allowlisted board, analysed by an agent spawned on the owner's VM (no API pricing), polling for an Update request because the VM has no inbound, writing a structured Assessment and "what changed" back to Supabase.
 
 Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), **Architect** (seams, data, security, ADRs). Run autonomously; the owner answered three things.

@@ -98,24 +98,27 @@ export function SpeedTable({
         {/* A fixed table sizes its columns from here: the cells narrow, the Topic names get the rest. */}
         <colgroup>
           {labels ? <col /> : null}
-          {Array.from({ length: columns }, (_, column) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the columns never reorder
-            <col key={column} className="w-col-time" />
-          ))}
+          {groups.flatMap((group, index) => [
+            ...(index > 0 ? [<col key={`${group.label} gap`} className="w-4" />] : []),
+            ...DIFFICULTIES.map((difficulty) => (
+              <col key={`${group.label} ${difficulty}`} className="w-col-cell" />
+            )),
+          ])}
         </colgroup>
         <thead className="text-12">
           <tr className={cn("h-6", groups.length === 1 && "sr-only")}>
             {labels ? <td /> : null}
-            {groups.map((group, index) => (
+            {groups.flatMap((group, index) => [
+              ...(index > 0 ? [<td key={`${group.label} gap`} />] : []),
               <th
                 key={group.label}
                 scope="colgroup"
                 colSpan={DIFFICULTIES.length}
-                className={cn("font-normal text-gray-11", index > 0 && "border-gray-5 border-l")}
+                className="font-normal text-gray-11"
               >
                 {group.label}
-              </th>
-            ))}
+              </th>,
+            ])}
           </tr>
           <tr className="h-6">
             {labels ? (
@@ -123,15 +126,13 @@ export function SpeedTable({
                 <span className="sr-only">Topic</span>
               </th>
             ) : null}
-            {groups.flatMap((group, index) =>
-              DIFFICULTIES.map((difficulty, column) => (
+            {groups.flatMap((group, index) => [
+              ...(index > 0 ? [<td key={`${group.label} gap`} />] : []),
+              ...DIFFICULTIES.map((difficulty) => (
                 <th
                   key={`${group.label} ${difficulty}`}
                   scope="col"
-                  className={cn(
-                    "w-col-time px-0.5 text-center font-medium tint-text",
-                    index > 0 && column === 0 && "border-gray-5 border-l",
-                  )}
+                  className="px-px text-center font-medium tint-text"
                   style={tintStyle(difficultyTint[difficulty])}
                 >
                   <abbr title={difficulty} className="no-underline">
@@ -139,7 +140,7 @@ export function SpeedTable({
                   </abbr>
                 </th>
               )),
-            )}
+            ])}
           </tr>
         </thead>
         <tbody>
@@ -153,8 +154,9 @@ export function SpeedTable({
                   {topic.name}
                 </th>
               ) : null}
-              {groups.flatMap((group, index) =>
-                DIFFICULTIES.map((difficulty, offset) => {
+              {groups.flatMap((group, index) => [
+                ...(index > 0 ? [<td key={`${group.label} gap`} />] : []),
+                ...DIFFICULTIES.map((difficulty, offset) => {
                   const column = index * DIFFICULTIES.length + offset;
                   const cell = cells[index].get(topic.id)?.[difficulty] ?? null;
                   const level = speedLevel(cell, group.speed?.overall[difficulty] ?? null);
@@ -162,10 +164,7 @@ export function SpeedTable({
                   return (
                     <td
                       key={`${group.label} ${difficulty}`}
-                      className={cn(
-                        "px-0.5 pb-0.5 text-center align-bottom",
-                        index > 0 && offset === 0 && "border-gray-5 border-l",
-                      )}
+                      className="px-px pb-1 text-center align-bottom"
                     >
                       <span
                         data-cell={`${row}:${column}`}
@@ -173,7 +172,7 @@ export function SpeedTable({
                         aria-label={cellLabel(topic.name, group.label, difficulty, cell)}
                         tabIndex={stop === `${row}:${column}` ? 0 : -1}
                         className={cn(
-                          "inline-block w-full rounded-chip py-0.5 text-center",
+                          "inline-block w-full rounded-chip py-px text-center",
                           cell ? "text-gray-12" : "text-gray-8",
                           level && LEVEL_TINT[level] !== null && "tint-chip",
                         )}
@@ -188,12 +187,12 @@ export function SpeedTable({
                         onBlur={hide}
                         onKeyDown={(event) => onKeyDown(event, row, column)}
                       >
-                        {cell ? `${Math.round(cell.median)}m` : "–"}
+                        {cell ? Math.round(cell.median) : "–"}
                       </span>
                     </td>
                   );
                 }),
-              )}
+              ])}
             </tr>
           ))}
         </tbody>

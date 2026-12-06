@@ -8,6 +8,8 @@ import { NEETCODE_150 } from "@/lib/knowledge/neetcode150";
 
 /** What `assessment.snapshot(id)` returns. */
 export type Snapshot = {
+  /** The Interview goal the Assessment was requested under; null when the person set none. */
+  goal: string | null;
   today: string;
   topics: { name: string; position: number }[];
   problems: {
