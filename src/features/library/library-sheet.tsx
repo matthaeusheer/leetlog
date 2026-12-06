@@ -16,9 +16,8 @@ import {
 import type { Topic } from "@/lib/types";
 import type { LibraryDetail } from "./detail";
 import { AdoptPanel, CloseButton, ItemBodyView, RecallDoor, RelatedProblems } from "./item-panels";
+import { KIND_LABEL, KIND_LIST } from "./kind";
 import type { Teaser } from "./queries";
-
-const KIND = { template: "Template", pattern: "Pattern" } as const;
 
 /**
  * A Library item in the detail sheet over the Library list, read-only: the same shell, order and
@@ -38,12 +37,12 @@ export function LibrarySheet({
   onClose: () => void;
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
-  const noun = teaser.kind === "template" ? "templates" : "patterns";
+  const noun = KIND_LIST[teaser.kind];
 
   const head = (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1">
-        <Chip>{KIND[teaser.kind]}</Chip>
+        <Chip>{KIND_LABEL[teaser.kind]}</Chip>
         <Chip tint={topic?.hue ?? null}>{teaser.topic}</Chip>
       </div>
       <p className="text-14 text-gray-11">{teaser.summary}</p>
@@ -140,7 +139,7 @@ export function LibrarySheet({
         side="right"
         className={DETAIL_SHEET_CLASS}
         title={teaser.title}
-        description={`${KIND[teaser.kind]} from the Library, read-only`}
+        description={`${KIND_LABEL[teaser.kind]} from the Library, read-only`}
         onOpenAutoFocus={(event) => {
           // Read first: no field is grabbed (and no on-screen keyboard opens).
           event.preventDefault();

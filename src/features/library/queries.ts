@@ -1,9 +1,11 @@
 import "server-only";
 import { type LeetcodeProblem, loadLeetcodeCatalog } from "@/lib/knowledge/leetcode-catalog";
+import type { LibraryKind } from "@/lib/library/content";
 import { ADOPT_WINDOW_DAYS, type ItemState, itemState, unlockVia } from "@/lib/library/unlock";
 import type { ServerClient } from "@/lib/supabase/server";
+import { compareItems } from "./kind";
 
-export type LibraryKindName = "template" | "pattern";
+export type LibraryKindName = LibraryKind;
 
 /** What anyone signed in may read of an item: never the body (see `loadLibraryItem`). */
 export type Teaser = {
@@ -95,7 +97,7 @@ export type OverviewItem = Teaser & { state: ItemState };
 
 /** The Library page: every published item with where the user stands. */
 export async function loadLibraryOverview(supabase: ServerClient): Promise<OverviewItem[]> {
-  const items = await supabase.from("library_items").select(TEASER_COLUMNS).order("title");
+  const items = await supabase.from("library_items").select(TEASER_COLUMNS);
   if (items.error) throw items.error;
   const user = await loadUserState(supabase, [
     ...new Set((items.data as Teaser[]).flatMap((item) => item.related_leetcode)),
@@ -104,6 +106,7 @@ export async function loadLibraryOverview(supabase: ServerClient): Promise<Overv
   // stays reachable at its own URL, and shows again for an account that deleted the copy.
   return (items.data as Teaser[])
     .filter((item) => !(item.is_default && user.copies.has(item.id)))
+    .sort(compareItems)
     .map((item) => ({
       ...item,
       state: itemState({
@@ -181,13 +184,17 @@ export async function loadLibraryItem(
     full: (body.data as ItemBody | null) ?? null,
     via,
     recallText: recall.data?.recall_text ?? null,
-    related: teaser.related_leetcode.map((number) => ({
-      number,
-      title: byNumber.get(number)?.title ?? `LeetCode ${number}`,
-      slug: byNumber.get(number)?.slug ?? null,
-      problemId: user.problemByNumber.get(number)?.id ?? null,
-      attempts: user.problemByNumber.get(number)?.attempts ?? 0,
-    })),
+    related: teaser.related_leetcode.map((number) => {
+      const entry = byNumber.get(number);
+      const problem = user.problemByNumber.get(number);
+      return {
+        number,
+        title: entry?.title ?? `LeetCode ${number}`,
+        slug: entry?.slug ?? null,
+        problemId: problem?.id ?? null,
+        attempts: problem?.attempts ?? 0,
+      };
+    }),
     copy: user.copies.get(teaser.id) ?? null,
     adoptedAt: user.adoptedAt,
   };

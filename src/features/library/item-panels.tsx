@@ -24,6 +24,7 @@ import {
   whyProblem,
 } from "@/lib/library/unlock";
 import { adoptItem, recallItem } from "./actions";
+import { KIND_LIST } from "./kind";
 import type { ItemBody, LibraryKindName, RelatedProblem } from "./queries";
 
 /**
@@ -236,7 +237,7 @@ export function AdoptPanel({
   const [linked, setLinked] = useState(() => new Set(linkable.map((problem) => problem.id)));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const noun = kind === "template" ? "templates" : "patterns";
+  const noun = KIND_LIST[kind];
   const blocked = demo || left === 0;
 
   const adopt = () => {
