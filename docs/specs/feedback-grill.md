@@ -21,10 +21,10 @@ Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), 
 | # | Question | PM | UX | Architect | Decision |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Where does it go? | Where the owner triages: GitHub issues. | The form says it is public. | Public repo: no name, email or user id in the issue. | Public issue on `leetlog`, labels `customer-feedback` (+ kind). |
-| 2 | Under which name? | — | — | `matthaeusheer-bot`, classic token (`public_repo`), server-only `FEEDBACK_GITHUB_TOKEN`. A GitHub App is narrower but needs JWT minting. | Bot token. ⟲ revisit: a GitHub App with Issues + Contents only. |
+| 2 | Under which name? | — | — | A GitHub App (`leetlog-feedback[bot]`), installed on `leetlog` only with Issues + Contents. A classic bot token needs no setup but reaches every public repo the bot can. | GitHub App (owner's choice after the first demo). |
 | 3 | Kind? | Bug vs. idea saves triage time. | Optional chips, nothing preselected: a hint, never a gate. | Labels `bug` / `enhancement`; Other adds none. | Bug · Idea · Other, optional. |
 | 4 | Screenshot? | Yes: bugs are visual. One is enough. | Paste anywhere in the dialog, drop on it, or pick a file. Thumbnail with remove. | Shrunk in the browser (longest edge 1920 px, WebP; re-encode strips EXIF), ≤ 900 KB, magic bytes checked on the server. | One screenshot; paste, drop or pick. |
-| 5 | Who can send? | Signed-in users. | Hidden where it cannot work. | Not in the Demo; hidden when `FEEDBACK_GITHUB_TOKEN` is unset. | As Architect. |
+| 5 | Who can send? | Signed-in users. | Hidden where it cannot work. | Not in the Demo; hidden while the App's id or key is unset. | As Architect. |
 | 6 | Abuse? | Beta is invite-only; still, it posts under our name. | A clear message at the limit. | 5 per user per rolling 24 h, enforced in the database (`feedback` table). `@` mentions neutralised so nobody gets pinged. | As Architect. |
 | 7 | Out | Replies to the user, email, in-app status, feedback history, more than one screenshot. | — | — | Out of scope. |
 
@@ -33,9 +33,9 @@ Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), 
 | # | Question | PM | UX | Architect | Decision |
 | --- | --- | --- | --- | --- | --- |
 | 8 | Where is the button? | Findable without hunting. | Not a nav item (it is no page, has no `g` shortcut); not hidden in the account menu. A nav-styled "Feedback" at the rail's foot, directly above the account row, separate from the pages. Icon-only with tooltip on the narrow rail; in the phone drawer above the account. | Not in `NAV_ITEMS`. | As UX. |
-| 9 | The form? | Smallest thing that works. | Dialog "Send feedback": kind chips, textarea (focused; placeholder by kind), screenshot row, then one gray line "Posted publicly on GitHub, without your name." and **Send** (Cmd/Ctrl+Enter). No other text. | — | As UX. |
+| 9 | The form? | Smallest thing that works. | Dialog "Send feedback": kind chips, textarea (focused; placeholder by kind), screenshot row, then one gray line "This will create an anonymous GitHub issue." and **Send** (Cmd/Ctrl+Enter). No other text. | — | As UX. |
 | 10 | Text limits? | — | Send disabled while empty. | 1–5000 characters after trim; title = first line, ≤ 70 characters. | As Architect. |
-| 11 | Success? | Confirm it landed. | The dialog body becomes a check, "Thanks! We'll take a look.", "View on GitHub", Done. Next open: a fresh form. | Returns the issue URL. | As UX. |
+| 11 | Success? | Confirm it landed. | The dialog body becomes a check, "Thanks! We'll take a look.", a link "Issue #N on GitHub", Done. Next open: a fresh form. | Returns the issue URL. | As UX. |
 | 12 | Failure? | — | Text and screenshot kept; one red line; Send retries. At the limit: "That's 5 today. Try again tomorrow." | GitHub down → error, nothing recorded. | As UX. |
 | 13 | Closed with typed text? | — | Kept while the page is open (never lose typed work); cleared on success. | Component state. | As UX. |
 
