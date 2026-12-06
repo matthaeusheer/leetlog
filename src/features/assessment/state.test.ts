@@ -25,6 +25,7 @@ const row = (patch: Partial<AssessmentRow>): AssessmentRow => ({
   error: null,
   report,
   model: "claude-test",
+  goal: null,
   ...patch,
 });
 
@@ -42,7 +43,13 @@ describe("assessmentState", () => {
     const done = row({});
     expect(assessmentState(done, done)).toEqual({
       allowed: true,
-      latest: { id: "a", finishedAt: "2026-12-01T10:03:00Z", model: "claude-test", report },
+      latest: {
+        id: "a",
+        finishedAt: "2026-12-01T10:03:00Z",
+        model: "claude-test",
+        goal: null,
+        report,
+      },
       open: null,
       lastFailure: null,
     });

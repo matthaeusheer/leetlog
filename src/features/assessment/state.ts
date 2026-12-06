@@ -6,10 +6,18 @@ type Row = Database["public"]["Tables"]["assessments"]["Row"];
 /** The columns the page reads of an Assessment. */
 export type AssessmentRow = Pick<
   Row,
-  "id" | "status" | "requested_at" | "started_at" | "finished_at" | "error" | "report" | "model"
+  | "id"
+  | "status"
+  | "requested_at"
+  | "started_at"
+  | "finished_at"
+  | "error"
+  | "report"
+  | "model"
+  | "goal"
 >;
 export const ASSESSMENT_COLUMNS =
-  "id, status, requested_at, started_at, finished_at, error, report, model";
+  "id, status, requested_at, started_at, finished_at, error, report, model, goal";
 
 export type OpenStatus = "requested" | "running";
 
@@ -21,6 +29,8 @@ export type AssessmentState = {
     id: string;
     finishedAt: string | null;
     model: string | null;
+    /** The Interview goal it was requested under. */
+    goal: string | null;
     report: Report | null;
   } | null;
   /** The Update in flight, if any. */
@@ -51,6 +61,7 @@ export function assessmentState(
       id: latestDone.id,
       finishedAt: latestDone.finished_at,
       model: latestDone.model,
+      goal: latestDone.goal,
       report: parseReport(latestDone.report),
     },
     open: isOpen

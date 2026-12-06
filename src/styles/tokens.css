@@ -324,6 +324,8 @@
   --spacing-col-topic: 7.5rem; /* the "Arrays & Hashing" chip */
   --spacing-col-difficulty: 4rem; /* the "Difficulty" header */
   --spacing-col-time: 2.5rem;
+  /* One Solve time cell: two digits in a chip. */
+  --spacing-col-cell: 2.25rem;
   --spacing-col-solved: 6.75rem; /* "With solutions" */
   --spacing-col-links: 5.5rem; /* one truncated chip, then +N */
   --spacing-col-actions: 2rem; /* the "..." menu; Done and Retry float over the reflection */
@@ -453,6 +455,20 @@
 /* Tint utilities: set --h (and --k) via tintStyle(), see src/lib/tints.ts. */
 /* Full viewport height of the app area: the status bar inset and the demo banner (when shown,
    set as --demo-banner-h by `demo-shell`) take their own height out. */
+/* Assessment grids: section names left of their content; a Next problem's number, name,
+   difficulty; a Topic's chip, standing and note (on a phone the note goes below). */
+@utility grid-cols-assessment {
+  grid-template-columns: 8rem minmax(0, 1fr);
+}
+@utility grid-cols-assessment-problem {
+  grid-template-columns: 2rem minmax(0, 1fr) 4rem;
+}
+@utility grid-cols-assessment-topic {
+  grid-template-columns: 6rem minmax(0, 1fr);
+}
+@utility grid-cols-assessment-topic-row {
+  grid-template-columns: 10rem minmax(0, 1fr);
+}
 @utility h-viewport {
   height: calc(100dvh - var(--safe-top) - var(--demo-banner-h, 0px));
 }

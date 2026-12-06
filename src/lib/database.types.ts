@@ -53,6 +53,7 @@ export type Database = {
         Row: {
           error: string | null
           finished_at: string | null
+          goal: string | null
           id: string
           model: string | null
           report: Json | null
@@ -64,6 +65,7 @@ export type Database = {
         Insert: {
           error?: string | null
           finished_at?: string | null
+          goal?: string | null
           id?: string
           model?: string | null
           report?: Json | null
@@ -75,6 +77,7 @@ export type Database = {
         Update: {
           error?: string | null
           finished_at?: string | null
+          goal?: string | null
           id?: string
           model?: string | null
           report?: Json | null
@@ -549,6 +552,7 @@ export type Database = {
           created_at: string
           current_period_end: string | null
           is_demo: boolean
+          interview_goal: string | null
           plan: string
           progress_goal: string
           stripe_customer_id: string | null
@@ -564,6 +568,7 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           is_demo?: boolean
+          interview_goal?: string | null
           plan?: string
           progress_goal?: string
           stripe_customer_id?: string | null
@@ -579,6 +584,7 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           is_demo?: boolean
+          interview_goal?: string | null
           plan?: string
           progress_goal?: string
           stripe_customer_id?: string | null

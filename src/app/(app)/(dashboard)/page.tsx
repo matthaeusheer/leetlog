@@ -9,6 +9,8 @@ import { type DashboardData, loadDashboard } from "@/features/dashboard/queries"
 import { Recent } from "@/features/dashboard/recent";
 import { SolveTimeChart } from "@/features/dashboard/solve-time-chart";
 import { TopicCoverage } from "@/features/dashboard/topic-coverage";
+import { InvestmentCard } from "@/features/investment/investment-card";
+import { loadSkills, type SkillsData } from "@/features/investment/queries";
 import { showGetStartedBanner } from "@/lib/spotlight";
 import { activeDaysInYear, currentStreak, longestStreak } from "@/lib/stats";
 import { requireUser } from "@/lib/supabase/server";
@@ -20,7 +22,10 @@ export default async function DashboardPage() {
   const { supabase, kind } = await requireUser();
   const demo = kind === "demo";
   const today = await viewerToday();
-  const data = await loadDashboard(supabase, today);
+  const [data, skills] = await Promise.all([
+    loadDashboard(supabase, today),
+    loadSkills(supabase, today),
+  ]);
 
   return (
     <PageColumn>
@@ -37,13 +42,23 @@ export default async function DashboardPage() {
         {showGetStartedBanner({ problemCount: data.problemCount, demo }) ? (
           <GetStartedBanner />
         ) : null}
-        <Panels data={data} today={today} demo={demo} />
+        <Panels data={data} skills={skills} today={today} demo={demo} />
       </div>
     </PageColumn>
   );
 }
 
-function Panels({ data, today, demo }: { data: DashboardData; today: string; demo: boolean }) {
+function Panels({
+  data,
+  skills,
+  today,
+  demo,
+}: {
+  data: DashboardData;
+  skills: SkillsData;
+  today: string;
+  demo: boolean;
+}) {
   const activeDays = data.daily.map((entry) => entry.day);
   const year = today.slice(0, 4);
   return (
@@ -93,6 +108,11 @@ function Panels({ data, today, demo }: { data: DashboardData; today: string; dem
           ) : null}
         </div>
       </Card>
+      {data.problemCount ? (
+        <div className="xl:col-span-20">
+          <InvestmentCard data={skills} today={today} />
+        </div>
+      ) : null}
     </div>
   );
 }

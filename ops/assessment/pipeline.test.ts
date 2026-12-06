@@ -11,6 +11,7 @@ import {
 } from "./pipeline";
 
 const SNAPSHOT: Snapshot = {
+  goal: null,
   today: "2026-12-06",
   topics: [
     { name: "Arrays", position: 0 },

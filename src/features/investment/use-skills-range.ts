@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { DEFAULT_RANGE, SKILL_RANGES, type SkillRange } from "@/lib/skills";
+import { DEFAULT_RANGE, parseSkillRange, type SkillRange } from "@/lib/skills";
 
 const KEY = "leetlog-skills-range";
 const CHANGE_EVENT = "leetlog-skills-range-change";
@@ -11,8 +11,7 @@ let memory: SkillRange | null = null;
 function read(): SkillRange {
   if (memory) return memory;
   try {
-    const stored = Number(localStorage.getItem(KEY));
-    return SKILL_RANGES.find((range) => range === stored) ?? DEFAULT_RANGE;
+    return parseSkillRange(localStorage.getItem(KEY));
   } catch {
     return DEFAULT_RANGE;
   }

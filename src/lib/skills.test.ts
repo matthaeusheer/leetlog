@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { investment, type SkillRow, speed, speedLevel } from "./skills";
+import {
+  investment,
+  investmentTicks,
+  parseSkillRange,
+  recentSpeed,
+  type SkillRow,
+  skillSpan,
+  speed,
+  speedLevel,
+} from "./skills";
+import { monthTicks } from "./solve-time";
 
 const today = "2026-12-05";
 const topics = [
@@ -140,6 +150,87 @@ describe("speed", () => {
   });
 });
 
+describe("parseSkillRange", () => {
+  it("reads every range as stored, the old numbers included", () => {
+    expect(["3", "6", "12", "all"].map(parseSkillRange)).toEqual([3, 6, 12, "all"]);
+  });
+
+  it("falls back to 6 months for anything else", () => {
+    expect([null, "", "0", "24", "All"].map(parseSkillRange)).toEqual([6, 6, 6, 6, 6]);
+  });
+});
+
+describe("All time", () => {
+  const old = row("2024-12-05", "trees", { minutes: 50 });
+
+  it("starts at the week of the first Attempt, weekly up to a year", () => {
+    const result = investment(
+      [row(today, "arrays"), row("2026-07-08", "trees")],
+      topics,
+      "all",
+      today,
+    );
+    expect(result?.weeks).toHaveLength(22);
+    expect(result?.weeks[0]).toMatchObject({ from: "2026-07-05", to: "2026-07-11", total: 1 });
+    expect(result?.weeks.at(-1)).toMatchObject({ from: "2026-11-29", to: today, total: 1 });
+  });
+
+  it("never draws fewer weeks than 3 months", () => {
+    expect(skillSpan([row(today, "arrays")], "all", today)).toEqual(skillSpan([], 3, today));
+  });
+
+  it("groups weeks past a year, so no more buckets than 12 months has weeks", () => {
+    const span = skillSpan([row(today, "arrays"), old], "all", today);
+    expect(span).toEqual({ start: "2024-12-01", buckets: 35, days: 21 });
+    const result = investment([row(today, "arrays"), old], topics, "all", today);
+    expect(result?.weeks[0]).toMatchObject({ from: "2024-12-01", to: "2024-12-21", total: 1 });
+    expect(result?.weeks.at(-1)).toMatchObject({ from: "2026-11-15", to: today, total: 1 });
+  });
+
+  it("counts Attempts and solves older than 12 months", () => {
+    const rows = [row(today, "trees", { minutes: 10 }), old];
+    expect(investment(rows, topics, 12, today)?.weeks.reduce((sum, w) => sum + w.total, 0)).toBe(1);
+    expect(speed(rows, topics, 12, today)?.rows[1].cells.Medium?.count).toBe(1);
+    expect(speed(rows, topics, "all", today)?.rows[1].cells.Medium).toMatchObject({
+      count: 2,
+      median: 30,
+    });
+  });
+
+  it("is null without any Attempt", () => {
+    expect(skillSpan([], "all", today)).toBeNull();
+    expect(investment([], topics, "all", today)).toBeNull();
+    expect(speed([], topics, "all", today)).toBeNull();
+  });
+});
+
+describe("investmentTicks", () => {
+  it("labels every month up to a year", () => {
+    const weeks = investment([row(today, "arrays")], topics, 12, today)?.weeks ?? [];
+    expect(investmentTicks(weeks)).toEqual(monthTicks(weeks, 7));
+  });
+
+  it("past a year labels every other month, Januaries by their year", () => {
+    const weeks =
+      investment([row(today, "arrays"), row("2024-12-05", "trees")], topics, "all", today)?.weeks ??
+      [];
+    expect(investmentTicks(weeks).map((tick) => tick.label)).toEqual([
+      "2025",
+      "Mar",
+      "May",
+      "Jul",
+      "Sep",
+      "Nov",
+      "2026",
+      "Mar",
+      "May",
+      "Jul",
+      "Sep",
+      "Nov",
+    ]);
+  });
+});
+
 describe("speedLevel", () => {
   const at = (median: number, count = 2) => ({ median, count, low: median, high: median });
 
@@ -154,5 +245,40 @@ describe("speedLevel", () => {
   it("is untinted below 2 solves", () => {
     expect(speedLevel(at(60, 1), 20)).toBeNull();
     expect(speedLevel(null, 20)).toBeNull();
+  });
+});
+
+describe("recentSpeed", () => {
+  it("takes each Topic and difficulty's latest solves, however old", () => {
+    const rows = [
+      row("2025-01-01", "arrays", { minutes: 90 }),
+      ...Array.from({ length: 10 }, (_, day) =>
+        row(`2026-11-${String(day + 10)}`, "arrays", { minutes: 10 + day }),
+      ),
+      row("2025-06-01", "trees", { minutes: 40, difficulty: "Hard" }),
+    ];
+    const result = recentSpeed(rows, topics, 10);
+    const cell = (id: string, difficulty: "Medium" | "Hard") =>
+      result?.rows.find((entry) => entry.topic.id === id)?.cells[difficulty];
+    expect(cell("arrays", "Medium")).toMatchObject({ count: 10, low: 10, high: 19 });
+    expect(cell("trees", "Hard")).toMatchObject({ count: 1, median: 40 });
+  });
+
+  it("leaves out what is not a Solve time", () => {
+    const rows = [
+      row(today, "arrays", { solved: "No", minutes: 60 }),
+      row(today, "arrays", { minutes: 0 }),
+      row(today, "arrays", { minutes: 12 }),
+    ];
+    expect(recentSpeed(rows, topics, 10)?.rows[0].cells.Medium).toMatchObject({ count: 1 });
+  });
+
+  it("compares with the median of every recent solve of that difficulty", () => {
+    const rows = [row(today, "arrays", { minutes: 10 }), row(today, "trees", { minutes: 30 })];
+    expect(recentSpeed(rows, topics, 10)?.overall.Medium).toBe(20);
+  });
+
+  it("is null without any solve", () => {
+    expect(recentSpeed([], topics, 10)).toBeNull();
   });
 });

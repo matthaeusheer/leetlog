@@ -1,10 +1,10 @@
 import "server-only";
 import { loadTopics } from "@/features/tracker/queries";
-import { rangeStart, type SkillRow, type SkillTopic, WIDEST_RANGE } from "@/lib/skills";
+import type { SkillRow, SkillTopic } from "@/lib/skills";
 import { readAllPages } from "@/lib/supabase/pages";
 import type { ServerClient } from "@/lib/supabase/server";
 
-/** The user's Topics and every Attempt of the widest range; the page narrows it to the chosen one. */
+/** The user's Topics and every Attempt up to today (All time); the page narrows it to the chosen range. */
 export async function loadSkills(supabase: ServerClient, today: string) {
   const [topics, attempts] = await Promise.all([
     loadTopics(supabase),
@@ -13,7 +13,6 @@ export async function loadSkills(supabase: ServerClient, today: string) {
       supabase
         .from("attempts")
         .select("attempted_on, time_taken_min, solved, problems(topic_id, difficulty)")
-        .gte("attempted_on", rangeStart(today, WIDEST_RANGE))
         .lte("attempted_on", today)
         .order("attempted_on")
         .order("id")
