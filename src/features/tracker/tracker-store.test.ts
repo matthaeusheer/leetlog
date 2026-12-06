@@ -309,6 +309,21 @@ describe("a save that fails", () => {
     expect(minutes(store.getState(), "a1")).toBeNull();
     expect(store.getState().draft?.attempt.id).toBe(id);
   });
+
+  it("says whether an edit of a saved row was taken (the Attempt view keeps refused text)", async () => {
+    const store = newStore();
+    const refused = store.patchAttempt("a1", { reflection: "Two pointers" });
+    const taken = store.patchAttempt("a1", { time_taken_min: 12 });
+    server.calls[0].resolve(REFUSED);
+    server.calls[1].resolve(OK);
+    expect(await refused).toBe("refused");
+    expect(await taken).toBe("ok");
+    expect(
+      await newStore({ problems: [p1], attempts: [a1] }, { readOnly: true }).patchAttempt("a1", {
+        time_taken_min: 3,
+      }),
+    ).toBe("refused");
+  });
 });
 
 describe("deleting an unsaved row", () => {

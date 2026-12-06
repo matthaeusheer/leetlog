@@ -90,6 +90,8 @@ type Props = {
   highlighted?: HighlightTarget | null;
   onSort: (sort: Sort) => void;
   onOpenProblem: (problemId: string) => void;
+  /** A saved Attempt's date opens its Attempt view. */
+  onOpenAttempt: (problemId: string, attemptId: string) => void;
   /** Starts logging an attempt of this Problem. */
   onLog: (problemId: string) => void;
   /** The row being logged: Done, and the X that forgets it while it is untouched. */
@@ -110,6 +112,7 @@ export function TrackerTable({
   highlighted = null,
   onSort,
   onOpenProblem,
+  onOpenAttempt,
   onLog,
   onDone,
   onDiscard,
@@ -373,19 +376,37 @@ export function TrackerTable({
                 </>
               ) : null}
               <td className={cellClass}>
-                <DatePicker
-                  variant="cell"
-                  ariaLabel="Date"
-                  className={cellTriggerClass}
-                  value={attempt.attempted_on}
-                  format={formatDateNarrow}
-                  title={narrowDateTitle(attempt.attempted_on)}
-                  onChange={(value) =>
-                    value && store.patchAttempt(attempt.id, { attempted_on: value })
-                  }
-                  cell={`${r}:${COLUMN_INDEX.date}`}
-                  disabled={demo}
-                />
+                {/* A saved Attempt's date names it: it opens the Attempt view. The Draft attempt
+                    and a row not saved keep the picker. */}
+                {isDraft || status ? (
+                  <DatePicker
+                    variant="cell"
+                    ariaLabel="Date"
+                    className={cellTriggerClass}
+                    value={attempt.attempted_on}
+                    format={formatDateNarrow}
+                    title={narrowDateTitle(attempt.attempted_on)}
+                    onChange={(value) =>
+                      value && store.patchAttempt(attempt.id, { attempted_on: value })
+                    }
+                    cell={`${r}:${COLUMN_INDEX.date}`}
+                    disabled={demo}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    data-cell={`${r}:${COLUMN_INDEX.date}`}
+                    aria-haspopup="dialog"
+                    title={narrowDateTitle(attempt.attempted_on)}
+                    onClick={() => onOpenAttempt(problem.id, attempt.id)}
+                    className={cn(cellTriggerClass, "group/date cursor-pointer tabular-nums")}
+                  >
+                    <span className="sr-only">Attempt of </span>
+                    <span className="truncate group-hover/date:underline">
+                      {formatDateNarrow(attempt.attempted_on)}
+                    </span>
+                  </button>
+                )}
               </td>
               <td className={cellClass}>
                 <InlineInputCell

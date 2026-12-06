@@ -111,7 +111,7 @@ Color is spent where it carries meaning, and only once per row:
 - Breakpoints: unchanged. Sizes in this doc: at 100%.
 
 ## Spacing
-4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `col-xs/sm/md/lg` (table columns). Tracker: `col-*` per column, `cell` (6px cell padding), `table-min` (their sum, checked by `columns.test.ts`; fits 1280px beside the nav), `reflection-max` (the reflection editor's height cap), `num-1…4` (LeetCode number gutter in `ch`).
+4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `sheet-wide` (960px, the Attempt view), `col-xs/sm/md/lg` (table columns). Tracker: `col-*` per column, `cell` (6px cell padding), `table-min` (their sum, checked by `columns.test.ts`; fits 1280px beside the nav), `reflection-max` (the reflection editor's height cap), `num-1…4` (LeetCode number gutter in `ch`).
 
 ## Radius
 `rounded-chip` 4px · `rounded-control` 6px (inputs, buttons) · `rounded-card` 8px (cards, popovers, dialogs).
@@ -125,6 +125,7 @@ Color is spent where it carries meaning, and only once per row:
 | Exception | What | Reduced motion |
 |---|---|---|
 | **Spotlight** (`Spotlight`, `spotlight-*`) | The hero lamp's light round the control, page dimmed ~2s; fixed canvas + dim layer, no layout change, no clicks, `aria-hidden` (details below) | Still `heat-3` ring while spotlit (box-shadow, keeps focus rings): 4px off, or 2px inset for `inside`; no dim |
+| **Attempt view widening** (`problem-sheet.tsx`) | The problem sheet grows leftward from `sheet` to `sheet-wide` (max-width, 150ms `ease-out`, `transition-sheet-width`); the stage's content fades in | No width animation: it is wide at once |
 | **Log attempt morph** (`log-attempt-button.tsx`, web) | Button → search field in place, 150ms `ease-out`: width grows leftward from its right edge (up to `sheet`, never over the title), colors cross-fade, icon stays, focus in the field; results drop under it at its width (see Log attempt results). Esc, empty blur or a pick morph it back; blur with text keeps it, results hidden | No width animation: field shows and goes at once |
 
 | Log attempt results (web field, phone Log sheet) | What |
@@ -237,7 +238,17 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
   | Pattern Editor | Problems, Patterns, Templates | Editor header, under the Topics |
   | Tracker Links column | Templates, Patterns | popover from the cell (`links-cell.tsx`) |
 
-  - Tracker columns: Name, Topic, Difficulty, Redo, Links (the Problem, merged over its rows) | divider | Date, Min, Solved?, Reflection (each Attempt). Redo: the Problem's Redo date (its latest Attempt's), highlighted once due.
+  - Tracker columns: Name, Topic, Difficulty, Redo, Links (the Problem, merged over its rows) | divider | Date, Min, Solved?, Reflection (each Attempt). Redo: the Problem's Redo date (its latest Attempt's), highlighted once due. A saved Attempt's Date opens its Attempt view; the Draft attempt's (and a row not saved) is a date picker.
+  - **Attempt view** (`attempt-view.tsx`, `?problem=<id>&attempt=<id>`, `sheet-stage.ts`): the problem sheet's second stage.
+
+    | Part | What |
+    |---|---|
+    | Opened by | Problem sheet Attempt row (one button: date first, chevron last, reflection as 2 plain lines), grid Date of a saved Attempt, Dashboard Recent |
+    | Header | ‹ Problem name (Back) · Open on LeetCode (icon only on phones) · Close |
+    | Body | Date as title (`formatDayFull`) · Date, Minutes, Solved?, Redo date (4 columns; 2 and touch-sized on phones) · Reflection · Submissions slot · Delete attempt (confirm) |
+    | Saving | Through the Tracker store, as the grid; Minutes on blur/Enter, Reflection after a pause and on blur; refused text stays with "Not saved" + Retry |
+    | Esc | Back to the Problem; again closes |
+    | Demo | Read-only, no Delete |
   - Tracker widths: each column fits its widest value or header, nothing more; Reflection takes the rest. Number gutter: as wide as the widest LeetCode number listed (`gutterDigits`), none when no Problem has one. Topic chip compact (`px-1`) in cells.
   - Draft row: Done, then its shortcut in plain grey (`⌘↵`, `Ctrl↵` off Mac), no box; Reflection ends before them (`row-done`).
   - Problem limit line (Free): only when nearing (≥15), at or over the limit: "3 problems left on Free" + Upgrade (`limitNotice`). No bare count.

@@ -16,7 +16,9 @@ export function DialogContent({
   children,
   side,
   heading,
+  leading,
   headerActions,
+  wide = false,
   ...props
 }: React.ComponentProps<typeof D.Content> & {
   title: string;
@@ -25,8 +27,12 @@ export function DialogContent({
   side?: "right" | "left";
   /** Shown in place of `title` in the header bar; `title` still names the dialog. */
   heading?: React.ReactNode;
+  /** Before the title in the header bar (a Back button). */
+  leading?: React.ReactNode;
   /** Beside the title, before the close button. */
   headerActions?: React.ReactNode;
+  /** A right sheet as wide as `sheet-wide`, growing from `sheet` (the Attempt view). */
+  wide?: boolean;
 }) {
   return (
     <D.Portal>
@@ -35,7 +41,10 @@ export function DialogContent({
         className={cn(
           "fixed z-50 flex flex-col bg-gray-1 text-gray-12 shadow-popover outline-none",
           side === "right"
-            ? "inset-y-0 right-0 w-full max-w-sheet animate-pop-in border-gray-6 border-l pt-safe pr-safe pb-safe"
+            ? cn(
+                "inset-y-0 right-0 w-full animate-pop-in border-gray-6 border-l pt-safe pr-safe pb-safe transition-sheet-width",
+                wide ? "max-w-sheet-wide" : "max-w-sheet",
+              )
             : side === "left"
               ? "inset-y-0 left-0 w-drawer max-w-full animate-slide-in-left border-gray-6 border-r pt-safe pb-safe pl-safe"
               : "top-16 left-1/2 max-h-4/5 w-full max-w-dialog -translate-x-1/2 animate-pop-in rounded-card",
@@ -44,6 +53,7 @@ export function DialogContent({
         {...props}
       >
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-gray-6 border-b px-4">
+          {leading}
           <D.Title className="truncate font-medium text-14">{heading ?? title}</D.Title>
           {headerActions ? (
             <div className="ml-auto flex shrink-0 items-center gap-2">{headerActions}</div>
