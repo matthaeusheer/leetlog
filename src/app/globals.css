@@ -132,4 +132,18 @@
   .dark .code-block pre {
     background-color: var(--gray-2) !important;
   }
+  /* `CodeBlock lineNumbers`: a gutter of numbers, left out when selecting or copying. */
+  .code-block.line-numbers code {
+    counter-reset: line;
+  }
+  .code-block.line-numbers .line::before {
+    counter-increment: line;
+    content: counter(line);
+    display: inline-block;
+    width: var(--gutter, 2ch);
+    margin-right: var(--spacing-4);
+    text-align: right;
+    color: var(--gray-9);
+    user-select: none;
+  }
 }

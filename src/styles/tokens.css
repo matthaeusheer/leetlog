@@ -586,6 +586,14 @@
   }
 }
 
+/* A row that scrolls sideways by touch with no bar under it (the Attempt view's chips). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Marketing surface only: the testimonials wall's top and bottom fade. */
 @utility mask-fade-y {
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);

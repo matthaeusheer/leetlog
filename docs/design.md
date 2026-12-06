@@ -54,6 +54,8 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 - **Semantic states**: `danger`, `danger-subtle`, `warning` (overdue dates). Never used for data.
 - Every color has a light value (`:root`) and a dark value (`.dark` on `<html>`).
 
+- **Verdicts** (`lib/submissions.ts`, one map): Accepted green 150 · Wrong Answer, Runtime Error, Compile Error red 25 · Time, Memory, Output Limit Exceeded orange 50 · other neutral. As `text`: colored label, no background.
+
 - **Highlight** (`highlight`, mellow yellow): the one row being logged in the Tracker (the Draft attempt), until Done; or the Attempt a `/tracker?highlight=<problemId>&attempt=<attemptId>` link points at (the Extension's Open in Tracker), until Esc, logging or leaving. Nothing else.
 
 ### Data tints (OKLCH)
@@ -114,7 +116,7 @@ Color is spent where it carries meaning, and only once per row:
 4px grid. Only steps **1, 2, 3, 4, 5, 6, 8, 10, 12, 16** exist (4–64px; 5 and 10 are for roomy menus); Tailwind's default scale is removed, so `p-5` generates nothing. Named layout sizes: `nav` (220px), `nav-collapsed` (56px), `popover` (256px), `avatar-lg` (80px), `chart` (144px, least height of a chart), `sheet` (512px), `sheet-wide` (960px, the Attempt view), `col-xs/sm/md/lg` (table columns). Tracker: `col-*` per column, `cell` (6px cell padding), `table-min` (their sum, checked by `columns.test.ts`; fits 1280px beside the nav), `reflection-max` (the reflection editor's height cap), `num-1…4` (LeetCode number gutter in `ch`).
 
 ## Radius
-`rounded-chip` 4px · `rounded-control` 6px (inputs, buttons) · `rounded-card` 8px (cards, popovers, dialogs).
+`rounded-chip` 4px · `rounded-control` 6px (inputs, buttons) · `rounded-card` 8px (cards, popovers, dialogs) · `rounded-full` only for the Attempt view's Submission chips on phones (and marketing pill buttons).
 
 ## Elevation
 1px hairline borders on tables, sheets, cards and controls; none inside page headers or under section headings. One shadow, `shadow-popover`, used only for popovers, menus and dialogs. Cards have no shadow.
@@ -245,7 +247,13 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
     |---|---|
     | Opened by | Problem sheet Attempt row (one button: date first, chevron last, reflection as 2 plain lines), grid Date of a saved Attempt, Dashboard Recent |
     | Header | ‹ Problem name (Back) · Open on LeetCode (icon only on phones) · Close |
-    | Body | Date as title (`formatDayFull`) · Date, Minutes, Solved?, Redo date (4 columns; 2 and touch-sized on phones) · Reflection · Submissions slot · Delete attempt (confirm) |
+    | Body | Date as title (`formatDayFull`) · Date, Minutes, Solved?, Redo date (4 columns; 2 and touch-sized on phones) · Reflection · Submissions · Delete attempt (confirm) |
+    | Submissions (`attempt-submissions.tsx`) | Loaded when the view opens (`getSubmissions`, not with the Tracker). None: no section |
+    | Submissions list | `sm` up: list at the left (`w-64`): time (browser zone) · verdict in its tint · "41 / 62", or runtime when Accepted. Phones: a row of pill chips (time · verdict), scrolling sideways edge to edge, no bar; the chosen one kept in sight. Chosen: `accent-subtle` (+ `accent` border on chips) |
+    | Chosen Submission | Verdict (`text-16`, tint) · "2 / 96 testcases passed" when not Accepted · Runtime, Memory with "beats N%" (Language when there is no code) · Error · Input, then Output and Expected side by side (mono blocks, `max-h-48`) · code (`CodeBlock lineNumbers`, language as caption, Copy) |
+    | Starts on | The last Accepted, else the last (`defaultSubmission`) |
+    | Keyboard | Tabs (`tablist`): one Tab stop, arrows (all four), Home / End move and choose; the chosen one is announced |
+    | Loading | Under 200ms: nothing, then the section fades in. Longer: skeleton, then fade in. Failed: "Submissions not loaded" + Retry |
     | Saving | Through the Tracker store, as the grid; Minutes on blur/Enter, Reflection after a pause and on blur; refused text stays with "Not saved" + Retry |
     | Esc | Back to the Problem; again closes |
     | Demo | Read-only, no Delete |
@@ -420,7 +428,7 @@ node scripts/capture-showcase.mjs http://localhost:<port> [--persona peter@leetl
 | `EmptyState` | Left-aligned, icon + title + action |
 | `Markdown` | GFM + Shiki code blocks |
 | `MarkdownEditor` | One live Markdown field, no preview, no toolbar (ADR 0015); see below |
-| `CodeBlock` | Shiki dual theme + copy button |
+| `CodeBlock` | Shiki dual theme + copy button; `lineNumbers` adds an unselectable gutter; `text` = no grammar |
 | `CodeEditor` | Code example field (CodeMirror 6); see below |
 | `LinkPicker` | Search any entity and link it |
 | `CardLinks`, `LinksPanel` (`features/links`) | Links by kind: the first 4 on a card, 12 in a sheet, then "+N"; no counting sentence |

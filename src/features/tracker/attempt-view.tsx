@@ -13,6 +13,7 @@ import { formatDayFull } from "@/lib/dates";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import type { Attempt } from "@/lib/types";
 import { cleanMinutes } from "./attempt-form";
+import { AttemptSubmissions } from "./attempt-submissions";
 import type { EditOutcome } from "./tracker-store";
 import { SOLVED_OPTIONS } from "./tracker-table";
 import type { TrackerStore } from "./use-tracker-store";
@@ -153,8 +154,7 @@ export function AttemptView({
         {reflection.failed ? <NotSaved onRetry={() => reflection.commit()} /> : null}
       </section>
 
-      {/* The Submissions section goes here (#413, ticket F): under the Reflection, only when the
-          Attempt has any. */}
+      <AttemptSubmissions attemptId={id} />
 
       {demo ? null : (
         <section className="flex items-center justify-between border-gray-6 border-t pt-4">
