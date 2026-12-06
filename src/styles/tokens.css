@@ -481,11 +481,11 @@
   max-height: var(--radix-popover-content-available-height);
 }
 /* The Tracker's reflection editor inside it: up to `reflection-max`, less where the window leaves
-   less room beside the cell, minus the popover's padding and Save row. */
+   less room below the cell's top. */
 @utility max-h-reflection-room {
   max-height: min(
     --theme(--spacing-reflection-max),
-    calc(var(--radix-popover-content-available-height, 100dvh) - 4.5rem)
+    var(--radix-popover-content-available-height, 100dvh)
   );
 }
 

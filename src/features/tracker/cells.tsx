@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { MarkdownEditor, preloadMarkdownEditor } from "@/components/ui/markdown-editor";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
@@ -142,8 +141,9 @@ export function InlineInputCell({
 }
 
 /**
- * Truncated reflection; click opens one live Markdown box to write it in, which grows with the
- * text up to `reflection-max` and then scrolls, sooner where the window has less room.
+ * Truncated reflection; click opens the live Markdown box on the cell itself (top and right edge
+ * on the cell's, at least as wide), growing with the text up to `reflection-max`, then scrolling. Closing
+ * it saves: a click away, Escape or Ctrl/Cmd+Enter. No Save button.
  */
 export function ReflectionCell({
   value,
@@ -159,15 +159,21 @@ export function ReflectionCell({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
+  // The box opens over the cell: shifted up by the cell's height.
+  const [cellHeight, setCellHeight] = useState(0);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const handleOpenChange = (next: boolean) => {
-    if (next) setDraft(value ?? "");
-    else if (!readOnly && draft !== (value ?? "")) onSave(draft.trim() ? draft : null);
+    if (next) {
+      setDraft(value ?? "");
+      setCellHeight(triggerRef.current?.offsetHeight ?? 0);
+    } else if (!readOnly && draft !== (value ?? "")) onSave(draft.trim() ? draft : null);
     setOpen(next);
   };
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
+        ref={triggerRef}
         data-cell={cell}
         title={value ?? undefined}
         className={cn(cellTriggerClass, value ? "text-gray-12" : "text-gray-9")}
@@ -178,15 +184,16 @@ export function ReflectionCell({
         <span className="truncate">{value ?? ""}</span>
       </PopoverTrigger>
       <PopoverContent
-        className="flex max-h-popover-room w-sheet flex-col gap-2 overflow-y-auto p-3"
+        className="flex max-h-popover-room w-sheet min-w-(--radix-popover-trigger-width) flex-col gap-2 overflow-y-auto"
         align="end"
+        sideOffset={-cellHeight}
         collisionPadding={8}
       >
         <MarkdownEditor
           autoFocus={!readOnly}
           readOnly={readOnly}
           aria-label="Reflection"
-          className="min-h-24 max-h-reflection-room"
+          className="min-h-24 max-h-reflection-room border-accent"
           value={draft}
           onChange={setDraft}
           onKeyDown={(event) => {
@@ -194,16 +201,7 @@ export function ReflectionCell({
           }}
           placeholder="What did you learn?"
         />
-        {readOnly ? (
-          <span className="text-12 text-gray-10">{DEMO_DISABLED_HINT}</span>
-        ) : (
-          <div className="flex items-center justify-between">
-            <span className="text-12 text-gray-10">⌘↵ to save</span>
-            <Button size="sm" variant="primary" onClick={() => handleOpenChange(false)}>
-              Save
-            </Button>
-          </div>
-        )}
+        {readOnly && <span className="px-3 pb-2 text-12 text-gray-10">{DEMO_DISABLED_HINT}</span>}
       </PopoverContent>
     </Popover>
   );
