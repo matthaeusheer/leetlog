@@ -35,6 +35,7 @@ A PR that changes what a user sees shows it in its body under `## Screenshots`, 
 | New or changed screen | Each screen at 1280 and 390 px; light and dark where the page has both |
 | Changed screen | Before (`origin/main`) and after, side by side in a table |
 | Motion (animation, multi-step flow) | A GIF, or key frames in order |
+| New or changed user flow | The user journey, step by step: where the entry point is (zoomed in, in its page context), the empty start state, each main step, the result. The full journey once at 1280 dark; samples of key steps at 390 and in light |
 | Shared code (component, layout, tokens, CSS) | The other screens that use it, unchanged |
 | No visible change | One line: "No UI change" |
 
