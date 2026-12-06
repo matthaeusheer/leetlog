@@ -32,6 +32,24 @@ function TopicChip({ name, hues }: { name: string; hues: ReadonlyMap<string, Tin
   );
 }
 
+/** A Topic chip and its text on one line; the text wraps beside the chip. */
+function TopicLine({
+  name,
+  hues,
+  children,
+}: {
+  name: string;
+  hues: ReadonlyMap<string, Tint>;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex items-baseline gap-2">
+      <TopicChip name={name} hues={hues} />
+      <span className="text-gray-11">{children}</span>
+    </li>
+  );
+}
+
 function ReportView({
   report,
   hues,
@@ -42,69 +60,69 @@ function ReportView({
   problemUrls: Record<number, string>;
 }) {
   return (
-    <div className="flex max-w-prose flex-col gap-6 text-13">
-      <p className="text-14 text-gray-12">{report.summary}</p>
-      {report.focus.length > 0 ? (
-        <Section title="Focus">
+    <div className="grid gap-6 text-13 lg:grid-cols-2 lg:gap-x-8">
+      <p className="max-w-prose text-14 text-gray-12 lg:col-span-2">{report.summary}</p>
+      <div className="flex flex-col gap-6">
+        {report.focus.length > 0 ? (
+          <Section title="Focus">
+            <ul className="flex flex-col gap-2">
+              {report.focus.map((focus) => (
+                <TopicLine key={focus.topic} name={focus.topic} hues={hues}>
+                  {focus.why}
+                </TopicLine>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+        <Section title="Next problems">
           <ul className="flex flex-col gap-2">
-            {report.focus.map((focus) => (
-              <li key={focus.topic} className="flex flex-col items-start gap-1">
-                <TopicChip name={focus.topic} hues={hues} />
-                <span className="text-gray-11">{focus.why}</span>
+            {report.next.map((problem) => (
+              <li key={problem.number} className="flex flex-col">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <a
+                    href={problemUrls[problem.number]}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-gray-12 hover:underline"
+                  >
+                    <span className="text-gray-11 tabular-nums">{problem.number}.</span>{" "}
+                    {problem.name}
+                  </a>
+                  <Chip appearance="text" tint={difficultyTint[problem.difficulty]}>
+                    {problem.difficulty}
+                  </Chip>
+                </span>
+                <span className="text-gray-11">{problem.why}</span>
               </li>
             ))}
           </ul>
         </Section>
-      ) : null}
-      <Section title="Next problems">
-        <ul className="flex flex-col gap-3">
-          {report.next.map((problem) => (
-            <li key={problem.number} className="flex flex-col gap-1">
-              <span className="flex flex-wrap items-baseline gap-x-2">
-                <a
-                  href={problemUrls[problem.number]}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-gray-12 hover:underline"
-                >
-                  <span className="text-gray-11 tabular-nums">{problem.number}.</span>{" "}
-                  {problem.name}
-                </a>
-                <Chip appearance="text" tint={difficultyTint[problem.difficulty]}>
-                  {problem.difficulty}
-                </Chip>
-              </span>
-              <span className="text-gray-11">{problem.why}</span>
-            </li>
-          ))}
-        </ul>
-      </Section>
+        {report.changes.length > 0 ? (
+          <Section title="Since last time">
+            <ul className="flex list-disc flex-col gap-1 pl-4 text-gray-11">
+              {report.changes.map((change) => (
+                <li key={change}>{change}</li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+      </div>
       {report.topics.length > 0 ? (
         <Section title="Topics">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {topicGroups(report.topics).map((group) => (
-              <div key={group.standing} className="flex flex-col gap-2">
+              <div key={group.standing} className="flex flex-col gap-1">
                 <h4 className="text-12 text-gray-11">{group.label}</h4>
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-1">
                   {group.topics.map((topic) => (
-                    <li key={topic.topic} className="flex flex-col items-start gap-1">
-                      <TopicChip name={topic.topic} hues={hues} />
-                      <span className="text-gray-11">{topic.note}</span>
-                    </li>
+                    <TopicLine key={topic.topic} name={topic.topic} hues={hues}>
+                      {topic.note}
+                    </TopicLine>
                   ))}
                 </ul>
               </div>
             ))}
           </div>
-        </Section>
-      ) : null}
-      {report.changes.length > 0 ? (
-        <Section title="Since last time">
-          <ul className="flex list-disc flex-col gap-1 pl-4 text-gray-11">
-            {report.changes.map((change) => (
-              <li key={change}>{change}</li>
-            ))}
-          </ul>
         </Section>
       ) : null}
     </div>
