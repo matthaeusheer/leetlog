@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_DIST_DIR, demoEnv, demoOptions, demoRefusals, ENV_FILES } from "./demo-serve";
+import {
+  DEMO_DIST_DIR,
+  demoEnv,
+  demoOptions,
+  demoRefusals,
+  ENV_FILES,
+  tailnetSupabaseUrl,
+} from "./demo-serve";
 import { checkEnv } from "./preflight";
 
 const local = { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321" };
@@ -68,16 +75,48 @@ describe("demoEnv", () => {
 
 describe("demoOptions", () => {
   it("listens on this machine only unless asked", () => {
-    expect(demoOptions([])).toEqual({ port: "3000", host: "127.0.0.1", build: true });
+    expect(demoOptions([])).toEqual({
+      port: "3000",
+      host: "127.0.0.1",
+      build: true,
+      tailnet: null,
+    });
     expect(demoOptions(["--port", "3001", "--host", "0.0.0.0", "--no-build"])).toEqual({
       port: "3001",
       host: "0.0.0.0",
       build: false,
+      tailnet: null,
     });
+  });
+
+  it("listens on the tailnet address with --tailnet", () => {
+    expect(demoOptions(["--tailnet", "100.92.170.15"])).toMatchObject({
+      host: "100.92.170.15",
+      tailnet: "100.92.170.15",
+    });
+  });
+
+  it.each(["0.0.0.0", "192.168.1.5", "100.128.0.1", "100.63.0.1", "agent-vm"])(
+    "refuses --tailnet %s: not a Tailscale address",
+    (address) => {
+      expect(() => demoOptions(["--tailnet", address])).toThrow();
+    },
+  );
+
+  it("refuses --tailnet together with --host", () => {
+    expect(() => demoOptions(["--tailnet", "100.92.170.15", "--host", "0.0.0.0"])).toThrow();
   });
 
   it("rejects a port that is not a number and unknown flags", () => {
     expect(() => demoOptions(["--port", "x"])).toThrow();
     expect(() => demoOptions(["--prod"])).toThrow();
+  });
+});
+
+describe("tailnetSupabaseUrl", () => {
+  it("points the browser at the local stack on the tailnet address, same port", () => {
+    expect(tailnetSupabaseUrl("http://127.0.0.1:55321", "100.92.170.15")).toBe(
+      "http://100.92.170.15:55321",
+    );
   });
 });

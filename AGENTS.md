@@ -48,6 +48,14 @@ A PR that changes what a user sees shows it in its body under `## Screenshots`, 
 - **Never commit screenshots to a code branch.** Proof of work lives in the PR, not in `docs/` (`docs/screenshots/` is git-ignored).
 - Exception: an image the product or a doc actually renders (README GIF, landing showcase, extension icon), and only when the change needs it.
 
+### Showing the running app to the owner
+
+The owner opens it from another device over Tailscale. Persona sign-in must work on the first try.
+
+- Serve a production build, never `next dev` (it compiles on demand and sign-in times out): `devbox run -- pnpm demo:serve --port <free port> --tailnet 100.92.170.15` (in the background, with a long timeout).
+- Before sharing: in Playwright, open `http://100.92.170.15:<port>/login`, click a persona, confirm the Dashboard loads. Share the URL only after that passes.
+- Code changed: rerun (it rebuilds). Stop it when done.
+
 ### Writing docs
 
 Docs are for scanning: tables, one-line bullets and a Mermaid diagram wherever there is a flow, fragments over sentences, bare minimum words. Any prose paragraph gets the same treatment when you touch the doc. Example: `docs/concepts/environments-and-secrets.md`.
