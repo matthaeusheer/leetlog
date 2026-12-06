@@ -20,6 +20,8 @@ for _ in range(300):
     piles = [rng.randint(1, 30) for _ in range(rng.randint(1, 6))]
     hours = rng.randint(len(piles), len(piles) + 12)
     brute = next(
-        s for s in range(1, max(piles) + 1) if sum(-(-p // s) for p in piles) <= hours
+        speed
+        for speed in range(1, max(piles) + 1)
+        if sum(-(-pile // speed) for pile in piles) <= hours
     )
     assert min_eating_speed(piles, hours) == brute
