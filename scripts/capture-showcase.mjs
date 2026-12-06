@@ -6,9 +6,11 @@
 // unless --allow-demo-port is given. Signs in as a seeded test persona (default Peter: display name
 // "Peter", Redo rows, and solve times for Easy, Medium and Hard that converge over the 14 weeks)
 // through the login page's dev login, so the shots show the real app chrome of a signed-in
-// user: no demo banner, the user menu with the display name, every card. That needs a server built
+// user: no demo banner, the user menu with the display name, the Feedback button, every card. That needs a server built
 // or started with NEXT_PUBLIC_DEV_LOGIN=true against the local Supabase stack (`pnpm demo:serve`, or
-// `next dev` with ALLOWED_EMAILS empty) and the persona seed applied. Both views are rendered and
+// `next dev` with ALLOWED_EMAILS empty) and the persona seed applied, and with
+// FEEDBACK_GITHUB_APP_ID / FEEDBACK_GITHUB_APP_PRIVATE_KEY set (placeholders do: nothing is sent)
+// so the nav shows Feedback. All views are rendered and
 // checked first and only then written, all or nothing, into public/landing/ of this repo (found from
 // this file, not from the current directory). Uses `playwright` or `playwright-core` and a Chromium
 // (set PLAYWRIGHT_MODULE_DIR to a node_modules folder that holds one) and `sharp` (shipped with Next.js).
@@ -16,7 +18,8 @@
 // Writes public/landing/showcase-<view>.webp: dark theme, a 1440x960 viewport (3:2, a laptop
 // screen) at deviceScaleFactor 2 (2880x1920). The Dashboard is scrolled so its heatmap card sits at
 // the top, which puts Topics, Recent and the Solve time trend in the frame; the capture fails if
-// the chart is not wholly in view. Only the framework's dev badge is hidden.
+// the chart is not wholly in view. Only the framework's dev badge is hidden; the platform reads as
+// a Mac (⌘K hints) and nothing is focused.
 // If you change the viewport, update `SHOWCASE_VIEWS` in src/features/landing/showcase-data.ts.
 // The Graph layout is deterministic (seeded start, fixed ticks); the Dashboard shows relative dates,
 // the streak and the year, so the same day, the same data and the same sharp version give the same
@@ -56,7 +59,10 @@ const VIEWS = [
     inView: '[role="group"][aria-label^="Median solve time"]',
     settleMs: 1500,
   },
+  { name: "tracker", path: "/tracker", ready: "table tbody tr", settleMs: 1000 },
   { name: "graph", path: "/graph", ready: "canvas", settleMs: 1500 },
+  // Assessment users only (Peter is one in the seed).
+  { name: "goal", path: "/goal", ready: "main h1", settleMs: 1000 },
 ];
 
 const require = createRequire(`${process.env.PLAYWRIGHT_MODULE_DIR ?? root}/`);
@@ -93,6 +99,10 @@ try {
   });
   // The app's own theme switch (localStorage, see src/components/shell/theme.tsx).
   await context.addInitScript(() => localStorage.setItem("leetlog-theme", "dark"));
+  // Shortcut hints as most visitors see them (⌘K, not Ctrl K).
+  await context.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, "platform", { get: () => "MacIntel" }),
+  );
   const page = await context.newPage();
 
   await page.goto(`${base}/login`);
@@ -112,10 +122,13 @@ try {
       const chrome = await page.evaluate(() => ({
         demo: !!document.querySelector('aside[aria-label="Demo notice"]'),
         user: !!document.querySelector("nav[aria-label='Main'] button[aria-haspopup='menu']"),
+        feedback: [...document.querySelectorAll("aside button, nav button")].some(
+          (button) => button.textContent?.trim() === "Feedback",
+        ),
       }));
-      if (chrome.demo || !chrome.user) {
+      if (chrome.demo || !chrome.user || !chrome.feedback) {
         throw new Error(
-          `${view.name}: expected a signed-in user's app (demo banner: ${chrome.demo}, user menu: ${chrome.user})`,
+          `${view.name}: expected a signed-in user's app (demo banner: ${chrome.demo}, user menu: ${chrome.user}, Feedback: ${chrome.feedback}; start the server with FEEDBACK_GITHUB_APP_ID and FEEDBACK_GITHUB_APP_PRIVATE_KEY set, placeholders are fine)`,
         );
       }
       if (view.top) {
@@ -136,6 +149,11 @@ try {
       }
       await page.mouse.move(VIEWPORT.width - 4, VIEWPORT.height - 4);
       await page.waitForTimeout(view.settleMs);
+      // No focus ring from a page's autofocus (the Tracker search): a resting page, after it settled.
+      await page.evaluate(
+        () => document.activeElement instanceof HTMLElement && document.activeElement.blur(),
+      );
+      await page.waitForTimeout(200);
       const png = await page.screenshot({ type: "png" });
       if (shotDir) await sharp(png).toFile(join(shotDir, `${view.name}.png`));
       return sharp(png).webp({ quality: WEBP_QUALITY, effort: 6 }).toBuffer();

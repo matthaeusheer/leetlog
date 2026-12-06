@@ -241,6 +241,41 @@ describe("investmentTicks", () => {
   });
 });
 
+describe("investmentTicks, short ranges", () => {
+  it("labels every week by its first day when fewer than 3 months show", () => {
+    const weeks = investment([row(today, "arrays")], topics, "all", today).weeks;
+    expect(investmentTicks(weeks)).toEqual([
+      { label: "1 Nov", at: 0 },
+      { label: "8 Nov", at: 0.25 },
+      { label: "15 Nov", at: 0.5 },
+      { label: "22 Nov", at: 0.75 },
+      { label: "29 Nov", at: 1 },
+    ]);
+  });
+
+  it("past 7 weeks labels every other week, ending at this week", () => {
+    const weeks = investment(
+      [row(today, "arrays"), row("2026-10-07", "trees")],
+      topics,
+      "all",
+      today,
+    ).weeks;
+    expect(weeks).toHaveLength(9);
+    expect(investmentTicks(weeks).map((tick) => tick.label)).toEqual([
+      "4 Oct",
+      "18 Oct",
+      "1 Nov",
+      "15 Nov",
+      "29 Nov",
+    ]);
+  });
+
+  it("keeps month labels from 3 months on", () => {
+    const weeks = investment([row(today, "arrays")], topics, 3, today).weeks;
+    expect(investmentTicks(weeks).map((tick) => tick.label)).toEqual(["Oct", "Nov", "Dec"]);
+  });
+});
+
 describe("speedLevel", () => {
   const at = (median: number, count = 2) => ({ median, count, low: median, high: median });
 

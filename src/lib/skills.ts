@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from "./dates";
+import { addDays, daysBetween, parseIsoDate } from "./dates";
 import { DIFFICULTIES, type Difficulty, type SolveStatus } from "./enums";
 import { isTimedSolve, monthTicks, percentile } from "./solve-time";
 import type { Tint } from "./tints";
@@ -121,14 +121,38 @@ const MAX_TICKS = 13;
 /** Steps that keep January and spread evenly over a year. */
 const TICK_STEPS = [2, 3, 4, 6, 12];
 
+/** Fewer month labels than this leave the axis bare (a new user's All time): weeks instead. */
+const MIN_MONTH_TICKS = 3;
+/** More week labels than this crowd the axis: every other week then. */
+const MAX_WEEK_TICKS = 7;
+
+/** "29 Nov": a week by its first day, day first (docs/design.md, Dates). */
+function weekLabel(iso: string) {
+  const month = parseIsoDate(iso)
+    .toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })
+    .replace("Sept", "Sep");
+  return `${Number(iso.slice(8, 10))} ${month}`;
+}
+
+/** A label on each week's point (every other past 7), counted back from this week. */
+function weekTicks(weeks: Week[]): { label: string; at: number }[] {
+  const last = weeks.length - 1;
+  const step = weeks.length > MAX_WEEK_TICKS ? 2 : 1;
+  return weeks.flatMap((week, index) =>
+    (last - index) % step ? [] : [{ label: weekLabel(week.from), at: last ? index / last : 0 }],
+  );
+}
+
 /**
- * Month labels under the Investment chart. Past 13 months only every 2nd, 3rd, 4th, ...
- * month keeps its label, January always among them and named by its year.
+ * Month labels under the Investment chart (week labels while fewer than 3 months show). Past 13
+ * months only every 2nd, 3rd, 4th, ... month keeps its label, January always among them and named
+ * by its year.
  */
 export function investmentTicks(weeks: Week[]): { label: string; at: number }[] {
   if (!weeks.length) return [];
   const days = daysBetween(weeks[0].from, weeks[0].to) + 1;
   const ticks = monthTicks(weeks, days);
+  if (ticks.length < MIN_MONTH_TICKS) return weekTicks(weeks);
   if (ticks.length <= MAX_TICKS) return ticks;
   const step = TICK_STEPS.find((each) => ticks.length / each <= MAX_TICKS) ?? 12;
   const axis = daysBetween(weeks[0].from, weeks[weeks.length - 1].from);
