@@ -93,6 +93,11 @@ TILES = [
                 "url": "https://developer.mend.io/github/matthaeusheer/leetlog",
                 "icon": "renovate.svg",
             },
+            {
+                "name": "GoDaddy",
+                "url": "https://dcc.godaddy.com/control/portfolio/leetlog.dev/settings?tab=dns",
+                "icon": "godaddy.svg",
+            },
             {"name": "ImprovMX", "url": "https://app.improvmx.com/", "icon": "improvmx.svg"},
         ],
     },
