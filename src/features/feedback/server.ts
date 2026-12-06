@@ -3,7 +3,7 @@ import type { GitHubApp } from "@/lib/feedback/github-app";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Feedback config and records (ADR 0024). Users have no grant on `feedback`, so
+ * Feedback config and records (ADR 0022). Users have no grant on `feedback`, so
  * these use the service role, always for the caller's own user id.
  */
 
@@ -15,7 +15,7 @@ const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 export type FeedbackConfig = GitHubApp & { assignee: string | null };
 
 /**
- * The GitHub App that files Feedback (ADR 0024). Null while `FEEDBACK_GITHUB_APP_ID` or
+ * The GitHub App that files Feedback (ADR 0022). Null while `FEEDBACK_GITHUB_APP_ID` or
  * `FEEDBACK_GITHUB_APP_PRIVATE_KEY` is unset: the feature is off and the button hidden.
  */
 export function feedbackConfig(

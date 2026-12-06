@@ -1,4 +1,4 @@
-# Feedback is filed as public GitHub issues by the bot
+# Feedback is filed as public GitHub issues by a GitHub App
 
 Status: accepted.
 

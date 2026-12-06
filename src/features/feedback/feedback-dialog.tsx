@@ -45,7 +45,7 @@ function imageFrom(items: DataTransferItemList | undefined): File | null {
 }
 
 /**
- * "Send feedback" (ADR 0024). The draft (kind, text, screenshot) lives here, above the dialog's
+ * "Send feedback" (ADR 0022). The draft (kind, text, screenshot) lives here, above the dialog's
  * content, so closing keeps it while the page is open; a sent one clears it. A screenshot comes
  * from a paste anywhere in the dialog, a drop on it, or the picker; a new one replaces the last.
  */

@@ -24,7 +24,7 @@ const FAILED = "Feedback couldn't be sent. Try again.";
 const FEEDBACK_LIMIT_MESSAGE = "That's 5 today. Try again tomorrow.";
 
 /**
- * Files the user's Feedback as a public GitHub issue (ADR 0024). The form carries `kind`, `text`,
+ * Files the user's Feedback as a public GitHub issue (ADR 0022). The form carries `kind`, `text`,
  * `path` and an optional `screenshot`; every field is untrusted. Order: limit (fail fast),
  * screenshot, issue, record; the record's trigger enforces the limit again, so only a race can
  * file one past it.

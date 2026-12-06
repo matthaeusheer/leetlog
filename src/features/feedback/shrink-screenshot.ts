@@ -12,7 +12,7 @@ const STEPS: [number, number][] = [
 ];
 
 /**
- * Shrinks a screenshot in the browser (ADR 0024): WebP, or JPEG where the browser cannot write
+ * Shrinks a screenshot in the browser (ADR 0022): WebP, or JPEG where the browser cannot write
  * WebP. Re-encoding also drops whatever metadata the file carried. Throws if nothing fits.
  */
 export async function shrinkScreenshot(file: Blob): Promise<Blob> {

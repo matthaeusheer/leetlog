@@ -2,7 +2,7 @@ import { createSign } from "node:crypto";
 import { GitHubError } from "./github";
 
 /**
- * Feedback files issues as a GitHub App (ADR 0024), so they show as `<app>[bot]` and the App can
+ * Feedback files issues as a GitHub App (ADR 0022), so they show as `<app>[bot]` and the App can
  * touch only what it was installed on. The server signs a short JWT with the App's private key,
  * finds the App's installation on the repo, and trades the JWT for an installation token (one
  * hour), cached until shortly before it expires. `fetch` and the clock are injected for tests.

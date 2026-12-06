@@ -102,7 +102,7 @@ function NavLink({
 }
 
 /**
- * "Feedback" at the foot of the nav, above the account (ADR 0024). Styled like a NavLink but not
+ * "Feedback" at the foot of the nav, above the account (ADR 0022). Styled like a NavLink but not
  * one: no page, no `g` shortcut. On the icon-only rail its name moves into a tooltip.
  */
 function FeedbackButton({ drawer, onClick }: { drawer?: boolean; onClick: () => void }) {

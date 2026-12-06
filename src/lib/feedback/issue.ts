@@ -1,7 +1,7 @@
 import { isTestEnvironment } from "@/lib/environment";
 
 /**
- * Feedback as a GitHub issue (ADR 0024, GLOSSARY: Feedback). Pure: the Server
+ * Feedback as a GitHub issue (ADR 0022, GLOSSARY: Feedback). Pure: the Server
  * Action validates with `checkFeedback`, then files what `buildFeedbackIssue` returns.
  * The issue is public, so it never carries a name, email or user id.
  */

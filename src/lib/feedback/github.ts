@@ -1,5 +1,5 @@
 /**
- * The few GitHub REST calls Feedback needs (ADR 0024). `fetch` is injected so
+ * The few GitHub REST calls Feedback needs (ADR 0022). `fetch` is injected so
  * tests can stand in for GitHub; the token never leaves the server.
  */
 
@@ -92,7 +92,7 @@ export async function createIssue(
   return { number: data.number, url: data.html_url };
 }
 
-/** Where screenshots live: an orphan branch that is never merged (ADR 0024). */
+/** Where screenshots live: an orphan branch that is never merged (ADR 0022). */
 export const ASSETS_BRANCH = "feedback-assets";
 const ASSETS_README =
   "Screenshots attached to Feedback issues (src/lib/feedback/github.ts). Not code; never merged.\n";

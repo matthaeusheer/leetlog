@@ -1,7 +1,7 @@
 import { sniffImageType } from "@/lib/settings/avatar-image";
 
 /**
- * A Feedback screenshot (ADR 0024): the browser shrinks it below this size; the server checks
+ * A Feedback screenshot (ADR 0022): the browser shrinks it below this size; the server checks
  * the size and the type by its first bytes again. SVG is never accepted.
  */
 export const MAX_SCREENSHOT_BYTES = 900_000;

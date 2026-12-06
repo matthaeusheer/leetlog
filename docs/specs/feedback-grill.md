@@ -43,7 +43,7 @@ Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), 
 
 | # | Question | PM | UX | Architect | Decision |
 | --- | --- | --- | --- | --- | --- |
-| 14 | Where do screenshots live? | — | — | Not Storage (off, ADR 0002); not our DB (a public URL would need a public route, and Test sits behind Vercel login). Committed to a `feedback-assets` branch with the same token (contents API), linked by commit-pinned raw URL. Never merged. | As Architect (ADR 0024). |
+| 14 | Where do screenshots live? | — | — | Not Storage (off, ADR 0002); not our DB (a public URL would need a public route, and Test sits behind Vercel login). Committed to a `feedback-assets` branch with the same token (contents API), linked by commit-pinned raw URL. Never merged. | As Architect (ADR 0022). |
 | 15 | What does the issue say? | Enough to reproduce. | — | Kind, text, screenshot, then a small table: page path (no query), environment, browser and OS. Footer "Sent with the LeetLog feedback form". | As Architect. |
 | 16 | Data kept? | — | — | `feedback(id, user_id → auth.users on delete cascade, issue_number, created_at)`; no user grants; written by the server (service role). The text lives only on GitHub. | As Architect. |
 | 17 | Account deletion? | Issues stay (anonymous). | — | Rows cascade. | As Architect. |

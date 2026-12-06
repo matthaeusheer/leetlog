@@ -1,5 +1,5 @@
 -- ---------------------------------------------------------------------------
--- Feedback (GLOSSARY: Feedback, ADR 0024): one row per issue a user filed from
+-- Feedback (GLOSSARY: Feedback, ADR 0022): one row per issue a user filed from
 -- the Feedback button. The text lives only on GitHub; this table only counts.
 --
 -- Written by the Server Action (src/features/feedback) with the secret key.
