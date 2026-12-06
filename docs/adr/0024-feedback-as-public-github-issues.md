@@ -14,6 +14,7 @@ Status: accepted.
 |---|---|
 | Where | A public issue on `matthaeusheer/leetlog`, labels `customer-feedback` plus `bug` / `enhancement` by kind. |
 | Author | The GitHub App **LeetLog Feedback**: issues show as `leetlog-feedback[bot]`. Installed on `leetlog` only, Issues and Contents write. The server signs a JWT with the App's key (`FEEDBACK_GITHUB_APP_ID`, `FEEDBACK_GITHUB_APP_PRIVATE_KEY`) and uses one-hour installation tokens. Unset → no button. |
+| Assignee | `matthaeusheer` (`FEEDBACK_GITHUB_ASSIGNEE`), so every issue sends the owner an email. |
 | Identity | None in the issue: no name, email or user id. The form says it is public. |
 | Screenshot | One, shrunk in the browser, committed to the `feedback-assets` branch (never merged) via the contents API; commit-pinned raw URL in the issue. |
 | Limit | 5 per user per rolling 24 h, in the database (`feedback` table, service role only). |

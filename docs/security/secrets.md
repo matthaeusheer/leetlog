@@ -59,6 +59,7 @@ Not secret, but stored next to the secrets. The email lists are personal data: k
 | `NEXT_PUBLIC_DEV_LOGIN` | `true` | Vercel Preview only, never Production |
 | `STRIPE_PRICE_PRO`, `STRIPE_PRICE_LIFETIME` | Price ids from the Stripe sandbox | Vercel Production and Preview |
 | `FEEDBACK_GITHUB_APP_ID` | The LeetLog Feedback App's id (its settings page, "App ID") | Vercel Production and Preview |
+| `FEEDBACK_GITHUB_ASSIGNEE` | GitHub login every Feedback issue is assigned to (an email per issue); unset = `matthaeusheer`, `none` = nobody | Vercel Production and Preview (only to override) |
 | `FEEDBACK_GITHUB_REPO` | `owner/name` the Feedback issues go to; unset = `matthaeusheer/leetlog` | Vercel Production and Preview (only to override) |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | The Vercel team and project ids | GitHub repository secrets |
 | `DEPLOY_ENABLED` | `true` switches the deploys and the Test keep-alive on | GitHub repository variable |

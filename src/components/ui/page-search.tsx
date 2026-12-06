@@ -4,6 +4,7 @@ import { Search, X } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Kbd } from "./kbd";
+import { useModKey } from "./use-mod-key";
 
 /**
  * Cmd/Ctrl+K focuses (and selects) the page's search field. The browser binding for the same
@@ -44,13 +45,8 @@ export function useFocusOnOpen(inputRef: RefObject<HTMLInputElement | null>, ena
   }, [inputRef, enabled]);
 }
 
-/** Shown after mount only: the server cannot know the platform. */
 function useShortcutLabel() {
-  const [label, setLabel] = useState<string[]>(["Ctrl", "K"]);
-  useEffect(() => {
-    if (/mac|iphone|ipad/i.test(navigator.platform)) setLabel(["⌘", "K"]);
-  }, []);
-  return label;
+  return [useModKey(), "K"];
 }
 
 /**

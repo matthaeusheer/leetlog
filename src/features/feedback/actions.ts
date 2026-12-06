@@ -72,6 +72,7 @@ export async function sendFeedback(form: FormData): Promise<ActionResult<{ url: 
       : undefined;
     issue = await createIssue({
       ...github,
+      assignees: config.assignee ? [config.assignee] : [],
       ...buildFeedbackIssue({
         ...checked.value,
         screenshotUrl,

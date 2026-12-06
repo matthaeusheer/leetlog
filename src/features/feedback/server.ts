@@ -8,6 +8,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
  */
 
 const DEFAULT_REPO = "matthaeusheer/leetlog";
+/** Gets every Feedback issue assigned, so GitHub notifies them by email. */
+const DEFAULT_ASSIGNEE = "matthaeusheer";
+const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+
+export type FeedbackConfig = GitHubApp & { assignee: string | null };
 
 /**
  * The GitHub App that files Feedback (ADR 0024). Null while `FEEDBACK_GITHUB_APP_ID` or
@@ -15,11 +20,18 @@ const DEFAULT_REPO = "matthaeusheer/leetlog";
  */
 export function feedbackConfig(
   env: Record<string, string | undefined> = process.env,
-): GitHubApp | null {
+): FeedbackConfig | null {
   const appId = env.FEEDBACK_GITHUB_APP_ID?.trim();
   const privateKey = env.FEEDBACK_GITHUB_APP_PRIVATE_KEY?.trim();
   if (!appId || !privateKey) return null;
-  return { appId, privateKey, repo: env.FEEDBACK_GITHUB_REPO?.trim() || DEFAULT_REPO };
+  // Unset: the owner. "none": nobody. An invalid login would make GitHub refuse the issue.
+  const login = env.FEEDBACK_GITHUB_ASSIGNEE?.trim() || DEFAULT_ASSIGNEE;
+  return {
+    appId,
+    privateKey,
+    repo: env.FEEDBACK_GITHUB_REPO?.trim() || DEFAULT_REPO,
+    assignee: login !== "none" && LOGIN.test(login) ? login : null,
+  };
 }
 
 /** Fewer than 5 in the last 24 hours (the trigger on insert is the guarantee). */

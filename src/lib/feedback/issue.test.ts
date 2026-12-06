@@ -42,7 +42,7 @@ describe("buildFeedbackIssue", () => {
     expect(labels(null)).toEqual(["customer-feedback"]);
   });
 
-  it("writes the text, a context table and the footer", () => {
+  it("writes the user message under its heading, a context table and the footer", () => {
     const { body } = buildFeedbackIssue({
       kind: "bug",
       text: "Save fails\n\nEvery time.",
@@ -50,6 +50,8 @@ describe("buildFeedbackIssue", () => {
     });
     expect(body).toBe(
       [
+        "**User message**",
+        "",
         "Save fails",
         "",
         "Every time.",
@@ -90,7 +92,9 @@ describe("buildFeedbackIssue", () => {
       screenshotUrl: "https://raw.githubusercontent.com/o/r/abc/shot.webp",
       context,
     });
-    expect(body).toContain("![Screenshot](https://raw.githubusercontent.com/o/r/abc/shot.webp)");
+    expect(body).toContain(
+      "**Screenshot**\n\n![Screenshot](https://raw.githubusercontent.com/o/r/abc/shot.webp)\n\n| | |",
+    );
   });
 });
 
