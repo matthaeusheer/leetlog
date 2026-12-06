@@ -316,6 +316,7 @@ Day first, as `DD.MM.YYYY`. Stored as ISO days without a time; "today" is the vi
 | Tracker Date and Redo (narrow) | `22.11.` in the current year, `11.2025` in any other, then the whole date in the tooltip (`formatDateNarrow`) | Columns sized for `31.12.`; the year still shows when it differs |
 | A date on its own (sheet, pickers, tooltips) | always with the year (`formatDate`, `formatDayFull`) | Nothing around it implies one |
 | Heatmap | one calendar year at a time, chosen in its dropdown | The year is the frame |
+| Investment axis | months (`Nov`, Januaries by year past 13); under 3 months shown, each week by its first day (`29 Nov`); a label exactly on an edge aligns inward | One lone month label leaves a short range unreadable |
 
 Never a two-digit year (`22.11.25` reads like two days). No year headings: the Tracker can be sorted by anything. Streaks, redo dates and trends run across New Year; only the Heatmap and its "active days" belong to a year.
 

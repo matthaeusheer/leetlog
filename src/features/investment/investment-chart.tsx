@@ -251,7 +251,8 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
               key={`${label} ${at}`}
               className={cn(
                 "absolute bottom-0 whitespace-nowrap",
-                // A label on an edge stays inside the axis.
+                // A label on an edge stays inside the axis; one near it may reach into the gutter,
+                // which reads better than crowding its neighbour.
                 at === 0 ? "" : at === 1 ? "-translate-x-full" : "-translate-x-1/2",
                 crowded && (ticks.length - 1 - index) % 2 === 1 && "max-sm:hidden",
               )}

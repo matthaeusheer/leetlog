@@ -144,8 +144,9 @@ function weekTicks(weeks: Week[]): { label: string; at: number }[] {
 }
 
 /**
- * Month labels under the Investment chart (week labels while fewer than 3 months show). Past 13 months only every 2nd, 3rd, 4th, ...
- * month keeps its label, January always among them and named by its year.
+ * Month labels under the Investment chart (week labels while fewer than 3 months show). Past 13
+ * months only every 2nd, 3rd, 4th, ... month keeps its label, January always among them and named
+ * by its year.
  */
 export function investmentTicks(weeks: Week[]): { label: string; at: number }[] {
   if (!weeks.length) return [];
