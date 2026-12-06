@@ -20,6 +20,7 @@ import {
   formatMemory,
   formatSubmitTime,
   languageLabel,
+  newestFirst,
   submissionGist,
   verdict,
 } from "@/lib/submissions";
@@ -89,7 +90,8 @@ export function AttemptSubmissions({ attemptId }: { attemptId: string }) {
     );
   }
   if (load.submissions.length === 0) return null;
-  return <SubmissionsSection submissions={load.submissions} />;
+  // The latest submit on top.
+  return <SubmissionsSection submissions={newestFirst(load.submissions)} />;
 }
 
 function SectionLabel({ id }: { id?: string }) {

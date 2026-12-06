@@ -249,7 +249,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
     | Header | ‹ Problem name (Back) · Open on LeetCode (icon only on phones) · Close |
     | Body | Date as title (`formatDayFull`) · Date, Minutes, Solved?, Redo date (4 columns; 2 and touch-sized on phones) · Reflection · Submissions · Delete attempt (confirm) |
     | Submissions (`attempt-submissions.tsx`) | Loaded when the view opens (`getSubmissions`, not with the Tracker). None: no section |
-    | Submissions list | `sm` up: list at the left (`w-64`): time (browser zone) · verdict in its tint · "41 / 62", or runtime when Accepted. Phones: a row of pill chips (time · verdict), scrolling sideways edge to edge, no bar; the chosen one kept in sight. Chosen: `accent-subtle` (+ `accent` border on chips) |
+    | Submissions list | Newest on top (chips: newest first). `sm` up: list at the left (`w-64`): time (browser zone) · verdict in its tint · "41 / 62", or runtime when Accepted. Phones: a row of pill chips (time · verdict), scrolling sideways edge to edge, no bar; the chosen one kept in sight. Chosen: `accent-subtle` (+ `accent` border on chips) |
     | Chosen Submission | Verdict (`text-16`, tint) · "2 / 96 testcases passed" when not Accepted · Runtime, Memory with "beats N%" (Language when there is no code) · Error · Input, then Output and Expected side by side (mono blocks, `max-h-48`) · code (`CodeBlock lineNumbers`, language as caption, Copy) |
     | Starts on | The last Accepted, else the last (`defaultSubmission`) |
     | Keyboard | Tabs (`tablist`): one Tab stop, arrows (all four), Home / End move and choose; the chosen one is announced |

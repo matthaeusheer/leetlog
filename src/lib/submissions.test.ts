@@ -6,6 +6,7 @@ import {
   formatMemory,
   formatSubmitTime,
   languageLabel,
+  newestFirst,
   submissionGist,
   verdict,
 } from "./submissions";
@@ -24,6 +25,18 @@ describe("verdict", () => {
 
   it("reads a status it does not know as other", () => {
     expect(verdict("presentation_error")).toEqual({ label: "Other", tint: null });
+  });
+});
+
+describe("newestFirst", () => {
+  it("lists the latest Submission on top", () => {
+    const list = [
+      { id: "a", submitted_at: "2026-12-05T13:53:54Z" },
+      { id: "c", submitted_at: "2026-12-05T16:08:57+02:00" },
+      { id: "b", submitted_at: "2026-12-05T14:04:23Z" },
+    ];
+    expect(newestFirst(list).map((s) => s.id)).toEqual(["c", "b", "a"]);
+    expect(list.map((s) => s.id)).toEqual(["a", "c", "b"]);
   });
 });
 

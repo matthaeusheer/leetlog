@@ -37,6 +37,11 @@ export function inSubmitOrder<S extends Pick<Judged, "submitted_at">>(list: read
   return [...list].sort((a, b) => Date.parse(a.submitted_at) - Date.parse(b.submitted_at));
 }
 
+/** Newest first, as the Attempt view lists them: the latest submit on top. */
+export function newestFirst<S extends Pick<Judged, "submitted_at">>(list: readonly S[]): S[] {
+  return inSubmitOrder(list).reverse();
+}
+
 /** The figure beside its verdict in a list: an Accepted one's runtime, else its tests passed. */
 export function submissionGist(submission: {
   status: string;
