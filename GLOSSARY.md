@@ -314,7 +314,7 @@ _Avoid_: Test user, test account, fixture, dummy account, fake user, impersonati
 ## Insights
 
 **Insights**:
-What the owner reads about how LeetLog is doing, on three dashboards: the **Business dashboard** (Sign-ups, Logins, Customers, Revenue), the **Technical dashboard** (availability, performance, App errors, database health), both with the environment as a choice, and the **Code Insights dashboard** (how the code is delivered).
+What the owner reads about how LeetLog is doing, on four dashboards: the **Users dashboard** (who uses LeetLog and how), the **Business dashboard** (Sign-ups, Logins, Customers, Revenue) and the **Technical dashboard** (availability, performance, App errors, database health), these three with the environment as a choice, and the **Code Insights dashboard** (how the code is delivered).
 _Avoid_: Analytics (suggests tracking visitors), metrics (too narrow), reports
 
 **Code Insights dashboard**:
@@ -368,6 +368,30 @@ _Avoid_: Income, sales, MRR (not shown)
 **App error**:
 A failure LeetLog reports about itself: a server error, an error boundary in the browser, or a failed webhook, with where it happened but never who it happened to.
 _Avoid_: Exception, crash, bug
+
+**Users dashboard**:
+The owner's view of people: how many are active, how they use LeetLog, the top users by name and email, and who needs attention (not activated, Slipping away, Near the Problem limit). Seeded accounts left out unless chosen.
+_Avoid_: User analytics, CRM
+
+**Usage day**:
+A day, in the user's timezone, on which they used LeetLog: an Attempt dated that day, a new Problem, or Minutes in app. Wider than an Active day, which needs an Attempt.
+_Avoid_: Active day (the Streak's), session day
+
+**Minutes in app**:
+Minutes a user had LeetLog open, visible and in use: one per minute with input, counted by the app's heartbeat. Recorded from the Users dashboard's release on.
+_Avoid_: Active time (the Extension's), session length, screen time
+
+**Visit**:
+A return to LeetLog after more than 30 minutes away. Long sessions make Logins rare; Visits say how often someone comes back.
+_Avoid_: Login, session
+
+**Activated**:
+A user with at least one Attempt. Sign-ups that never log one did not get started.
+_Avoid_: Onboarded, converted
+
+**Slipping away**:
+A user with at least 3 Usage days in the 30 days before the last 14, and none in the last 14.
+_Avoid_: Churned (they may come back), inactive
 
 **Site probe**:
 The collector's anonymous request for the public sign-in page, every 10 minutes from the agent VM: no account, no cookies. Availability and Response Time come from it.
