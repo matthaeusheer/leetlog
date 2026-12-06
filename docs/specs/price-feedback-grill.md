@@ -1,5 +1,7 @@
 # Price feedback: grill
 
+Decision record: ADR 0024.
+
 Asked for: probe whether the price is too high. Below the pricing table: "Too high? What price would you pay? Tell me.", which opens a box; the owner gets the answer somehow (mail to `support@leetlog.dev`?).
 
 Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), **Architect** (seams, data, security, ADRs). Run autonomously: the panel decided; the owner was not asked.
@@ -17,7 +19,7 @@ Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), 
 
 | # | Question | PM | UX | Architect | Decision |
 | --- | --- | --- | --- | --- | --- |
-| 1 | How does the owner get it? | Mail was the guess; what matters is that people actually send it. | `mailto:` fails without a mail client. | Inbox not live, no email provider; ADR 0013 already has DB + Grafana. | Stored in the database, read in Grafana (ADR 0022). ⟲ revisit: email notification later. |
+| 1 | How does the owner get it? | Mail was the guess; what matters is that people actually send it. | `mailto:` fails without a mail client. | Inbox not live, no email provider; ADR 0013 already has DB + Grafana. | Stored in the database, read in Grafana (ADR 0024). ⟲ revisit: email notification later. |
 | 2 | Trigger? | Low-key, not a nag. | One text button below the cards, inline form (no modal). | — | "Too pricey? Tell us what you'd pay." |
 | 3 | Who can send? | Everyone: visitors are the price-sensitive ones. | — | No account needed; store no identity. | Anyone; anonymous. |
 | 4 | Which Plans? | Pro and Lifetime; Free has no price. | Choice of two, Pro first. | Enum. | Pro or Lifetime, default Pro. |
