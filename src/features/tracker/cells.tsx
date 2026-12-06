@@ -176,7 +176,12 @@ export function ReflectionCell({
         ref={triggerRef}
         data-cell={cell}
         title={value ?? undefined}
-        className={cn(cellTriggerClass, value ? "text-gray-12" : "text-gray-9")}
+        // The open box covers the cell and carries the ring itself.
+        className={cn(
+          cellTriggerClass,
+          "data-[state=open]:ring-0",
+          value ? "text-gray-12" : "text-gray-9",
+        )}
         onPointerEnter={preloadMarkdownEditor}
         onFocus={preloadMarkdownEditor}
       >
@@ -184,7 +189,8 @@ export function ReflectionCell({
         <span className="truncate">{value ?? ""}</span>
       </PopoverTrigger>
       <PopoverContent
-        className="flex max-h-popover-room w-sheet min-w-(--radix-popover-trigger-width) flex-col gap-2 overflow-y-auto"
+        // One outline: an accent ring on the box itself, over the grey hairline of shadow-popover.
+        className="flex max-h-popover-room w-sheet min-w-(--radix-popover-trigger-width) flex-col gap-2 overflow-y-auto rounded-control ring-1 ring-accent"
         align="end"
         sideOffset={-cellHeight}
         collisionPadding={8}
@@ -193,7 +199,7 @@ export function ReflectionCell({
           autoFocus={!readOnly}
           readOnly={readOnly}
           aria-label="Reflection"
-          className="min-h-24 max-h-reflection-room border-accent"
+          className="min-h-24 max-h-reflection-room border-0"
           value={draft}
           onChange={setDraft}
           onKeyDown={(event) => {
