@@ -80,9 +80,13 @@ describe("investment", () => {
     expect(result?.lanes.at(-1)?.weeks.at(-1)).toEqual({ count: 2, share: 2 / 3 });
   });
 
-  it("is null with no Attempt in the range", () => {
-    expect(investment([row("2026-01-01", "arrays")], topics, 3, today)).toBeNull();
-    expect(investment([row("2026-01-01", "arrays")], topics, 12, today)).not.toBeNull();
+  it("draws every week flat with no Attempt in the range", () => {
+    const result = investment([row("2026-01-01", "arrays")], topics, 3, today);
+    expect(result?.weeks).toHaveLength(13);
+    expect(result?.weeks.every((week) => week.total === 0)).toBe(true);
+    expect(result?.lanes.flatMap((lane) => lane.weeks).every((week) => week.share === null)).toBe(
+      true,
+    );
   });
 });
 
@@ -175,8 +179,12 @@ describe("All time", () => {
     expect(result?.weeks.at(-1)).toMatchObject({ from: "2026-11-29", to: today, total: 1 });
   });
 
-  it("never draws fewer weeks than 3 months", () => {
-    expect(skillSpan([row(today, "arrays")], "all", today)).toEqual(skillSpan([], 3, today));
+  it("never draws fewer weeks than a month", () => {
+    expect(skillSpan([row(today, "arrays")], "all", today)).toEqual({
+      start: "2026-11-01",
+      buckets: 5,
+      days: 7,
+    });
   });
 
   it("groups weeks past a year, so no more buckets than 12 months has weeks", () => {
@@ -197,9 +205,11 @@ describe("All time", () => {
     });
   });
 
-  it("is null without any Attempt", () => {
-    expect(skillSpan([], "all", today)).toBeNull();
-    expect(investment([], topics, "all", today)).toBeNull();
+  it("draws the last month, flat, without any Attempt", () => {
+    expect(skillSpan([], "all", today)).toEqual(skillSpan([row(today, "arrays")], "all", today));
+    const result = investment([], topics, "all", today);
+    expect(result?.weeks).toHaveLength(5);
+    expect(result?.lanes).toHaveLength(2);
     expect(speed([], topics, "all", today)).toBeNull();
   });
 });

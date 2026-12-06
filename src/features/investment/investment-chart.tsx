@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useChartTooltip } from "@/features/dashboard/chart-tooltip";
 import { cn } from "@/lib/cn";
 import { formatDayOrdinal } from "@/lib/dates";
@@ -67,11 +67,14 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
   const highest = Math.max(...lanes.flatMap((lane) => lane.weeks.map((week) => week.share ?? 0)));
   const x = (week: number) => (week / last) * SIZE;
   const y = (share: number) => SIZE - (highest ? share / highest : 0) * SIZE;
-  // Weeks without any Attempt are empty, not zero: the curve bridges them.
+  // Weeks without any Attempt are empty, not zero: the curve bridges them. Before the first
+  // and after the last week with Attempts, a dashed line at zero runs to the range's edges.
+  const gradient = useId();
   const shapes = lanes.map((lane) => {
     const points = lane.weeks.flatMap(({ share }, index) =>
       share === null ? [] : [{ x: x(index), y: y(share) }],
     );
+    if (!points.length) return null;
     if (points.length === 1) {
       // One week with Attempts: a short flat cap, half a week to each side.
       const half = SIZE / last / 2;
@@ -84,8 +87,14 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
       );
     }
     const line = monotonePath(points);
-    const area = `${line}L${points[points.length - 1].x} ${SIZE}L${points[0].x} ${SIZE}Z`;
-    return { line, area };
+    const from = points[0].x;
+    const to = points[points.length - 1].x;
+    const area = `${line}L${to} ${SIZE}L${from} ${SIZE}Z`;
+    const empty = [
+      ...(from > 0 ? [`M0 ${SIZE}H${from}`] : []),
+      ...(to < SIZE ? [`M${to} ${SIZE}H${SIZE}`] : []),
+    ].join("");
+    return { line, area, empty };
   });
   const ticks = investmentTicks(weeks);
 
@@ -146,18 +155,20 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
       {lanes.map((lane, index) => {
         const color = tintColor(lane.topic.hue, "line");
         const touched = lane.weeks.some((week) => week.count);
+        const shape = touched ? shapes[index] : null;
         const week = active?.lane === index ? active.week : null;
         const share = week === null ? null : lane.weeks[week].share;
         return (
           <div key={lane.topic.id} className="flex h-8 items-end gap-3">
+            {/* Sized like a Speed cell (text-13, 1px padding), so names and numbers share a line. */}
             <span
               className={cn(
-                "w-col-sm shrink-0 truncate pb-1 text-gray-11",
+                "w-col-sm shrink-0 truncate pb-1 text-13 text-gray-11",
                 !touched && "text-gray-9",
               )}
               aria-hidden="true"
             >
-              {lane.topic.name}
+              <span className="inline-block py-px">{lane.topic.name}</span>
             </span>
             <div
               ref={(element) => {
@@ -194,15 +205,32 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
                   stroke="var(--gray-6)"
                   vectorEffect="non-scaling-stroke"
                 />
-                {touched ? (
+                {shape ? (
                   <>
+                    <defs>
+                      {/* Strongest at the ridge, fading to the baseline. */}
+                      <linearGradient id={`${gradient}-${index}`} x1={0} y1={0} x2={0} y2={1}>
+                        <stop offset="0%" stopColor={tintColor(lane.topic.hue)} stopOpacity={0.5} />
+                        <stop
+                          offset="100%"
+                          stopColor={tintColor(lane.topic.hue)}
+                          stopOpacity={0.08}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <path d={shape.area} fill={`url(#${gradient}-${index})`} />
+                    {shape.empty ? (
+                      <path
+                        d={shape.empty}
+                        stroke={color}
+                        strokeOpacity={0.7}
+                        strokeWidth={1.5}
+                        strokeDasharray="3 3"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ) : null}
                     <path
-                      d={shapes[index].area}
-                      fill={tintColor(lane.topic.hue)}
-                      fillOpacity={0.3}
-                    />
-                    <path
-                      d={shapes[index].line}
+                      d={shape.line}
                       stroke={color}
                       strokeWidth={1.5}
                       strokeLinejoin="round"

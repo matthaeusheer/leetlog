@@ -75,7 +75,6 @@ function Body({ data, range, today }: { data: SkillsData; range: SkillRange; tod
   );
   // A phone has room for one group beside the Topic names: a switch picks it.
   const [phoneGroup, setPhoneGroup] = useState(0);
-  if (!invested) return <p className="text-14 text-gray-11">No Attempts in this range.</p>;
   const topics = invested.lanes.map((lane) => lane.topic);
   return (
     <>
