@@ -144,16 +144,17 @@ function SubmissionsSection({ submissions }: { submissions: Submission[] }) {
   const panelId = `${base}-panel`;
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Phones: the chips scroll sideways; the chosen one is in sight from the first frame.
+  // Phones: the chips scroll sideways; the chosen one is in sight, clear of the edge, from the
+  // first frame and after every move.
   useLayoutEffect(() => {
     const list = listRef.current;
     const tab = chosenId ? document.getElementById(tabId(chosenId)) : null;
     if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
-    const left = tab.offsetLeft - list.offsetLeft;
-    if (left < list.scrollLeft) list.scrollLeft = left;
-    else if (left + tab.offsetWidth > list.scrollLeft + list.clientWidth) {
-      list.scrollLeft = left + tab.offsetWidth - list.clientWidth;
-    }
+    const gutter = Number.parseFloat(getComputedStyle(list).paddingLeft) || 0;
+    const start = tab.offsetLeft - gutter;
+    const end = tab.offsetLeft + tab.offsetWidth + gutter;
+    if (start < list.scrollLeft) list.scrollLeft = start;
+    else if (end > list.scrollLeft + list.clientWidth) list.scrollLeft = end - list.clientWidth;
   });
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -164,7 +165,8 @@ function SubmissionsSection({ submissions }: { submissions: Submission[] }) {
     const target = submissions[next(index, submissions.length)];
     if (!target) return;
     setChosenId(target.id);
-    document.getElementById(tabId(target.id))?.focus();
+    // The effect above scrolls it into sight, clear of the edge.
+    document.getElementById(tabId(target.id))?.focus({ preventScroll: true });
   }
 
   if (!chosen) return null;
@@ -183,7 +185,7 @@ function SubmissionsSection({ submissions }: { submissions: Submission[] }) {
           onKeyDown={onKeyDown}
           className={cn(
             // Phones: a row of chips scrolling sideways, edge to edge.
-            "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none",
+            "relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none",
             // sm up: a list at the left.
             "sm:mx-0 sm:w-64 sm:shrink-0 sm:flex-col sm:gap-px sm:self-start sm:overflow-visible sm:p-0",
           )}
@@ -211,7 +213,7 @@ function SubmissionsSection({ submissions }: { submissions: Submission[] }) {
                     : "border-gray-6 hover:bg-gray-3 active:bg-gray-4",
                 )}
               >
-                <span className="font-mono text-12 text-gray-10 tabular-nums">
+                <span className="text-12 text-gray-10 tabular-nums">
                   {formatSubmitTime(submission.submitted_at)}
                 </span>
                 <span className="tint-text truncate font-medium sm:flex-1" style={tintStyle(tint)}>
@@ -297,9 +299,9 @@ function SubmissionDetail({
         <Mono label="Error" text={submission.error_message} />
       ) : null}
       {failing ? (
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-2 gap-3">
           {submission.failed_input !== null ? (
-            <Mono label="Input" text={submission.failed_input} className="sm:col-span-2" />
+            <Mono label="Input" text={submission.failed_input} className="col-span-2" />
           ) : null}
           {submission.actual_output !== null ? (
             <Mono label="Output" text={submission.actual_output} />
