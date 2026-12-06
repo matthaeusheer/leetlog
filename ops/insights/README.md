@@ -13,6 +13,26 @@ Seeded accounts (the Personas and the Demo user) are left out of every user numb
 
 Revenue is the sum of Payments (first Pro payments, Pro renewals, Lifetime purchases) that the Stripe webhook recorded (`docs/payments.md`): no refunds subtracted, no backfill of Payments from before it shipped. Amounts are shown in the currency's main unit; each currency gets its own value and series. Pro renewals are recorded only where the environment's Stripe webhook endpoint sends `invoice.paid` (step 5 below).
 
+**LeetLog Users** (uid `leetlog-users`, default last 30 days): who uses LeetLog and how, by name and email (ADR 0026; spec #494). Variables: **Environment**, **Seeded Accounts** (default Exclude).
+
+| Row | Panels |
+|---|---|
+| **Overview** | Users · Active Today · Active (7 d) · Active (30 d) · Stickiness (avg daily active ÷ Active (30 d)) · Attempts in Range |
+| **Engagement** | Active Users per Day · Attempts per Day |
+| **Distributions** | Attempts per Usage Day (0 … 11+) · Usage Days per User in Range (None … 15+) · Minutes in App per Usage Day (1–5 … 61+) |
+| **Top Users** | Top Users in Range: 25 by Usage days, then Attempts, then Minutes; name, email, Plan, joined, last active, Usage Days, Visits, Minutes, Attempts (range), Problems, Submissions (all-time) |
+| **Needs Attention** | Activation of Sign-Ups in Range (signed up → Activated → 2+ → 5+ Usage days) · Slipping Away (≥ 3 Usage days in days 15–44 ago, none since) · Near the Problem Limit (Free, ≥ 15 Problems) |
+
+| Term | Means (GLOSSARY.md) |
+|---|---|
+| Usage day | A user's local day with an Attempt, a new Problem or Minutes in app |
+| Minutes in app | One per minute LeetLog is open, visible and used (app heartbeat → `record_activity`) |
+| Visit | A return after more than 30 minutes away |
+
+- Usage days are local dates: a range ends at its end date + 14 h (UTC+14), so users east of UTC keep their today.
+- Minutes and Visits start when ADR 0026 ships (Test: merge; Production: next Release); older Usage days come from Attempts and Problems.
+- Source views: `insights.user_accounts`, `insights.user_days` (migration `20270107000000_user_activity.sql`). Unlike the other views they hold ids and emails.
+
 **LeetLog Technical** answers four questions, one section each, plus a collapsed row for the data pipeline:
 
 - **Availability** (is the site up?): Availability (24 h), Last Status Code, Downtime in Range and a timeline of Site Probe Results.
@@ -82,6 +102,8 @@ app database (per environment)
     (rows written by the Stripe webhook, one per paid checkout or Pro renewal)
   insights.price_feedback (no ids)             <- migration 20270103000000_price_feedback.sql
     (rows written by the pricing form's server action, Price feedback)
+  insights.user_accounts, insights.user_days   <- migration 20270107000000_user_activity.sql
+    (named: ids, emails, Display Names; Minutes in app from the app's heartbeat, ADR 0026)
     readable by role insights_reader (no login)
       login role insights_grafana_<env>  in insights_reader, read-only, 15 s statement timeout
         Supabase session pooler (TLS)
