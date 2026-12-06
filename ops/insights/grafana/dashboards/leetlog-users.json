@@ -462,7 +462,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect coalesce(sum(attempts), 0) as \"Attempts\"\nfrom d\nwhere day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date",
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect coalesce(sum(attempts), 0) as \"Attempts\"\nfrom d\nwhere day between $__timeFrom()::timestamptz::date and ($__timeTo()::timestamptz + interval '14 hours')::date",
           "refId": "A"
         }
       ]
@@ -545,7 +545,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect day::timestamp as time, count(distinct user_id) as \"Active users\"\nfrom d\nwhere day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\ngroup by 1\norder by 1",
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect day::timestamp as time, count(distinct user_id) as \"Active users\"\nfrom d\nwhere day between $__timeFrom()::timestamptz::date and ($__timeTo()::timestamptz + interval '14 hours')::date\ngroup by 1\norder by 1",
           "refId": "A"
         }
       ]
@@ -615,7 +615,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect day::timestamp as time, sum(attempts) as \"Attempts\"\nfrom d\nwhere day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\ngroup by 1\norder by 1",
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect day::timestamp as time, sum(attempts) as \"Attempts\"\nfrom d\nwhere day between $__timeFrom()::timestamptz::date and ($__timeTo()::timestamptz + interval '14 hours')::date\ngroup by 1\norder by 1",
           "refId": "A"
         }
       ]
@@ -693,7 +693,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect b.label as \"Attempts\", count(d.day) as \"Usage days\"\nfrom (values ('0', 0, 0, 0), ('1', 1, 1, 1), ('2', 2, 2, 2), ('3', 3, 3, 3), ('4–5', 4, 5, 4), ('6–10', 6, 10, 5), ('11+', 11, 1000000, 6)) as b (label, lo, hi, ord)\nleft join d on d.attempts between b.lo and b.hi and d.day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\ngroup by b.label, b.ord\norder by b.ord",
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect b.label as \"Attempts\", count(d.day) as \"Usage days\"\nfrom (values ('0', 0, 0, 0), ('1', 1, 1, 1), ('2', 2, 2, 2), ('3', 3, 3, 3), ('4–5', 4, 5, 4), ('6–10', 6, 10, 5), ('11+', 11, 1000000, 6)) as b (label, lo, hi, ord)\nleft join d on d.attempts between b.lo and b.hi and d.day between $__timeFrom()::timestamptz::date and ($__timeTo()::timestamptz + interval '14 hours')::date\ngroup by b.label, b.ord\norder by b.ord",
           "refId": "A"
         }
       ]
@@ -758,7 +758,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "with per_user as (\n  select a.user_id, count(d.day) as days\n  from insights.user_accounts a\n  left join insights.user_days d on d.user_id = a.user_id and d.day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\n  where (not a.seeded or ${seeded:raw})\n  group by a.user_id\n)\nselect b.label as \"Usage days\", count(p.user_id) as \"Users\"\nfrom (values ('None', 0, 0, 0), ('1', 1, 1, 1), ('2–3', 2, 3, 2), ('4–7', 4, 7, 3), ('8–14', 8, 14, 4), ('15+', 15, 1000000, 5)) as b (label, lo, hi, ord)\nleft join per_user p on p.days between b.lo and b.hi\ngroup by b.label, b.ord\norder by b.ord",
+          "rawSql": "with per_user as (\n  select a.user_id, count(d.day) as days\n  from insights.user_accounts a\n  left join insights.user_days d on d.user_id = a.user_id and d.day between $__timeFrom()::timestamptz::date and ($__timeTo()::timestamptz + interval '14 hours')::date\n  where (not a.seeded or ${seeded:raw})\n  group by a.user_id\n)\nselect b.label as \"Usage days\", count(p.user_id) as \"Users\"\nfrom (values ('None', 0, 0, 0), ('1', 1, 1, 1), ('2–3', 2, 3, 2), ('4–7', 4, 7, 3), ('8–14', 8, 14, 4), ('15+', 15, 1000000, 5)) as b (label, lo, hi, ord)\nleft join per_user p on p.days between b.lo and b.hi\ngroup by b.label, b.ord\norder by b.ord",
           "refId": "A"
         }
       ]
@@ -823,7 +823,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect b.label as \"Minutes\", count(d.day) as \"Usage days\"\nfrom (values ('1–5', 1, 5, 0), ('6–15', 6, 15, 1), ('16–30', 16, 30, 2), ('31–60', 31, 60, 3), ('61+', 61, 1000000, 4)) as b (label, lo, hi, ord)\nleft join d on d.active_minutes between b.lo and b.hi and d.day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\ngroup by b.label, b.ord\norder by b.ord",
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect b.label as \"Minutes\", count(d.day) as \"Usage days\"\nfrom (values ('1–5', 1, 5, 0), ('6–15', 6, 15, 1), ('16–30', 16, 30, 2), ('31–60', 31, 60, 3), ('61+', 61, 1000000, 4)) as b (label, lo, hi, ord)\nleft join d on d.active_minutes between b.lo and b.hi and d.day between $__timeFrom()::timestamptz::date and ($__timeTo()::timestamptz + interval '14 hours')::date\ngroup by b.label, b.ord\norder by b.ord",
           "refId": "A"
         }
       ]
@@ -1067,7 +1067,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect\n  row_number() over (order by count(*) desc, sum(d.attempts) desc, sum(d.active_minutes) desc) as \"#\",\n  coalesce(a.display_name, split_part(a.email, '@', 1)) as \"Name\",\n  a.email as \"Email\",\n  case a.plan when 'pro' then 'Pro' when 'lifetime' then 'Lifetime' else 'Free' end as \"Plan\",\n  to_char(a.created_at, 'YYYY-MM-DD') as \"Joined\",\n  to_char(a.last_active_on, 'YYYY-MM-DD') as \"Last Active\",\n  count(*) as \"Usage Days\",\n  sum(d.visits) as \"Visits\",\n  sum(d.active_minutes) as \"Minutes\",\n  sum(d.attempts) as \"Attempts\",\n  round(sum(d.attempts)::numeric / count(*), 1) as \"Attempts per Usage Day\",\n  a.problems as \"Problems\",\n  a.submissions as \"Submissions\"\nfrom d\njoin insights.user_accounts a using (user_id)\nwhere d.day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\ngroup by a.user_id, a.display_name, a.email, a.plan, a.created_at, a.last_active_on, a.problems, a.submissions\norder by 1\nlimit 25",
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect\n  row_number() over (order by count(*) desc, sum(d.attempts) desc, sum(d.active_minutes) desc) as \"#\",\n  coalesce(a.display_name, split_part(a.email, '@', 1)) as \"Name\",\n  a.email as \"Email\",\n  case a.plan when 'pro' then 'Pro' when 'lifetime' then 'Lifetime' else 'Free' end as \"Plan\",\n  to_char(a.created_at, 'YYYY-MM-DD') as \"Joined\",\n  to_char(a.last_active_on, 'YYYY-MM-DD') as \"Last Active\",\n  count(*) as \"Usage Days\",\n  sum(d.visits) as \"Visits\",\n  sum(d.active_minutes) as \"Minutes\",\n  sum(d.attempts) as \"Attempts\",\n  round(sum(d.attempts)::numeric / count(*), 1) as \"Attempts per Usage Day\",\n  a.problems as \"Problems\",\n  a.submissions as \"Submissions\"\nfrom d\njoin insights.user_accounts a using (user_id)\nwhere d.day between $__timeFrom()::timestamptz::date and ($__timeTo()::timestamptz + interval '14 hours')::date\ngroup by a.user_id, a.display_name, a.email, a.plan, a.created_at, a.last_active_on, a.problems, a.submissions\norder by 1\nlimit 25",
           "refId": "A"
         }
       ]
@@ -1259,35 +1259,8 @@
             },
             "properties": [
               {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "gauge",
-                  "mode": "basic",
-                  "valueDisplayMode": "text"
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "min",
-                "value": 0
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Problems"
-            },
-            "properties": [
-              {
                 "id": "custom.width",
-                "value": 110
+                "value": 80
               }
             ]
           },

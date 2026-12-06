@@ -29,6 +29,7 @@ Revenue is the sum of Payments (first Pro payments, Pro renewals, Lifetime purch
 | Minutes in app | One per minute LeetLog is open, visible and used (app heartbeat → `record_activity`) |
 | Visit | A return after more than 30 minutes away |
 
+- Usage days are local dates: a range ends at its end date + 14 h (UTC+14), so users east of UTC keep their today.
 - Minutes and Visits start when ADR 0026 ships (Test: merge; Production: next Release); older Usage days come from Attempts and Problems.
 - Source views: `insights.user_accounts`, `insights.user_days` (migration `20270106000000_user_activity.sql`). Unlike the other views they hold ids and emails.
 

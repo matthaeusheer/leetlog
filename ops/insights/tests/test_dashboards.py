@@ -423,6 +423,12 @@ class UsersDashboardTest(DashboardContract, unittest.TestCase):
         self.assertIn('filter (where attempts > 0) as "Activated"', activation)
         self.assertIn("$__timeFilter(a.created_at)", activation)
 
+    def test_range_end_keeps_today_of_users_ahead_of_utc(self):
+        for panel in all_panels(self.dashboard):
+            sql = self.sql(panel["title"])
+            if "$__timeTo()" in sql:
+                self.assertIn("($__timeTo()::timestamptz + interval '14 hours')::date", sql, panel["title"])
+
     def test_minutes_panels_say_since_when_they_are_recorded(self):
         for title in ("Minutes in App per Usage Day", "Top Users in Range"):
             self.assertIn("recorded since the Users dashboard shipped", self.panel(title)["description"])
