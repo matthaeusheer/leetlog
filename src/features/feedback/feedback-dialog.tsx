@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/input";
-import { Kbd } from "@/components/ui/kbd";
 import { useModKey } from "@/components/ui/use-mod-key";
 import { cn } from "@/lib/cn";
 import { FEEDBACK_TEXT_MAX, type FeedbackKind } from "@/lib/feedback/issue";
@@ -281,10 +280,8 @@ export function FeedbackDialog({
                   <ImagePlus strokeWidth={1.5} />
                 </Button>
                 {/* Pasting is invisible otherwise; phones paste through the picker. */}
-                <span className="flex items-center gap-1 text-13 text-gray-11 max-sm:hidden">
-                  or
-                  <Kbd>{modKey}</Kbd>
-                  <Kbd>V</Kbd>
+                <span className="text-13 text-gray-11 max-sm:hidden">
+                  or {modKey === "⌘" ? "⌘V" : "Ctrl+V"}
                 </span>
                 <Button type="submit" variant="primary" disabled={empty || busy}>
                   Send
