@@ -97,7 +97,7 @@ function numbers(value: string): number[] {
     .map((part) => part.trim())
     .filter(Boolean)
     .map(Number);
-  if (list.some((n) => !Number.isInteger(n) || n < 1))
+  if (list.some((number) => !Number.isInteger(number) || number < 1))
     throw new Error("related holds LeetCode numbers (positive integers)");
   return list;
 }

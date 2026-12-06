@@ -290,7 +290,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 ## Library
 `/library` (sixth sidebar item): a list page like Templates and Patterns.
 
-- `ListPageHeader`, Filter bar (search, Topic), one collapsible section per Topic.
+- `ListPageHeader`, Filter bar (search, Topic), one collapsible section per Topic: Templates first, then Patterns, each by title.
 - Card: title, kind chip, one-line summary; a state line only once there is one (Unlocked, Added, Added, newer version).
 - Name opens the detail sheet over the list (`/library?item=<slug>`, like `?template=`; `/library/<slug>` redirects). Kind and Topic chips and summary at once; the body follows from the server.
 

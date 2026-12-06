@@ -1,14 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { recallProblem, whyProblem } from "@/lib/library/unlock";
+import { ADOPT_LIMIT, recallProblem, whyProblem } from "@/lib/library/unlock";
 import { requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
+import { KIND_LIST } from "./kind";
 
 /** The database's refusals (`raise exception 'library_...'`), as the person can act on them. */
 const MESSAGES: Record<string, string> = {
   library_locked: "Log an attempt on a related problem or write your recall first.",
-  library_limit: "You have added 3 this week already. Try again when one frees up.",
+  library_limit: `You have added ${ADOPT_LIMIT} this week already. Try again when one frees up.`,
   library_added: "You already added this.",
   library_name_taken:
     "You already have one with this name. Rename or delete yours first, then add this one.",
@@ -54,6 +55,6 @@ export async function adoptItem(
   if (error) return { ok: false, error: explain(error) };
   const copy = data as { kind: "template" | "pattern"; id: string };
   revalidatePath("/library");
-  revalidatePath(copy.kind === "template" ? "/templates" : "/patterns");
+  revalidatePath(`/${KIND_LIST[copy.kind]}`);
   return { ok: true, data: copy };
 }

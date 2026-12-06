@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useId, useMemo, useRef, useState, useTransition } from "react";
 import { ListPageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -22,6 +22,7 @@ import type { ItemState } from "@/lib/library/unlock";
 import { groupByTopic } from "@/lib/topic-groups";
 import type { Topic } from "@/lib/types";
 import type { LibraryDetail } from "./detail";
+import { KIND_LABEL } from "./kind";
 import { LibrarySheet } from "./library-sheet";
 import type { OverviewItem } from "./queries";
 
@@ -31,8 +32,6 @@ const STATE_LABEL: Record<ItemState, string | null> = {
   added: "Added",
   newer: "Added, newer version",
 };
-
-export const KIND_LABEL = { template: "Template", pattern: "Pattern" } as const;
 
 /** Where an item opens: the Library with its sheet. `/library/<slug>` redirects here. */
 export const libraryItemHref = (slug: string) => `/library?item=${encodeURIComponent(slug)}`;
@@ -90,8 +89,8 @@ export function LibraryList({
     () => new Map(topics.map((topic) => [topic.id, topic.name])),
     [topics],
   );
-  const topicIdsOf = useMemo(
-    () => (item: OverviewItem) => {
+  const topicIdsOf = useCallback(
+    (item: OverviewItem) => {
       const id = topicIds.get(item.topic);
       return id ? [id] : [];
     },
@@ -119,7 +118,7 @@ export function LibraryList({
       ]);
       return score > 0 ? [{ item, score }] : [];
     });
-    if (query) scored.sort((a, b) => b.score - a.score);
+    if (query) scored.sort((first, second) => second.score - first.score);
     return scored.map((entry) => entry.item);
   }, [items, filters, topicIdsOf, topicNames]);
 

@@ -80,7 +80,7 @@ function renderItem(source: LibrarySource): string {
 
 /** The whole release file for the current content. Generated: never edit it by hand. */
 export function renderRelease(items: LibrarySource[]): string {
-  const sorted = [...items].sort((a, b) => a.slug.localeCompare(b.slug));
+  const sorted = [...items].sort((first, second) => first.slug.localeCompare(second.slug));
   return [
     "-- ---------------------------------------------------------------------------",
     "-- Library content, GENERATED from content/library/*.md by `pnpm library:generate`.",
