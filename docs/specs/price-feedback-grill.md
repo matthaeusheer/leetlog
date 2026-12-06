@@ -35,3 +35,11 @@ Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), 
 ## Out of scope
 
 - Email notification, rate limiting, A/B price tests, the same form on `/account`.
+
+## Round 3: owner review of the first build
+
+| # | Owner asked | Decision |
+| --- | --- | --- |
+| 10 | A small pop-up, not an inline form. | The button opens a dialog, "What would you pay?". |
+| 11 | Simpler, no cluttered buttons. | No Plan picker: a price field for Pro and one for Lifetime, either or both; a note ("Anything else?"); Send. Each price is its own row, with the note. Supersedes 4–5. |
+| 12 | Gone once sent. | A cookie (`ll_price_feedback`, a year) set in the browser on success; the server leaves the button out. Closing the dialog after "Thanks, noted." hides it at once. |

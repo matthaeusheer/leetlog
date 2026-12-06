@@ -4,9 +4,9 @@
  * row for `public.price_feedback`, or a rejection. Pure: no I/O.
  */
 
-import { type CheckoutPlan, parseCheckoutPlan } from "@/lib/billing/policy";
+import type { CheckoutPlan } from "@/lib/billing/policy";
 
-/** The Plans one can name a price for: the paid ones, Pro first. */
+/** The Plans one can name a price for: the paid ones, Pro first. Each is a form field. */
 export const FEEDBACK_PLANS: readonly CheckoutPlan[] = ["pro", "lifetime"];
 
 /** Shown when sending fails for a reason the sender cannot fix (network, database). */
@@ -21,21 +21,35 @@ export const MAX_NOTE_LENGTH = 500;
 /** The hidden field only bots fill in. */
 export const HONEYPOT_FIELD = "website";
 
+/** Set once a visitor has sent Price feedback: the pricing section stops asking. */
+export const PRICE_FEEDBACK_COOKIE = "ll_price_feedback";
+
 export type PriceFeedbackRow = { plan: CheckoutPlan; price_cents: number; note: string | null };
 
-/** `row: null`: accepted but not stored (a bot filled the honeypot; it is told nothing). */
+/**
+ * One row per Plan with a price (the note goes with each). `rows: []`: accepted but
+ * not stored (a bot filled the honeypot; it is told nothing).
+ */
 export type ParsedPriceFeedback =
-  | { ok: true; row: PriceFeedbackRow | null }
+  | { ok: true; rows: PriceFeedbackRow[] }
   | { ok: false; error: string };
+
+const PRICE_ERROR = "Enter a price from $0 to $1,000.";
 
 export function parsePriceFeedback(data: FormData): ParsedPriceFeedback {
   const honeypot = data.get(HONEYPOT_FIELD);
-  if (typeof honeypot === "string" && honeypot !== "") return { ok: true, row: null };
-  const plan = parseCheckoutPlan(data.get("plan"));
-  if (!plan) return { ok: false, error: "Pick Pro or Lifetime." };
-  const price_cents = priceCents(data.get("price"));
-  if (price_cents === null) return { ok: false, error: "Enter a price from $0 to $1,000." };
-  return { ok: true, row: { plan, price_cents, note: noteOf(data.get("note")) } };
+  if (typeof honeypot === "string" && honeypot !== "") return { ok: true, rows: [] };
+  const note = noteOf(data.get("note"));
+  const rows: PriceFeedbackRow[] = [];
+  for (const plan of FEEDBACK_PLANS) {
+    const value = data.get(plan);
+    if (typeof value !== "string" || value.trim() === "") continue;
+    const price_cents = priceCents(value);
+    if (price_cents === null) return { ok: false, error: PRICE_ERROR };
+    rows.push({ plan, price_cents, note });
+  }
+  if (rows.length === 0) return { ok: false, error: PRICE_ERROR };
+  return { ok: true, rows };
 }
 
 /** Dollars with up to two decimals ("5", "4.5", "4.99") as cents; null for anything else. */

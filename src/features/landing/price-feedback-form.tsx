@@ -1,46 +1,49 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import type { CheckoutPlan } from "@/lib/billing/policy";
 import { sendPriceFeedback } from "./actions";
 import { PLANS } from "./plans";
-import { FEEDBACK_PLANS, HONEYPOT_FIELD, MAX_NOTE_LENGTH, SEND_FAILED } from "./price-feedback";
+import {
+  FEEDBACK_PLANS,
+  HONEYPOT_FIELD,
+  MAX_NOTE_LENGTH,
+  PRICE_FEEDBACK_COOKIE,
+  SEND_FAILED,
+} from "./price-feedback";
 
 /** The Plan's card: its name (`Pro`) and cadence (`/month`, `once`), as the pricing section shows them. */
 const cardOf = (plan: CheckoutPlan) => PLANS.find((p) => p.name.toLowerCase() === plan);
 
+const TRIGGER = "Too pricey? Tell us what you'd pay.";
+
 /**
- * Price feedback (ADR 0024) below the pricing cards: a quiet text button that opens an
- * inline form (Plan, price, optional note). Sending replaces it with "Thanks, noted.";
- * a failure keeps what was typed and allows a retry.
+ * Price feedback (ADR 0024) below the pricing cards: a quiet text button that opens a
+ * small dialog with a price per Plan (either or both) and a note. Sending shows
+ * "Thanks, noted."; once closed, the button is gone (a cookie keeps it gone on reload).
+ * A failure keeps what was typed and allows a retry.
  */
 export function PriceFeedbackForm() {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
-  const [plan, setPlan] = useState<CheckoutPlan>("pro");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const formId = useId();
-  const errorId = useId();
-  const firstField = useRef<HTMLInputElement>(null);
-  const thanks = useRef<HTMLParagraphElement>(null);
+  // Held here, not in the dialog: closing and reopening keeps what was typed.
+  const [values, setValues] = useState<Record<string, string>>({});
+  const field = (name: string) => ({
+    name,
+    value: values[name] ?? "",
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setError(null);
+      setValues((current) => ({ ...current, [name]: event.target.value }));
+    },
+  });
+  const id = useId();
 
-  useEffect(() => {
-    if (open) firstField.current?.focus();
-  }, [open]);
-  useEffect(() => {
-    if (sent) thanks.current?.focus();
-  }, [sent]);
-
-  if (sent) {
-    return (
-      <p ref={thanks} tabIndex={-1} role="status" className="text-14 text-gray-12 outline-none">
-        Thanks, noted.
-      </p>
-    );
-  }
+  if (sent && !open) return null;
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,8 +52,10 @@ export function PriceFeedbackForm() {
     startTransition(async () => {
       try {
         const result = await sendPriceFeedback(data);
-        if (result.ok) setSent(true);
-        else setError(result.error);
+        if (result.ok) {
+          rememberSent();
+          setSent(true);
+        } else setError(result.error);
       } catch {
         setError(SEND_FAILED);
       }
@@ -58,86 +63,87 @@ export function PriceFeedbackForm() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={formId}
-        onClick={() => setOpen((value) => !value)}
-        className="cursor-pointer self-start rounded-chip text-14 text-gray-11 transition-colors duration-150 ease-out hover:text-gray-12"
-      >
-        Too pricey? Tell us what you'd pay.
-      </button>
-      {/* Hidden, not unmounted, while closed: closing and reopening keeps what was typed. */}
-      <form
-        id={formId}
-        hidden={!open}
-        aria-label="Price feedback"
-        onSubmit={submit}
-        className={open ? "flex w-full max-w-sheet flex-col gap-4" : undefined}
-      >
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 font-medium text-12 text-gray-11">Plan</legend>
-          <div className="flex gap-2">
-            {FEEDBACK_PLANS.map((option, index) => (
-              <label
-                key={option}
-                className="flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-14 text-gray-12 hover:bg-gray-3 has-checked:bg-gray-3"
-              >
-                <input
-                  ref={index === 0 ? firstField : undefined}
-                  type="radio"
-                  name="plan"
-                  value={option}
-                  checked={plan === option}
-                  onChange={() => setPlan(option)}
-                  className="size-4 accent-accent"
-                />
-                {cardOf(option)?.name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${formId}-price`}>Price</Label>
-          <div className="flex items-center gap-2">
-            <div className="relative w-32">
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-14 text-gray-11"
-              >
-                $
-              </span>
-              <Input
-                id={`${formId}-price`}
-                name="price"
-                inputMode="decimal"
-                autoComplete="off"
-                required
-                aria-describedby={error ? errorId : undefined}
-                className="pl-6 tabular-nums"
-              />
-            </div>
-            <span className="text-14 text-gray-11">{cardOf(plan)?.cadence}</span>
-          </div>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${formId}-note`}>Note (optional)</Label>
-          <Textarea id={`${formId}-note`} name="note" rows={3} maxLength={MAX_NOTE_LENGTH} />
-        </div>
-        {/* Honeypot: hidden from people and assistive tech; bots fill it in. */}
-        <div aria-hidden className="sr-only">
-          <input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" />
-        </div>
-        {error ? (
-          <p id={errorId} role="alert" className="text-13 text-danger">
-            {error}
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className="cursor-pointer self-start rounded-chip text-14 text-gray-11 transition-colors duration-150 ease-out hover:text-gray-12"
+        >
+          {TRIGGER}
+        </button>
+      </DialogTrigger>
+      <DialogContent title="What would you pay?">
+        {sent ? (
+          <p role="status" className="p-4 text-14 text-gray-12">
+            Thanks, noted.
           </p>
-        ) : null}
-        <Button type="submit" variant="primary" disabled={pending} className="self-start">
-          Send
-        </Button>
-      </form>
-    </div>
+        ) : (
+          <form aria-label="Price feedback" onSubmit={submit} className="flex flex-col gap-4 p-4">
+            <div className="grid grid-cols-2 gap-3">
+              {FEEDBACK_PLANS.map((plan) => (
+                <div key={plan} className="flex flex-col gap-1">
+                  <Label htmlFor={`${id}-${plan}`}>{cardOf(plan)?.name}</Label>
+                  <div className="relative">
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-14 text-gray-11"
+                    >
+                      $
+                    </span>
+                    <Input
+                      id={`${id}-${plan}`}
+                      {...field(plan)}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      aria-describedby={error ? `${id}-error` : undefined}
+                      className="pr-16 pl-6 tabular-nums"
+                    />
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-14 text-gray-11"
+                    >
+                      {cardOf(plan)?.cadence}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Label htmlFor={`${id}-note`} className="sr-only">
+              Note
+            </Label>
+            <Textarea
+              id={`${id}-note`}
+              {...field("note")}
+              rows={3}
+              maxLength={MAX_NOTE_LENGTH}
+              placeholder="Anything else?"
+            />
+            {/* Honeypot: hidden from people and assistive tech; bots fill it in. */}
+            <div aria-hidden className="sr-only">
+              <input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" />
+            </div>
+            {error ? (
+              <p id={`${id}-error`} role="alert" className="text-13 text-danger">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" variant="primary" disabled={pending} className="self-end">
+              Send
+            </Button>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
   );
+}
+
+/**
+ * Set in the browser, not by the action: a cookie set in a server action refreshes the
+ * page, which would drop this dialog before it says thanks. The server reads it on the
+ * next load and leaves the button out.
+ */
+function rememberSent() {
+  const secure = window.location.protocol === "https:" ? "; secure" : "";
+  // biome-ignore lint/suspicious/noDocumentCookie: one flag, read by the server on the next load
+  document.cookie = `${PRICE_FEEDBACK_COOKIE}=sent; path=/; max-age=31536000; samesite=lax${secure}`;
 }
