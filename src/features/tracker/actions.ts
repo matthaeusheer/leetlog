@@ -1,15 +1,19 @@
 "use server";
 
+import { SIGNED_OUT_MESSAGE } from "@/lib/auth/messages";
 import { isLimitError, LIMIT_ERROR } from "@/lib/billing/limit";
 import type { Database } from "@/lib/database.types";
 import { friendlyDbError } from "@/lib/limits";
-import { requireWritableUser } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/links";
+import { readableUser, requireWritableUser } from "@/lib/supabase/server";
 import {
   type ActionResult,
   ATTEMPT_COLUMNS,
   type Attempt,
   PROBLEM_COLUMNS,
   type Problem,
+  SUBMISSION_COLUMNS,
+  type Submission,
 } from "@/lib/types";
 import { saveAttempt, saveProblemWithAttempt } from "./save-rows";
 
@@ -105,4 +109,20 @@ export async function deleteProblem(id: string): Promise<ActionResult> {
   const { supabase } = writable;
   const { error } = await supabase.from("problems").delete().eq("id", id);
   return error ? fail(error) : { ok: true, data: null };
+}
+
+/**
+ * An Attempt's Submissions, oldest first, for its Attempt view: loaded when the view opens, not
+ * with the Tracker (their code is large). Reads only; the Demo's too.
+ */
+export async function getSubmissions(attemptId: string): Promise<ActionResult<Submission[]>> {
+  const viewer = await readableUser();
+  if (!viewer) return { ok: false, error: SIGNED_OUT_MESSAGE };
+  if (!isUuid(attemptId)) return { ok: false, error: "Unknown attempt." };
+  const { data, error } = await viewer.supabase
+    .from("submissions")
+    .select(SUBMISSION_COLUMNS)
+    .eq("attempt_id", attemptId)
+    .order("submitted_at");
+  return error ? fail(error) : { ok: true, data };
 }

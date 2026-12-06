@@ -12,12 +12,16 @@ export type Template = Row<"templates">;
 export type CodeExample = Row<"code_examples">;
 export type Pattern = Row<"patterns">;
 export type Link = Row<"links">;
+/** As the Attempt view reads it (GLOSSARY.md, Submission). */
+export type Submission = Omit<Row<"submissions">, "created_at" | "external_id" | "site">;
 export type EntityKind = Database["public"]["Enums"]["entity_kind"];
 
 export const PROBLEM_COLUMNS =
   "id, name, leetcode_number, url, topic_id, difficulty, catalog_position, created_at, updated_at";
 export const ATTEMPT_COLUMNS =
   "id, problem_id, attempted_on, time_taken_min, redo_on, review_on, solved, reflection, created_at, updated_at";
+export const SUBMISSION_COLUMNS =
+  "id, attempt_id, submitted_at, status, language, code, runtime_ms, memory_kb, runtime_percentile, memory_percentile, passed_tests, total_tests, failed_input, actual_output, expected_output, error_message";
 export const TOPIC_COLUMNS = "id, name, hue, position, created_at";
 
 export type ActionResult<T = null> =

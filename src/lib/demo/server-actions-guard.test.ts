@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
  * form keeps its text), which makes this guard the only gate: it must come
  * before any database or admin use.
  */
-const READ_ONLY = new Set(["getLinks", "searchEntities", "suggestLinks"]);
+const READ_ONLY = new Set(["getLinks", "getSubmissions", "searchEntities", "suggestLinks"]);
 
 /**
  * Anonymous by design: anyone may call these, signed in or not, and they write no user's
