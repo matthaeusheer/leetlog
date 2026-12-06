@@ -12,6 +12,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { AssessmentCard } from "@/features/assessment/assessment-card";
+import type { AssessmentCardData } from "@/features/assessment/queries";
 import { cn } from "@/lib/cn";
 import { DEFAULT_RANGE, investment, SKILL_RANGES, type SkillRange, speed } from "@/lib/skills";
 import { InvestmentChart } from "./investment-chart";
@@ -87,9 +89,24 @@ function Panels({ data, range, today }: { data: SkillsData; range: SkillRange; t
   );
 }
 
-/** Investment and Speed over one range, remembered per browser. */
-export function SkillsScreen({ data, today }: { data: SkillsData; today: string }) {
+/**
+ * Investment and Speed over one range, remembered per browser; the Assessment card below them
+ * for Assessment users (`assessment` null for everyone else).
+ */
+export function SkillsScreen({
+  data,
+  today,
+  assessment,
+}: {
+  data: SkillsData;
+  today: string;
+  assessment: AssessmentCardData | null;
+}) {
   const [range, setRange] = useSkillsRange();
+  const hues = useMemo(
+    () => new Map(data.topics.map((topic) => [topic.name, topic.hue])),
+    [data.topics],
+  );
   // The range lives in this browser only: until it is read, nothing shows rather than the default.
   return (
     <PageColumn>
@@ -104,6 +121,7 @@ export function SkillsScreen({ data, today }: { data: SkillsData; today: string 
       {range === null ? null : (
         <div className="flex animate-fade-in flex-col gap-4">
           <Panels data={data} range={range} today={today} />
+          {assessment ? <AssessmentCard data={assessment} hues={hues} /> : null}
         </div>
       )}
     </PageColumn>

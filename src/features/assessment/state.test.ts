@@ -20,6 +20,7 @@ const row = (patch: Partial<AssessmentRow>): AssessmentRow => ({
   id: "a",
   status: "done",
   requested_at: "2026-12-01T10:00:00Z",
+  started_at: "2026-12-01T10:01:00Z",
   finished_at: "2026-12-01T10:03:00Z",
   error: null,
   report,
@@ -57,11 +58,16 @@ describe("assessmentState", () => {
       id: "b",
       status: "running",
       requested_at: "2026-12-02T09:00:00Z",
+      started_at: "2026-12-02T09:01:00Z",
       finished_at: null,
       report: null,
     });
     const state = assessmentState(row({}), open);
-    expect(state.open).toEqual({ status: "running", requestedAt: "2026-12-02T09:00:00Z" });
+    expect(state.open).toEqual({
+      status: "running",
+      requestedAt: "2026-12-02T09:00:00Z",
+      startedAt: "2026-12-02T09:01:00Z",
+    });
     expect(state.latest?.id).toBe("a");
   });
 
@@ -70,12 +76,14 @@ describe("assessmentState", () => {
       id: "b",
       status: "failed",
       requested_at: "2026-12-02T09:00:00Z",
+      started_at: null,
       finished_at: "2026-12-02T09:15:00Z",
       error: "timeout",
       report: null,
     });
     expect(assessmentState(row({}), failed).lastFailure).toEqual({
       error: "timeout",
+      startedAt: null,
       finishedAt: "2026-12-02T09:15:00Z",
     });
     expect(assessmentState(null, failed).lastFailure?.error).toBe("timeout");
