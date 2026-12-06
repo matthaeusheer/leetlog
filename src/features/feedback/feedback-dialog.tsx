@@ -258,31 +258,34 @@ export function FeedbackDialog({
             ) : null}
             <div className="flex items-center justify-between gap-3">
               <p className="text-13 text-gray-11">This will create an anonymous GitHub issue.</p>
-              <div className="flex shrink-0 items-center gap-2">
-                <input
-                  ref={picker}
-                  type="file"
-                  accept={IMAGE_TYPES}
-                  hidden
-                  onChange={(event) => {
-                    void attach(event.target.files?.[0]);
-                    event.target.value = "";
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={screenshot ? "Replace screenshot" : "Attach screenshot"}
-                  disabled={busy}
-                  onClick={() => picker.current?.click()}
-                >
-                  <ImagePlus strokeWidth={1.5} />
-                </Button>
-                {/* Pasting is invisible otherwise; phones paste through the picker. */}
-                <span className="text-13 text-gray-11 max-sm:hidden">
-                  or {modKey === "⌘" ? "⌘V" : "Ctrl+V"}
-                </span>
+              <div className="flex shrink-0 items-center gap-6">
+                {/* The picker and the paste hint read as one control, apart from Send. */}
+                <div className="flex items-center">
+                  <input
+                    ref={picker}
+                    type="file"
+                    accept={IMAGE_TYPES}
+                    hidden
+                    onChange={(event) => {
+                      void attach(event.target.files?.[0]);
+                      event.target.value = "";
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={screenshot ? "Replace screenshot" : "Attach screenshot"}
+                    disabled={busy}
+                    onClick={() => picker.current?.click()}
+                  >
+                    <ImagePlus strokeWidth={1.5} />
+                  </Button>
+                  {/* Pasting is invisible otherwise; phones paste through the picker. */}
+                  <span className="text-13 text-gray-11 max-sm:hidden">
+                    or {modKey === "⌘" ? "⌘V" : "Ctrl+V"}
+                  </span>
+                </div>
                 <Button type="submit" variant="primary" disabled={empty || busy}>
                   Send
                 </Button>
