@@ -4,11 +4,12 @@ Research for [#476](https://github.com/matthaeusheer/leetlog/issues/476) "Import
 
 ## Bottom line for #476
 
-- **Feasible.** LeetCode GraphQL `submissionList(offset, limit, lastKey, questionSlug?)` covers all problems, has paging (`hasNext`, `lastKey`), and needs no Cloudflare challenge. A same-origin fetch from the content script carries the session.
-- **Use**: `submissionList` for the history (no code, ~20 a page), then **`lastAcSubmission(questionSlug)`** for the latest Accepted code of each Problem: one call per Problem, not one per submission.
-- **Minutes**: LeetCode stores no duration anywhere we could find. Decision 5 (null) is the only option.
-- **NeetCode: out for v1** (as decided). It is not impossible: it stores dated submissions and even `timeSpentMs` per accepted session, but behind Firebase Bearer tokens and per-UTC-day calls.
-- **Before building**: run the [owner checklist](#owner-checklist-signed-in-devtools). It covers the real page size, deep paging, and whether `lastKey` is needed.
+Updated with the [signed-in check](#signed-in-check-2026-12-06) (owner's account, Claude in Chrome).
+
+- **LeetCode: REST `/api/submissions/?offset&limit=20`**: all problems, `has_next`, **code on every row**. Max 20 a page; **2 s between requests** (faster → 403 "You do not have permission…", clears within ~1 min). GraphQL `submissionList` as fallback (no code, no burst limit seen).
+- **Match by slug**: `question_id` is internal, `frontend_id` is a per-user counter. `userProgressQuestionList` has the real number.
+- **Minutes**: no stored duration on either site that can be read back. Null.
+- **NeetCode: in.** Own judge, own API behind a Firebase Bearer token. Active days → per-day activity → per-problem history with code. No submission id: key = problem + timestamp. Slugs differ from LeetCode's.
 
 Legend: **V** = seen live (unauthenticated probe), **S** = seen in source (bundle or open-source client), **U** = unverified (needs a signed-in account).
 
@@ -139,9 +140,42 @@ No `firstSubmittedAt` on progress rows (V).
 | **Time spent** | On each accepted submit the app sends `saveProblemAttemptSession {problemId, sessionStartedAt, completedAt, timeSpentMs, attemptCount, openedSolutions, usedHints, soloSolve, language, …}`. **No read function seen** for these | S |
 | What a content script on neetcode.io can read | localStorage `completed-problem-list` (no dates). For the rest it needs the Firebase ID token (Firebase keeps it in IndexedDB `firebaseLocalStorageDb`, U) or main-world access, then one call per active UTC day | S / U |
 
-- So a NeetCode import is possible but costs more: Bearer token handling, day-by-day paging, UTC days (not local days), and no LeetCode submission ids, so a different idempotency key. Keep it out of v1.
+- So a NeetCode import is possible but costs more: Bearer token handling, day-by-day paging, UTC days (not local days), and no LeetCode submission ids, so a different idempotency key. Now in v1 (owner, after the signed-in check).
+
+## Signed-in check (2026-12-06)
+
+Owner's account, logged-in Chrome, read-only, values redacted in the page. 49 LeetCode submissions (12 problems, since 2019); 396 NeetCode submissions (26 active days, since 2026-08).
+
+### LeetCode
+
+| Endpoint | Works | Auth | Fields | Paging | Limit |
+|---|---|---|---|---|---|
+| `GET /api/submissions/?offset&limit&lastkey=` | Yes | Session cookie; 401 without | `id` number, `question_id` (internal), `title`, `title_slug`, `lang`, `timestamp` Unix s, `status` (10 AC, 11 WA, 15 RE), `status_display`, `runtime` "49 ms"/"N/A", `memory` "18.9 MB"/"N/A", **`code`**, `compare_result`, `frontend_id` (per-user counter) | `offset` + `has_next`; `last_key` always empty; reaches the oldest | Max 20 rows. No delay: 403 on request 2. 1 s: 403 after 20. **2 s: 30/30 OK.** No 429, no Cloudflare, no Retry-After |
+| GraphQL `submissionList` (no slug) | Yes | Cookie; logged out = 200 with `null` data | as above, `id`/`timestamp` strings, no code requested | `offset` + `hasNext`; `lastKey` null | Max 20. 30/30 with no delay |
+| GraphQL `submissionDetails(submissionId: Int!)` | Yes | Cookie | `code`, `runtime` ms, `memory` bytes, percentiles (null when failed), test counts, failing test, errors, `timestamp` (may be +1 s vs list) | One per submission | Not tested |
+| GraphQL `userProgressQuestionList(filters:{skip,limit})` | Yes | Cookie | `frontendId` = real number, `titleSlug`, `difficulty`, `lastSubmittedAt` ISO, `numSubmitted`, `questionStatus`, `lastResult` | `skip`/`limit`; 100 accepted | Not tested |
+
+- Time spent: stopwatch is browser-only (`QD_TIMER_STATE`); `qd_solve_session:<slug>` in browser storage; submit code mentions `solve_elapsed_ms` but nothing reads it back; `latestPracticeReplaySession` null for 15 of 16. **No history.**
+- Opening a problem page uploads replay events: an import must not open problem pages.
+
+### NeetCode
+
+| Call | Input | Returns |
+|---|---|---|
+| `POST /api/callableFunctionHttp` `functionId: getUserStreakData` | — | `activityByDate` (count per UTC day), streaks |
+| same, `getUserDailyActivity` | `date` (UTC day) | per submission: `problemId`, `problemName`, `difficulty`, `language`, `timestamp` ISO ms, `status`, `time` s (string), `memory` KB |
+| `POST /api/getProblemMetadataFunctionHttp` | `problemId` | `submissionHistory[]`: `code`, `date` ISO ms, `statusDescription`, time, memory, percentiles, test counts (~32 KB) |
+| `getCompletedProblems` | — | Solved problems as LeetCode URLs by topic, no dates |
+
+- Auth: `Authorization: Bearer <Firebase ID token>`; cookies alone → 401.
+- No submission id → key `problemId` + `timestamp`.
+- Slugs differ (`duplicate-integer` = `contains-duplicate`); mapping in NeetCode's main script (already parsed by `scripts/build-problem-table.ts`).
+- Own judge: NeetCode submissions are not on LeetCode.
+- Rate limits not tested.
 
 ## Owner checklist (signed in, DevTools)
+
+Done: see [Signed-in check](#signed-in-check-2026-12-06).
 
 Run in the console of a leetcode.com tab. Read your own data only; paste the **shapes** (field names, counts, statuses) into #476, not your code.
 
