@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, X } from "lucide-react";
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect } from "react";
 import { cn } from "@/lib/cn";
 import { Kbd } from "./kbd";
 import { useModKey } from "./use-mod-key";
