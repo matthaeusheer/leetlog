@@ -29,7 +29,7 @@ flowchart LR
 | `build.ts` | esbuild bundle → `dist/worker.mjs` + `dist/prompt.md` (`pnpm assessment:build`). |
 | `install.sh` | Build, install to `/opt/leetlog-assessment`, write the env file, install the units. |
 | `assessment_ops.py` | Operator: `create-login`, `worker-env`. |
-| `systemd/` | `leetlog-assessment.service` (oneshot, 13 min limit) and `.timer` (a minute after the last run). |
+| `systemd/` | `leetlog-assessment.service` (oneshot, 35 min limit: 10 min model per environment) and `.timer` (a minute after the last run). |
 
 ## Settings
 
@@ -39,7 +39,7 @@ flowchart LR
 |---|---|---|
 | `ASSESSMENT_ENVIRONMENTS` | `create-login` | Comma list of `TEST`, `PROD`, `LOCAL` the worker serves. |
 | `ASSESSMENT_<ENV>_DB_URL` | `create-login` | That environment's worker login (`assessment_worker_<env>`). |
-| `ASSESSMENT_EMAILS` | `install.sh`, from `~/leetlog-secrets.env` | Allowlist, comma separated, e.g. `you@example.com,friend@example.com`. Unset: no sync (the list stays as last synced). Empty: nobody. |
+| `ASSESSMENT_EMAILS` | `install.sh`, from `~/leetlog-secrets.env` | Allowlist, comma separated, e.g. `you@example.com,friend@example.com`. Missing from the secrets file: no sync (the list stays as last synced). Empty: nobody. |
 | `ASSESSMENT_MODEL` | `install.sh`, from `~/leetlog-secrets.env` | Optional `--model` (e.g. `opus`); default: Claude Code's. |
 | `ASSESSMENT_CLAUDE` | `install.sh` | Path of `claude` for the worker user. |
 
@@ -76,6 +76,9 @@ sudo --preserve-env=DB_URL python3 -I ops/assessment/assessment_ops.py create-lo
 ## Local run (by hand)
 
 Against the shared local stack (`supabase status`, DB on `127.0.0.1:55322`). Nothing in `/etc` or `/opt`; the env file lives in a scratch folder.
+
+- Each tick replaces the local allowlist with `ASSESSMENT_EMAILS`: list every Persona other sessions rely on.
+- A tick also claims any other open local request.
 
 ```sh
 S=$(mktemp -d)                                    # scratch

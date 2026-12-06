@@ -1,4 +1,5 @@
-# Installed by ops/assessment/install.sh to /etc/systemd/system/ (@USER@ and @NODE@ filled in);
+# Installed by ops/assessment/install.sh to /etc/systemd/system/ (@USER@, @HOME@, @NODE@ and
+# @NODE_DIR@ filled in);
 # started every minute by leetlog-assessment.timer. One run = one tick per environment: sync the
 # allowlist, claim the oldest request, run Claude headless, write the Assessment back.
 # See ops/assessment/README.md and ADR 0023.
@@ -15,17 +16,21 @@ User=@USER@
 # Root-only (600) database URLs and allowlist; systemd reads it before it drops to @USER@.
 EnvironmentFile=/etc/leetlog-assessment/worker.env
 ExecStart=@NODE@ /opt/leetlog-assessment/worker.mjs
+# claude may be a node script; give it the same node.
+Environment=PATH=@NODE_DIR@:/usr/local/bin:/usr/bin:/bin
 WorkingDirectory=/opt/leetlog-assessment
-# The model has 10 minutes; leave room to connect and write back.
-TimeoutStartSec=13min
+# Environments run one after another, each with up to 10 minutes for the model:
+# 3 environments x 10 min, plus room to connect and write back.
+TimeoutStartSec=35min
 Nice=10
 MemoryMax=1500M
 TasksMax=256
 
-# Hardening that still lets claude read and update the user's ~/.claude and ~/.claude.json.
+# Hardening that still lets claude read and update the user's ~/.claude and ~/.claude.json
+# (%h would be /root in a system unit, whatever User= says).
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=%h
+ReadWritePaths=@HOME@
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes
@@ -34,6 +39,7 @@ ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
+ProtectProc=invisible
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 RestrictNamespaces=yes
 RestrictRealtime=yes

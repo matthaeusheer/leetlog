@@ -1,5 +1,8 @@
+import contextlib
+import io
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -52,6 +55,31 @@ class SettingsTest(unittest.TestCase):
             {
                 "ASSESSMENT_CLAUDE": "/home/u/.local/bin/claude",
                 "ASSESSMENT_EMAILS": "you@example.com,other@example.com",
+            },
+        )
+
+    def test_an_empty_key_is_kept_empty(self):
+        settings = ops.worker_settings({"ASSESSMENT_EMAILS": ""}, "claude")
+        self.assertEqual(settings["ASSESSMENT_EMAILS"], "")
+
+    def test_worker_env_drops_keys_gone_from_the_operator_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = os.path.join(tmp, "worker.env")
+            operator = os.path.join(tmp, "operator.env")
+            with open(env_file, "w") as handle:
+                handle.write("ASSESSMENT_LOCAL_DB_URL=x\nASSESSMENT_EMAILS=old@example.com\n")
+            with open(operator, "w") as handle:
+                handle.write("ASSESSMENT_MODEL=opus\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                ops.cmd_worker_env(env_file, operator, "claude")
+            with open(env_file) as handle:
+                values = ops.parse_env(handle.read())
+        self.assertEqual(
+            values,
+            {
+                "ASSESSMENT_LOCAL_DB_URL": "x",
+                "ASSESSMENT_CLAUDE": "claude",
+                "ASSESSMENT_MODEL": "opus",
             },
         )
 

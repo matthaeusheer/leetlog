@@ -1,9 +1,10 @@
 // One tick of the Assessment worker for one environment (ADR 0023): sync the allowlist, claim
 // the oldest request, run the model on the user's snapshot, check its report and write it back.
 // The database and the model runner are injected, so this module has no I/O of its own.
+
+import leetcodeProblems from "@/data/leetcode-problems.json";
+import { parseReport, type Report } from "@/lib/assessment/report";
 import { NEETCODE_150 } from "@/lib/knowledge/neetcode150";
-import leetcodeProblems from "../../src/data/leetcode-problems.json";
-import { parseReport, type Report } from "../../src/lib/assessment/report";
 
 /** What `assessment.snapshot(id)` returns. */
 export type Snapshot = {
@@ -55,10 +56,13 @@ export type TickOutcome = {
     | { id: string; status: "failed"; error: string };
 };
 
+/** How long the model may take (the unit's TimeoutStartSec allows for it per environment). */
+export const MODEL_TIMEOUT_MINUTES = 10;
+
 export const FAILURES = {
   invalid: "The analyser's answer was not a valid Assessment.",
   unknownProblems: "The analyser proposed fewer than 3 real LeetCode problems.",
-  timeout: "The analyser did not answer within 10 minutes.",
+  timeout: `The analyser did not answer within ${MODEL_TIMEOUT_MINUTES} minutes.`,
   failed: "The analyser failed.",
 } as const;
 

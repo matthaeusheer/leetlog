@@ -99,6 +99,12 @@ describe("runInEmptyDir", () => {
     expect(Date.now() - started).toBeLessThan(5_000);
   });
 
+  it("throws a ModelRunError when the command does not exist", async () => {
+    await expect(
+      runInEmptyDir({ command: "no-such-command-xyz", args: [], input: "", timeoutMs: 5_000 }),
+    ).rejects.toThrow(ModelRunError);
+  });
+
   it("throws a ModelRunError when the command exits non-zero", async () => {
     await expect(
       runInEmptyDir({ command: "sh", args: ["-c", "exit 3"], input: "", timeoutMs: 5_000 }),

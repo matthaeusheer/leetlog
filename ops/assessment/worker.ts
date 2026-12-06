@@ -5,7 +5,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { REPORT_JSON_SCHEMA } from "../../src/lib/assessment/report";
+import { REPORT_JSON_SCHEMA } from "@/lib/assessment/report";
 import { readConfig } from "./config";
 import { pgAssessmentDb } from "./db";
 import { tick } from "./pipeline";

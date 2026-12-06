@@ -4,9 +4,15 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FAILURES, type ModelInput, ModelRunError, type ModelRunner } from "./pipeline";
+import {
+  FAILURES,
+  MODEL_TIMEOUT_MINUTES,
+  type ModelInput,
+  ModelRunError,
+  type ModelRunner,
+} from "./pipeline";
 
-export const MODEL_TIMEOUT_MS = 10 * 60 * 1000;
+export const MODEL_TIMEOUT_MS = MODEL_TIMEOUT_MINUTES * 60 * 1000;
 const MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
 
 /** `claude`'s arguments; `--tools ""` and `--strict-mcp-config` keep it from acting at all. */
@@ -118,7 +124,9 @@ export function runInEmptyDir({
     child.stderr.on("data", collect(stderr));
     child.stdin.on("error", () => {}); // a child that exits without reading stdin
     child.on("error", () => {
-      failure ??= new ModelRunError(FAILURES.failed);
+      // Not started (e.g. no such command): there may be no "close" to wait for.
+      clearTimeout(timer);
+      reject(new ModelRunError(FAILURES.failed));
     });
     child.on("close", (code) => {
       clearTimeout(timer);

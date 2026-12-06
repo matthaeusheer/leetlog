@@ -59,7 +59,8 @@ do_install() {
   install -m 644 -o root -g root "$HERE/dist/worker.mjs" "$HERE/dist/prompt.md" "$OPT/"
 
   log "Units $SERVICE and $TIMER (as $WORKER_USER)"
-  sed -e "s|@USER@|$WORKER_USER|g" -e "s|@NODE@|$node|g" "$HERE/systemd/$SERVICE" \
+  sed -e "s|@USER@|$WORKER_USER|g" -e "s|@HOME@|$home|g" -e "s|@NODE@|$node|g" \
+    -e "s|@NODE_DIR@|$(dirname "$node")|g" "$HERE/systemd/$SERVICE" \
     >"/etc/systemd/system/$SERVICE"
   install -m 644 -o root -g root "$HERE/systemd/$TIMER" "/etc/systemd/system/$TIMER"
   chmod 644 "/etc/systemd/system/$SERVICE"

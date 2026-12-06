@@ -137,11 +137,14 @@ def cmd_create_login(env: str, dry_run: bool, env_file: str) -> int:
     return 0
 
 
+OPERATOR_KEYS = ("ASSESSMENT_EMAILS", "ASSESSMENT_MODEL")
+
+
 def worker_settings(operator: dict[str, str], claude: str) -> dict[str, str]:
-    """The operator's settings for the worker; ASSESSMENT_MODEL only when set."""
+    """The operator's settings for the worker: the keys OPERATOR_ENV has, even when empty."""
     settings = {"ASSESSMENT_CLAUDE": claude}
-    for key in ("ASSESSMENT_EMAILS", "ASSESSMENT_MODEL"):
-        if operator.get(key):
+    for key in OPERATOR_KEYS:
+        if key in operator:
             settings[key] = operator[key].replace(" ", "")
     for key, value in settings.items():
         if not _PLAIN.match(value):
@@ -152,6 +155,13 @@ def worker_settings(operator: dict[str, str], claude: str) -> dict[str, str]:
 def cmd_worker_env(env_file: str, operator_file: str, claude: str) -> int:
     operator = parse_operator_env(_read(operator_file))
     existing = _read(env_file) or HEADER
+    # A key gone from OPERATOR_ENV is gone from the worker too (unset allowlist: no sync).
+    missing = [key for key in OPERATOR_KEYS if key not in operator]
+    existing = "".join(
+        line
+        for line in existing.splitlines(keepends=True)
+        if line.split("=", 1)[0].strip() not in missing
+    )
     updated = set_env(existing, worker_settings(operator, claude))
     os.makedirs(os.path.dirname(os.path.abspath(env_file)), exist_ok=True)
     _write(env_file, updated, 0o600)
