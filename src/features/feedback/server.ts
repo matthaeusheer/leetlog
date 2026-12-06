@@ -1,4 +1,5 @@
 import "server-only";
+import type { GitHubApp } from "@/lib/feedback/github-app";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -8,13 +9,17 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const DEFAULT_REPO = "matthaeusheer/leetlog";
 
-/** Null while `FEEDBACK_GITHUB_TOKEN` is unset: the feature is off and the button hidden. */
+/**
+ * The GitHub App that files Feedback (ADR 0024). Null while `FEEDBACK_GITHUB_APP_ID` or
+ * `FEEDBACK_GITHUB_APP_PRIVATE_KEY` is unset: the feature is off and the button hidden.
+ */
 export function feedbackConfig(
   env: Record<string, string | undefined> = process.env,
-): { token: string; repo: string } | null {
-  const token = env.FEEDBACK_GITHUB_TOKEN?.trim();
-  if (!token) return null;
-  return { token, repo: env.FEEDBACK_GITHUB_REPO?.trim() || DEFAULT_REPO };
+): GitHubApp | null {
+  const appId = env.FEEDBACK_GITHUB_APP_ID?.trim();
+  const privateKey = env.FEEDBACK_GITHUB_APP_PRIVATE_KEY?.trim();
+  if (!appId || !privateKey) return null;
+  return { appId, privateKey, repo: env.FEEDBACK_GITHUB_REPO?.trim() || DEFAULT_REPO };
 }
 
 /** Fewer than 5 in the last 24 hours (the trigger on insert is the guarantee). */

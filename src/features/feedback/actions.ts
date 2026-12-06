@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { createIssue, uploadScreenshot } from "@/lib/feedback/github";
+import { installationToken } from "@/lib/feedback/github-app";
 import {
   buildFeedbackIssue,
   checkFeedback,
@@ -61,15 +62,16 @@ export async function sendFeedback(form: FormData): Promise<ActionResult<{ url: 
 
   let issue: { number: number; url: string };
   try {
+    const github = { token: await installationToken(config), repo: config.repo };
     const screenshotUrl = screenshot
       ? await uploadScreenshot({
-          ...config,
+          ...github,
           path: screenshotPath(randomUUID(), screenshot.extension, new Date()),
           bytes: screenshot.bytes,
         })
       : undefined;
     issue = await createIssue({
-      ...config,
+      ...github,
       ...buildFeedbackIssue({
         ...checked.value,
         screenshotUrl,
