@@ -1,5 +1,6 @@
 /**
- * How a Submission (GLOSSARY.md) reads wherever it is shown: its verdict's label and tint.
+ * How a Submission (GLOSSARY.md) reads wherever it is shown: its verdict's label and tint, the
+ * one the Attempt view starts on, its figures and its language.
  */
 import { SUBMISSION_STATUSES, type SubmissionStatus } from "./extension/submission-request";
 import { TINT, type Tint } from "./tints";

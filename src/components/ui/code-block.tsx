@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { HighlighterCore } from "shiki/core";
 import { cn } from "@/lib/cn";
 
@@ -78,11 +78,17 @@ export function CodeBlock({
     loadedHighlighter ? highlight(loadedHighlighter, code, language) : null,
   );
   const [copied, setCopied] = useState(false);
+  // What `html` shows, so a block highlighted at its first frame is not highlighted twice.
+  const shown = useRef(html === null ? null : `${language}\n${code}`);
 
   useEffect(() => {
+    const key = `${language}\n${code}`;
+    if (shown.current === key) return;
     let cancelled = false;
     getHighlighter().then((highlighter) => {
-      if (!cancelled) setHtml(highlight(highlighter, code, language));
+      if (cancelled) return;
+      shown.current = key;
+      setHtml(highlight(highlighter, code, language));
     });
     return () => {
       cancelled = true;

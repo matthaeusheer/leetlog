@@ -19,7 +19,6 @@ import {
   defaultSubmission,
   formatMemory,
   formatSubmitTime,
-  inSubmitOrder,
   languageLabel,
   submissionGist,
   verdict,
@@ -27,6 +26,7 @@ import {
 import { tintStyle } from "@/lib/tints";
 import type { Submission } from "@/lib/types";
 import { getSubmissions } from "./actions";
+import { isPhone } from "./phone-view";
 
 type Load =
   | { state: "loading" }
@@ -52,7 +52,7 @@ export function AttemptSubmissions({ attemptId }: { attemptId: string }) {
       const ticket = ++request.current;
       setLoad({ state: "loading" });
       setSlow(skeletonDelay === 0);
-      const timer = window.setTimeout(() => setSlow(true), skeletonDelay);
+      const timer = skeletonDelay > 0 ? window.setTimeout(() => setSlow(true), skeletonDelay) : 0;
       const settle = (next: Load) => {
         window.clearTimeout(timer);
         if (request.current === ticket) setLoad(next);
@@ -60,11 +60,7 @@ export function AttemptSubmissions({ attemptId }: { attemptId: string }) {
       // The highlighter loads alongside, so the code shows highlighted from its first frame.
       Promise.all([getSubmissions(attemptId), preloadHighlighter().catch(() => undefined)]).then(
         ([result]) =>
-          settle(
-            result.ok
-              ? { state: "loaded", submissions: inSubmitOrder(result.data) }
-              : { state: "failed" },
-          ),
+          settle(result.ok ? { state: "loaded", submissions: result.data } : { state: "failed" }),
         () => settle({ state: "failed" }),
       );
       return () => {
@@ -148,14 +144,14 @@ function SubmissionsSection({ submissions }: { submissions: Submission[] }) {
   // first frame and after every move.
   useLayoutEffect(() => {
     const list = listRef.current;
-    const tab = chosenId ? document.getElementById(tabId(chosenId)) : null;
+    const tab = chosenId ? document.getElementById(`${base}-tab-${chosenId}`) : null;
     if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
     const gutter = Number.parseFloat(getComputedStyle(list).paddingLeft) || 0;
     const start = tab.offsetLeft - gutter;
     const end = tab.offsetLeft + tab.offsetWidth + gutter;
     if (start < list.scrollLeft) list.scrollLeft = start;
     else if (end > list.scrollLeft + list.clientWidth) list.scrollLeft = end - list.clientWidth;
-  });
+  }, [base, chosenId]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const next = NEXT_KEYS[event.key];
@@ -180,6 +176,8 @@ function SubmissionsSection({ submissions }: { submissions: Submission[] }) {
         <div
           ref={listRef}
           role="tablist"
+          // Rendered once loaded, on the client: chips in a row on phones, a list from `sm` up.
+          aria-orientation={isPhone() ? "horizontal" : "vertical"}
           aria-labelledby={`${base}-label`}
           tabIndex={-1}
           onKeyDown={onKeyDown}
@@ -249,6 +247,8 @@ function SubmissionDetail({
   const { label, tint } = verdict(submission.status);
   const language = languageLabel(submission.language);
   const accepted = submission.status === "accepted";
+  // The code block's caption names the language; without code it stands with the figures.
+  const showLanguage = submission.code === null && language !== null;
   const hasTests = submission.passed_tests !== null && submission.total_tests !== null;
   const failing =
     submission.failed_input !== null ||
@@ -260,6 +260,8 @@ function SubmissionDetail({
       id={id}
       role="tabpanel"
       aria-labelledby={labelledBy}
+      // Nothing in it to focus without code: the panel itself takes the Tab stop (APG tabs).
+      tabIndex={submission.code === null ? 0 : undefined}
       className="flex min-w-0 flex-1 flex-col gap-4"
     >
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-3">
@@ -276,38 +278,39 @@ function SubmissionDetail({
         ) : null}
       </div>
 
-      {accepted && (submission.runtime_ms !== null || submission.memory_kb !== null) ? (
+      {showLanguage || submission.runtime_ms !== null || submission.memory_kb !== null ? (
         <dl className="grid grid-cols-2 gap-3 sm:flex sm:gap-6">
+          {showLanguage && language ? <Measure term="Language" value={language} /> : null}
           {submission.runtime_ms !== null ? (
-            <Figure
+            <Measure
               term="Runtime"
               value={`${submission.runtime_ms} ms`}
-              beats={beats(submission.runtime_percentile)}
+              share={beats(submission.runtime_percentile)}
             />
           ) : null}
           {submission.memory_kb !== null ? (
-            <Figure
+            <Measure
               term="Memory"
               value={formatMemory(submission.memory_kb)}
-              beats={beats(submission.memory_percentile)}
+              share={beats(submission.memory_percentile)}
             />
           ) : null}
         </dl>
       ) : null}
 
       {submission.error_message !== null ? (
-        <Mono label="Error" text={submission.error_message} />
+        <MonoBlock label="Error" text={submission.error_message} />
       ) : null}
       {failing ? (
         <div className="grid min-w-0 grid-cols-2 gap-3">
           {submission.failed_input !== null ? (
-            <Mono label="Input" text={submission.failed_input} className="col-span-2" />
+            <MonoBlock label="Input" text={submission.failed_input} className="col-span-2" />
           ) : null}
           {submission.actual_output !== null ? (
-            <Mono label="Output" text={submission.actual_output} />
+            <MonoBlock label="Output" text={submission.actual_output} />
           ) : null}
           {submission.expected_output !== null ? (
-            <Mono label="Expected" text={submission.expected_output} />
+            <MonoBlock label="Expected" text={submission.expected_output} />
           ) : null}
         </div>
       ) : null}
@@ -325,20 +328,29 @@ function SubmissionDetail({
   );
 }
 
-function Figure({ term, value, beats }: { term: string; value: string; beats: string | null }) {
+/** One figure of a Submission; `share`: the "beats N%" after it. */
+function Measure({ term, value, share }: { term: string; value: string; share?: string | null }) {
   return (
     <div className="flex flex-col gap-1">
       <dt className="font-medium text-12 text-gray-11">{term}</dt>
       <dd className="flex items-baseline gap-2 tabular-nums">
         <span className="font-medium text-16 text-gray-12 tracking-tight">{value}</span>
-        {beats ? <span className="text-12 text-gray-10">{beats}</span> : null}
+        {share ? <span className="text-12 text-gray-10">{share}</span> : null}
       </dd>
     </div>
   );
 }
 
 /** A failing test's part or an error, as the judge wrote it. */
-function Mono({ label, text, className }: { label: string; text: string; className?: string }) {
+function MonoBlock({
+  label,
+  text,
+  className,
+}: {
+  label: string;
+  text: string;
+  className?: string;
+}) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
       <span className="font-medium text-12 text-gray-11">{label}</span>
