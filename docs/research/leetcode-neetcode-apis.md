@@ -9,7 +9,7 @@ Updated with the [signed-in check](#signed-in-check-2026-12-06) (owner's account
 - **LeetCode: REST `/api/submissions/?offset&limit=20`**: all problems, `has_next`, **code on every row**. Max 20 a page; **2 s between requests** (faster → 403 "You do not have permission…", clears within ~1 min). GraphQL `submissionList` as fallback (no code, no burst limit seen).
 - **Match by slug**: `question_id` is internal, `frontend_id` is a per-user counter. `userProgressQuestionList` has the real number.
 - **Minutes**: no stored duration on either site that can be read back. Null.
-- **NeetCode: in.** Own judge, own API behind a Firebase Bearer token. Active days → per-day activity → per-problem history with code. No submission id: key = problem + timestamp. Slugs differ from LeetCode's.
+- **NeetCode: in.** Own judge, own API behind a Firebase Bearer token (captured from the page). Active days → per-day activity → per-problem history with code. No limit hit at 0 s; pace 250–500 ms. No submission id: key = problem + date. Slugs differ from LeetCode's.
 
 Legend: **V** = seen live (unauthenticated probe), **S** = seen in source (bundle or open-source client), **U** = unverified (needs a signed-in account).
 
@@ -171,7 +171,17 @@ Owner's account, logged-in Chrome, read-only, values redacted in the page. 49 Le
 - No submission id → key `problemId` + `timestamp`.
 - Slugs differ (`duplicate-integer` = `contains-duplicate`); mapping in NeetCode's main script (already parsed by `scripts/build-problem-table.ts`).
 - Own judge: NeetCode submissions are not on LeetCode.
-- Rate limits not tested.
+- `getUserDailyActivity` also returns `totalSubmissions`, `acceptedCount`; no paging (46 submissions in one day came in one answer); no code, no id.
+- Token: ~45 min left when checked (Firebase ID tokens live ~1 h). Only seen in the page's own requests: capture in the main world.
+- Whether `submissionHistory[].date` equals the daily-activity `timestamp`: unverified. Use `submissionHistory` as the source.
+
+| Rate limit (30 sequential) | 0 s | 1 s | 2 s | Median at 0 s |
+|---|---|---|---|---|
+| `getUserDailyActivity` | 30/30 | 30/30 | 30/30 | 203 ms |
+| `getProblemMetadataFunctionHttp` | 30/30 | 30/30 | — | 613 ms |
+
+- No limit hit; longer bursts and parallel requests untested. Use sequential, 250–500 ms.
+- Hidden tabs throttle `setTimeout` (gaps > 60 s): pace from a worker or the background service worker.
 
 ## Owner checklist (signed in, DevTools)
 
