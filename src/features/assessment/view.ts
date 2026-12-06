@@ -2,7 +2,7 @@ import { type Report, STANDINGS, type Standing } from "@/lib/assessment/report";
 import { leetcodeUrl } from "@/lib/types";
 import type { AssessmentState } from "./state";
 
-/** As the worker's `claim()`: a request or run this old is dead. */
+/** As the worker's `claim()` and `request_assessment()`: older than this is dead. */
 const STALE_MS = 15 * 60_000;
 
 export const FAILED = "The last update failed.";
@@ -15,7 +15,9 @@ export type UpdateStatus = {
   notice: string | null;
 };
 
-const olderThanStale = (iso: string, now: Date) => now.getTime() - Date.parse(iso) >= STALE_MS;
+// Strictly older, as the SQL (`< now() - interval '15 minutes'`): Update is offered only once
+// request_assessment() will take it.
+const olderThanStale = (iso: string, now: Date) => now.getTime() - Date.parse(iso) > STALE_MS;
 
 /**
  * Whether an Update is pending or failed. An open request ages out on its own after 15 minutes,
@@ -51,7 +53,10 @@ export function topicGroups(topics: Report["topics"]) {
   })).filter((group) => group.topics.length > 0);
 }
 
-/** A Next problem on LeetCode: by its catalog slug, else a slug from its name. */
+/**
+ * A Next problem on LeetCode: by its catalog slug, else a slug from its name. Builds the URL here
+ * rather than importing the catalog module, which this client-side file must not pull in.
+ */
 export function nextProblemUrl(
   problem: { number: number; name: string },
   slugs: ReadonlyMap<number, string>,

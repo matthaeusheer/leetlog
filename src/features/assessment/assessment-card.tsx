@@ -151,6 +151,10 @@ export function AssessmentCard({
     return () => window.clearInterval(timer);
   }, [waiting, router]);
 
+  // A refusal belongs to the click that caused it: news from the server replaces it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on each server render
+  useEffect(() => setError(null), [data.now]);
+
   function update() {
     setError(null);
     startRequest(async () => {
@@ -160,6 +164,7 @@ export function AssessmentCard({
   }
 
   const busy = requesting || waiting;
+  // One red line: the last click's refusal, else why the last Update brought nothing.
   const message = error ?? (busy ? null : notice);
   const latest = state.latest;
 

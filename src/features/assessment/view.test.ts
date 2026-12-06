@@ -33,9 +33,13 @@ describe("updateStatus", () => {
     expect(updateStatus(running, NOW).pending).toEqual({ requestedAt: minutesAgo(14) });
   });
 
-  it("says the analyser did not answer when a request waited 15 minutes", () => {
-    const stale = state({
+  it("says the analyser did not answer when a request waited over 15 minutes", () => {
+    const due = state({
       open: { status: "requested", requestedAt: minutesAgo(15), startedAt: null },
+    });
+    expect(updateStatus(due, NOW).pending).not.toBeNull();
+    const stale = state({
+      open: { status: "requested", requestedAt: minutesAgo(15.1), startedAt: null },
     });
     expect(updateStatus(stale, NOW)).toEqual({
       pending: null,
@@ -43,9 +47,9 @@ describe("updateStatus", () => {
     });
   });
 
-  it("says the update failed when a run took 15 minutes", () => {
+  it("says the update failed when a run took over 15 minutes", () => {
     const stuck = state({
-      open: { status: "running", requestedAt: minutesAgo(20), startedAt: minutesAgo(15) },
+      open: { status: "running", requestedAt: minutesAgo(20), startedAt: minutesAgo(16) },
     });
     expect(updateStatus(stuck, NOW)).toEqual({ pending: null, notice: "The last update failed." });
   });
