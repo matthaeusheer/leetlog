@@ -35,7 +35,8 @@
     "preflight": "tsx scripts/launch-preflight.ts",
     "renovate:merge-gate": "tsx scripts/renovate-merge-gate.ts",
     "ext:problems": "tsx scripts/build-problem-table.ts",
-    "ext:build": "tsx scripts/build-extension.ts"
+    "ext:build": "tsx scripts/build-extension.ts",
+    "assessment:build": "tsx ops/assessment/build.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

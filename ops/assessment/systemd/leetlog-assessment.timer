@@ -1,0 +1,14 @@
+# Installed by ops/assessment/install.sh to /etc/systemd/system/. Runs leetlog-assessment.service
+# a minute after its last run ended (and a minute after boot). A oneshot service is not started
+# again while it runs, so runs never overlap.
+[Unit]
+Description=LeetLog Assessment worker every minute
+Documentation=https://github.com/matthaeusheer/leetlog/tree/main/ops/assessment
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
