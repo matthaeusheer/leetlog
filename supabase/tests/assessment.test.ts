@@ -195,6 +195,22 @@ describe("request_assessment", () => {
     expect((await request(user)).error?.message).toBe("assessment_open");
   });
 
+  it("fails an open request 15 minutes old, so Update works while the VM is down", async () => {
+    const user = await assessmentUser();
+    const waited = await seedAssessment(user.id, { status: "requested", hoursAgo: 0.26 });
+    expect((await request(user)).error).toBeNull();
+    expect(await statusOf(waited)).toEqual({ status: "failed", error: "timeout" });
+
+    const other = await assessmentUser();
+    const stuck = await seedAssessment(other.id, {
+      status: "running",
+      hoursAgo: 0.5,
+      startedMinutesAgo: 16,
+    });
+    expect((await request(other)).error).toBeNull();
+    expect(await statusOf(stuck)).toEqual({ status: "failed", error: "timeout" });
+  });
+
   it("serialises parallel requests: only one wins", async () => {
     const user = await assessmentUser();
     const results = await Promise.all([request(user), request(user), request(user)]);
