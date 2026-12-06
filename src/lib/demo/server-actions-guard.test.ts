@@ -17,6 +17,13 @@ import { describe, expect, it } from "vitest";
  */
 const READ_ONLY = new Set(["getLinks", "searchEntities", "suggestLinks"]);
 
+/**
+ * Anonymous by design: anyone may call these, signed in or not, and they write no user's
+ * data. Review before adding: an entry must write only through the admin client, to a
+ * service-role table that holds no user id (Price feedback, ADR 0024).
+ */
+const PUBLIC = new Set(["sendPriceFeedback"]);
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -54,7 +61,12 @@ describe("Server Actions and the demo", () => {
     (_label, path) => {
       const source = readFileSync(path as string, "utf8");
       const unguarded = exportedFunctions(source)
-        .filter((fn) => !READ_ONLY.has(fn.name) && !fn.body.includes("requireWritableUser("))
+        .filter(
+          (fn) =>
+            !READ_ONLY.has(fn.name) &&
+            !PUBLIC.has(fn.name) &&
+            !fn.body.includes("requireWritableUser("),
+        )
         .map((fn) => fn.name);
       expect(unguarded).toEqual([]);
     },
@@ -74,6 +86,7 @@ describe("Server Actions and the demo", () => {
     "%s checks the session before touching the database",
     (_label, path) => {
       const late = exportedFunctions(readFileSync(path as string, "utf8"))
+        .filter((fn) => !PUBLIC.has(fn.name))
         .filter((fn) => {
           const guard = fn.body.search(/requireWritableUser\(|readableUser\(/);
           const use = fn.body.search(/\bsupabase\b|\.from\(|admin|\.rpc\(/);
@@ -100,6 +113,18 @@ describe("Server Actions and the demo", () => {
       expect(fn?.body, `${name} writes`).not.toMatch(
         /\.(insert|update|upsert|delete)\(|\.rpc\(\s*["'](?!search)/,
       );
+    }
+  });
+
+  // A tripwire on the action's own text, not proof: the table holding no user id column
+  // (its migration) is what keeps the rows anonymous.
+  it("keeps the public list to existing actions that write through the admin client", () => {
+    const all = serverFiles.flatMap((path) => exportedFunctions(readFileSync(path, "utf8")));
+    for (const name of PUBLIC) {
+      const fn = all.find((candidate) => candidate.name === name);
+      expect(fn, `${name} no longer exists`).toBeDefined();
+      expect(fn?.body, `${name} writes without the admin client`).toContain("createAdminClient()");
+      expect(fn?.body, `${name} mentions a user id`).not.toMatch(/user_?id/i);
     }
   });
 });

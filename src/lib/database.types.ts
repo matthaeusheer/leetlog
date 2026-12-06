@@ -440,6 +440,33 @@ export type Database = {
         }
         Relationships: []
       }
+      price_feedback: {
+        Row: {
+          created_at: string
+          id: number
+          note: string | null
+          plan: string
+          price_cents: number
+          viewer: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          note?: string | null
+          plan: string
+          price_cents: number
+          viewer: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          note?: string | null
+          plan?: string
+          price_cents?: number
+          viewer?: string
+        }
+        Relationships: []
+      }
       problems: {
         Row: {
           catalog_position: number | null
