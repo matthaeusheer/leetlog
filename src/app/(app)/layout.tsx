@@ -22,13 +22,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const demo = kind === "demo";
   const collapsed = railCollapsed((await cookies()).get(RAIL_COOKIE)?.value);
   // Never the picture itself: only whether there is one, and its cache key.
-  const { data: profile } = demo
-    ? { data: null }
-    : await supabase
-        .from("profiles")
-        .select("username, avatar_type, avatar_updated_at")
-        .eq("user_id", user.id)
-        .maybeSingle();
+  const [{ data: profile }, { data: assessmentUser }] = demo
+    ? [{ data: null }, { data: false }]
+    : await Promise.all([
+        supabase
+          .from("profiles")
+          .select("username, avatar_type, avatar_updated_at")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+        supabase.rpc("is_assessment_user"),
+      ]);
   const uploadedAvatar = profile?.avatar_type
     ? `/settings/avatar?v=${encodeURIComponent(profile.avatar_updated_at ?? "")}`
     : undefined;
@@ -68,6 +71,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                     drawerUserMenu={account(true)}
                     collapsed={collapsed}
                     feedback={!demo && feedbackConfig() !== null}
+                    assessmentUser={assessmentUser === true}
                   />
                   <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
                     {children}

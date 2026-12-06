@@ -12,7 +12,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { FeedbackDialog } from "@/features/feedback/feedback-dialog";
 import { cn } from "@/lib/cn";
 import { useNavDrawer } from "./nav-drawer";
-import { goShortcut, isActive, NAV_ITEMS, type NavItem } from "./nav-items";
+import { goShortcut, isActive, type NavItem, navItems } from "./nav-items";
 import { railCookie } from "./rail";
 import { useGoShortcuts, useRailShortcut } from "./shortcuts";
 import { useSpotlight } from "./spotlight";
@@ -140,11 +140,13 @@ function NavDrawer({
   account,
   warm,
   onFeedback,
+  items,
 }: {
   account?: React.ReactNode;
   warm: boolean;
   /** Shows "Feedback" above the account; called after the drawer closes. */
   onFeedback?: () => void;
+  items: NavItem[];
 }) {
   const pathname = usePathname();
   const drawer = useNavDrawer();
@@ -187,7 +189,7 @@ function NavDrawer({
       >
         <div className="flex h-full flex-col gap-1 p-2">
           <nav aria-label="Main" className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => (
+            {items.map((item) => (
               <NavLink
                 key={item.href}
                 item={item}
@@ -227,6 +229,7 @@ export function Nav({
   drawerUserMenu,
   collapsed: initialCollapsed = false,
   feedback = false,
+  assessmentUser = false,
 }: {
   userMenu?: React.ReactNode;
   /** The account entry for the phone drawer, with its label shown. */
@@ -234,8 +237,11 @@ export function Nav({
   collapsed?: boolean;
   /** Show the Feedback button: a real (non-Demo) user, with feedback configured on the server. */
   feedback?: boolean;
+  /** Shows Goal. */
+  assessmentUser?: boolean;
 }) {
   const pathname = usePathname();
+  const items = navItems(assessmentUser);
   useGoShortcuts();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const toggle = useCallback(() => setCollapsed((was) => !was), []);
@@ -282,7 +288,7 @@ export function Nav({
         </div>
         <div className="hidden rail-wide:block">{brand}</div>
 
-        {NAV_ITEMS.map((item) => (
+        {items.map((item) => (
           <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} warm={warm} />
         ))}
 
@@ -313,6 +319,7 @@ export function Nav({
       <NavDrawer
         account={drawerUserMenu}
         warm={warm}
+        items={items}
         onFeedback={feedback ? () => setFeedbackOpen(true) : undefined}
       />
       {feedback ? <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} /> : null}

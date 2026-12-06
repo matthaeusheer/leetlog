@@ -19,6 +19,6 @@ export async function requestAssessment(): Promise<ActionResult<{ id: string }>>
   const { data, error } = await writable.supabase.rpc("request_assessment");
   if (error)
     return { ok: false, error: MESSAGES[error.message] ?? "Something went wrong. Try again." };
-  revalidatePath("/skills");
+  revalidatePath("/goal");
   return { ok: true, data: { id: data } };
 }

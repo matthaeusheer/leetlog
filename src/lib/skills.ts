@@ -14,6 +14,8 @@ export const DEFAULT_RANGE: SkillRange = 6;
 export const WIDEST_RANGE: SkillRange = 12;
 
 export const WEEK_DAYS = 7;
+/** Speed's second group: each Topic and difficulty's latest this many solves. */
+export const RECENT_SOLVES = 10;
 const WEEKS: Record<SkillRange, number> = { 3: 13, 6: 26, 12: 52 };
 
 export type SkillRow = {
@@ -122,19 +124,15 @@ function push<K>(map: Map<K, number[]>, key: K, value: number) {
   else map.set(key, [value]);
 }
 
-/** Median Solve time per Topic and difficulty; `null` with no solve in the range. */
-export function speed(
-  rows: SkillRow[],
-  topics: SkillTopic[],
-  range: SkillRange,
-  today: string,
-): Speed | null {
+type TimedSolve = SkillRow & { minutes: number; difficulty: Difficulty };
+
+/** Median per Topic and difficulty of these solves; `null` without any. */
+function speedOf(solves: TimedSolve[], topics: SkillTopic[]): Speed | null {
   const known = new Set(topics.map((topic) => topic.id));
   const minutes = new Map<string, number[]>();
   const all = new Map<Difficulty, number[]>();
   const solved = new Set<string>();
-  for (const row of rows) {
-    if (!isTimedSolve(row) || weekOf(row.date, today, range) < 0) continue;
+  for (const row of solves) {
     const topic = topicKey(row, known);
     solved.add(topic);
     push(minutes, `${topic} ${row.difficulty}`, row.minutes);
@@ -148,6 +146,36 @@ export function speed(
     })),
     overall: byDifficulty((difficulty) => toCell(all.get(difficulty))?.median ?? null),
   };
+}
+
+const timed = (rows: SkillRow[]): TimedSolve[] => rows.filter(isTimedSolve);
+
+/** Median Solve time per Topic and difficulty; `null` with no solve in the range. */
+export function speed(
+  rows: SkillRow[],
+  topics: SkillTopic[],
+  range: SkillRange,
+  today: string,
+): Speed | null {
+  return speedOf(
+    timed(rows).filter((row) => weekOf(row.date, today, range) >= 0),
+    topics,
+  );
+}
+
+/** The same, over each Topic and difficulty's latest `count` solves, however old. */
+export function recentSpeed(rows: SkillRow[], topics: SkillTopic[], count: number): Speed | null {
+  const known = new Set(topics.map((topic) => topic.id));
+  const taken = new Map<string, number>();
+  const latest = [...timed(rows)]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .filter((row) => {
+      const key = `${topicKey(row, known)} ${row.difficulty}`;
+      const soFar = taken.get(key) ?? 0;
+      taken.set(key, soFar + 1);
+      return soFar < count;
+    });
+  return speedOf(latest, topics);
 }
 
 export type SpeedLevel = "faster" | "even" | "slower" | "slowest";

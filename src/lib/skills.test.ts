@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { investment, type SkillRow, speed, speedLevel } from "./skills";
+import { investment, recentSpeed, type SkillRow, speed, speedLevel } from "./skills";
 
 const today = "2026-12-05";
 const topics = [
@@ -154,5 +154,40 @@ describe("speedLevel", () => {
   it("is untinted below 2 solves", () => {
     expect(speedLevel(at(60, 1), 20)).toBeNull();
     expect(speedLevel(null, 20)).toBeNull();
+  });
+});
+
+describe("recentSpeed", () => {
+  it("takes each Topic and difficulty's latest solves, however old", () => {
+    const rows = [
+      row("2025-01-01", "arrays", { minutes: 90 }),
+      ...Array.from({ length: 10 }, (_, day) =>
+        row(`2026-11-${String(day + 10)}`, "arrays", { minutes: 10 + day }),
+      ),
+      row("2025-06-01", "trees", { minutes: 40, difficulty: "Hard" }),
+    ];
+    const result = recentSpeed(rows, topics, 10);
+    const cell = (id: string, difficulty: "Medium" | "Hard") =>
+      result?.rows.find((entry) => entry.topic.id === id)?.cells[difficulty];
+    expect(cell("arrays", "Medium")).toMatchObject({ count: 10, low: 10, high: 19 });
+    expect(cell("trees", "Hard")).toMatchObject({ count: 1, median: 40 });
+  });
+
+  it("leaves out what is not a Solve time", () => {
+    const rows = [
+      row(today, "arrays", { solved: "No", minutes: 60 }),
+      row(today, "arrays", { minutes: 0 }),
+      row(today, "arrays", { minutes: 12 }),
+    ];
+    expect(recentSpeed(rows, topics, 10)?.rows[0].cells.Medium).toMatchObject({ count: 1 });
+  });
+
+  it("compares with the median of every recent solve of that difficulty", () => {
+    const rows = [row(today, "arrays", { minutes: 10 }), row(today, "trees", { minutes: 30 })];
+    expect(recentSpeed(rows, topics, 10)?.overall.Medium).toBe(20);
+  });
+
+  it("is null without any solve", () => {
+    expect(recentSpeed([], topics, 10)).toBeNull();
   });
 });
