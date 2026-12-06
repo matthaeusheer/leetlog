@@ -47,7 +47,8 @@ export function DialogContent({
               )
             : side === "left"
               ? "inset-y-0 left-0 w-drawer max-w-full animate-slide-in-left border-gray-6 border-r pt-safe pb-safe pl-safe"
-              : "top-16 left-1/2 max-h-4/5 w-full max-w-dialog -translate-x-1/2 animate-pop-in rounded-card",
+              : // Centred both ways, a 16px gutter on phones, never edge to edge.
+                "inset-x-4 top-1/2 mx-auto max-h-4/5 max-w-dialog -translate-y-1/2 animate-pop-in rounded-card",
           className,
         )}
         {...props}
