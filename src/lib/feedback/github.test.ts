@@ -45,6 +45,15 @@ describe("createIssue", () => {
     });
   });
 
+  it("assigns the given logins", async () => {
+    const { fetch, calls } = fakeFetch(201, {
+      number: 1,
+      html_url: "https://github.com/octo/app/issues/1",
+    });
+    await createIssue({ ...issue, assignees: ["octocat"] }, fetch);
+    expect(JSON.parse(String(calls[0].init.body)).assignees).toEqual(["octocat"]);
+  });
+
   it.each([
     [401, "unauthorized"],
     [403, "forbidden"],

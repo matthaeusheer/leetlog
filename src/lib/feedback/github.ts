@@ -40,6 +40,8 @@ export type NewIssue = {
   title: string;
   body: string;
   labels: string[];
+  /** GitHub logins to assign, so they get notified. */
+  assignees?: string[];
 };
 
 /** One GitHub REST call: JSON in, JSON out; a non-2xx answer throws a `GitHubError`. */
@@ -75,7 +77,7 @@ function checkRepo(repo: string) {
 }
 
 export async function createIssue(
-  { token, repo, title, body, labels }: NewIssue,
+  { token, repo, title, body, labels, assignees = [] }: NewIssue,
   fetch: typeof globalThis.fetch = globalThis.fetch,
 ): Promise<{ number: number; url: string }> {
   checkRepo(repo);
@@ -83,6 +85,7 @@ export async function createIssue(
     title,
     body,
     labels,
+    ...(assignees.length > 0 ? { assignees } : {}),
   })) as { number?: unknown; html_url?: unknown } | null;
   if (typeof data?.number !== "number" || typeof data.html_url !== "string")
     throw new GitHubError("invalid_response");

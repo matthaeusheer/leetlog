@@ -123,7 +123,7 @@ _Avoid_: Profile picture, photo
 ## Feedback
 
 **Feedback**:
-What a user sends from the Feedback button at the foot of the nav: optionally a kind (Bug, Idea, Other), a text and at most one screenshot. Filed as a public GitHub issue on `matthaeusheer/leetlog` by `matthaeusheer-bot`, labelled `customer-feedback`, without the user's name or email. At most 5 per user in 24 hours. Never in the Demo. See ADR 0024.
+What a user sends from the Feedback button at the foot of the nav: optionally a kind (Bug, Idea, Other), a text and at most one screenshot. Filed as a public GitHub issue on `matthaeusheer/leetlog` by the LeetLog Feedback GitHub App (`leetlog-feedback[bot]`), labelled `customer-feedback`, without the user's name or email. At most 5 per user in 24 hours. Never in the Demo. See ADR 0024.
 _Avoid_: Support ticket, bug report (a Bug is one kind), contact form
 
 ## Library

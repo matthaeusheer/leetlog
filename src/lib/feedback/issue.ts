@@ -58,9 +58,13 @@ export function buildFeedbackIssue(input: FeedbackIssueInput): FeedbackIssue {
   const { context } = input;
   const label = input.kind ? KIND_LABEL[input.kind] : null;
   const body = [
+    "**User message**",
+    "",
     text,
     "",
-    ...(input.screenshotUrl ? [`![Screenshot](${input.screenshotUrl})`, ""] : []),
+    ...(input.screenshotUrl
+      ? ["**Screenshot**", "", `![Screenshot](${input.screenshotUrl})`, ""]
+      : []),
     "| | |",
     "| --- | --- |",
     `| Kind | ${input.kind ? KIND_NAME[input.kind] : "—"} |`,
