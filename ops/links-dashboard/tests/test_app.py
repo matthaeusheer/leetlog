@@ -34,11 +34,15 @@ EXPECTED = {
         ),
         ("App Insights (Test)", f"{VM}/d/leetlog-technical/leetlog-technical?var-env=test"),
         ("App Insights (Prod)", f"{VM}/d/leetlog-technical/leetlog-technical?var-env=prod"),
+        ("Code Insights", f"{VM}/d/leetlog-code/leetlog-code-insights"),
         (
             "Agent VM",
             f"{VM}/d/agent-vm/agent-vm?from=now-6h&to=now&timezone=browser&refresh=30s",
         ),
         ("Renovate", "https://developer.mend.io/github/matthaeusheer/leetlog"),
+        ("GoDaddy", "https://dcc.godaddy.com/control/portfolio/leetlog.dev/settings?tab=dns"),
+        ("ImprovMX", "https://app.improvmx.com/"),
+        ("Resend", "https://resend.com/domains"),
     ],
     "GitHub": [
         ("Repository", REPO),
@@ -131,8 +135,12 @@ def test_ops_links_show_their_brand_icons():
         "Business Dashboard": "grafana.svg",
         "App Insights (Test)": "grafana.svg",
         "App Insights (Prod)": "grafana.svg",
+        "Code Insights": "grafana.svg",
         "Agent VM": "grafana.svg",
         "Renovate": "renovate.svg",
+        "GoDaddy": "godaddy.svg",
+        "ImprovMX": "improvmx.svg",
+        "Resend": "resend.svg",
     }
 
 

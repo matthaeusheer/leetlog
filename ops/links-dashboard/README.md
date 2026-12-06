@@ -1,6 +1,6 @@
 # LeetLog Links
 
-One page with every leetlog console: the Test and Prod sites, Supabase, Vercel, Stripe, Google Auth Platform, the agent VM in the Hetzner console, LeetLog Business (Production), LeetLog Technical (Test and Production) and the Agent VM dashboard in Grafana, Renovate (its Mend dashboard for this repo), and GitHub. Rebuilt from the earlier `bcp-links-dashboard` project.
+One page with every leetlog console: the Test and Prod sites, Supabase, Vercel, Stripe, Google Auth Platform, the agent VM in the Hetzner console, LeetLog Business (Production), LeetLog Technical (Test and Production), LeetLog Code Insights and the Agent VM dashboard in Grafana, Renovate (its Mend dashboard for this repo), GoDaddy (DNS for leetlog.dev), ImprovMX (email forwarding for leetlog.dev), Resend (transactional email for leetlog.dev), and GitHub. Rebuilt from the earlier `bcp-links-dashboard` project.
 
 ![LeetLog Links](docs/screenshot.png)
 
