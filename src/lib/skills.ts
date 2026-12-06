@@ -20,8 +20,8 @@ export const WEEK_DAYS = 7;
 /** Speed's second group: each Topic and difficulty's latest this many solves. */
 export const RECENT_SOLVES = 10;
 const WEEKS: Record<Exclude<SkillRange, "all">, number> = { 3: 13, 6: 26, 12: 52 };
-/** All time never draws fewer weeks than the shortest range, nor more buckets than the widest. */
-const MIN_WEEKS = WEEKS[3];
+/** All time never draws fewer weeks than a month, nor more buckets than the widest range. */
+const MIN_WEEKS = 5;
 const MAX_BUCKETS = WEEKS[12];
 
 export type SkillRow = {
@@ -57,16 +57,15 @@ export type Span = { start: string; buckets: number; days: number };
 /**
  * A month range is weekly. All time starts at the week of the first Attempt; past a year
  * its weeks group into buckets of 2, 3, ... weeks, so it never has more buckets than
- * 12 months has weeks. `null` for all time without any Attempt.
+ * 12 months has weeks; without any Attempt, it is the last month.
  */
-export function skillSpan(rows: SkillRow[], range: SkillRange, today: string): Span | null {
+export function skillSpan(rows: SkillRow[], range: SkillRange, today: string): Span {
   if (range !== "all") {
     const buckets = WEEKS[range];
     return { start: addDays(today, 1 - buckets * WEEK_DAYS), buckets, days: WEEK_DAYS };
   }
-  let first: string | null = null;
-  for (const row of rows) if (row.date <= today && (!first || row.date < first)) first = row.date;
-  if (!first) return null;
+  let first = today;
+  for (const row of rows) if (row.date < first) first = row.date;
   const weeks = Math.max(Math.floor(daysBetween(first, today) / WEEK_DAYS) + 1, MIN_WEEKS);
   const size = Math.ceil(weeks / MAX_BUCKETS);
   const buckets = Math.ceil(weeks / size);
@@ -80,15 +79,14 @@ function bucketOf(date: string, span: Span): number {
   return index >= 0 && index < span.buckets ? index : -1;
 }
 
-/** Each Topic's share of every bucket's Attempts; `null` with no Attempt in the range. */
+/** Each Topic's share of every bucket's Attempts; every lane flat with none in the range. */
 export function investment(
   rows: SkillRow[],
   topics: SkillTopic[],
   range: SkillRange,
   today: string,
-): Investment | null {
+): Investment {
   const span = skillSpan(rows, range, today);
-  if (!span) return null;
   const { start, buckets: count, days } = span;
   const totals = new Array<number>(count).fill(0);
   const counts = new Map<string, number[]>();
@@ -102,7 +100,6 @@ export function investment(
     weeks[week] += 1;
     counts.set(key, weeks);
   }
-  if (!totals.some(Boolean)) return null;
   const lane = (topic: SkillTopic): Lane => ({
     topic,
     weeks: (counts.get(topic.id) ?? totals.map(() => 0)).map((n, week) => ({
@@ -207,7 +204,6 @@ export function speed(
   today: string,
 ): Speed | null {
   const span = skillSpan(rows, range, today);
-  if (!span) return null;
   return speedOf(
     timed(rows).filter((row) => bucketOf(row.date, span) >= 0),
     topics,

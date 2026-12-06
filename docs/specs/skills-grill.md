@@ -40,7 +40,7 @@ Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), 
 | 8 | Which lanes? | Gaps matter: show untouched Topics too. | All Topics in their fixed order; a flat lane reads as "not touched". "No topic" last, only when it has Attempts. | — | As UX. |
 | 9 | Range? | "Recent times". | One select at the page header: 3 months, 6 months (default), 12 months. Drives every card. Remembered per browser. | Weekly buckets ending today. | As UX. |
 | 10 | Hover? | — | Tooltip on data: Topic, week, "N of M Attempts". Keyboard: lanes are focusable rows. | — | As UX. |
-| 11 | Nothing in range? | — | "No Attempts in this range." in the card, one line. | — | As UX. |
+| 11 | Nothing in range? | — | ~~"No Attempts in this range." in the card, one line.~~ Later (#481): the chart anyway, every lane flat; touched lanes run dashed at zero to the range edges; All time from the first Attempt, at least 5 weeks. | — | As UX. |
 
 ## Round 3: Speed
 
