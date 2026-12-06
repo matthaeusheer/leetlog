@@ -31,7 +31,7 @@ Revenue is the sum of Payments (first Pro payments, Pro renewals, Lifetime purch
 
 - Usage days are local dates: a range ends at its end date + 14 h (UTC+14), so users east of UTC keep their today.
 - Minutes and Visits start when ADR 0026 ships (Test: merge; Production: next Release); older Usage days come from Attempts and Problems.
-- Source views: `insights.user_accounts`, `insights.user_days` (migration `20270106000000_user_activity.sql`). Unlike the other views they hold ids and emails.
+- Source views: `insights.user_accounts`, `insights.user_days` (migration `20270107000000_user_activity.sql`). Unlike the other views they hold ids and emails.
 
 **LeetLog Technical** answers four questions, one section each, plus a collapsed row for the data pipeline:
 
@@ -102,7 +102,7 @@ app database (per environment)
     (rows written by the Stripe webhook, one per paid checkout or Pro renewal)
   insights.price_feedback (no ids)             <- migration 20270103000000_price_feedback.sql
     (rows written by the pricing form's server action, Price feedback)
-  insights.user_accounts, insights.user_days   <- migration 20270106000000_user_activity.sql
+  insights.user_accounts, insights.user_days   <- migration 20270107000000_user_activity.sql
     (named: ids, emails, Display Names; Minutes in app from the app's heartbeat, ADR 0026)
     readable by role insights_reader (no login)
       login role insights_grafana_<env>  in insights_reader, read-only, 15 s statement timeout
