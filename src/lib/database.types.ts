@@ -831,6 +831,33 @@ export type Database = {
         }
         Relationships: []
       }
+      user_activity_days: {
+        Row: {
+          active_minutes: number
+          day: string
+          first_seen_at: string
+          last_seen_at: string
+          user_id: string
+          visits: number
+        }
+        Insert: {
+          active_minutes?: number
+          day: string
+          first_seen_at?: string
+          last_seen_at?: string
+          user_id: string
+          visits?: number
+        }
+        Update: {
+          active_minutes?: number
+          day?: string
+          first_seen_at?: string
+          last_seen_at?: string
+          user_id?: string
+          visits?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -874,6 +901,7 @@ export type Database = {
       }
       library_unlock_via: { Args: { item: string }; Returns: string }
       neetcode150_numbers: { Args: never; Returns: number[] }
+      record_activity: { Args: { p_tz?: string }; Returns: undefined }
       request_assessment: { Args: never; Returns: string }
       reset_demo: { Args: { demo_user?: string }; Returns: undefined }
       search: {

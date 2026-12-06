@@ -231,6 +231,7 @@ describe("demo user is read-only in the database", () => {
       "library_item_body",
       "library_record_recall",
       "neetcode150_numbers",
+      "record_activity",
       "request_assessment",
       "search",
       "search_text",
@@ -238,12 +239,14 @@ describe("demo user is read-only in the database", () => {
     ]);
     // The Library's definer functions: adoption and recall refuse the demo user themselves (tested in
     // library.test.ts); library_item_body only reads. request_assessment refuses the demo user
-    // (tested in assessment.test.ts).
+    // (tested in assessment.test.ts). record_activity writes nothing for the demo user (tested in
+    // user-activity.test.ts).
     expect(rows.filter((row) => row.prosecdef).map((row) => row.proname)).toEqual([
       "adopt_library_item",
       "is_demo",
       "library_item_body",
       "library_record_recall",
+      "record_activity",
       "request_assessment",
     ]);
   });
