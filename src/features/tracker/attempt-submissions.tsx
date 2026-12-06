@@ -105,7 +105,7 @@ function SubmissionsSkeleton() {
     <section aria-label="Submissions" aria-busy="true" className="flex flex-col gap-2">
       <SectionLabel />
       <div className="flex flex-col gap-4 sm:flex-row">
-        <div className="flex gap-2 sm:w-64 sm:shrink-0 sm:flex-col sm:gap-1">
+        <div className="-mx-4 flex gap-2 overflow-hidden px-4 sm:mx-0 sm:w-64 sm:shrink-0 sm:flex-col sm:gap-1 sm:px-0">
           {[0, 1, 2].map((row) => (
             <Skeleton
               key={row}
