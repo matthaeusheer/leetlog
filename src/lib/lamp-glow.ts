@@ -10,10 +10,12 @@
  * it) goes this much faster than the wall clock.
  */
 const TEMPO = 1.5;
+/** The landing hero's lamp runs twice the Spotlight's pace: livelier to watch. */
+export const HERO_TEMPO = TEMPO * 2;
 
 /** Seconds on the lamp's clock after `elapsedMs` real milliseconds. */
-export function lampClock(elapsedMs: number) {
-  return (elapsedMs / 1000) * TEMPO;
+export function lampClock(elapsedMs: number, tempo = TEMPO) {
+  return (elapsedMs / 1000) * tempo;
 }
 
 /** How strongly patches of light swell and fade around the mark (± share). */

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { applyGrain, canvas, grainTile } from "@/lib/lamp-canvas";
-import { lampClock } from "@/lib/lamp-glow";
+import { HERO_TEMPO, lampClock } from "@/lib/lamp-glow";
 import { LAMP_GRID, lampGridCells } from "./lamp-grid";
 import { lightAt } from "./lamp-light";
 import { type Lamp, type LampInput, lampTarget } from "./lamp-motion";
@@ -340,14 +340,14 @@ export function HeatmapLamp() {
       const rect = hero.getBoundingClientRect();
       return {
         pointer,
-        time: lampClock(now - start),
+        time: lampClock(now - start, HERO_TEMPO),
         scroll: rect.height ? Math.max(0, Math.min(1, -rect.top / rect.height)) : 0,
         reducedMotion: reduced.matches,
       };
     };
 
     const tick = (now: number) => {
-      seconds = lampClock(now - start);
+      seconds = lampClock(now - start, HERO_TEMPO);
       const target = lampTarget(input(now));
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;

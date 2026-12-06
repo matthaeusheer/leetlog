@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lampClock } from "@/lib/lamp-glow";
+import { HERO_TEMPO, lampClock } from "@/lib/lamp-glow";
 import {
   ARROW_LIFE,
   arrowLook,
@@ -138,7 +138,7 @@ describe("pickArrow", () => {
     let arrows = 0;
     let most = 0;
     for (let frame = 0; frame < minutes * 60 * 60; frame++) {
-      const t = lampClock((frame * 1000) / 60);
+      const t = lampClock((frame * 1000) / 60, HERO_TEMPO);
       pops = pops.filter((pop) => t - pop.born < pop.life);
       most = Math.max(most, pops.filter((pop) => pop.arrow && t - pop.born < ARROW_LIFE).length);
       if (t < next || pops.length >= MAX_POPS) continue;
@@ -151,10 +151,10 @@ describe("pickArrow", () => {
     return { perMinute: arrows / minutes, most };
   }
 
-  it("shows a label about twice as often as before (about 17 a minute), one at a time", () => {
+  it("shows a label about 65 times a minute at the hero's pace, one at a time", () => {
     const { perMinute, most } = run(60);
-    expect(perMinute).toBeGreaterThan(30);
-    expect(perMinute).toBeLessThan(36);
+    expect(perMinute).toBeGreaterThan(60);
+    expect(perMinute).toBeLessThan(70);
     expect(most).toBe(1);
   });
 });
