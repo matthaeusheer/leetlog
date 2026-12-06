@@ -311,6 +311,123 @@ SITE_PROBE = (
 NEEDS_PROD_KEY = "Production shows No data until a Production Supabase key is configured for the collector"
 
 
+class UsersDashboardTest(DashboardContract, unittest.TestCase):
+    """LeetLog Users (spec #494, ADR 0026)."""
+
+    FILE = "leetlog-users.json"
+    UID = "leetlog-users"
+    TITLE = "LeetLog Users"
+    EXPECTED = [
+        (
+            "Overview",
+            [
+                ("Users", 0, 4, 4),
+                ("Active Today", 4, 4, 4),
+                ("Active (7 d)", 8, 4, 4),
+                ("Active (30 d)", 12, 4, 4),
+                ("Stickiness", 16, 4, 4),
+                ("Attempts in Range", 20, 4, 4),
+            ],
+        ),
+        (
+            "Engagement",
+            [
+                ("Active Users per Day", 0, 12, 8),
+                ("Attempts per Day", 12, 12, 8),
+            ],
+        ),
+        (
+            "Distributions",
+            [
+                ("Attempts per Usage Day", 0, 8, 8),
+                ("Usage Days per User in Range", 8, 8, 8),
+                ("Minutes in App per Usage Day", 16, 8, 8),
+            ],
+        ),
+        ("Top Users", [("Top Users in Range", 0, 24, 12)]),
+        (
+            "Needs Attention",
+            [
+                ("Activation of Sign-Ups in Range", 0, 8, 9),
+                ("Slipping Away", 8, 8, 9),
+                ("Near the Problem Limit", 16, 8, 9),
+            ],
+        ),
+    ]
+
+    def panel(self, title):
+        return next(p for p in all_panels(self.dashboard) if p["title"] == title)
+
+    def sql(self, title):
+        return " ".join(t["rawSql"] for t in self.panel(title)["targets"])
+
+    def test_environment_and_seeded_variables(self):
+        env, seeded = self.dashboard["templating"]["list"]
+        self.assertEqual(
+            (env["name"], env["label"], env["type"], env["query"], env["regex"]),
+            ("env", "Environment", "datasource", "grafana-postgresql-datasource", "/^LeetLog /"),
+        )
+        self.assertEqual(env["current"]["value"], "leetlog-test")
+        self.assertEqual(
+            (seeded["name"], seeded["label"], seeded["query"], seeded["current"]["value"]),
+            ("seeded", "Seeded Accounts", "Exclude : false,Include : true", "false"),
+        )
+        self.assertEqual(self.dashboard["time"], {"from": "now-30d", "to": "now"})
+
+    def test_every_panel_reads_the_selected_environment(self):
+        for panel in all_panels(self.dashboard):
+            self.assertEqual(panel["datasource"]["uid"], "${env}", panel["title"])
+            for target in panel["targets"]:
+                self.assertEqual(target["datasource"]["uid"], "${env}", panel["title"])
+
+    def test_every_panel_follows_the_seeded_switch_and_says_so(self):
+        for panel in all_panels(self.dashboard):
+            self.assertIn("${seeded:raw}", self.sql(panel["title"]), panel["title"])
+            self.assertIn('"Seeded Accounts" is set to Include', panel["description"], panel["title"])
+
+    def test_reads_only_the_named_user_views(self):
+        for panel in all_panels(self.dashboard):
+            views = set(re.findall(r"insights\.(\w+)", self.sql(panel["title"])))
+            self.assertTrue(views, panel["title"])
+            self.assertLessEqual(views, {"user_days", "user_accounts"}, panel["title"])
+
+    def test_top_users_names_the_25_most_active_with_their_email(self):
+        sql = self.sql("Top Users in Range")
+        self.assertIn('a.email as "Email"', sql)
+        self.assertRegex(sql, r"order by count\(\*\) desc, sum\(d\.attempts\) desc")
+        self.assertTrue(sql.rstrip().endswith("limit 25"))
+        columns = re.findall(r' as "([^"]+)"', sql)
+        self.assertEqual(
+            columns,
+            [
+                "#", "Name", "Email", "Plan", "Joined", "Last Active", "Usage Days", "Visits",
+                "Minutes", "Attempts", "Attempts per Usage Day", "Problems", "Submissions",
+            ],
+        )
+
+    def test_distributions_have_fixed_buckets_in_order(self):
+        def labels(title):
+            return re.findall(r"\('([^']+)', \d+, \d+, \d+\)", self.sql(title))
+
+        self.assertEqual(labels("Attempts per Usage Day"), ["0", "1", "2", "3", "4–5", "6–10", "11+"])
+        self.assertEqual(labels("Usage Days per User in Range"), ["None", "1", "2–3", "4–7", "8–14", "15+"])
+        self.assertEqual(labels("Minutes in App per Usage Day"), ["1–5", "6–15", "16–30", "31–60", "61+"])
+
+    def test_needs_attention_uses_the_glossary_definitions(self):
+        slipping = self.sql("Slipping Away")
+        self.assertIn("d.day > current_date - 44 and d.day <= current_date - 14", slipping)
+        self.assertIn("a.last_active_on <= current_date - 14", slipping)
+        self.assertIn("having count(*) >= 3", slipping)
+        self.assertIn("a.plan = 'free' and a.problems >= 15", self.sql("Near the Problem Limit"))
+        activation = self.sql("Activation of Sign-Ups in Range")
+        self.assertIn('filter (where attempts > 0) as "Activated"', activation)
+        self.assertIn("$__timeFilter(a.created_at)", activation)
+
+    def test_minutes_panels_say_since_when_they_are_recorded(self):
+        for title in ("Minutes in App per Usage Day", "Top Users in Range"):
+            self.assertIn("recorded since the Users dashboard shipped", self.panel(title)["description"])
+
+
 class TechnicalDashboardTest(DashboardContract, unittest.TestCase):
     FILE = "leetlog-technical.json"
     UID = "leetlog-technical"

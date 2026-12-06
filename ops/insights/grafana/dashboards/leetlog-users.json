@@ -1,0 +1,1330 @@
+{
+  "title": "LeetLog Users",
+  "uid": "leetlog-users",
+  "description": "Who uses LeetLog and how: active users, Attempts, Usage days, Minutes in app, the top users and who needs attention, read from the insights views of the selected Environment (ADR 0026: names and emails). Source: leetlog ops/insights.",
+  "tags": ["leetlog", "insights"],
+  "editable": false,
+  "graphTooltip": 0,
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "fiscalYearStartMonth": 0,
+  "weekStart": "",
+  "links": [],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "env",
+        "label": "Environment",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "regex": "/^LeetLog /",
+        "current": {
+          "selected": true,
+          "text": "LeetLog Test",
+          "value": "leetlog-test"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "options": [],
+        "refresh": 1,
+        "description": "Test or Production. Production shows errors until it is wired up (ops/insights/README.md)."
+      },
+      {
+        "name": "seeded",
+        "label": "Seeded Accounts",
+        "type": "custom",
+        "query": "Exclude : false,Include : true",
+        "current": {
+          "selected": true,
+          "text": "Exclude",
+          "value": "false"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "Exclude",
+            "value": "false"
+          },
+          {
+            "selected": false,
+            "text": "Include",
+            "value": "true"
+          }
+        ],
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "description": "Whether the Personas and the Demo user count as users. Exclude for real numbers; Include to see the seeded data on Test."
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Overview",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Users",
+      "description": "All accounts right now, including those that never signed in. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select count(*) as \"Users\"\nfrom insights.user_accounts a\nwhere (not a.seeded or ${seeded:raw})",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Active Today",
+      "description": "Users with a Usage day today, whatever the selected range. A Usage day is a day (in the user's timezone) with an Attempt, a new Problem or Minutes in app. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect count(distinct user_id) as \"Active Today\"\nfrom d\nwhere day > current_date - 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Active (7 d)",
+      "description": "Users with a Usage day in the last 7 days, whatever the selected range. A Usage day is a day (in the user's timezone) with an Attempt, a new Problem or Minutes in app. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect count(distinct user_id) as \"Active (7 d)\"\nfrom d\nwhere day > current_date - 7",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Active (30 d)",
+      "description": "Users with a Usage day in the last 30 days, whatever the selected range. A Usage day is a day (in the user's timezone) with an Attempt, a new Problem or Minutes in app. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect count(distinct user_id) as \"Active (30 d)\"\nfrom d\nwhere day > current_date - 30",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Stickiness",
+      "description": "How often a monthly user comes back: average daily active users over the last 30 days divided by Active (30 d). 100 % = everyone every day; 1 day a week ≈ 14 %. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "percentunit",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect (count(*)::float8 / 30) / nullif(count(distinct user_id), 0) as \"Stickiness\"\nfrom d\nwhere day > current_date - 30",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Attempts in Range",
+      "description": "Attempts logged in the selected range, by the date of the Attempt. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect coalesce(sum(attempts), 0) as \"Attempts\"\nfrom d\nwhere day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "Engagement",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Active Users per Day",
+      "description": "Users with a Usage day, per day. A Usage day is a day (in the user's timezone) with an Attempt, a new Problem or Minutes in app. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "interval": "1d",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisDecimals": 0,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect day::timestamp as time, count(distinct user_id) as \"Active users\"\nfrom d\nwhere day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\ngroup by 1\norder by 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Attempts per Day",
+      "description": "Attempts logged per day, by the date of the Attempt. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "interval": "1d",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisDecimals": 0,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect day::timestamp as time, sum(attempts) as \"Attempts\"\nfrom d\nwhere day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\ngroup by 1\norder by 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "row",
+      "title": "Distributions",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      }
+    },
+    {
+      "id": 12,
+      "type": "barchart",
+      "title": "Attempts per Usage Day",
+      "description": "How many Attempts users log on a day they use LeetLog: Usage days in the selected range by their number of Attempts. 0 = they came, but logged nothing. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 15
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "axisSoftMin": 0,
+            "axisDecimals": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "xField": "Attempts",
+        "showValue": "always",
+        "barWidth": 0.8,
+        "groupWidth": 0.7,
+        "xTickLabelRotation": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect b.label as \"Attempts\", count(d.day) as \"Usage days\"\nfrom (values ('0', 0, 0, 0), ('1', 1, 1, 1), ('2', 2, 2, 2), ('3', 3, 3, 3), ('4–5', 4, 5, 4), ('6–10', 6, 10, 5), ('11+', 11, 1000000, 6)) as b (label, lo, hi, ord)\nleft join d on d.attempts between b.lo and b.hi and d.day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\ngroup by b.label, b.ord\norder by b.ord",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "barchart",
+      "title": "Usage Days per User in Range",
+      "description": "How regularly people use LeetLog: Users by their number of Usage days in the selected range. None = no Usage day in the range. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 15
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "axisSoftMin": 0,
+            "axisDecimals": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "xField": "Usage days",
+        "showValue": "always",
+        "barWidth": 0.8,
+        "groupWidth": 0.7,
+        "xTickLabelRotation": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with per_user as (\n  select a.user_id, count(d.day) as days\n  from insights.user_accounts a\n  left join insights.user_days d on d.user_id = a.user_id and d.day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\n  where (not a.seeded or ${seeded:raw})\n  group by a.user_id\n)\nselect b.label as \"Usage days\", count(p.user_id) as \"Users\"\nfrom (values ('None', 0, 0, 0), ('1', 1, 1, 1), ('2–3', 2, 3, 2), ('4–7', 4, 7, 3), ('8–14', 8, 14, 4), ('15+', 15, 1000000, 5)) as b (label, lo, hi, ord)\nleft join per_user p on p.days between b.lo and b.hi\ngroup by b.label, b.ord\norder by b.ord",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "barchart",
+      "title": "Minutes in App per Usage Day",
+      "description": "How long people stay: Usage days in the selected range with Minutes in app, by those minutes (a minute counts while LeetLog is open, visible and used). Minutes in app and Visits are recorded since the Users dashboard shipped (ADR 0026); earlier days count only through Attempts and Problems. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 15
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "axisSoftMin": 0,
+            "axisDecimals": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "xField": "Minutes",
+        "showValue": "always",
+        "barWidth": 0.8,
+        "groupWidth": 0.7,
+        "xTickLabelRotation": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect b.label as \"Minutes\", count(d.day) as \"Usage days\"\nfrom (values ('1–5', 1, 5, 0), ('6–15', 6, 15, 1), ('16–30', 16, 30, 2), ('31–60', 31, 60, 3), ('61+', 61, 1000000, 4)) as b (label, lo, hi, ord)\nleft join d on d.active_minutes between b.lo and b.hi and d.day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\ngroup by b.label, b.ord\norder by b.ord",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "row",
+      "title": "Top Users",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      }
+    },
+    {
+      "id": 16,
+      "type": "table",
+      "title": "Top Users in Range",
+      "description": "The 25 users with the most Usage days in the selected range (then Attempts, then Minutes). Usage Days, Visits, Minutes and Attempts count the range; Problems and Submissions are all-time totals. Visit = a return after more than 30 minutes away. Minutes in app and Visits are recorded since the Users dashboard shipped (ADR 0026); earlier days count only through Attempts and Problems. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "#"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 50
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Plan"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Joined"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last Active"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usage Days"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Attempts"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Minutes"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Visits"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Attempts per Usage Day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Problems"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Submissions"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with d as (\n  select d.* from insights.user_days d\n  join insights.user_accounts a using (user_id)\n  where not a.seeded or ${seeded:raw}\n)\nselect\n  row_number() over (order by count(*) desc, sum(d.attempts) desc, sum(d.active_minutes) desc) as \"#\",\n  coalesce(a.display_name, split_part(a.email, '@', 1)) as \"Name\",\n  a.email as \"Email\",\n  case a.plan when 'pro' then 'Pro' when 'lifetime' then 'Lifetime' else 'Free' end as \"Plan\",\n  to_char(a.created_at, 'YYYY-MM-DD') as \"Joined\",\n  to_char(a.last_active_on, 'YYYY-MM-DD') as \"Last Active\",\n  count(*) as \"Usage Days\",\n  sum(d.visits) as \"Visits\",\n  sum(d.active_minutes) as \"Minutes\",\n  sum(d.attempts) as \"Attempts\",\n  round(sum(d.attempts)::numeric / count(*), 1) as \"Attempts per Usage Day\",\n  a.problems as \"Problems\",\n  a.submissions as \"Submissions\"\nfrom d\njoin insights.user_accounts a using (user_id)\nwhere d.day between $__timeFrom()::timestamptz::date and $__timeTo()::timestamptz::date\ngroup by a.user_id, a.display_name, a.email, a.plan, a.created_at, a.last_active_on, a.problems, a.submissions\norder by 1\nlimit 25",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "row",
+      "title": "Needs Attention",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      }
+    },
+    {
+      "id": 18,
+      "type": "bargauge",
+      "title": "Activation of Sign-Ups in Range",
+      "description": "Of the accounts created in the selected range: how many logged an Attempt (Activated), came back on a 2nd Usage day, and on a 5th, all-time. A big drop at Activated means new users do not get started. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 37
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "top",
+        "sizing": "auto",
+        "minVizHeight": 16,
+        "maxVizHeight": 300,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with signups as (\n  select a.user_id, a.attempts,\n    (select count(*) from insights.user_days d where d.user_id = a.user_id) as days\n  from insights.user_accounts a\n  where $__timeFilter(a.created_at) and (not a.seeded or ${seeded:raw})\n)\nselect count(*) as \"Signed up\",\n  count(*) filter (where attempts > 0) as \"Activated\",\n  count(*) filter (where days >= 2) as \"2+ Usage days\",\n  count(*) filter (where days >= 5) as \"5+ Usage days\"\nfrom signups",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "table",
+      "title": "Slipping Away",
+      "description": "Users with at least 3 Usage days in the 30 days before the last 14, and none in the last 14, whatever the selected range: worth a nudge. Usage Days counts those 30 days. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 37
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usage Days"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last Active"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select coalesce(a.display_name, split_part(a.email, '@', 1)) as \"Name\",\n  a.email as \"Email\",\n  count(*) as \"Usage Days\",\n  to_char(a.last_active_on, 'YYYY-MM-DD') as \"Last Active\"\nfrom insights.user_accounts a\njoin insights.user_days d on d.user_id = a.user_id\n  and d.day > current_date - 44 and d.day <= current_date - 14\nwhere (not a.seeded or ${seeded:raw}) and a.last_active_on <= current_date - 14\ngroup by a.user_id, a.display_name, a.email, a.last_active_on\nhaving count(*) >= 3\norder by 3 desc, 4 desc\nlimit 50",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "table",
+      "title": "Near the Problem Limit",
+      "description": "Free users with 15 or more Problems (the limit is 20): about to hit the Problem limit, worth an upgrade offer. Whatever the selected range. Seeded accounts (Personas, Demo user) are left out unless \"Seeded Accounts\" is set to Include.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 37
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Problems"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Problems"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last Active"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select coalesce(a.display_name, split_part(a.email, '@', 1)) as \"Name\",\n  a.email as \"Email\",\n  a.problems as \"Problems\",\n  to_char(a.last_active_on, 'YYYY-MM-DD') as \"Last Active\"\nfrom insights.user_accounts a\nwhere a.plan = 'free' and a.problems >= 15 and (not a.seeded or ${seeded:raw})\norder by a.problems desc, a.last_active_on desc nulls last\nlimit 50",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}
