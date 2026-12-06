@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Gauge,
   LayoutGrid,
   Library,
   Lightbulb,
@@ -23,6 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/templates", label: "Templates", icon: BookOpen, key: "e", warm: true },
   { href: "/patterns", label: "Patterns", icon: Lightbulb, key: "p", warm: true },
   { href: "/graph", label: "Graph", icon: Share2, key: "g", warm: false },
+  { href: "/skills", label: "Skills", icon: Gauge, key: "s", warm: false },
   { href: "/library", label: "Library", icon: Library, key: "l", warm: false },
 ];
 

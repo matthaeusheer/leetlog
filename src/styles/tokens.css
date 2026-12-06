@@ -303,6 +303,7 @@
   --spacing-nav-collapsed: 3.5rem;
   --spacing-popover: 16rem;
   --spacing-sheet: 32rem;
+  --spacing-sheet-wide: 60rem; /* the problem sheet's Attempt view */
   --spacing-drawer: 18rem; /* phone nav drawer */
   --spacing-tap: 2.75rem; /* 44px phone tap target */
   --spacing-mascot: 4rem;
@@ -661,6 +662,14 @@
   animation: pop-in 150ms var(--ease-out);
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+/* The problem sheet widening for the Attempt view (docs/design.md, Motion). */
+@utility transition-sheet-width {
+  transition: max-width 150ms var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

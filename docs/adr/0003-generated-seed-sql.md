@@ -17,6 +17,7 @@ Every new user (and so every persona) gets one default Template and one default 
 - The nightly demo reset and `db reset` need no new tooling.
 - Changing a profile or the generator means re-running `pnpm seed:generate` and committing the SQL diff.
 - Optional profile `pace`: solve times scaled from `start` (oldest day) to `end` (today), no RNG draws. Peter (landing showcase) gets faster.
+- Optional profile `submissions`: how many of the most recent Attempts on problems in `scripts/lib/seed/submit-catalog.ts` (hand-written Python 3, Accepted and failed) get one to four Submissions, times as seconds after midnight of the Attempt's day; own RNG stream, so the rest of the log stays. Demo user and seasoned personas only.
 - `leetlog.only_persona` setting: `supabase/seed.sql` re-seeds one persona only (header); unset, all.
 - Personas start from the defaults for templates and patterns; since ADR 0010 the seasoned ones also get extra Templates, Patterns and links from a generated catalog (`scripts/lib/seed/knowledge.ts`).
 

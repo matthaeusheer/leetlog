@@ -10,7 +10,9 @@ import { type GeneratedLog, generateLog, type Profile } from "./generate";
 import { HASH_MAP_PROBLEMS, knowledgeLinks, PATTERNS, TEMPLATES } from "./knowledge";
 import { DEMO_PROFILE, PERSONAS } from "./profiles";
 import { REFLECTIONS } from "./reflections";
+import { renderLogSql } from "./render";
 import { createRng, hashSeed } from "./rng";
+import { SUBMIT_CATALOG } from "./submit-catalog";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const latestStatus = (log: GeneratedLog) => {
@@ -321,10 +323,149 @@ describe("persona knowledge", () => {
   });
 });
 
+describe("seeded Submissions", () => {
+  const seasoned = ["fiona", "frank", "peter", "lulu", "larry"].map((n) => `${n}@leetlog.test`);
+  const logs: [string, GeneratedLog][] = [
+    ["demo", generateLog(DEMO_PROFILE)],
+    ...seasoned.map((email) => [email, personaLog(email)] as [string, GeneratedLog]),
+  ];
+
+  it("go to several of the most recent Attempts of the Demo user and every seasoned persona", () => {
+    for (const [who, log] of logs) {
+      const attempts = new Set(log.submissions.map((s) => `${s.problem}@${s.ago}`));
+      expect(attempts.size, who).toBeGreaterThanOrEqual(5);
+      const newest = Math.min(...log.attempts.map((a) => a.ago));
+      expect(Math.min(...log.submissions.map((s) => s.ago)), who).toBeLessThanOrEqual(newest + 3);
+    }
+  });
+
+  const byAttempt = (log: GeneratedLog) => {
+    const groups = new Map<string, GeneratedLog["submissions"]>();
+    for (const s of log.submissions) {
+      const key = `${s.problem}@${s.ago}`;
+      groups.set(key, [...(groups.get(key) ?? []), s]);
+    }
+    return groups;
+  };
+
+  it("belong to an Attempt of the log: one to four, in time order within its day", () => {
+    for (const [who, log] of logs) {
+      // The SQL finds the Attempt by Problem and day, so that pair must name one Attempt.
+      const keys = log.attempts.map((a) => `${a.problem}@${a.ago}`);
+      const attempts = new Set(keys);
+      expect(attempts.size, who).toBe(keys.length);
+      for (const [key, subs] of byAttempt(log)) {
+        expect(attempts.has(key), `${who} ${key}`).toBe(true);
+        expect(subs.length).toBeGreaterThanOrEqual(1);
+        expect(subs.length).toBeLessThanOrEqual(4);
+        const times = subs.map((s) => s.at);
+        expect(times, `${who} ${key}`).toEqual([...times].sort((a, b) => a - b));
+        expect(new Set(times).size).toBe(times.length);
+        expect(Math.min(...times)).toBeGreaterThanOrEqual(6 * 3600);
+        expect(Math.max(...times)).toBeLessThan(24 * 3600);
+      }
+    }
+  });
+
+  it("end on Accepted unless the Attempt is a No, which never has an Accepted one", () => {
+    for (const [who, log] of logs) {
+      const groups = byAttempt(log);
+      for (const attempt of log.attempts) {
+        const subs = groups.get(`${attempt.problem}@${attempt.ago}`);
+        if (!subs) continue;
+        const accepted = subs.map((s) => s.status === "accepted");
+        if (attempt.solved === "No") expect(accepted.some(Boolean), who).toBe(false);
+        else {
+          expect(accepted.at(-1), `${who} ${attempt.problem}`).toBe(true);
+          // Failed submits come first; a second Accepted only chases a better runtime.
+          expect(accepted.indexOf(true)).toBe(accepted.lastIndexOf(false) + 1);
+        }
+      }
+    }
+  });
+
+  it("start some sittings with a Wrong Answer or a Time Limit Exceeded before the Accepted one", () => {
+    const all = logs.flatMap(([, log]) => [...byAttempt(log).values()]);
+    const startsWith = (status: string) =>
+      all.filter((subs) => subs[0]?.status === status && subs.at(-1)?.status === "accepted");
+    expect(startsWith("wrong_answer").length).toBeGreaterThanOrEqual(5);
+    expect(startsWith("time_limit_exceeded").length).toBeGreaterThanOrEqual(1);
+    expect(all.filter((subs) => subs.length === 1).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("carry LeetCode's fields: stats on Accepted, the failing test on a failed submit", () => {
+    for (const [, log] of logs) {
+      for (const s of log.submissions) {
+        expect(s.language).toBe("python3");
+        expect(s.externalId).toMatch(/^\d{10}$/);
+        expect(s.passedTests).toBeLessThanOrEqual(s.totalTests);
+        if (s.status === "accepted") {
+          expect(s.passedTests).toBe(s.totalTests);
+          expect(s.runtimeMs).not.toBeNull();
+          expect(s.memoryKb).toBeGreaterThan(10_000);
+          expect(s.runtimePercentile).toBeGreaterThan(0);
+          expect(s.runtimePercentile).toBeLessThanOrEqual(100);
+          expect(s.memoryPercentile).toBeLessThanOrEqual(100);
+          expect(s.failedInput).toBeNull();
+        } else {
+          expect(s.passedTests).toBeLessThan(s.totalTests);
+          expect(s.runtimeMs).toBeNull();
+          expect(s.failedInput).toBeTruthy();
+        }
+        if (s.status === "wrong_answer") {
+          expect(s.actualOutput).toBeTruthy();
+          expect(s.expectedOutput).toBeTruthy();
+          expect(s.actualOutput).not.toBe(s.expectedOutput);
+        }
+        if (s.status === "runtime_error") expect(s.errorMessage).toMatch(/Error/);
+      }
+      const ids = log.submissions.map((s) => s.externalId);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it("come from a catalog of at least 12 real NeetCode problems in plain, real Python", () => {
+    const known = new Set(NEETCODE_150.map((p) => p.name));
+    expect(SUBMIT_CATALOG.length).toBeGreaterThanOrEqual(12);
+    for (const s of SUBMIT_CATALOG) {
+      expect(known.has(s.problem), s.problem).toBe(true);
+      for (const code of [s.code, ...s.failures.map((f) => f.code)]) {
+        expect(code, s.problem).toMatch(/^(# Definition|class )/);
+        expect(code, s.problem).not.toMatch(/sample|test|TODO/i);
+        expect(code, s.problem).not.toMatch(/\t/);
+      }
+    }
+    const used = new Set(logs.flatMap(([, log]) => log.submissions.map((s) => s.problem)));
+    expect(used.size).toBeGreaterThanOrEqual(12);
+  });
+});
+
 describe("committed seed SQL", () => {
   it("matches the generator (run `pnpm seed:generate`)", () => {
     expect(read(DEMO_SEED_PATH)).toBe(buildDemoSeed(read(DEMO_SEED_PATH)));
     expect(read(PERSONA_SEED_PATH)).toBe(buildPersonaSeed(read(PERSONA_SEED_PATH)));
+  });
+
+  it("keeps today's Submissions in the past: the day's last one at most now, the others the same gaps before it", () => {
+    const log = generateLog(DEMO_PROFILE);
+    const today = log.submissions.filter((s) => s.ago === 0);
+    expect(today.length).toBeGreaterThanOrEqual(2);
+    const sql = renderLogSql({ ...log, problems: [], attempts: [] });
+    // Each row carries the seconds until its day's last submit; the time is capped at now() minus that.
+    expect(sql.replace(/\s+/g, " ")).toContain(
+      "least((current_date - v.ago)::timestamptz + make_interval(secs => v.at), now() - make_interval(secs => v.lead + 120))",
+    );
+    const last = Math.max(...today.map((s) => s.at));
+    for (const s of today) {
+      expect(sql, s.externalId).toContain(`, ${s.ago}, ${s.at}, ${last - s.at}, '${s.externalId}'`);
+    }
+  });
+
+  it("inserts the Submissions of the demo and the seasoned personas, none for Newton or Emil", () => {
+    const blocks = read(PERSONA_SEED_PATH).split("-- BEGIN GENERATED ").slice(1);
+    expect(read(DEMO_SEED_PATH)).toContain("insert into public.submissions");
+    expect(blocks).toHaveLength(5);
+    for (const block of blocks) expect(block).toContain("insert into public.submissions");
   });
 
   it("uses day offsets, never absolute dates, so it stays fresh", () => {

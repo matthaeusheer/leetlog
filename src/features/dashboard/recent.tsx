@@ -3,6 +3,7 @@ import { Chip } from "@/components/ui/chip";
 import { ProblemName } from "@/components/ui/problem-name";
 import { formatDateCompact } from "@/lib/dates";
 import { difficultyTint } from "@/lib/enums";
+import { ATTEMPT_HREF } from "@/lib/links";
 import type { RecentAttempt } from "./queries";
 
 export function Recent({ recent }: { recent: RecentAttempt[] }) {
@@ -16,7 +17,7 @@ export function Recent({ recent }: { recent: RecentAttempt[] }) {
           </span>
           <Link
             prefetch={false}
-            href={`/tracker?problem=${attempt.problemId}`}
+            href={ATTEMPT_HREF(attempt.problemId, attempt.id)}
             className="min-w-0 flex-1 hover:underline"
           >
             <ProblemName name={attempt.name} number={attempt.number} />

@@ -1,27 +1,27 @@
 import { Check } from "lucide-react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TestPaymentsNote } from "@/features/billing/test-payments-note";
 import { cn } from "@/lib/cn";
 import { isStripeTestMode } from "@/lib/stripe/mode";
-import { createClient, sessionUserId } from "@/lib/supabase/server";
+import { sessionUserId } from "@/lib/supabase/server";
 import { LandingContainer } from "./landing-container";
 import { PLANS, type Plan, type PlanAction, planAction, planCtaHref } from "./plans";
+import { PRICE_FEEDBACK_COOKIE } from "./price-feedback";
+import { PriceFeedbackForm } from "./price-feedback-form";
+import { sessionPlan } from "./session-plan";
 
-/** Three hairline Plan cards side by side, stacked at phone width; Pro stands out. */
+/**
+ * Three hairline Plan cards side by side, stacked at phone width; Pro stands out.
+ * Below them, the Price feedback form (ADR 0024).
+ */
 export async function Pricing() {
-  const userId = await sessionUserId();
-  // A user may read their own profile (RLS): one cheap query, only when signed in.
-  const { data: profile } = userId
-    ? await (await createClient())
-        .from("profiles")
-        .select("plan")
-        .eq("user_id", userId)
-        .maybeSingle()
-    : { data: null };
+  const [userId, userPlan] = await Promise.all([sessionUserId(), sessionPlan()]);
   const signedIn = userId !== null;
-  const userPlan = profile?.plan ?? null;
+  // Whoever has sent Price feedback is not asked again.
+  const asked = (await cookies()).has(PRICE_FEEDBACK_COOKIE);
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="py-16">
       <LandingContainer className="flex flex-col gap-8">
@@ -40,6 +40,7 @@ export async function Pricing() {
           ))}
         </ul>
         {isStripeTestMode() ? <TestPaymentsNote /> : null}
+        {asked ? null : <PriceFeedbackForm />}
       </LandingContainer>
     </section>
   );

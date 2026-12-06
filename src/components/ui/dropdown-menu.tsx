@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { DropdownMenu as M } from "radix-ui";
 import type * as React from "react";
 import { cn } from "@/lib/cn";
@@ -35,6 +36,30 @@ export function DropdownMenuItem({ className, ...props }: React.ComponentProps<t
       )}
       {...props}
     />
+  );
+}
+
+export const DropdownMenuRadioGroup = M.RadioGroup;
+
+/** One choice of a `DropdownMenuRadioGroup`, checked at the end of the row. */
+export function DropdownMenuRadioItem({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof M.RadioItem>) {
+  return (
+    <M.RadioItem
+      className={cn(
+        "flex h-8 cursor-default select-none items-center gap-2 rounded-control px-2 text-14 text-gray-12 outline-none data-highlighted:bg-gray-4 [&_svg]:size-4 [&_svg]:text-gray-11",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <M.ItemIndicator className="ml-auto">
+        <Check aria-hidden="true" />
+      </M.ItemIndicator>
+    </M.RadioItem>
   );
 }
 

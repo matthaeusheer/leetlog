@@ -29,6 +29,9 @@ export type TrackerApi = {
   deleteProblem: (id: string) => Promise<ActionResult<unknown>>;
 };
 
+/** How an edit ended (patchAttempt). */
+export type EditOutcome = "ok" | "refused" | "kept";
+
 /** What a new Problem is known by when it is picked from the LeetCode list. */
 export type ProblemFields = Partial<
   Pick<Problem, "leetcode_number" | "difficulty" | "url" | "topic_id">
@@ -215,19 +218,23 @@ export function createTrackerStore({
     unsavedId: string | undefined,
     apply: Update,
     action: () => Promise<ActionResult<unknown>>,
-    settle: (outcome: "ok" | "refused" | "kept") => void,
-  ) {
+    settle: (outcome: EditOutcome) => void,
+  ): Promise<EditOutcome> {
     const insert = insertOf(id);
     update(apply);
     keepCopies();
-    if (insert) {
-      if ((await insert) !== "ok") return settle("kept");
-    } else if (unsavedId) {
+    let outcome: EditOutcome;
+    if (insert) outcome = (await insert) === "ok" ? await sendEdit(action) : "kept";
+    else if (unsavedId) {
       await save(unsavedId);
-      return settle("kept");
-    }
-    settle((await send(action)) === "ok" ? "ok" : "refused");
+      outcome = "kept";
+    } else outcome = await sendEdit(action);
+    settle(outcome);
+    return outcome;
   }
+
+  const sendEdit = async (action: () => Promise<ActionResult<unknown>>) =>
+    (await send(action)) === "ok" ? ("ok" as const) : ("refused" as const);
 
   function patchProblem(id: string, patch: Partial<Problem>) {
     if (refuse()) return;
@@ -248,14 +255,18 @@ export function createTrackerStore({
     );
   }
 
-  function patchAttempt(id: string, patch: Partial<Attempt>) {
-    if (refuse()) return;
+  /**
+   * `ok`: the server took it; `refused`: it did not, and the value shown went back; `kept`: the row
+   * is not saved, and the edit waits with it for the next try.
+   */
+  function patchAttempt(id: string, patch: Partial<Attempt>): Promise<EditOutcome> {
+    if (refuse()) return Promise.resolve("refused");
     const set =
       (values: Partial<Attempt>): Update =>
       (current) => ({ ...current, attempts: patched(current.attempts, id, values) });
     const done = track("attempt", state.attempts, id, patch);
     const unsaved = unsavedRow(state, id) ? id : undefined;
-    void edit(
+    return edit(
       id,
       unsaved,
       set(patch),
