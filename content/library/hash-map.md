@@ -5,7 +5,7 @@ title: Hash Map
 topic: Arrays & Hashing
 summary: Remember what you have seen so a lookup replaces a second loop.
 related: [1, 49, 217, 242, 347, 128]
-version: 1
+version: 2
 default: true
 ---
 
@@ -31,7 +31,7 @@ O(n) for the map.
 
 ## Variations
 
-- Complement lookup: store `value -> index`, ask for `target - x` (Two Sum)
+- Complement lookup: store `value -> index`, ask for `target - value` (Two Sum)
 - Frequency count, then act on the counts (Top K Frequent Elements)
 - Group by key (Group Anagrams)
 - Prefix-sum map for "subarray with sum k"
@@ -47,9 +47,9 @@ O(n) for the map.
 ```python
 def two_sum(nums, target):
     seen = {}                        # value -> index
-    for i, x in enumerate(nums):
-        if target - x in seen:       # look up before inserting
-            return [seen[target - x], i]
-        seen[x] = i
+    for index, value in enumerate(nums):
+        if target - value in seen:   # look up before inserting
+            return [seen[target - value], index]
+        seen[value] = index
     return []
 ```

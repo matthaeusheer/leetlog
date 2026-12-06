@@ -17,14 +17,17 @@ for _ in range(300):
     nums = sorted(rng.randint(-5, 10) for _ in range(rng.randint(0, 8)))
     target = rng.randint(-5, 15)
     got = pair_sum_sorted(nums, target)
-    exists = any(a + b == target for a, b in itertools.combinations(nums, 2))
+    exists = any(first + second == target for first, second in itertools.combinations(nums, 2))
     if exists:
         assert got and got[0] < got[1] and nums[got[0]] + nums[got[1]] == target
     else:
         assert got == []
     heights = [rng.randint(0, 9) for _ in range(rng.randint(0, 8))]
     brute = max(
-        ((j - i) * min(heights[i], heights[j]) for i, j in itertools.combinations(range(len(heights)), 2)),
+        (
+            (right - left) * min(heights[left], heights[right])
+            for left, right in itertools.combinations(range(len(heights)), 2)
+        ),
         default=0,
     )
     assert max_water(heights) == brute

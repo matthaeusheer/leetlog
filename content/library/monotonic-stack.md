@@ -5,7 +5,7 @@ title: Monotonic Stack
 topic: Stack
 summary: A stack kept in sorted order answers "next bigger or smaller to the side" in one pass.
 related: [739, 84, 853]
-version: 1
+version: 2
 ---
 
 ## Signals
@@ -47,11 +47,11 @@ O(n) for the stack.
 def daily_temperatures(temps):
     answer = [0] * len(temps)
     stack = []                              # indices, temperatures decreasing
-    for i, t in enumerate(temps):
-        while stack and temps[stack[-1]] < t:
-            j = stack.pop()
-            answer[j] = i - j               # day i is the next warmer day for j
-        stack.append(i)
+    for day, temp in enumerate(temps):
+        while stack and temps[stack[-1]] < temp:
+            colder = stack.pop()
+            answer[colder] = day - colder   # `day` is the next warmer day
+        stack.append(day)
     return answer
 ```
 
@@ -61,11 +61,11 @@ def daily_temperatures(temps):
 def largest_rectangle(heights):
     best = 0
     stack = []                              # (leftmost start, height), heights increasing
-    for i, h in enumerate(heights + [0]):   # the 0 sentinel flushes the stack
-        start = i
-        while stack and stack[-1][1] >= h:
+    for index, bar in enumerate(heights + [0]):   # the 0 sentinel flushes the stack
+        start = index
+        while stack and stack[-1][1] >= bar:
             start, height = stack.pop()
-            best = max(best, height * (i - start))
-        stack.append((start, h))            # the new bar can stretch left to `start`
+            best = max(best, height * (index - start))
+        stack.append((start, bar))          # the new bar can stretch left to `start`
     return best
 ```
