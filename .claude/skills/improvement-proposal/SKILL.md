@@ -60,7 +60,7 @@ Prepare a running app once, for the scouts:
 - Dev server on a free port `P`: `devbox run -- pnpm exec next dev -p P` in the background; wait until it answers.
 - Sign-in: the dev login on `/login` (persona buttons; personas in `src/lib/dev-personas.ts`). Peter Pro has a full log; Fiona Free a small one; Newton New and Emil Empty are fresh.
 
-Spawn **four scouts in parallel, in the foreground**: four Agent calls (`general-purpose`) in one message, each with `run_in_background: false`, and wait for all four results before step 4. In `claude -p` a background agent is killed when your turn ends, and its findings are lost. Scouts are read-only: they must not edit files, commit or touch GitHub.
+Spawn **four scouts in parallel, in the foreground**: four Agent calls (`general-purpose`) in one message, each with `run_in_background: false`, and wait for all four results before step 4. In `claude -p` a background agent is killed when your turn ends, and its findings are lost. Scouts are read-only: they must not edit files, commit or touch GitHub, and must not save anything in the app (no new Problems, Attempts or edits; open forms and cancel). Your own checks may write to a persona only to undo it before you finish.
 
 The VM has 8 GB and other sessions: **only the Friction hunter and the UI rules auditor open a browser**, one headless Chromium each, against your one dev server; no scout starts a server, a build or a test suite. Product and Engineer read code, docs and issues only.
 
