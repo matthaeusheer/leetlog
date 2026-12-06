@@ -23,7 +23,7 @@ version: 1
 
 ## Time
 
-O(α(n)) amortised per operation, effectively constant, with both tricks (n nodes); O(log n) with path compression alone.
+Close to O(1) amortised per operation with both tricks (the inverse Ackermann function of n); O(log n) with path compression alone.
 
 ## Space
 

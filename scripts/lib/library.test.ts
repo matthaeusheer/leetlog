@@ -53,20 +53,14 @@ const catalog = new Map(
 );
 
 describe("library content: shape", () => {
-  it("has the launch set", () => {
-    // Five ideas (two pointers, sliding window, binary search, monotonic stack, grid BFS) as
-    // Templates, two matching Patterns, and the Hash Map pair every new user gets.
-    expect(items.map((item) => item.slug).sort()).toEqual([
-      "binary-search",
-      "binary-search-on-answer",
-      "grid-bfs",
-      "hash-map",
-      "hash-map-trade-space",
-      "monotonic-stack",
-      "sliding-window",
-      "sliding-window-rule",
-      "two-pointers",
-    ]);
+  it("has the launch set: 30 Templates and 20 Patterns", () => {
+    const published = items.filter((item) => item.published);
+    expect(published.filter((item) => item.kind === "template")).toHaveLength(30);
+    expect(published.filter((item) => item.kind === "pattern")).toHaveLength(20);
+  });
+
+  it("keeps the related problems to the curation rule (at most 6)", () => {
+    for (const item of items) expect(item.related.length, item.slug).toBeLessThanOrEqual(6);
   });
 
   it("has unique, well-formed slugs that match the file name", () => {

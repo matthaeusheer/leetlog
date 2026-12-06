@@ -53,13 +53,13 @@ An item is ready when all of this is true.
 
 **Small.** One reusable idea per item, not one problem. A Template is a skeleton plus the signals that tell you to use it; a Pattern is the rule for recognising the situation plus its trap. If you need a second heading level, it is two items.
 
-**Plain.** Short bullets and sentences. Present tense, direct address avoided ("move `lo` up", not "you should move"). No hype, no "powerful", "simply", "just". Name the trap, not the moral. Inline code for identifiers. Comments in code explain why, not what, in a few words.
+**Plain.** Short bullets and sentences. Present tense, direct address avoided ("move `lo` up", not "you should move"). No hype, no "powerful", "simply", "just". Name the trap, not the moral. Inline code for identifiers. Comments in code explain why, not what, in a few words. Names say what they hold: no single-letter variables (`index`, `value`, `row, col`), except a `k` the problem itself names.
 
 **Recognisable in the Template and the Pattern.** A Template answers "how do I write it"; its Signals answer "when". A Pattern answers "which technique is this" and must not repeat the Template's code. Link the two by writing the Pattern's Example with the same problem names the Template's Variations use.
 
 **Python, runnable.** Code is Python 3, standard library only, with a function a reader can paste and call. Every example block is self-contained (include its `import`). `content/library/checks/<slug>.py` is appended to the item's code blocks and run by `pnpm test` with `python3 -I`: write assertions for the documented cases, edge cases (empty input, one element, no answer) and, where a brute force is short, a randomised comparison against it. A template without a check fails the test.
 
-**Related problems are real.** `related` lists 3 to 6 LeetCode numbers that practise the idea, best-known first. Each must exist in `src/data/leetcode-problems.json` (the test checks). They decide the Unlock, so list only problems where the item is the standard tool.
+**Related problems are real.** `related` lists 3 to 6 LeetCode numbers that practise the idea, best-known first (fewer only when the catalog has no other problem where the item is the standard tool). Each must exist in `src/data/leetcode-problems.json` (the test checks). They decide the Unlock, so list only problems where the item is the standard tool.
 
 **A good summary** names the idea and the move in one line a user can read before they have unlocked anything. It must not answer the recall question ("when would you use this?"): the Signals stay behind the Unlock.
 
