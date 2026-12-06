@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { ActivityHeartbeat } from "@/components/shell/activity-heartbeat";
 import { DemoAccountButton, DemoBanner, DemoProvider } from "@/components/shell/demo";
 import { Nav } from "@/components/shell/nav";
 import { NavDrawerProvider } from "@/components/shell/nav-drawer";
@@ -66,6 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <NavDrawerProvider>
                 <div className="flex flex-1">
                   <TimezoneCookie />
+                  {demo ? null : <ActivityHeartbeat />}
                   <Nav
                     userMenu={account(false)}
                     drawerUserMenu={account(true)}
