@@ -39,6 +39,7 @@ EXPECTED = {
             f"{VM}/d/agent-vm/agent-vm?from=now-6h&to=now&timezone=browser&refresh=30s",
         ),
         ("Renovate", "https://developer.mend.io/github/matthaeusheer/leetlog"),
+        ("ImprovMX", "https://app.improvmx.com/"),
     ],
     "GitHub": [
         ("Repository", REPO),
@@ -133,6 +134,7 @@ def test_ops_links_show_their_brand_icons():
         "App Insights (Prod)": "grafana.svg",
         "Agent VM": "grafana.svg",
         "Renovate": "renovate.svg",
+        "ImprovMX": "improvmx.svg",
     }
 
 

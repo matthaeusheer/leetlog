@@ -93,6 +93,7 @@ TILES = [
                 "url": "https://developer.mend.io/github/matthaeusheer/leetlog",
                 "icon": "renovate.svg",
             },
+            {"name": "ImprovMX", "url": "https://app.improvmx.com/", "icon": "improvmx.svg"},
         ],
     },
     {
