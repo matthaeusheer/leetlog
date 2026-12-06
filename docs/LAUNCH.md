@@ -69,7 +69,7 @@ Stripe, USD prices, payouts to a Revolut account. No Stripe Tax: the seller is S
 ## Operations
 
 - [ ] **Transactional email**: a sender domain for leetlog.dev with SPF, DKIM and DMARC; custom SMTP in Supabase.
-- [ ] **Support inbox**: `support@leetlog.dev` receives mail and someone reads it.
+- [x] **Support inbox**: `support@leetlog.dev` receives mail and someone reads it. _(ImprovMX → Gmail, replies via Resend; `docs/ops/dns-and-email.md`)_
 - [ ] **Analytics**: pick a privacy-friendly tool and track sign-ups and upgrades. _(done in #40, seam only; pick a tool (merged))_
 - [ ] **Error monitoring**: capture server and client errors with alerts. _(done in #40, seam and error pages only; pick a tool (merged))_
 - [ ] **Backups**: enable Supabase backups; stop the nightly CSV export committing other users' data to `exports/` in the repo. _(done in #41, stops committing to git; enable Supabase backups yourself (merged))_

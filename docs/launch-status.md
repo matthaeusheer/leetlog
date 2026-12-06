@@ -39,7 +39,7 @@ Detailed steps are in `docs/runbook-launch.md` (from #34) unless another doc is 
 - [ ] Domain and DNS: point leetlog.dev at Vercel, apex vs `www`, HTTPS, Supabase Site URL and `/auth/callback`. Runbook section 3 and `docs/ops/dns-and-email.md`.
 - [ ] Stripe: account, Revolut payout, Pro $5/month and Lifetime $100 prices, customer portal, webhook with the four events, secrets in Vercel. Runbook section 4 and `docs/payments.md`.
 - [ ] Google OAuth: publish the consent screen and get verified. Runbook section 5.
-- [ ] Transactional email: provider, SPF/DKIM/DMARC, Supabase SMTP, `support@leetlog.dev`. Runbook section 6.
+- [ ] Transactional email: provider, SPF/DKIM/DMARC, Supabase SMTP, `support@leetlog.dev`. Runbook section 6. _(Resend domain verified and `support@` inbox live; Supabase SMTP open)_
 - [ ] Open sign-ups: Supabase "Allow new users to sign up" on; unset `ALLOWED_EMAILS` in Vercel; run `docs/ops/beta-users.sql` (#33) to make yourself Lifetime.
 - [ ] Demo rollout: set `DEMO_*` env vars, `DEMO_RESET_ENABLED` repo variable, Vercel firewall rule on `/demo`. `docs/runbook-demo.md` (from #32).
 - [ ] Backups: enable Supabase backups/PITR; extra copy pulled by the agent VM (not built yet). `docs/runbook-ops.md`.
