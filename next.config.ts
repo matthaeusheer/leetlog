@@ -50,6 +50,8 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    // The Import page sends a read history (#476) in batches under Vercel's 4.5 MB body limit.
+    serverActions: { bodySizeLimit: "4mb" },
     // Keep a page's data in the browser for 30 s, so going back to a view is instant and
     // the sidebar's prefetched data is still there when clicked. Writes clear it again
     // (server actions that revalidate, and `router.refresh()` after Tracker edits).

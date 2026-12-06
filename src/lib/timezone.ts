@@ -11,6 +11,11 @@ async function inViewerTimeZone(format: (timeZone: string) => string): Promise<s
   }
 }
 
+/** The viewer's IANA time zone (the `tz` cookie), "UTC" when it is missing. */
+export async function viewerTimeZone(): Promise<string> {
+  return (await cookies()).get("tz")?.value || "UTC";
+}
+
 /** The calendar day (ISO) of an instant in the viewer's time zone (the `tz` cookie). */
 export async function viewerDay(instant: Date): Promise<string> {
   return inViewerTimeZone((timeZone) => instant.toLocaleDateString("en-CA", { timeZone }));
