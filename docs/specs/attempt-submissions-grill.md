@@ -29,7 +29,7 @@ Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), 
 
 | # | Question | PM | UX | Architect | Decision |
 | --- | --- | --- | --- | --- | --- |
-| 6 | Several submits on one day? | One sitting = one Attempt (as Extension decision 6). | The Attempt shows its Submissions in time order. | Submissions belong to an Attempt; the Extension buffers them per problem until Save. | One Attempt, many Submissions. |
+| 6 | Several submits on one day? | One sitting = one Attempt (as Extension decision 6). | The Attempt lists its Submissions newest on top. | Submissions belong to an Attempt; the Extension buffers them per problem until Save. | One Attempt, many Submissions. |
 | 7 | Submits after that day's Save? | Same sitting. | The panel stays closed (Extension decision 6). | The background remembers the saved Attempt's id for the day and appends to it at once. | Appended to that day's saved Attempt. |
 | 8 | Submits on a later day without Save? | — | — | Stay buffered; go with the next Save for that problem. Browser closed: gone (session storage). | As Architect. |
 | 9 | Two Attempts on one day (logged by hand)? | Rare, allowed today. | Both rows; each opens its own view. | Unchanged. | Unchanged. |
@@ -46,7 +46,7 @@ Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), 
 | 15 | Width? | Code needs room. | `sm` up: widens to a new `sheet-wide` token (60rem), animated; phones: full width already. | Token, no arbitrary value. | As UX. |
 | 16 | What opens it? | The date (owner). | The whole Attempt row in the problem sheet (date first, chevron at the end); the date of a saved Attempt in the grid; Dashboard Recent. The Draft attempt's date stays a date picker. | Links get `&attempt=`. | As UX. |
 | 17 | Editing? | — | The view is the editor (ui-rules: no detail page before the editor): date, minutes, Solved?, redo date and Reflection, saved like the problem sheet's fields; Delete attempt at the bottom. Phones open it instead of the Log sheet's edit form. | Same tracker store calls as the grid. | As UX. |
-| 18 | Layout? | — | Header: Back (‹ Problem name), Open on LeetCode, Close. Title: the date. Fields row. Reflection. Submissions: a list at the left (time, verdict in its colour, "41 / 62" or "4 ms"), the chosen one at the right: language, runtime and memory with "beats N%", the failing test or error, then the code with line numbers and Copy. Starts on the last Accepted, else the last. | — | As UX. |
+| 18 | Layout? | — | Header: Back (‹ Problem name), Open on LeetCode, Close. Title: the date. Fields row. Reflection. Submissions: a list at the left, newest on top (time, verdict in its colour, "41 / 62" or "4 ms"), the chosen one at the right: language, runtime and memory with "beats N%", the failing test or error, then the code with line numbers and Copy. Starts on the last Accepted, else the last. | — | As UX. |
 | 19 | Phones? | — | Submissions as a scrolling row of chips above the code; code scrolls sideways. | — | As UX. |
 | 20 | Loading? | — | Fields and Reflection at once (the Tracker has them); the Submissions area shows a skeleton, then fades in. | Loaded when the view opens, not with the Tracker (code is large). | As both. |
 | 21 | No Submissions? | — | No Submissions section at all, no empty text. | — | As UX. |
