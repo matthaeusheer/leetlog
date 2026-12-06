@@ -29,6 +29,12 @@ const IMAGE_TYPES = "image/png,image/jpeg,image/webp";
 
 type Screenshot = { blob: Blob; url: string };
 
+/** "Issue #454 on GitHub": the link to the issue just filed, by its number. */
+function issueLabel(url: string): string {
+  const number = /\/issues\/(\d+)$/.exec(url)?.[1];
+  return number ? `Issue #${number} on GitHub` : "View on GitHub";
+}
+
 /** The first image among pasted or dropped items, if any. */
 function imageFrom(items: DataTransferItemList | undefined): File | null {
   for (const item of Array.from(items ?? [])) {
@@ -170,7 +176,7 @@ export function FeedbackDialog({
               rel="noreferrer"
               className="text-13 text-accent-text underline underline-offset-2"
             >
-              View on GitHub
+              {issueLabel(sentUrl)}
             </a>
             <DialogClose asChild>
               <Button variant="primary" className="mt-3 self-stretch sm:self-end">
@@ -249,7 +255,7 @@ export function FeedbackDialog({
               </p>
             ) : null}
             <div className="flex items-center justify-between gap-3">
-              <p className="text-13 text-gray-11">Public on GitHub, without your name.</p>
+              <p className="text-13 text-gray-11">This will create an anonymous GitHub issue.</p>
               <div className="flex shrink-0 items-center gap-2">
                 <input
                   ref={picker}

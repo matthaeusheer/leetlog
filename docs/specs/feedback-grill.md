@@ -33,9 +33,9 @@ Panel: **PM** (value, scope), **UX** (flows, states, a11y, `docs/ui-rules.md`), 
 | # | Question | PM | UX | Architect | Decision |
 | --- | --- | --- | --- | --- | --- |
 | 8 | Where is the button? | Findable without hunting. | Not a nav item (it is no page, has no `g` shortcut); not hidden in the account menu. A nav-styled "Feedback" at the rail's foot, directly above the account row, separate from the pages. Icon-only with tooltip on the narrow rail; in the phone drawer above the account. | Not in `NAV_ITEMS`. | As UX. |
-| 9 | The form? | Smallest thing that works. | Dialog "Send feedback": kind chips, textarea (focused; placeholder by kind), screenshot row, then one gray line "Public on GitHub, without your name." and **Send** (Cmd/Ctrl+Enter). No other text. | — | As UX. |
+| 9 | The form? | Smallest thing that works. | Dialog "Send feedback": kind chips, textarea (focused; placeholder by kind), screenshot row, then one gray line "This will create an anonymous GitHub issue." and **Send** (Cmd/Ctrl+Enter). No other text. | — | As UX. |
 | 10 | Text limits? | — | Send disabled while empty. | 1–5000 characters after trim; title = first line, ≤ 70 characters. | As Architect. |
-| 11 | Success? | Confirm it landed. | The dialog body becomes a check, "Thanks! We'll take a look.", "View on GitHub", Done. Next open: a fresh form. | Returns the issue URL. | As UX. |
+| 11 | Success? | Confirm it landed. | The dialog body becomes a check, "Thanks! We'll take a look.", a link "Issue #N on GitHub", Done. Next open: a fresh form. | Returns the issue URL. | As UX. |
 | 12 | Failure? | — | Text and screenshot kept; one red line; Send retries. At the limit: "That's 5 today. Try again tomorrow." | GitHub down → error, nothing recorded. | As UX. |
 | 13 | Closed with typed text? | — | Kept while the page is open (never lose typed work); cleared on success. | Component state. | As UX. |
 
