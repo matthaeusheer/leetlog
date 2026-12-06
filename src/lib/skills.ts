@@ -33,8 +33,8 @@ export type SkillRow = {
 };
 export type SkillTopic = { id: string; name: string; hue: Tint };
 export type Week = { from: string; to: string; total: number };
-/** `share` is `null` in a week without any Attempt: empty, not zero. */
-export type LaneWeek = { count: number; share: number | null };
+/** A Topic's Attempts in one week (or All time's longer bucket). */
+export type LaneWeek = { count: number };
 export type Lane = { topic: SkillTopic; weeks: LaneWeek[] };
 export type Investment = { weeks: Week[]; lanes: Lane[] };
 
@@ -79,7 +79,10 @@ function bucketOf(date: string, span: Span): number {
   return index >= 0 && index < span.buckets ? index : -1;
 }
 
-/** Each Topic's share of every bucket's Attempts; every lane flat with none in the range. */
+/**
+ * Each Topic's Attempts in every bucket; every lane flat with none in the range. Counts, not
+ * shares: a share makes 2 Attempts in a quiet week look as big as 20 in a busy one.
+ */
 export function investment(
   rows: SkillRow[],
   topics: SkillTopic[],
@@ -102,10 +105,7 @@ export function investment(
   }
   const lane = (topic: SkillTopic): Lane => ({
     topic,
-    weeks: (counts.get(topic.id) ?? totals.map(() => 0)).map((n, week) => ({
-      count: n,
-      share: totals[week] ? n / totals[week] : null,
-    })),
+    weeks: (counts.get(topic.id) ?? totals.map(() => 0)).map((n) => ({ count: n })),
   });
   return {
     weeks: totals.map((total, index) => {

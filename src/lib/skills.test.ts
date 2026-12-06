@@ -29,7 +29,7 @@ describe("investment", () => {
     expect(result?.weeks[0].from).toBe("2026-09-06");
   });
 
-  it("gives each Topic its share of that week's Attempts", () => {
+  it("counts each Topic's Attempts per week", () => {
     const result = investment(
       [row(today, "arrays"), row(today, "arrays"), row("2026-12-01", "trees")],
       topics,
@@ -38,8 +38,8 @@ describe("investment", () => {
     );
     const last = (id: string) => result?.lanes.find((lane) => lane.topic.id === id)?.weeks.at(-1);
     expect(result?.weeks.at(-1)?.total).toBe(3);
-    expect(last("arrays")).toEqual({ count: 2, share: 2 / 3 });
-    expect(last("trees")).toEqual({ count: 1, share: 1 / 3 });
+    expect(last("arrays")).toEqual({ count: 2 });
+    expect(last("trees")).toEqual({ count: 1 });
   });
 
   it("counts the first day of the range and today, nothing before or after", () => {
@@ -53,13 +53,12 @@ describe("investment", () => {
     expect(result?.weeks.map((week) => week.total)).toEqual([1, ...Array(11).fill(0), 1]);
   });
 
-  it("leaves weeks without Attempts empty and untouched Topics flat", () => {
+  it("puts weeks without Attempts at zero and untouched Topics flat", () => {
     const result = investment([row(today, "arrays")], topics, 3, today);
     expect(result?.weeks[0].total).toBe(0);
-    expect(result?.lanes[0].weeks[0]).toEqual({ count: 0, share: null });
+    expect(result?.lanes[0].weeks[0]).toEqual({ count: 0 });
     const trees = result?.lanes.find((lane) => lane.topic.id === "trees");
-    expect(trees?.weeks.at(-1)).toEqual({ count: 0, share: 0 });
-    expect(trees?.weeks.every((week) => week.count === 0 && !week.share)).toBe(true);
+    expect(trees?.weeks.every((week) => week.count === 0)).toBe(true);
   });
 
   it("keeps the Topics' order", () => {
@@ -77,14 +76,14 @@ describe("investment", () => {
       today,
     );
     expect(result?.lanes.at(-1)?.topic).toEqual({ id: "", name: "No topic", hue: null });
-    expect(result?.lanes.at(-1)?.weeks.at(-1)).toEqual({ count: 2, share: 2 / 3 });
+    expect(result?.lanes.at(-1)?.weeks.at(-1)).toEqual({ count: 2 });
   });
 
   it("draws every week flat with no Attempt in the range", () => {
     const result = investment([row("2026-01-01", "arrays")], topics, 3, today);
     expect(result?.weeks).toHaveLength(13);
     expect(result?.weeks.every((week) => week.total === 0)).toBe(true);
-    expect(result?.lanes.flatMap((lane) => lane.weeks).every((week) => week.share === null)).toBe(
+    expect(result?.lanes.flatMap((lane) => lane.weeks).every((week) => week.count === 0)).toBe(
       true,
     );
   });

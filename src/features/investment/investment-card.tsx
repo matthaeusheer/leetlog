@@ -108,7 +108,7 @@ function Body({ data, range, today }: { data: SkillsData; range: SkillRange; tod
 }
 
 /**
- * Investment (each Topic's share of weekly Attempts) beside Speed (median Solve time in the
+ * Investment (each Topic's Attempts per week) beside Speed (median Solve time in the
  * range and over the latest solves), one row per Topic, over a range remembered per browser.
  */
 export function InvestmentCard({ data, today }: { data: SkillsData; today: string }) {

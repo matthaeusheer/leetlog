@@ -266,7 +266,7 @@ The Dashboard card with Investment and Speed side by side, one row per Topic. On
 _Avoid_: Skills, analytics, stats
 
 **Investment**:
-How a user's Attempts in a range spread over their Topics, week by week: each Topic's share of that week's Attempts, drawn as one lane per Topic. A flat lane is a Topic not touched.
+How a user's Attempts in a range spread over their Topics, week by week: each Topic's Attempts that week, drawn as one lane per Topic on one shared scale. Counts, not shares: a quiet week stays small. A flat lane is a Topic not touched.
 _Avoid_: Effort, activity (the Heatmap counts activity), focus
 
 **Speed**:

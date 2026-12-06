@@ -40,7 +40,7 @@ function Values({ lane, weeks, week }: { lane: Lane; weeks: Week[]; week: number
   );
 }
 
-/** Each Topic's share of every week's Attempts, one lane per Topic (a ridgeline). */
+/** Each Topic's Attempts per week, one lane per Topic (a ridgeline). */
 export function InvestmentChart({ investment }: { investment: Investment }) {
   const { weeks, lanes } = investment;
   const last = weeks.length - 1;
@@ -63,37 +63,16 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [active, hide]);
 
-  // Lanes share one scale, so heights compare across Topics; the highest share fills a lane.
-  const highest = Math.max(...lanes.flatMap((lane) => lane.weeks.map((week) => week.share ?? 0)));
+  // Lanes share one scale, so heights compare across Topics: the busiest Topic-week fills a lane.
+  // Counts, not shares: 2 Attempts in a quiet week stay small next to 10 in a busy one.
+  const highest = Math.max(...lanes.flatMap((lane) => lane.weeks.map((week) => week.count)));
   const x = (week: number) => (week / last) * SIZE;
-  const y = (share: number) => SIZE - (highest ? share / highest : 0) * SIZE;
-  // Weeks without any Attempt are empty, not zero: the curve bridges them. Before the first
-  // and after the last week with Attempts, a dashed line at zero runs to the range's edges.
+  const y = (count: number) => SIZE - (highest ? count / highest : 0) * SIZE;
+  // Every week is drawn, a week without Attempts at zero: a gap is not bridged into a plateau.
   const shapes = lanes.map((lane) => {
-    const points = lane.weeks.flatMap(({ share }, index) =>
-      share === null ? [] : [{ x: x(index), y: y(share) }],
-    );
-    if (!points.length) return null;
-    if (points.length === 1) {
-      // One week with Attempts: a short flat cap, half a week to each side.
-      const half = SIZE / last / 2;
-      const [{ x: at, y: top }] = points;
-      points.splice(
-        0,
-        1,
-        { x: Math.max(at - half, 0), y: top },
-        { x: Math.min(at + half, SIZE), y: top },
-      );
-    }
+    const points = lane.weeks.map(({ count }, index) => ({ x: x(index), y: y(count) }));
     const line = monotonePath(points);
-    const from = points[0].x;
-    const to = points[points.length - 1].x;
-    const area = `${line}L${to} ${SIZE}L${from} ${SIZE}Z`;
-    const empty = [
-      ...(from > 0 ? [`M0 ${SIZE}H${from}`] : []),
-      ...(to < SIZE ? [`M${to} ${SIZE}H${SIZE}`] : []),
-    ].join("");
-    return { line, area, empty };
+    return { line, area: `${line}L${SIZE} ${SIZE}L0 ${SIZE}Z` };
   });
   const ticks = investmentTicks(weeks);
   const crowded = ticks.reduce((sum, tick) => sum + tick.label.length, 0) > PHONE_CHARS;
@@ -101,15 +80,14 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
   function open(lane: number, week: number) {
     setActive({ lane, week });
     const box = boxes.current[lane]?.getBoundingClientRect();
-    const share = lanes[lane].weeks[week].share;
-    // Tooltips only on data: an empty week has none (its label still says so).
-    if (!box || share === null) {
+    // Tooltips only on data: a week without any Attempt has none (its label still says so).
+    if (!box || !weeks[week].total) {
       hide();
       return;
     }
     showAt(
       box.left + (x(week) / SIZE) * box.width,
-      box.top + (y(share) / SIZE) * box.height,
+      box.top + (y(lanes[lane].weeks[week].count) / SIZE) * box.height,
       <Values lane={lanes[lane]} weeks={weeks} week={week} />,
     );
   }
@@ -148,7 +126,7 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
     <div
       ref={root}
       role="group"
-      aria-label="Each Topic's share of weekly Attempts"
+      aria-label="Each Topic's Attempts per week"
       className="flex flex-col text-12 text-gray-10 tabular-nums"
       onMouseLeave={close}
     >
@@ -157,7 +135,7 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
         const touched = lane.weeks.some((week) => week.count);
         const shape = touched ? shapes[index] : null;
         const week = active?.lane === index ? active.week : null;
-        const share = week === null ? null : lane.weeks[week].share;
+        const count = week === null ? null : lane.weeks[week].count;
         return (
           <div key={lane.topic.id} className="flex h-8 items-end gap-3">
             {/* Sized like a Speed cell (text-13, 1px padding), so names and numbers share a line. */}
@@ -208,16 +186,6 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
                 {shape ? (
                   <>
                     <path d={shape.area} fill={tintColor(lane.topic.hue)} fillOpacity={0.3} />
-                    {shape.empty ? (
-                      <path
-                        d={shape.empty}
-                        stroke={color}
-                        strokeOpacity={0.7}
-                        strokeWidth={1.5}
-                        strokeDasharray="3 3"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    ) : null}
                     <path
                       d={shape.line}
                       stroke={color}
@@ -228,12 +196,12 @@ export function InvestmentChart({ investment }: { investment: Investment }) {
                   </>
                 ) : null}
               </svg>
-              {week === null || share === null ? null : (
+              {week === null || count === null || !weeks[week].total ? null : (
                 <span
                   className="-translate-x-1/2 -translate-y-1/2 absolute size-2 rounded-full ring-2 ring-gray-1"
                   style={{
                     left: `${x(week)}%`,
-                    top: `${y(share)}%`,
+                    top: `${y(count)}%`,
                     background: touched ? color : "var(--gray-9)",
                   }}
                   aria-hidden="true"
