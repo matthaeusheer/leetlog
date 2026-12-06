@@ -80,7 +80,7 @@ app database (per environment)
     (rows written by the app's `database` telemetry provider, NEXT_PUBLIC_TELEMETRY_PROVIDER=database)
   insights.payments (no ids)                   <- migration 20261229000000_payments.sql
     (rows written by the Stripe webhook, one per paid checkout or Pro renewal)
-  insights.price_feedback (no ids)             <- migration 20270102000000_price_feedback.sql
+  insights.price_feedback (no ids)             <- migration 20270103000000_price_feedback.sql
     (rows written by the pricing form's server action, Price feedback)
     readable by role insights_reader (no login)
       login role insights_grafana_<env>  in insights_reader, read-only, 15 s statement timeout
