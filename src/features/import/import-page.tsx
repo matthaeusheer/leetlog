@@ -12,10 +12,10 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProblemName } from "@/components/ui/problem-name";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SETUP_CARDS, setupHref } from "@/features/settings/setup-links";
 import { cn } from "@/lib/cn";
 import { difficultyTint, solveTint } from "@/lib/enums";
 import type { ProblemSite } from "@/lib/extension/problem-facts";
-import { EXTENSION_DOWNLOAD_PATH } from "@/lib/extension-download";
 import {
   isUnderWay,
   pageMessage,
@@ -24,6 +24,7 @@ import {
   stalledSites,
 } from "@/lib/import/bridge";
 import { type ImportHistory, parseImportHistory } from "@/lib/import/history";
+import { missingExtensionText } from "@/lib/import/missing-extension";
 import type { ReviewAttempt, ReviewProblem } from "@/lib/import/plan";
 import {
   batches,
@@ -563,15 +564,14 @@ export function ImportPage({
               Import needs the Browser Extension
             </h2>
             <p className="text-14 text-fg-muted">
-              It reads your history on LeetCode and NeetCode. Install or update it, then reload this
-              page.
+              {/* Client only: the missing state shows once detection timed out in the browser. */}
+              {missingExtensionText(window.location.host)}
             </p>
           </div>
           <Button variant="primary" asChild>
-            <a href={EXTENSION_DOWNLOAD_PATH} download>
-              <Download strokeWidth={1.5} />
-              Get the Extension
-            </a>
+            <Link href={setupHref(SETUP_CARDS.browserExtension, true)} prefetch={false}>
+              Set up the Extension
+            </Link>
           </Button>
         </Card>
       </PageColumn>

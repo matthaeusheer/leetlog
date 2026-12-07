@@ -1,4 +1,5 @@
-const PRODUCTION_ORIGIN = "https://leetlog.dev";
+/** Production LeetLog. */
+export const PRODUCTION_ORIGIN = "https://leetlog.dev";
 
 /**
  * This deployment's origin: `NEXT_PUBLIC_SITE_URL`, else the preview hostname on
