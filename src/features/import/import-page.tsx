@@ -38,7 +38,6 @@ import type { DevBridgeMode } from "./dev-bridge";
 import { ImportFilterBar } from "./import-filter-bar";
 
 const SITE_NAME: Record<ProblemSite, string> = { leetcode: "LeetCode", neetcode: "NeetCode" };
-const SITE_MARK: Record<ProblemSite, string> = { leetcode: "LC", neetcode: "NC" };
 const LOG_IN: Record<ProblemSite, string> = {
   leetcode: "https://leetcode.com/accounts/login/",
   neetcode: "https://neetcode.io/",
@@ -63,13 +62,11 @@ function formatDay(day: string) {
   });
 }
 
+/** Where an Attempt's Submissions came from, written out. */
 function SiteMark({ site }: { site: ProblemSite }) {
   return (
-    <span
-      title={SITE_NAME[site]}
-      className="inline-flex h-4 items-center rounded-chip border border-gray-6 px-1 font-medium font-mono text-12 text-gray-11"
-    >
-      {SITE_MARK[site]}
+    <span className="inline-flex h-5 items-center rounded-chip border border-gray-6 px-2 text-12 text-gray-11">
+      {SITE_NAME[site]}
     </span>
   );
 }
@@ -124,37 +121,36 @@ function DayChip({ attempt, chosen }: { attempt: ReviewAttempt; chosen: boolean 
   );
 }
 
-/** What the Extension is doing on each site, in the footer. */
+/**
+ * What the Extension is doing on each site, in the footer, written out: it counts Submissions
+ * (every submit), while Import counts Problems and Attempts (one per Problem and day).
+ */
 function SiteStatus({ site, onRetry }: { site: SiteProgress; onRetry: () => void }) {
-  const status = {
-    reading: `${site.read} read…`,
-    done: `${site.read} read`,
-    slowed: "waiting for the site",
-    signed_out: null,
-    failed: null,
-  }[site.state];
+  const name = SITE_NAME[site.site];
+  const submissions = plural(site.read, "submission");
+  const link = "text-accent underline-offset-2 hover:underline";
   return (
-    <span className="flex items-center gap-1 whitespace-nowrap">
-      <SiteMark site={site.site} />
+    <span className="whitespace-nowrap">
+      <span className="font-medium text-gray-12">{name}</span>{" "}
       {site.state === "signed_out" ? (
-        <a
-          href={LOG_IN[site.site]}
-          target="_blank"
-          rel="noreferrer"
-          className="text-accent underline-offset-2 hover:underline"
-        >
-          Log in to {SITE_NAME[site.site]}
+        <a href={LOG_IN[site.site]} target="_blank" rel="noreferrer" className={link}>
+          Log in to read it
         </a>
       ) : site.state === "failed" ? (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="text-accent underline-offset-2 hover:underline"
-        >
-          Retry {SITE_NAME[site.site]}
-        </button>
+        <>
+          couldn't be read ·{" "}
+          <button type="button" onClick={onRetry} className={link}>
+            Retry
+          </button>
+        </>
       ) : (
-        <span className="tabular-nums">{status}</span>
+        <span className="tabular-nums">
+          {site.state === "done"
+            ? `${submissions} read`
+            : site.state === "slowed"
+              ? `${submissions} read, waiting for the site…`
+              : `${submissions} read so far…`}
+        </span>
       )}
     </span>
   );
@@ -612,7 +608,7 @@ export function ImportPage({
       {nothingNew ? null : (
         <div className="sticky bottom-0 z-30 mt-4 border-gray-6 border-t bg-gray-1">
           <div className="flex min-h-16 w-full flex-wrap items-center justify-between gap-3 py-3">
-            <span className="flex flex-wrap items-center gap-3 text-12 text-gray-11">
+            <span className="flex flex-wrap items-center gap-x-6 gap-y-1 text-13 text-gray-11">
               {readError || importError ? (
                 <span className="text-danger">{readError ?? importError}</span>
               ) : (

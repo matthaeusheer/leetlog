@@ -180,18 +180,17 @@ export function installDevBridge(mode: DevBridgeMode): () => void {
     for (let step = 1; step <= steps; step++) {
       later(step * 350, () => {
         const nc = neetcode.slice(0, Math.ceil((neetcode.length * step) / 4));
-        const ncDone = step === 4;
+        const lc = step >= 2 ? leetcode : leetcode.slice(0, 2);
+        const read = history([...lc, ...(mode === "signed-out" ? [] : nc)]);
+        // What each site's reader has read so far: its own Submissions in this history.
+        const count = (site: ProblemSite) => read.submissions.filter((s) => s.site === site).length;
         const sites: SiteProgress[] = [
-          { site: "leetcode", state: step >= 2 ? "done" : "reading", read: step >= 2 ? 14 : 6 },
+          { site: "leetcode", state: step >= 2 ? "done" : "reading", read: count("leetcode") },
           mode === "signed-out"
             ? { site: "neetcode", state: "signed_out", read: 0 }
-            : { site: "neetcode", state: ncDone ? "done" : "reading", read: nc.length * 2 },
+            : { site: "neetcode", state: step === 4 ? "done" : "reading", read: count("neetcode") },
         ];
-        const seeds = [
-          ...(step >= 2 ? leetcode : leetcode.slice(0, 2)),
-          ...(mode === "signed-out" ? [] : nc),
-        ];
-        post({ type: "history", sites, history: history(seeds) });
+        post({ type: "history", sites, history: read });
       });
     }
   };
