@@ -122,16 +122,42 @@ function Checkbox({
   );
 }
 
+/** A day whose Attempt is in LeetLog already (Import only adds its missing Submissions). */
+const inLeetLog = (attempt: ReviewAttempt) => attempt.state !== "new";
+
+/**
+ * "Import 1 Problem · 5 Attempts · adds to 1 in LeetLog": only what is new, named. The additions
+ * only fit on wider screens; on a phone the day rows say it.
+ */
+function importLabel(total: { problems: number; attempts: number; additions: number }) {
+  const parts = [
+    total.problems ? plural(total.problems, "Problem") : null,
+    total.attempts || !total.additions ? plural(total.attempts, "Attempt") : null,
+  ].filter(Boolean);
+  const additions = `adds to ${total.additions} in LeetLog`;
+  if (!parts.length) return `Add to ${plural(total.additions, "Attempt")} in LeetLog`;
+  return (
+    // One span: the button's flex gap would split the text.
+    <span>
+      Import {parts.join(" · ")}
+      {total.additions ? <span className="hidden sm:inline"> · {additions}</span> : null}
+    </span>
+  );
+}
+
 function DayChip({ attempt, chosen }: { attempt: ReviewAttempt; chosen: boolean }) {
   return (
     <span
+      title={inLeetLog(attempt) ? "In LeetLog" : undefined}
       className={cn(
         "inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-chip border border-line px-2 text-12 tabular-nums",
         attempt.solved === "No" && "border-dashed",
+        inLeetLog(attempt) && "border-transparent bg-element",
         chosen ? "text-fg" : "text-fg-subtle",
       )}
     >
       {formatDay(attempt.day)}
+      {inLeetLog(attempt) ? <span className="sr-only">in LeetLog</span> : null}
       {attempt.solved === "No" ? (
         <>
           <X aria-hidden className="size-3" strokeWidth={1.5} />
@@ -276,8 +302,15 @@ function ProblemRow({
                     <SiteMark key={site} site={site} />
                   ))}
                 </span>
-                <span className="ml-auto hidden text-12 text-fg-subtle sm:inline">
-                  {existing ? "In LeetLog" : plural(attempt.newSubmissions, "submission")}
+                <span className="ml-auto whitespace-nowrap text-12 text-fg-subtle">
+                  {inLeetLog(attempt) ? "In LeetLog" : null}
+                  {existing ? null : (
+                    <span className="hidden sm:inline">
+                      {inLeetLog(attempt)
+                        ? ` · adds ${plural(attempt.newSubmissions, "submission")}`
+                        : plural(attempt.newSubmissions, "submission")}
+                    </span>
+                  )}
                 </span>
               </li>
             );
@@ -672,7 +705,7 @@ export function ImportPage({
                 <Button
                   variant="primary"
                   className="w-full sm:w-auto"
-                  disabled={!done || importing !== null || total.problems === 0}
+                  disabled={!done || importing !== null || total.attempts + total.additions === 0}
                   onClick={importChosen}
                 >
                   {importing
@@ -683,7 +716,7 @@ export function ImportPage({
                       ? "Reading history…"
                       : importError
                         ? "Retry import"
-                        : `Import ${plural(total.problems, "Problem")} · ${plural(total.attempts, "Attempt")}`}
+                        : importLabel(total)}
                 </Button>
               )}
             </div>

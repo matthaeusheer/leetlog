@@ -53,19 +53,24 @@ export function toSelection(chosen: Chosen): ImportSelection {
     .map(([key, days]) => ({ key, days: [...days].sort() }));
 }
 
-/** "Import 84 Problems · 131 Attempts": the chosen Problems with at least one chosen day. */
+/**
+ * "Import 84 Problems · 131 Attempts · adds to 3 in LeetLog": what the chosen days write. Problems
+ * and Attempts count only new ones; `additions` counts chosen days whose Attempt is in LeetLog
+ * already and only gains Submissions (its Reflection, Minutes and Solved? stay).
+ */
 export function counts(rows: ReviewProblem[], chosen: Chosen) {
   let problems = 0;
   let attempts = 0;
+  let additions = 0;
   for (const row of rows) {
     const days = chosen.get(row.key);
-    const n = row.attempts.filter((a) => a.state !== "existing" && days?.has(a.day)).length;
-    if (n > 0) {
-      problems++;
-      attempts += n;
-    }
+    const picked = row.attempts.filter((a) => a.state !== "existing" && days?.has(a.day));
+    const fresh = picked.filter((a) => a.state === "new").length;
+    if (fresh > 0 && row.problemId === null) problems++;
+    attempts += fresh;
+    additions += picked.length - fresh;
   }
-  return { problems, attempts };
+  return { problems, attempts, additions };
 }
 
 export type ImportFilters = {

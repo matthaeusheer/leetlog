@@ -81,12 +81,33 @@ describe("initialChoice", () => {
     const rows = [
       row("a", [attempt("2026-11-02"), attempt("2026-11-01", { state: "existing" })]),
       row("b", [attempt("2026-10-01", { state: "existing" })]),
-      row("c", [attempt("2026-09-01", { state: "partly" })]),
+      row("c", [attempt("2026-09-01", { state: "partly" })], { problemId: "p-c" }),
     ];
     const chosen = initialChoice(rows);
     expect([...chosen.keys()]).toEqual(["a", "c"]);
     expect([...(chosen.get("a") ?? [])]).toEqual(["2026-11-02"]);
-    expect(counts(rows, chosen)).toEqual({ problems: 2, attempts: 2 });
+  });
+});
+
+describe("counts", () => {
+  it("counts only new Problems and Attempts, and days that add to an Attempt apart", () => {
+    const rows = [
+      // Not in LeetLog: a new Problem with two new Attempts.
+      row("a", [attempt("2026-11-02"), attempt("2026-11-01")]),
+      // The user's Problem: one new day, one that adds to their Attempt, one already there.
+      row(
+        "b",
+        [
+          attempt("2026-12-06", { state: "partly" }),
+          attempt("2026-12-05"),
+          attempt("2026-08-04", { state: "existing" }),
+        ],
+        { problemId: "p-b" },
+      ),
+      // The user's Problem, only adding to an Attempt.
+      row("c", [attempt("2026-09-01", { state: "partly" })], { problemId: "p-c" }),
+    ];
+    expect(counts(rows, initialChoice(rows))).toEqual({ problems: 1, attempts: 3, additions: 2 });
   });
 });
 
