@@ -4,6 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import { TextButton } from "@/components/ui/text-button";
 import type { CheckoutPlan } from "@/lib/billing/policy";
 import { sendPriceFeedback } from "./actions";
 import { PLANS } from "./plans";
@@ -65,12 +66,10 @@ export function PriceFeedbackForm() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button
-          type="button"
-          className="cursor-pointer self-start rounded-chip text-14 text-gray-11 transition-colors duration-150 ease-out hover:text-gray-12"
-        >
+        {/* Below the pricing cards it only fades to full text: no underline. */}
+        <TextButton className="cursor-pointer self-start text-14 transition-colors duration-150 ease-out hover:no-underline">
           {TRIGGER}
-        </button>
+        </TextButton>
       </DialogTrigger>
       <DialogContent title="What would you pay?">
         {sent ? (

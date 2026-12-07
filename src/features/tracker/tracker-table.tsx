@@ -76,9 +76,6 @@ const NO_LINKS: LinkedEntity[] = [];
 const narrowDateTitle = (iso: string | null) =>
   iso && isOtherYear(iso) ? formatDate(iso) : undefined;
 
-const rowButton =
-  "inline-flex size-6 shrink-0 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12";
-
 const helper = createColumnHelper<ProblemGroup>();
 
 type Props = {
@@ -468,21 +465,23 @@ export function TrackerTable({
                   )}
                 >
                   {untouched ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       // Keeps a value being typed from being saved by the click.
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => onDiscard(attempt.id)}
                       title="Discard (Esc)"
                       aria-label="Discard attempt"
-                      className={rowButton}
                     >
-                      <X className="size-4" strokeWidth={1.5} />
-                    </button>
+                      <X strokeWidth={1.5} />
+                    </Button>
                   ) : (
                     <DropdownMenu>
-                      <DropdownMenuTrigger className={rowButton} aria-label="Attempt actions">
-                        <MoreHorizontal className="size-4" strokeWidth={1.5} />
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon-sm" aria-label="Attempt actions">
+                          <MoreHorizontal strokeWidth={1.5} />
+                        </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
                         align="end"

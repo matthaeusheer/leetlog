@@ -444,8 +444,9 @@ node scripts/capture-showcase.mjs http://localhost:<port> [--persona peter@leetl
 ## Primitives (`src/components/ui/`)
 | Primitive | Notes |
 |---|---|
-| `Button` | `primary` / `secondary` / `ghost` / `danger`; `sm` / `md` / `icon` |
+| `Button` | `primary` / `secondary` / `ghost` / `danger`; `sm` / `md` / `icon` (32px) / `icon-sm` (24px) / `icon-tap` (44px, 20px icon, focus ring inside: phone sheets) |
 | `ListRow` | Full-width tappable row; button or `asChild`; hover `surface`, press `element`, inset focus; `size`: `tap` (44px, 16px inline, 14px) / `auto` (caller lays out); `tone`: `selected` / `highlight` |
+| `TextButton` | Quiet text action ("Show more", "+N"): `fg-muted`, hover `fg` + underline; `tone="accent"` for link-like actions. `type="button"`, `asChild`; size and padding via `className` |
 | `Input`, `Textarea`, `Label` | `Textarea tabIndents mono` for code (Tab = 4 spaces) |
 | `Chip` | Tinted label; `appearance`: `chip` / `text` / `dot` |
 | `ChipSelect` | Searchable popover of chips, check on the selected one |

@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import { TextButton } from "@/components/ui/text-button";
 import { cn } from "@/lib/cn";
 import type { LinkGroup } from "./group";
 
@@ -26,18 +27,14 @@ export function LinkGroupList({
   const [expanded, setExpanded] = useState(false);
   const { all, shown, more, label } = group;
   const toggle = (
-    <button
-      type="button"
+    <TextButton
       aria-expanded={expanded}
       aria-label={expanded ? `Show less, ${label}` : `+${more} more, ${label}`}
       onClick={() => setExpanded((value) => !value)}
-      className={cn(
-        "rounded-chip text-gray-11 tabular-nums hover:text-gray-12 hover:underline",
-        touch ? "min-h-tap px-2 text-14" : "text-13",
-      )}
+      className={cn("tabular-nums", touch ? "min-h-tap px-2 text-14" : "text-13")}
     >
       {expanded ? "Show less" : `+${more}`}
-    </button>
+    </TextButton>
   );
   return (
     <div className="flex min-w-0 flex-col items-start gap-1">

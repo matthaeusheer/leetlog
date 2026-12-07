@@ -65,9 +65,6 @@ function baseOf(target: LogTarget, attempts: Attempt[]) {
   return attempts.find((attempt) => attempt.id === target.attempt.id) ?? target.attempt;
 }
 
-const sheetButton =
-  "inline-flex size-tap shrink-0 items-center justify-center rounded-control text-gray-11 hover:bg-gray-4 hover:text-gray-12 focus-visible:-outline-offset-2";
-
 /** What was typed in the form: the attempt, and links picked for a Problem not saved yet. */
 type Typed = { form: AttemptForm; links: LinkedEntity[] };
 
@@ -137,17 +134,17 @@ export function LogSheet({
         >
           <div className="flex h-12 shrink-0 items-center gap-1 border-gray-6 border-b px-1">
             {state?.step === "form" && state.back ? (
-              <button
-                type="button"
-                className={sheetButton}
+              <Button
+                variant="ghost"
+                size="icon-tap"
                 onClick={() => {
                   keep();
                   onStateChange({ step: "pick", query: "" });
                 }}
               >
-                <ChevronLeft className="size-5" strokeWidth={1.5} />
+                <ChevronLeft strokeWidth={1.5} />
                 <span className="sr-only">Back</span>
-              </button>
+              </Button>
             ) : (
               <span className="w-2 shrink-0" />
             )}
@@ -155,9 +152,11 @@ export function LogSheet({
               <span className="sr-only">{title}</span>
               <span aria-hidden="true">{heading}</span>
             </D.Title>
-            <D.Close className={sheetButton}>
-              <X className="size-5" strokeWidth={1.5} />
-              <span className="sr-only">Close</span>
+            <D.Close asChild>
+              <Button variant="ghost" size="icon-tap">
+                <X strokeWidth={1.5} />
+                <span className="sr-only">Close</span>
+              </Button>
             </D.Close>
           </div>
           {state?.step === "pick" ? (
