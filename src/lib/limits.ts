@@ -35,11 +35,14 @@ export const COLUMN_LIMITS: Record<string, number> = {
 };
 
 export const TOO_LONG_ERROR = "That text is too long. Please shorten it and try again.";
+export const HTTP_URL_ERROR = "Use a web address that starts with https://.";
 
 /**
  * Message for a failed database write. A check-constraint violation (23514)
- * becomes a friendly "too long"; anything else keeps the database's message.
+ * becomes a friendly "too long" (or, for `problems_url_http`, "use a web address");
+ * anything else keeps the database's message.
  */
 export function friendlyDbError(error: { message: string; code?: string }): string {
-  return error.code === "23514" ? TOO_LONG_ERROR : error.message;
+  if (error.code !== "23514") return error.message;
+  return error.message.includes("problems_url_http") ? HTTP_URL_ERROR : TOO_LONG_ERROR;
 }

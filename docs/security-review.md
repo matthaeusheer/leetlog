@@ -6,7 +6,8 @@ Scope: browser headers, database privileges and RLS, secret handling, payload bo
 
 | Guard | Where | Fails when |
 | --- | --- | --- |
-| RLS audit | `supabase/tests/rls-audit.test.ts` (`pnpm test:db`) | a table in `public` has RLS off, `anon` has any privilege, `authenticated` holds a privilege no policy backs (incl. TRUNCATE), a policy targets `anon`/`public`, a user-writable table lacks the demo read-only policies, or `anon` can execute a function |
+| RLS audit | `supabase/tests/rls-audit.test.ts` (`pnpm test:db`) | a table in `public` has RLS off, `anon` has any privilege, `authenticated` holds a privilege no policy backs (incl. TRUNCATE), a policy targets `anon`/`public`, a user-writable table lacks the demo read-only policies, `anon` can execute a function, or a foreign key between two user tables leaves out `user_id` |
+| Same-owner references | `supabase/tests/same-owner-references.test.ts` | an insert or update can point a row at another user's Problem, Topic, Template or Attempt, or a Problem's `url` is not `http(s)` |
 | Secret hygiene | `scripts/check-secrets.mjs` (`pnpm check`, CI) | a server secret is read outside a `server-only` module or route handler, in a client component, or a `NEXT_PUBLIC_` name looks like a secret |
 | Webhook signature | `src/lib/stripe/verify.test.ts` | bad, missing, empty, stale or tampered signatures are accepted |
 | Text limits | `src/lib/limits.test.ts`, `supabase/tests/text-limits.test.ts` | SQL and TS limits drift, or the database accepts over-long text |
@@ -24,7 +25,12 @@ Scope: browser headers, database privileges and RLS, secret handling, payload bo
    - No rate limit (like `/api/telemetry`); strict parsing, honeypot, capped rows keep spam cheap.
 7. **Link references from the browser (fixed, PR #146).** Link actions take entity kinds and ids from the client. They are checked (`isEntityRef`: a known kind and a uuid) before any query, removing a link uses `.eq` filters instead of a filter string, and the ends must exist (`refsExist`), since links have no foreign keys. A new item takes at most 200 links.
 
-Checked and found fine: the OAuth callback's `next` is sanitised (`safeNext`); the service-role client and Stripe client are `server-only`; `DEMO_USER_PASSWORD` is only read on the server; the demo user is read-only by restrictive RLS policies (enforced in the database, not only the app); webhook processing verifies the signature over the raw body and dedupes by event id.
+8. **References to other users' rows (fixed, #528).** Foreign-key checks run without RLS, and the keys between user tables were on the id alone: a user could point an Attempt, Problem, Template, Code example or Submission at another user's row by its id. Nothing came back readable, but the reference stood, and the Library trigger on Code examples (`security definer`) then marked the other user's Template as touched, so it stopped offering Library updates. Needed the other user's ids (uuids, never shown to anyone else). Migration `20270108000000_same_owner_references.sql` makes each key `(user_id, <ref>)` against the parent's `(user_id, id)`; the RLS audit fails for a later key without `user_id`.
+   - Same migration: a Problem's `url` must be `http(s)`. It is a link in the app; React 19 blocks `javascript:` links, but the database should not rely on that. The MCP tools and the Extension check it too.
+
+Checked and found fine (December 2026, #527): every `security definer` function users can call filters by `auth.uid()`; filter strings built for PostgREST take only checked refs; avatars are sniffed by their bytes (no SVG); CSV cells are guarded against formulas; Markdown links are sanitised; the Extension checks the source and origin of every message; the API sends no `Access-Control-Allow-Origin`; hosted Auth needs a confirmed email before a password sign-in (so `ALLOWED_EMAILS` and `ADMIN_EMAILS` cannot be claimed by signing up); `pnpm audit` finds nothing.
+
+Earlier: the OAuth callback's `next` is sanitised (`safeNext`); the service-role client and Stripe client are `server-only`; `DEMO_USER_PASSWORD` is only read on the server; the demo user is read-only by restrictive RLS policies (enforced in the database, not only the app); webhook processing verifies the signature over the raw body and dedupes by event id.
 
 ## Headers
 
