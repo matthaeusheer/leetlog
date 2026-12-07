@@ -44,11 +44,13 @@ export function MultiSelectList<V extends string>({
                 <span
                   className={cn(
                     "flex size-4 shrink-0 items-center justify-center rounded-chip border",
-                    checked ? "border-gray-12 bg-gray-12 text-gray-1" : "border-gray-7",
+                    checked
+                      ? "border-line-inverse bg-inverse text-fg-inverse"
+                      : "border-line-strong",
                   )}
                   aria-hidden="true"
                 >
-                  {checked ? <Check className="size-3 text-gray-1" strokeWidth={2} /> : null}
+                  {checked ? <Check className="size-3 text-fg-inverse" strokeWidth={2} /> : null}
                 </span>
                 <Chip tint={option.tint} appearance={appearance}>
                   {option.label}

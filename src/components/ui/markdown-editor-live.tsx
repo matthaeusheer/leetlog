@@ -142,7 +142,7 @@ function LiveField({
         ...(ariaLabelledBy ? { "aria-labelledby": ariaLabelledBy } : {}),
         ...(readOnly ? { "aria-readonly": "true", "aria-disabled": "true" } : {}),
         ...(required ? { "aria-required": "true" } : {}),
-        class: "markdown min-h-full text-16 text-gray-12 focus:outline-none sm:text-14",
+        class: "markdown min-h-full text-16 text-fg focus:outline-none sm:text-14",
       },
     },
     onCreate: ({ editor: created }) => {

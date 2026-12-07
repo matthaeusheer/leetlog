@@ -8,7 +8,7 @@ export const TooltipProvider = T.Provider;
 
 /** Every tooltip's pill, the chart's too: dark in both themes, bordered on the dark page. */
 export const TOOLTIP_SURFACE =
-  "rounded-control border border-gray-12 bg-gray-12 px-2 py-1 text-12 text-gray-1 dark:border-gray-6 dark:bg-gray-3 dark:text-gray-12";
+  "rounded-control border border-line-inverse bg-inverse px-2 py-1 text-12 text-fg-inverse dark:border-line dark:bg-element dark:text-fg";
 
 export function Tooltip({
   content,

@@ -35,18 +35,18 @@ export function SetupCard({
         <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-card p-6 group-open:pb-4 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 flex-col gap-1">
             <span className="flex items-center gap-2">
-              <span className="font-semibold text-16 text-gray-12 tracking-tight">{title}</span>
+              <span className="font-semibold text-16 text-fg tracking-tight">{title}</span>
               {badge ? (
-                <span className="inline-flex h-5 items-center rounded-chip border border-gray-6 px-2 font-medium text-12 text-gray-11">
+                <span className="inline-flex h-5 items-center rounded-chip border border-line px-2 font-medium text-12 text-fg-muted">
                   {badge}
                 </span>
               ) : null}
             </span>
-            <span className="text-14 text-gray-11">{description}</span>
+            <span className="text-14 text-fg-muted">{description}</span>
           </span>
           <ChevronDown
             aria-hidden
-            className="mt-1 size-4 shrink-0 text-gray-10 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            className="mt-1 size-4 shrink-0 text-fg-subtle transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
             strokeWidth={1.5}
           />
         </summary>
@@ -74,13 +74,13 @@ export function SetupSection({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="font-medium text-14 text-gray-12">{name}</h3>
+        <h3 className="font-medium text-14 text-fg">{name}</h3>
         {guide ? (
           <a
             href={guide.href}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-13 text-gray-11 hover:text-gray-12 hover:underline hover:underline-offset-2"
+            className="inline-flex items-center gap-1 text-13 text-fg-muted hover:text-fg hover:underline hover:underline-offset-2"
           >
             {guide.label}
             <ArrowUpRight className="size-3" strokeWidth={1.5} />
@@ -95,12 +95,12 @@ export function SetupSection({
 /** Steps through a UI, `Settings › Connectors › …`; the plain text keeps " → " for copy-paste. */
 export function StepPath({ steps }: { steps: readonly string[] }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-1 gap-y-1 text-gray-11">
+    <p className="flex flex-wrap items-center gap-x-1 gap-y-1 text-fg-muted">
       {steps.map((step, index) => (
         <Fragment key={step}>
           {index > 0 ? (
             <>
-              <ChevronRight aria-hidden className="size-3 text-gray-9" strokeWidth={1.5} />
+              <ChevronRight aria-hidden className="size-3 text-fg-faint" strokeWidth={1.5} />
               <span className="sr-only"> → </span>
             </>
           ) : null}
@@ -116,11 +116,11 @@ export function CommandLine({ command, className }: { command: string; className
   return (
     <div
       className={cn(
-        "flex w-fit max-w-full items-start gap-2 rounded-control border border-gray-6 bg-gray-2 py-1 pr-1 pl-3",
+        "flex w-fit max-w-full items-start gap-2 rounded-control border border-line bg-surface py-1 pr-1 pl-3",
         className,
       )}
     >
-      <code className="min-w-0 select-all break-words py-px font-mono text-13 text-gray-12 leading-6">
+      <code className="min-w-0 select-all break-words py-px font-mono text-13 text-fg leading-6">
         {command}
       </code>
       <CopyButton text={command} label="Copy command" />
@@ -143,7 +143,7 @@ export function SetupVisual({
     <div
       className={cn(
         "flex h-40 items-center justify-center overflow-hidden",
-        !bare && "rounded-card border border-gray-6 bg-gray-2 p-4",
+        !bare && "rounded-card border border-line bg-surface p-4",
         className,
       )}
     >

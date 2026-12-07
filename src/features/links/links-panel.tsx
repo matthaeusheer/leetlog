@@ -32,7 +32,7 @@ export function LinksPanel({
       </div>
       {linkGroups(links, PANEL_LINKS_SHOWN, hide).map((group) => (
         <div key={group.kind} className="flex flex-col gap-1">
-          <h4 className="flex items-center gap-1 font-medium text-12 text-gray-11">
+          <h4 className="flex items-center gap-1 font-medium text-12 text-fg-muted">
             <group.icon className="size-3" strokeWidth={1.5} aria-hidden="true" />
             {group.label}
           </h4>
@@ -74,7 +74,7 @@ export function LinkChip({
       ) : (
         <>
           {link.number ? (
-            <span className="font-mono text-12 text-gray-10 tabular-nums">{link.number}</span>
+            <span className="font-mono text-12 text-fg-subtle tabular-nums">{link.number}</span>
           ) : null}
           <span className="truncate">{link.title}</span>
         </>
@@ -91,8 +91,8 @@ export function LinkChip({
   return (
     <li
       className={cn(
-        "flex max-w-full items-center rounded-control border border-gray-6",
-        touch ? "h-tap text-14" : "h-6 text-13 hover:border-gray-8",
+        "flex max-w-full items-center rounded-control border border-line",
+        touch ? "h-tap text-14" : "h-6 text-13 hover:border-line-stronger",
       )}
     >
       {touch ? (

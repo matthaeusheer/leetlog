@@ -40,7 +40,7 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex h-10 min-w-0 items-center gap-3 rounded-control px-2 font-medium text-15 rail-wide:flex-1 rail-wide:justify-start text-gray-11 hover:bg-gray-4 hover:text-gray-12",
+          "flex h-10 min-w-0 items-center gap-3 rounded-control px-2 font-medium text-15 rail-wide:flex-1 rail-wide:justify-start text-fg-muted hover:bg-element-hover hover:text-fg",
           labelled && "flex-1 px-3",
         )}
       >
@@ -58,8 +58,8 @@ export function UserMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="min-w-popover p-2">
         <DropdownMenuLabel className="flex flex-col px-3 py-2">
-          <span className="font-medium text-15 text-gray-12">{displayName}</span>
-          <span className="truncate text-13 text-gray-11">{email}</span>
+          <span className="font-medium text-15 text-fg">{displayName}</span>
+          <span className="truncate text-13 text-fg-muted">{email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className={ITEM}>
@@ -96,7 +96,7 @@ export function UserMenu({
           <Link
             href="/settings"
             aria-label="Settings"
-            className="flex size-tap shrink-0 items-center justify-center rounded-control text-gray-11 transition-colors duration-150 ease-out hover:bg-gray-4 hover:text-gray-12"
+            className="flex size-tap shrink-0 items-center justify-center rounded-control text-fg-muted transition-colors duration-150 ease-out hover:bg-element-hover hover:text-fg"
           >
             <Settings className="size-5" strokeWidth={1.5} />
           </Link>

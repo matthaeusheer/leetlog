@@ -42,7 +42,7 @@ export function MarkdownEditorFallback({
       {value.trim() ? (
         <LazyMarkdown className="text-16 sm:text-14">{value}</LazyMarkdown>
       ) : (
-        <span className="text-gray-9">{placeholder}</span>
+        <span className="text-fg-faint">{placeholder}</span>
       )}
     </div>
   );

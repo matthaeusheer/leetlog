@@ -36,8 +36,8 @@ export function ErrorView({
       className={cn("mx-auto flex max-w-dialog flex-col items-start gap-4 px-4 py-24", className)}
     >
       <Wordmark className="size-6" />
-      <h1 className="font-semibold text-20 text-gray-12 tracking-tight">Something went wrong</h1>
-      <p className="text-14 text-gray-11">
+      <h1 className="font-semibold text-20 text-fg tracking-tight">Something went wrong</h1>
+      <p className="text-14 text-fg-muted">
         This page hit an unexpected error. Your data is safe. Try again, and if it keeps happening,
         tell us what you were doing.
       </p>
@@ -50,7 +50,7 @@ export function ErrorView({
         </Button>
       </div>
       {error.digest ? (
-        <p className="font-mono text-12 text-gray-9">Reference: {error.digest}</p>
+        <p className="font-mono text-12 text-fg-faint">Reference: {error.digest}</p>
       ) : null}
     </div>
   );

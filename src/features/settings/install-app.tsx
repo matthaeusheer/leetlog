@@ -27,13 +27,13 @@ function HomeScreen() {
         index === 5 ? (
           <span key="leetlog" className="flex flex-col items-center gap-1">
             <Wordmark className="size-10" />
-            <span className="text-12 text-gray-12 leading-none">LeetLog</span>
+            <span className="text-12 text-fg leading-none">LeetLog</span>
           </span>
         ) : (
           // biome-ignore lint/suspicious/noArrayIndexKey: a fixed grid
           <span key={index} className="flex flex-col items-center gap-1">
-            <span className="size-10 rounded-control bg-gray-4" />
-            <span className="h-2 w-6 rounded-full bg-gray-4" />
+            <span className="size-10 rounded-control bg-element-hover" />
+            <span className="h-2 w-6 rounded-full bg-element-hover" />
           </span>
         ),
       )}
@@ -58,14 +58,14 @@ export function InstallAppCard({ className }: { className?: string }) {
       <dl className="flex flex-col gap-4 sm:gap-3">
         {INSTALL_STEPS.map(({ platform, steps }) => (
           <div key={platform} className="grid gap-1 sm:grid-cols-2 sm:gap-6">
-            <dt className="font-medium text-gray-12">{platform}</dt>
+            <dt className="font-medium text-fg">{platform}</dt>
             <dd>
               <StepPath steps={steps} />
             </dd>
           </div>
         ))}
       </dl>
-      <p className="text-13 text-gray-11">{INSTALL_UPDATES_LINE}</p>
+      <p className="text-13 text-fg-muted">{INSTALL_UPDATES_LINE}</p>
     </SetupCard>
   );
 }

@@ -247,9 +247,9 @@ export function TrackerTable({
     // so the name being typed is not swapped for another control under the cursor.
     const nameInRow = !hasDetails || (logging && draft.newProblem);
     const rowBackground = (highlighted: boolean) =>
-      highlighted ? "bg-highlight" : "group-hover/problem:bg-gray-2";
+      highlighted ? "bg-highlight" : "group-hover/problem:bg-surface";
     const problemCell = cn(
-      "h-8 border-gray-6 border-b p-0 align-top",
+      "h-8 border-line border-b p-0 align-top",
       // The merged name cell only where the block is that one row, as for the Draft attempt.
       rowBackground(span === 1 && (logging || linked !== null)),
     );
@@ -269,7 +269,7 @@ export function TrackerTable({
             failed && !isDraft
               ? "bg-danger-subtle"
               : rowBackground(isDraft || linked === attempt.id),
-            last ? "border-gray-6 border-b" : "border-gray-4 border-b",
+            last ? "border-line border-b" : "border-line-faint border-b",
           );
           return (
             <tr
@@ -280,7 +280,7 @@ export function TrackerTable({
             >
               {offset === 0 ? (
                 <>
-                  <td rowSpan={span} className={cn("sticky left-0 z-1 bg-gray-1", problemCell)}>
+                  <td rowSpan={span} className={cn("sticky left-0 z-1 bg-canvas", problemCell)}>
                     <div className="flex h-8 items-center">
                       {!nameInRow ? (
                         <NameButton
@@ -556,7 +556,7 @@ export function TrackerTable({
         ))}
         <col className={ACTIONS_WIDTH} />
       </colgroup>
-      <thead className="sticky top-0 z-10 bg-gray-2">
+      <thead className="sticky top-0 z-10 bg-surface">
         {table.getHeaderGroups().map((headerGroup) => (
           <tr key={headerGroup.id}>
             {headerGroup.headers.map((header) => {
@@ -568,7 +568,7 @@ export function TrackerTable({
                   scope="col"
                   aria-sort={sorted ? (sort.desc ? "descending" : "ascending") : undefined}
                   className={cn(
-                    "h-8 border-gray-6 border-b bg-gray-2 px-cell text-left font-medium text-12 text-gray-11",
+                    "h-8 border-line border-b bg-surface px-cell text-left font-medium text-12 text-fg-muted",
                     id === "name" && "sticky left-0 z-10",
                     id === DIVIDER_AFTER && "border-r",
                   )}
@@ -581,8 +581,8 @@ export function TrackerTable({
                       title={title}
                       onClick={() => onSort(nextSort(sort, id))}
                       className={cn(
-                        "group/sort relative -mx-1 inline-flex h-6 items-center gap-1 rounded-control px-1 hover:bg-gray-4 hover:text-gray-12",
-                        sorted && "text-gray-12",
+                        "group/sort relative -mx-1 inline-flex h-6 items-center gap-1 rounded-control px-1 hover:bg-element-hover hover:text-fg",
+                        sorted && "text-fg",
                       )}
                     >
                       {flexRender(header.column.columnDef.header, header.getContext())}
@@ -591,7 +591,7 @@ export function TrackerTable({
                       ) : (
                         <ArrowDownUp
                           aria-hidden="true"
-                          className="absolute left-full size-3 text-gray-9 opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"
+                          className="absolute left-full size-3 text-fg-faint opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"
                           strokeWidth={1.5}
                         />
                       )}
@@ -600,7 +600,7 @@ export function TrackerTable({
                 </th>
               );
             })}
-            <th className="h-8 border-gray-6 border-b">
+            <th className="h-8 border-line border-b">
               <span className="sr-only">Actions</span>
             </th>
           </tr>
@@ -628,7 +628,7 @@ const onMac = () => /mac|iphone|ipad/i.test(navigator.platform);
 function DoneShortcut() {
   const mac = useSyncExternalStore(noSubscription, onMac, () => false);
   return (
-    <span aria-hidden="true" className="font-sans text-12 text-gray-10">
+    <span aria-hidden="true" className="font-sans text-12 text-fg-subtle">
       {mac ? "⌘↵" : "Ctrl↵"}
     </span>
   );

@@ -154,21 +154,21 @@ export function FilterBar({
                   onEditingChange(null);
                 }}
                 className={cn(
-                  "flex h-8 items-center rounded-control px-2 text-left text-13 hover:bg-gray-4",
-                  filters.from === preset.from && !filters.to && "bg-gray-4",
+                  "flex h-8 items-center rounded-control px-2 text-left text-13 hover:bg-element-hover",
+                  filters.from === preset.from && !filters.to && "bg-element-hover",
                 )}
               >
                 {preset.label}
               </button>
             ))}
-            <div className="flex items-center gap-1 border-gray-6 border-t px-1 pt-2 pb-1">
+            <div className="flex items-center gap-1 border-line border-t px-1 pt-2 pb-1">
               <DatePicker
                 ariaLabel="From"
                 placeholder="From"
                 value={filters.from}
                 onChange={(value) => onChange({ ...filters, from: value })}
               />
-              <span className="text-gray-9">–</span>
+              <span className="text-fg-faint">–</span>
               <DatePicker
                 ariaLabel="To"
                 placeholder="To"

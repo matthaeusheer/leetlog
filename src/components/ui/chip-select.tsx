@@ -90,7 +90,7 @@ export function ChipSelect<V extends string>({
           disabled && "cursor-not-allowed",
           "group flex min-w-0 items-center gap-1 text-left outline-none",
           variant === "field" &&
-            "h-8 w-full rounded-control border border-gray-6 bg-gray-1 px-2 hover:border-gray-7 focus-visible:border-accent",
+            "h-8 w-full rounded-control border border-line bg-canvas px-2 hover:border-line-strong focus-visible:border-accent",
           variant === "cell" && "relative h-full w-full px-2",
           className,
         )}
@@ -106,15 +106,15 @@ export function ChipSelect<V extends string>({
             {selected.label}
           </Chip>
         ) : (
-          <span className="truncate text-13 text-gray-9">{placeholder}</span>
+          <span className="truncate text-13 text-fg-faint">{placeholder}</span>
         )}
         <ChevronDown
           className={cn(
-            "ml-auto size-4 shrink-0 text-gray-9",
+            "ml-auto size-4 shrink-0 text-fg-faint",
             disabled && "hidden",
             // In table cells the chevron overlays the value, so it costs no width.
             variant === "cell" &&
-              "absolute right-1 rounded-chip bg-gray-2 opacity-0 group-hover:opacity-100",
+              "absolute right-1 rounded-chip bg-surface opacity-0 group-hover:opacity-100",
           )}
           strokeWidth={1.5}
         />
@@ -138,7 +138,7 @@ export function ChipSelect<V extends string>({
                     {option.label}
                   </Chip>
                   {option.value === value ? (
-                    <Check className="ml-auto text-gray-12" strokeWidth={1.5} />
+                    <Check className="ml-auto text-fg" strokeWidth={1.5} />
                   ) : null}
                 </CommandItem>
               ))}
@@ -151,7 +151,7 @@ export function ChipSelect<V extends string>({
                     setOpen(false);
                   }}
                 >
-                  <span className="text-gray-11">Clear</span>
+                  <span className="text-fg-muted">Clear</span>
                 </CommandItem>
               ) : null}
             </CommandGroup>

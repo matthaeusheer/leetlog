@@ -158,19 +158,19 @@ const look = EditorView.theme({
   "&": { color: "var(--code-fg)", backgroundColor: "transparent" },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.25rem" },
-  ".cm-content": { padding: "var(--spacing-2) 0", caretColor: "var(--gray-12)" },
+  ".cm-content": { padding: "var(--spacing-2) 0", caretColor: "var(--fg)" },
   ".cm-line": { padding: "0 var(--spacing-3)" },
-  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--gray-12)" },
+  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--fg)" },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":
     { backgroundColor: "var(--accent-subtle)" },
   ".cm-matchingBracket, &.cm-focused .cm-matchingBracket": {
-    backgroundColor: "var(--gray-5)",
+    backgroundColor: "var(--bg-element-active)",
     color: "inherit",
   },
   ".cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket": {
     backgroundColor: "var(--danger-subtle)",
   },
-  ".cm-placeholder": { color: "var(--gray-9)" },
+  ".cm-placeholder": { color: "var(--fg-faint)" },
 });
 
 const LEAVE_KEYS = new Set(["Tab", "Shift", "Escape", "Control", "Alt", "Meta"]);

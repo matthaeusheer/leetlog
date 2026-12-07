@@ -53,20 +53,20 @@ export function LinksCell({
         <span className="sr-only">Links: {first ? "" : "none"}</span>
         {first ? (
           <>
-            <span className="flex h-5 min-w-0 items-center gap-1 rounded-chip border border-gray-6 px-1 text-12 text-gray-12">
+            <span className="flex h-5 min-w-0 items-center gap-1 rounded-chip border border-line px-1 text-12 text-fg">
               {Icon ? (
-                <Icon className="size-3 shrink-0 text-gray-10" strokeWidth={1.5} aria-hidden />
+                <Icon className="size-3 shrink-0 text-fg-subtle" strokeWidth={1.5} aria-hidden />
               ) : null}
               <span className="truncate">{first.title}</span>
             </span>
             {more ? (
-              <span className="shrink-0 text-12 text-gray-11 tabular-nums">+{more}</span>
+              <span className="shrink-0 text-12 text-fg-muted tabular-nums">+{more}</span>
             ) : null}
           </>
         ) : off ? null : (
           <Plus
             aria-hidden
-            className="size-4 text-gray-9 opacity-0 group-hover/problem:opacity-100 group-focus-visible/links:opacity-100 group-aria-expanded/links:opacity-100"
+            className="size-4 text-fg-faint opacity-0 group-hover/problem:opacity-100 group-focus-visible/links:opacity-100 group-aria-expanded/links:opacity-100"
             strokeWidth={1.5}
           />
         )}

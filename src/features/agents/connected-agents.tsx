@@ -26,12 +26,12 @@ export function ConnectedAgents({ agents }: { agents: ConnectedAgent[] }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <ul className="flex flex-col divide-y divide-gray-5 rounded-control border border-gray-6">
+      <ul className="flex flex-col divide-y divide-line-subtle rounded-control border border-line">
         {agents.map((agent) => (
           <li key={agent.clientId} className="flex items-center justify-between gap-3 px-3 py-2">
             <div className="flex min-w-0 flex-col">
-              <span className="truncate font-medium text-14 text-gray-12">{agent.name}</span>
-              <span className="text-12 text-gray-11">Since {agent.since}</span>
+              <span className="truncate font-medium text-14 text-fg">{agent.name}</span>
+              <span className="text-12 text-fg-muted">Since {agent.since}</span>
             </div>
             <Button
               variant="danger"

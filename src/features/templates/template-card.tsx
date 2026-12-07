@@ -39,7 +39,7 @@ export function TemplateCard({
     template.pitfalls ? "pitfalls" : null,
   ].filter(Boolean);
   return (
-    <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-4 rounded-card border border-gray-6 p-4">
+    <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-4 rounded-card border border-line p-4">
       {/* Badges on their own row, as on pattern cards: beside the title they ran over it. */}
       <header className="flex flex-col gap-2">
         <EntryTitle kind="template" id={template.id} title={template.name} onOpen={onOpen} />
@@ -105,7 +105,7 @@ function Section({ label, body }: { label: string; body: string | null }) {
   if (!body) return null;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className="font-medium text-12 text-gray-11">{label}</span>
+      <span className="font-medium text-12 text-fg-muted">{label}</span>
       <Markdown className="text-13">{body}</Markdown>
     </div>
   );

@@ -52,13 +52,13 @@ export default async function AccountPage({
   return (
     <PageColumn>
       <PageHeader title="Account" />
-      {notice ? <p className="mb-4 text-13 text-gray-11">{notice}</p> : null}
+      {notice ? <p className="mb-4 text-13 text-fg-muted">{notice}</p> : null}
       <Card>
         <CardBody
           title="Billing"
           description={
             <>
-              Current plan: <span className="font-medium text-gray-12">{view.label}</span>
+              Current plan: <span className="font-medium text-fg">{view.label}</span>
               {periodEnd ? ` · current period ends ${periodEnd}` : null}
             </>
           }

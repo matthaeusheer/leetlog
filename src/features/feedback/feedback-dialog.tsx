@@ -169,7 +169,7 @@ export function FeedbackDialog({
               strokeWidth={1.5}
               aria-hidden="true"
             />
-            <p role="status" className="text-14 text-gray-12">
+            <p role="status" className="text-14 text-fg">
               Thanks! We'll take a look.
             </p>
             <a
@@ -208,8 +208,8 @@ export function FeedbackDialog({
                     className={cn(
                       "flex h-8 items-center rounded-control border px-3 text-13 transition-colors duration-150 ease-out",
                       selected
-                        ? "border-gray-8 bg-gray-4 font-medium text-gray-12"
-                        : "border-gray-6 bg-gray-1 text-gray-11 hover:border-gray-7 hover:text-gray-12",
+                        ? "border-line-stronger bg-element-hover font-medium text-fg"
+                        : "border-line bg-canvas text-fg-muted hover:border-line-strong hover:text-fg",
                     )}
                   >
                     {label}
@@ -231,7 +231,7 @@ export function FeedbackDialog({
                   send();
                 }
               }}
-              className={cn("resize-none", dragging && "border-dashed bg-gray-2")}
+              className={cn("resize-none", dragging && "border-dashed bg-surface")}
             />
             {screenshot ? (
               <div className="relative self-start">
@@ -239,13 +239,13 @@ export function FeedbackDialog({
                 <img
                   src={screenshot.url}
                   alt="Screenshot to send"
-                  className="h-24 max-w-full rounded-control border border-gray-6 object-cover"
+                  className="h-24 max-w-full rounded-control border border-line object-cover"
                 />
                 <button
                   type="button"
                   aria-label="Remove screenshot"
                   onClick={() => setScreenshot(null)}
-                  className="-top-2 -right-2 absolute flex size-6 items-center justify-center rounded-full border border-gray-6 bg-gray-1 text-gray-11 hover:text-gray-12"
+                  className="-top-2 -right-2 absolute flex size-6 items-center justify-center rounded-full border border-line bg-canvas text-fg-muted hover:text-fg"
                 >
                   <X className="size-3" strokeWidth={2} />
                 </button>
@@ -257,7 +257,7 @@ export function FeedbackDialog({
               </p>
             ) : null}
             <div className="flex items-center justify-between gap-3">
-              <p className="text-13 text-gray-11">This will create an anonymous GitHub issue.</p>
+              <p className="text-13 text-fg-muted">This will create an anonymous GitHub issue.</p>
               <div className="flex shrink-0 items-center gap-6">
                 {/* The picker and the paste hint read as one control, apart from Send. */}
                 <div className="flex items-center">
@@ -282,7 +282,7 @@ export function FeedbackDialog({
                     <ImagePlus strokeWidth={1.5} />
                   </Button>
                   {/* Pasting is invisible otherwise; phones paste through the picker. */}
-                  <span className="text-13 text-gray-11 max-sm:hidden">
+                  <span className="text-13 text-fg-muted max-sm:hidden">
                     or {modKey === "⌘" ? "⌘V" : "Ctrl+V"}
                   </span>
                 </div>

@@ -130,9 +130,9 @@ export function LogSheet({
       <D.Portal>
         <D.Content
           aria-describedby={undefined}
-          className="fixed inset-0 z-50 flex animate-fade-in flex-col bg-gray-1 pt-safe pb-safe text-gray-12 outline-none sm:hidden"
+          className="fixed inset-0 z-50 flex animate-fade-in flex-col bg-canvas pt-safe pb-safe text-fg outline-none sm:hidden"
         >
-          <div className="flex h-12 shrink-0 items-center gap-1 border-gray-6 border-b px-1">
+          <div className="flex h-12 shrink-0 items-center gap-1 border-line border-b px-1">
             {state?.step === "form" && state.back ? (
               <Button
                 variant="ghost"
@@ -240,7 +240,7 @@ function PickStep({
         <ListRow size="tap" onClick={() => onPick({ kind: "existing", problem })}>
           <ProblemName name={problem.name} number={problem.leetcode_number} className="flex-1" />
           <Difficulty value={problem.difficulty} />
-          <span className="w-8 shrink-0 text-right text-12 text-gray-10 tabular-nums">
+          <span className="w-8 shrink-0 text-right text-12 text-fg-subtle tabular-nums">
             {count ? `${count}×` : ""}
           </span>
         </ListRow>
@@ -268,7 +268,7 @@ function PickStep({
       <div className="shrink-0 p-4 pb-2">
         <div className="relative">
           <Search
-            className="pointer-events-none absolute top-3 left-3 size-4 text-gray-9"
+            className="pointer-events-none absolute top-3 left-3 size-4 text-fg-faint"
             strokeWidth={1.5}
           />
           {/* 16px: iOS zooms into smaller fields. */}
@@ -315,7 +315,7 @@ function PickStep({
                   hits.custom && onPick({ kind: "new", name: hits.custom, entry: null })
                 }
               >
-                <Plus className="size-4 shrink-0 text-gray-10" strokeWidth={1.5} />
+                <Plus className="size-4 shrink-0 text-fg-subtle" strokeWidth={1.5} />
                 <span className="truncate">Add “{hits.custom}” as a custom problem</span>
               </ListRow>
             </li>
@@ -329,7 +329,7 @@ function PickStep({
 function Group({ heading, children }: { heading?: string; children: React.ReactNode }) {
   return (
     <section className="pt-2">
-      {heading ? <h3 className="px-4 pt-2 pb-1 text-12 text-gray-10">{heading}</h3> : null}
+      {heading ? <h3 className="px-4 pt-2 pb-1 text-12 text-fg-subtle">{heading}</h3> : null}
       <ul>{children}</ul>
     </section>
   );
@@ -436,7 +436,7 @@ function FormStep({
           </div>
         </div>
         <fieldset className="flex flex-col gap-1">
-          <legend className="pb-1 font-medium text-12 text-gray-11">Solved?</legend>
+          <legend className="pb-1 font-medium text-12 text-fg-muted">Solved?</legend>
           <div className="grid grid-cols-2 gap-2">
             {SOLVE_STATUSES.map((status) => {
               const selected = form.solved === status;
@@ -450,8 +450,8 @@ function FormStep({
                   className={cn(
                     "flex h-10 items-center rounded-control border px-3 transition-colors duration-150 ease-out",
                     selected
-                      ? "border-gray-8 bg-gray-4"
-                      : "border-gray-6 bg-gray-1 hover:border-gray-7",
+                      ? "border-line-stronger bg-element-hover"
+                      : "border-line bg-canvas hover:border-line-strong",
                   )}
                 >
                   <Chip appearance="dot" tint={solveTint[status]}>
@@ -503,7 +503,7 @@ function FormStep({
           />
         )}
       </div>
-      <div className="flex shrink-0 gap-2 border-gray-6 border-t p-4">
+      <div className="flex shrink-0 gap-2 border-line border-t p-4">
         <Button type="button" className="h-tap flex-1 text-16" onClick={onCancel}>
           Cancel
         </Button>

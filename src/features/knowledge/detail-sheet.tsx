@@ -36,7 +36,7 @@ export function DetailFooter({
   note?: ReactNode;
 }) {
   return (
-    <footer className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-gray-6 border-t bg-gray-1 px-4 py-3">
+    <footer className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-line border-t bg-canvas px-4 py-3">
       {children}
       <div className="ml-auto flex items-center gap-2">{end}</div>
       {note}
@@ -45,7 +45,7 @@ export function DetailFooter({
 }
 
 /** A section's label: the small medium gray line used on the cards and above every field. */
-export const SECTION_LABEL = "font-medium text-12 text-gray-11";
+export const SECTION_LABEL = "font-medium text-12 text-fg-muted";
 
 /** A read-only section: its label, then its Markdown, as on a card. Nothing when empty. */
 export function DetailField({ label, body }: { label: string; body: string | null | undefined }) {

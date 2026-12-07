@@ -103,11 +103,9 @@ export function CodeBlock({
     : undefined;
 
   return (
-    <figure
-      className={cn("overflow-hidden rounded-card border border-gray-6 bg-gray-2", className)}
-    >
-      <figcaption className="flex h-8 items-center justify-between gap-2 border-gray-6 border-b pr-1 pl-3">
-        <span className="truncate font-medium text-12 text-gray-11">{title ?? language}</span>
+    <figure className={cn("overflow-hidden rounded-card border border-line bg-surface", className)}>
+      <figcaption className="flex h-8 items-center justify-between gap-2 border-line border-b pr-1 pl-3">
+        <span className="truncate font-medium text-12 text-fg-muted">{title ?? language}</span>
         <button
           type="button"
           onClick={async () => {
@@ -115,7 +113,7 @@ export function CodeBlock({
             setCopied(true);
             setTimeout(() => setCopied(false), 1200);
           }}
-          className="inline-flex h-6 items-center gap-1 rounded-control px-2 text-12 text-gray-11 hover:bg-gray-4 hover:text-gray-12"
+          className="inline-flex h-6 items-center gap-1 rounded-control px-2 text-12 text-fg-muted hover:bg-element-hover hover:text-fg"
           aria-label={copied ? "Copied" : "Copy code"}
         >
           {copied ? (

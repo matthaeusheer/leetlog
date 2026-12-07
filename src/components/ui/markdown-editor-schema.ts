@@ -17,9 +17,9 @@ export const markdownSchemaExtensions = [
       defaultProtocol: "https",
       HTMLAttributes: { class: "text-accent-text underline underline-offset-2" },
     },
-    code: { HTMLAttributes: { class: "rounded-chip bg-gray-3 px-1 font-mono text-13" } },
+    code: { HTMLAttributes: { class: "rounded-chip bg-element px-1 font-mono text-13" } },
     codeBlock: {
-      HTMLAttributes: { class: "code-block rounded-card border border-gray-6 font-mono text-13" },
+      HTMLAttributes: { class: "code-block rounded-card border border-line font-mono text-13" },
     },
   }),
 ];

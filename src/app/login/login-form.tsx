@@ -96,9 +96,9 @@ export function LoginForm({
           action={(formData) =>
             signInWithPassword(String(formData.get("email")), String(formData.get("password")))
           }
-          className="flex flex-col gap-3 border-gray-6 border-t pt-6"
+          className="flex flex-col gap-3 border-line border-t pt-6"
         >
-          <p className="font-medium text-12 text-gray-11">Dev login (local stack only)</p>
+          <p className="font-medium text-12 text-fg-muted">Dev login (local stack only)</p>
           <div className="flex flex-col gap-2">
             {DEV_PERSONAS.map((persona) => (
               <Button
@@ -110,7 +110,7 @@ export function LoginForm({
                 onClick={() => signInWithPassword(persona.email, DEV_PASSWORD)}
               >
                 <span className="whitespace-nowrap">{persona.name}</span>
-                <span className="whitespace-nowrap text-12 text-gray-11">
+                <span className="whitespace-nowrap text-12 text-fg-muted">
                   {persona.plan} · {persona.problems} problems
                 </span>
               </Button>

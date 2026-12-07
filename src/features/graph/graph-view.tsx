@@ -486,7 +486,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
         }
       />
 
-      <div ref={wrapRef} className="relative min-h-0 flex-1 bg-gray-1">
+      <div ref={wrapRef} className="relative min-h-0 flex-1 bg-canvas">
         <canvas
           ref={canvasRef}
           className={cn(
@@ -582,7 +582,7 @@ export function GraphView({ graph }: { graph: GraphData }) {
           style={{ "--range-fill": `${fill}%` } as React.CSSProperties}
           className="range-quiet flex-1"
         />
-        <span className="w-col-sm text-right text-12 text-gray-11 tabular-nums">
+        <span className="w-col-sm text-right text-12 text-fg-muted tabular-nums">
           {new Date(time).toLocaleDateString("en-GB", {
             day: "2-digit",
             month: "short",

@@ -224,7 +224,7 @@ export function TemplateEditor({
           )}
         </div>
         {examples.map((item, index) => (
-          <div key={item.key} className="flex flex-col gap-2 rounded-card border border-gray-6 p-3">
+          <div key={item.key} className="flex flex-col gap-2 rounded-card border border-line p-3">
             <div className="flex flex-wrap items-center gap-2">
               <Input
                 aria-label="Example title"

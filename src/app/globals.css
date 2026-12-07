@@ -65,7 +65,7 @@
   .markdown h2,
   .markdown h3 {
     font-weight: 600;
-    color: var(--gray-12);
+    color: var(--fg);
   }
   .markdown h1 {
     font-size: var(--text-20);
@@ -90,15 +90,15 @@
     margin-top: var(--spacing-1);
   }
   .markdown li::marker {
-    color: var(--gray-9);
+    color: var(--fg-faint);
   }
   .markdown strong {
     font-weight: 600;
   }
   .markdown blockquote {
-    border-left: 2px solid var(--gray-6);
+    border-left: 2px solid var(--line);
     padding-left: var(--spacing-3);
-    color: var(--gray-11);
+    color: var(--fg-muted);
   }
   .markdown table {
     border-collapse: collapse;
@@ -106,19 +106,19 @@
   }
   .markdown th,
   .markdown td {
-    border: 1px solid var(--gray-6);
+    border: 1px solid var(--line);
     padding: var(--spacing-1) var(--spacing-2);
     text-align: left;
   }
   .markdown hr {
-    border-color: var(--gray-6);
+    border-color: var(--line);
   }
   /* The live Markdown field (MarkdownEditor): its placeholder while empty. */
   .markdown .is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     float: left;
     height: 0;
-    color: var(--gray-9);
+    color: var(--fg-faint);
     pointer-events: none;
   }
 
@@ -126,11 +126,11 @@
   pre.code-block {
     padding: var(--spacing-3);
     line-height: 1.25rem;
-    background-color: var(--gray-2) !important;
+    background-color: var(--bg-surface) !important;
     tab-size: 4;
   }
   .dark .code-block pre {
-    background-color: var(--gray-2) !important;
+    background-color: var(--bg-surface) !important;
   }
   /* `CodeBlock lineNumbers`: a gutter of numbers, left out when selecting or copying. */
   .code-block.line-numbers code {
@@ -143,7 +143,7 @@
     width: var(--gutter, 2ch);
     margin-right: var(--spacing-4);
     text-align: right;
-    color: var(--gray-9);
+    color: var(--fg-faint);
     user-select: none;
   }
 }

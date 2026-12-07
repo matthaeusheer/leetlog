@@ -48,13 +48,13 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
   return (
     <div
       data-surface="marketing"
-      className="dark flex min-h-screen-safe flex-col overflow-x-clip bg-gray-1 text-gray-12"
+      className="dark flex min-h-screen-safe flex-col overflow-x-clip bg-canvas text-fg"
     >
       <header>
         <LandingContainer className="flex h-16 items-center">
           <Link
             href="/"
-            className="flex items-center gap-2 font-semibold text-16 text-gray-12 tracking-tight"
+            className="flex items-center gap-2 font-semibold text-16 text-fg tracking-tight"
           >
             <Wordmark className="size-6" />
             LeetLog
@@ -75,19 +75,19 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
             </h1>
           </div>
           {refused ? (
-            <p className="text-center text-14 text-gray-11">
+            <p className="text-center text-14 text-fg-muted">
               This app wants your sign-in sent to{" "}
-              <span className="text-gray-12">{verdict.host ?? "an unknown address"}</span>. LeetLog
-              sends sign-ins only to apps on your computer and to{" "}
+              <span className="text-fg">{verdict.host ?? "an unknown address"}</span>. LeetLog sends
+              sign-ins only to apps on your computer and to{" "}
               {[...new Set(Object.values(KNOWN_CLIENT_HOSTS))].join(", ")}.
             </p>
           ) : details && authorizationId && verdict?.ok ? (
             <>
-              <p className="text-center text-14 text-gray-11">
+              <p className="text-center text-14 text-fg-muted">
                 It can read, add, change and delete your Problems, Attempts, templates, patterns and
-                links as <span className="text-gray-12">{viewer.user.email}</span>. Your sign-in
-                goes back to{" "}
-                <span className="text-gray-12">
+                links as <span className="text-fg">{viewer.user.email}</span>. Your sign-in goes
+                back to{" "}
+                <span className="text-fg">
                   {verdict.kind === "known" ? `${verdict.label} (${verdict.host})` : verdict.label}
                 </span>
                 .
@@ -95,7 +95,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
               <ConsentButtons authorizationId={authorizationId} />
             </>
           ) : (
-            <p className="text-center text-14 text-gray-11">
+            <p className="text-center text-14 text-fg-muted">
               Start the connection again from your agent.
             </p>
           )}

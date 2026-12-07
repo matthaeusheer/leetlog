@@ -176,7 +176,7 @@ function PickerItem({
       <Icon strokeWidth={1.5} />
       <span className="truncate">{option.title}</span>
       {option.detail ? (
-        <span className="ml-auto text-12 text-gray-10 tabular-nums">{option.detail}</span>
+        <span className="ml-auto text-12 text-fg-subtle tabular-nums">{option.detail}</span>
       ) : null}
     </CommandItem>
   );

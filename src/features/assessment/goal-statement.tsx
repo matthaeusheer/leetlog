@@ -53,16 +53,16 @@ export function GoalStatement({ goal }: { goal: string | null }) {
           className="group flex w-full cursor-text items-start gap-3 rounded-card p-4 text-left sm:p-6"
         >
           {shown ? (
-            <span className="flex-1 text-20 text-gray-12">{shown}</span>
+            <span className="flex-1 text-20 text-fg">{shown}</span>
           ) : (
             <span className="flex flex-1 flex-col gap-1">
-              <span className="font-medium text-14 text-gray-12">Set your interview goal</span>
-              <span className="text-20 text-gray-9">e.g. {PLACEHOLDER}</span>
+              <span className="font-medium text-14 text-fg">Set your interview goal</span>
+              <span className="text-20 text-fg-faint">e.g. {PLACEHOLDER}</span>
             </span>
           )}
           <Pencil
             aria-hidden="true"
-            className="mt-1 size-4 shrink-0 text-gray-9 group-hover:text-gray-11"
+            className="mt-1 size-4 shrink-0 text-fg-faint group-hover:text-fg-muted"
           />
           <span className="sr-only">Edit goal</span>
         </button>
@@ -90,7 +90,7 @@ export function GoalStatement({ goal }: { goal: string | null }) {
           }
           if (event.key === "Escape") cancel();
         }}
-        className="w-full resize-none bg-transparent text-20 text-gray-12 outline-none placeholder:text-gray-9"
+        className="w-full resize-none bg-transparent text-20 text-fg outline-none placeholder:text-fg-faint"
       />
       <div className="flex items-center justify-end gap-2">
         {error ? (

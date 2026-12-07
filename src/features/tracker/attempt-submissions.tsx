@@ -96,7 +96,7 @@ export function AttemptSubmissions({ attemptId }: { attemptId: string }) {
 
 function SectionLabel({ id }: { id?: string }) {
   return (
-    <h4 id={id} className="font-medium text-12 text-gray-11">
+    <h4 id={id} className="font-medium text-12 text-fg-muted">
       Submissions
     </h4>
   );
@@ -210,17 +210,17 @@ function SubmissionsSection({ submissions }: { submissions: Submission[] }) {
                   "sm:h-8 sm:w-full sm:rounded-control sm:border-0 sm:px-2",
                   selected
                     ? "border-accent bg-accent-subtle"
-                    : "border-gray-6 hover:bg-gray-3 active:bg-gray-4",
+                    : "border-line hover:bg-element active:bg-element-hover",
                 )}
               >
-                <span className="text-12 text-gray-10 tabular-nums">
+                <span className="text-12 text-fg-subtle tabular-nums">
                   {formatSubmitTime(submission.submitted_at)}
                 </span>
                 <span className="tint-text truncate font-medium sm:flex-1" style={tintStyle(tint)}>
                   {label}
                 </span>
                 {gist ? (
-                  <span className="text-12 text-gray-11 tabular-nums max-sm:hidden">{gist}</span>
+                  <span className="text-12 text-fg-muted tabular-nums max-sm:hidden">{gist}</span>
                 ) : null}
               </button>
             );
@@ -271,8 +271,8 @@ function SubmissionDetail({
           {label}
         </p>
         {!accepted && hasTests ? (
-          <p className="text-13 text-gray-11 tabular-nums">
-            <span className="text-gray-12">
+          <p className="text-13 text-fg-muted tabular-nums">
+            <span className="text-fg">
               {submission.passed_tests} / {submission.total_tests}
             </span>{" "}
             testcases passed
@@ -334,10 +334,10 @@ function SubmissionDetail({
 function Measure({ term, value, share }: { term: string; value: string; share?: string | null }) {
   return (
     <div className="flex flex-col gap-1">
-      <dt className="font-medium text-12 text-gray-11">{term}</dt>
+      <dt className="font-medium text-12 text-fg-muted">{term}</dt>
       <dd className="flex items-baseline gap-2 tabular-nums">
-        <span className="font-medium text-16 text-gray-12 tracking-tight">{value}</span>
-        {share ? <span className="text-12 text-gray-10">{share}</span> : null}
+        <span className="font-medium text-16 text-fg tracking-tight">{value}</span>
+        {share ? <span className="text-12 text-fg-subtle">{share}</span> : null}
       </dd>
     </div>
   );
@@ -355,8 +355,8 @@ function MonoBlock({
 }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <span className="font-medium text-12 text-gray-11">{label}</span>
-      <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-control border border-gray-6 bg-gray-2 px-3 py-2 font-mono text-13 text-gray-12">
+      <span className="font-medium text-12 text-fg-muted">{label}</span>
+      <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-control border border-line bg-surface px-3 py-2 font-mono text-13 text-fg">
         {text}
       </pre>
     </div>

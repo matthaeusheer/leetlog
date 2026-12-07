@@ -63,7 +63,7 @@ describe("Filter bar search field", () => {
 
   it("reads as a search field: bordered, icon, placeholder, shortcut badge", () => {
     expect(html).toContain('placeholder="Search templates..."');
-    expect(html).toMatch(/<label[^>]*border border-gray-6 bg-gray-1/);
+    expect(html).toMatch(/<label[^>]*border border-line bg-canvas/);
     expect(html).toContain("lucide-search");
     expect(html).toContain("data-search-hint");
     expect(html).toContain("<kbd");

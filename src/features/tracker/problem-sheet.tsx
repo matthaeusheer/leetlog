@@ -293,7 +293,7 @@ function SheetBody({
           </Button>
         </div>
         {history.length ? (
-          <ol className="flex flex-col divide-y divide-gray-6 overflow-hidden rounded-card border border-gray-6">
+          <ol className="flex flex-col divide-y divide-line overflow-hidden rounded-card border border-line">
             {history.map((attempt) => (
               <li key={attempt.id}>
                 {/* The date opens the Attempt view, the whole row its target. */}
@@ -305,7 +305,7 @@ function SheetBody({
                 >
                   <AttemptSummary attempt={attempt} />
                   {attempt.reflection ? (
-                    <span className="line-clamp-2 text-13 text-gray-11">
+                    <span className="line-clamp-2 text-13 text-fg-muted">
                       {stripMarkdown(attempt.reflection)}
                     </span>
                   ) : null}
@@ -314,17 +314,17 @@ function SheetBody({
             ))}
           </ol>
         ) : (
-          <p className="text-13 text-gray-11">No attempts yet.</p>
+          <p className="text-13 text-fg-muted">No attempts yet.</p>
         )}
       </section>
 
       <LinksSection state={links} hide={PROBLEM_LINK_ROWS} />
 
       {demo ? null : (
-        <section className="flex items-center justify-between border-gray-6 border-t pt-4">
+        <section className="flex items-center justify-between border-line border-t pt-4">
           {confirmDelete ? (
             <>
-              <span className="text-13 text-gray-11">Delete problem and all its attempts?</span>
+              <span className="text-13 text-fg-muted">Delete problem and all its attempts?</span>
               <div className="flex gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
                   Cancel
@@ -365,13 +365,13 @@ function AttemptSummary({ attempt }: { attempt: Attempt }) {
         </Chip>
       ) : null}
       {attempt.time_taken_min !== null ? (
-        <span className="text-gray-11">{attempt.time_taken_min} min</span>
+        <span className="text-fg-muted">{attempt.time_taken_min} min</span>
       ) : null}
       {attempt.redo_on ? (
-        <span className="ml-auto text-12 text-gray-10">Redo {formatDate(attempt.redo_on)}</span>
+        <span className="ml-auto text-12 text-fg-subtle">Redo {formatDate(attempt.redo_on)}</span>
       ) : null}
       <ChevronRight
-        className={cn("size-4 shrink-0 text-gray-9", !attempt.redo_on && "ml-auto")}
+        className={cn("size-4 shrink-0 text-fg-faint", !attempt.redo_on && "ml-auto")}
         strokeWidth={1.5}
       />
     </span>

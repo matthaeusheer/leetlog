@@ -40,14 +40,14 @@ export function DeleteAccountDialog({ email }: { email: string }) {
             if (confirmed && !pending) submit();
           }}
         >
-          <p className="text-13 text-gray-11">
+          <p className="text-13 text-fg-muted">
             This permanently deletes your account and all your Problems, Attempts, Templates,
             Patterns and links. It cannot be undone. An active Pro subscription is cancelled
             immediately and the remaining time is not refunded.
           </p>
           <div className="flex flex-col gap-1">
             <Label htmlFor={fieldId}>
-              Type <span className="font-mono text-gray-12">{email}</span> to confirm
+              Type <span className="font-mono text-fg">{email}</span> to confirm
             </Label>
             <Input
               id={fieldId}
@@ -70,7 +70,7 @@ export function DeleteAccountDialog({ email }: { email: string }) {
             </DialogClose>
             <Button
               type="submit"
-              className="bg-danger text-gray-1 hover:bg-danger/90"
+              className="bg-danger text-fg-inverse hover:bg-danger/90"
               disabled={!confirmed || pending}
             >
               {pending ? "Deleting…" : "Delete my account"}

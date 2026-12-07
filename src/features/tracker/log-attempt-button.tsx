@@ -322,7 +322,7 @@ function MorphField({
             {difficulty}
           </Chip>
         ) : null}
-        <span className="w-16 text-right text-12 text-gray-10 tabular-nums">
+        <span className="w-16 text-right text-12 text-fg-subtle tabular-nums">
           {count ? `${count}×` : ""}
         </span>
       </CommandItem>
@@ -346,8 +346,8 @@ function MorphField({
       <div
         ref={field}
         className={cn(
-          "ml-auto flex h-8 items-center gap-2 rounded-control border bg-gray-1 px-3 text-gray-9",
-          focused && open ? "border-accent" : "border-gray-6 hover:border-gray-7",
+          "ml-auto flex h-8 items-center gap-2 rounded-control border bg-canvas px-3 text-fg-faint",
+          focused && open ? "border-accent" : "border-line hover:border-line-strong",
         )}
       >
         <Plus className="size-4 shrink-0" strokeWidth={1.5} />
@@ -368,14 +368,14 @@ function MorphField({
           }}
           placeholder="Problem name or number"
           aria-label="Log an attempt"
-          className="h-full min-w-0 flex-1 bg-transparent text-16 text-gray-12 outline-none placeholder:text-gray-9 sm:text-14"
+          className="h-full min-w-0 flex-1 bg-transparent text-16 text-fg outline-none placeholder:text-fg-faint sm:text-14"
         />
       </div>
       {/* Mounted while empty too: the input's aria-controls must name an element. A press in it
           keeps the focus in the field. */}
       <div
         hidden={!listed}
-        className="absolute top-full right-0 left-0 mt-1 animate-pop-in rounded-card bg-gray-1 shadow-popover"
+        className="absolute top-full right-0 left-0 mt-1 animate-pop-in rounded-card bg-canvas shadow-popover"
       >
         <CommandList ref={page.root} onMouseDown={(event) => event.preventDefault()}>
           {browsing ? (
