@@ -49,7 +49,10 @@ function start() {
   post({
     source: FROM_EXTENSION,
     type: "progress",
-    sites: [{ site: "leetcode", state: "failed", read: 0 }],
+    sites: [
+      { site: "leetcode", state: "failed", read: 0 },
+      { site: "neetcode", state: "failed", read: 0 },
+    ],
   });
 }
 

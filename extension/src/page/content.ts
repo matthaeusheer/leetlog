@@ -2,17 +2,19 @@
  * The content script on LeetCode and NeetCode (isolated world): knows the problem page's
  * problem, counts its Active time, notes an opened solution, hands each Submission the detector
  * (`detector/main.ts`) reports to the background, and opens the in-page Log panel on an Accepted
- * one. On leetcode.com it also fetches the history pages the background asks for (Import).
+ * one. For the Import it makes the history calls the background asks for, in this tab.
  */
 import { todayIso } from "@/lib/dates";
 import type { ProblemFacts, ProblemSite } from "@/lib/extension/problem-facts";
-import { fetchSubmissions, readTabFetch } from "../import/tab-fetch";
+import { firebaseToken, tokenKeeper } from "../import/neetcode-token";
+import { fetchNeetcode, fetchSubmissions, readTabFetch } from "../import/tab-fetch";
 import { isObject } from "../is-object";
 import { draftKey } from "../problem-key";
 import { opensOnAccept, type ProblemState, prefillOf } from "../problem-state";
 import { readTabMessage, type StateMessage, type TabProblem } from "../protocol";
 import { isProblemSite, SITE_ORIGINS } from "../sites";
 import { type Clock, startClock, takeSeconds, turned } from "./active-time";
+import { firebaseRecords } from "./firebase-store";
 import { createPagePanel } from "./page-panel";
 import { type ProblemPage, pageOf, resolveFacts } from "./problem-page";
 
@@ -122,8 +124,13 @@ async function onSubmission(site: ProblemSite, slug: string, submission: Record<
 window.addEventListener("message", (event) => {
   // Only the detector, from this very page.
   if (event.source !== window || event.origin !== location.origin || !isObject(event.data)) return;
-  const { source, type, site, slug, submission } = event.data;
-  if (source !== "leetlog-detector" || type !== "submission") return;
+  const { source, type, site, slug, submission, token } = event.data;
+  if (source !== "leetlog-detector") return;
+  if (type === "neetcode-token") {
+    if (onNeetcode && typeof token === "string" && token) neetcodeTokens.capture(token);
+    return;
+  }
+  if (type !== "submission") return;
   if (!isProblemSite(site) || typeof slug !== "string" || !slug || !isObject(submission)) return;
   void onSubmission(site, slug, submission);
 });
@@ -146,18 +153,49 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   return true;
 });
 
-// The Import (#512): LeetCode's own history list, read in this first-party tab, paced by the
-// background. Nothing but GET /api/submissions/.
+// The Import (#512, #513): each site's own history, read in this first-party tab, paced by the
+// background. LeetCode: nothing but GET /api/submissions/. NeetCode: its three read calls, with
+// the page's Firebase token, which stays here (memory only).
+const onLeetcode = location.origin === SITE_ORIGINS.leetcode;
+const onNeetcode = location.origin === SITE_ORIGINS.neetcode;
+const neetcodeTokens = tokenKeeper({
+  stored: async () => firebaseToken(await firebaseRecords(), Date.now()),
+  now: () => Date.now(),
+});
+/** Asks the detector for the token the page last used (it may have been seen before we ran). */
+const askDetectorForToken = () =>
+  window.postMessage({ source: "leetlog-content", type: "neetcode-token" }, location.origin);
+if (onNeetcode) askDetectorForToken();
+
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
-  if (location.origin !== SITE_ORIGINS.leetcode) return false;
   const request = readTabFetch(message, sender, chrome.runtime.id);
   if (!request) return false;
   if (request.type === "import-ping") {
+    if (!onLeetcode && !onNeetcode) return false;
     sendResponse(true);
     return false;
   }
-  fetchSubmissions(request.offset, fetch).then(sendResponse, () => sendResponse(null));
-  return true;
+  if (request.type === "import-page" && onLeetcode) {
+    fetchSubmissions(request.offset, fetch).then(sendResponse, () => sendResponse(null));
+    return true;
+  }
+  if (request.type === "import-neetcode" && onNeetcode) {
+    const tokens = {
+      get: async () => {
+        const token = await neetcodeTokens.get();
+        // None: the page may have one by the next try.
+        if (!token) askDetectorForToken();
+        return token;
+      },
+      refused: (token: string) => {
+        neetcodeTokens.refused(token);
+        askDetectorForToken();
+      },
+    };
+    fetchNeetcode(request.call, tokens, fetch).then(sendResponse, () => sendResponse(null));
+    return true;
+  }
+  return false;
 });
 
 document.addEventListener("visibilitychange", () => {

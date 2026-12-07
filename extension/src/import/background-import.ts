@@ -1,16 +1,17 @@
 /**
- * The import's ties to the browser in the background worker (#512): the `import` port from the
- * LeetLog content script, and a leetcode.com tab to fetch in: an open one whose content script
- * answers, else a new inactive one, closed when done. No `tabs` permission: the leetcode.com host
- * permission lets `tabs.query` match its URL.
+ * The import's ties to the browser in the background worker (#512, #513): the `import` port from
+ * the LeetLog content script, and a leetcode.com and a neetcode.io tab to fetch in: an open one
+ * whose content script answers, else a new inactive one, closed when done. No `tabs` permission:
+ * the sites' host permissions let `tabs.query` match their URLs.
  */
 
+import type { ProblemSite } from "@/lib/extension/problem-facts";
 import { isObject } from "../is-object";
+import type { StorageArea } from "../panel/drafts";
 import { PROBLEM_TABLE } from "../problem-table/lookup";
 import { SITE_ORIGINS } from "../sites";
 import { historyCache } from "./history-cache";
-import { importer, type LeetcodeTab } from "./importer";
-import type { LeetcodePage } from "./leetcode-reader";
+import { importer, type LeetcodeTab, type NeetcodeTab } from "./importer";
 import { IMPORT_PORT, type ImportNews } from "./page-bridge";
 import type { TabFetch } from "./tab-fetch";
 
@@ -32,51 +33,75 @@ async function answers(tabId: number): Promise<boolean> {
   }
 }
 
-function leetcodeTab(tabId: number, ours: boolean): LeetcodeTab {
-  return {
-    async fetchPage(offset) {
-      const page = await askTab(tabId, { type: "import-page", offset });
-      if (!isObject(page) || typeof page.status !== "number") throw new Error("no answer");
-      return page as LeetcodePage;
-    },
-    async close() {
-      if (ours) await chrome.tabs.remove(tabId);
-    },
-  };
-}
-
-async function openLeetcode(): Promise<LeetcodeTab | null> {
-  const open = await chrome.tabs.query({ url: `${SITE_ORIGINS.leetcode}/*` });
+/**
+ * The site's tab to fetch in: an open one whose content script answers, else a new inactive one
+ * on the home page. Never a problem page: opening one uploads replay events (research doc).
+ */
+async function openTab(site: ProblemSite): Promise<{ tabId: number; ours: boolean } | null> {
+  const open = await chrome.tabs.query({ url: `${SITE_ORIGINS[site]}/*` });
   for (const tab of open) {
     if (tab.id !== undefined && !tab.discarded && (await answers(tab.id)))
-      return leetcodeTab(tab.id, false);
+      return { tabId: tab.id, ours: false };
   }
-  // Never a problem page: opening one uploads replay events (research doc).
-  const created = await chrome.tabs.create({ url: `${SITE_ORIGINS.leetcode}/`, active: false });
+  const created = await chrome.tabs.create({ url: `${SITE_ORIGINS[site]}/`, active: false });
   if (created.id === undefined) return null;
   for (let waited = 0; waited < TAB_READY_MS; waited += TAB_POLL_MS) {
     await sleep(TAB_POLL_MS);
-    if (await answers(created.id)) return leetcodeTab(created.id, true);
+    if (await answers(created.id)) return { tabId: created.id, ours: true };
   }
   await chrome.tabs.remove(created.id).catch(() => {});
   return null;
 }
 
+/** Closes the tab if the import opened it. */
+const closer = (tabId: number, ours: boolean) => async () => {
+  if (ours) await chrome.tabs.remove(tabId);
+};
+
+/** The site's answer as the tab sent it (status and body); throws when the tab did not answer. */
+function answered(value: unknown): { status: number; body: unknown } {
+  if (!isObject(value) || typeof value.status !== "number") throw new Error("no answer");
+  return { status: value.status, body: value.body };
+}
+
+async function openLeetcode(): Promise<LeetcodeTab | null> {
+  const tab = await openTab("leetcode");
+  if (!tab) return null;
+  return {
+    fetchPage: async (offset) => answered(await askTab(tab.tabId, { type: "import-page", offset })),
+    close: closer(tab.tabId, tab.ours),
+  };
+}
+
+/** NeetCode's token stays in the tab: the background only says which read call to make. */
+async function openNeetcode(): Promise<NeetcodeTab | null> {
+  const tab = await openTab("neetcode");
+  if (!tab) return null;
+  return {
+    call: async (call) => answered(await askTab(tab.tabId, { type: "import-neetcode", call })),
+    close: closer(tab.tabId, tab.ours),
+  };
+}
+
+const local: StorageArea = {
+  get: (key) => chrome.storage.local.get(key),
+  set: (items) => chrome.storage.local.set(items),
+  remove: (key) => chrome.storage.local.remove(key),
+};
+
 export function installImport(leetlogOrigin: string) {
   const reader = importer({
     openLeetcode: () => openLeetcode().catch(() => null),
-    cache: historyCache(
-      {
-        get: (key) => chrome.storage.local.get(key),
-        set: (items) => chrome.storage.local.set(items),
-        remove: (key) => chrome.storage.local.remove(key),
-      },
-      () => Date.now(),
-    ),
+    openNeetcode: () => openNeetcode().catch(() => null),
+    caches: {
+      leetcode: historyCache(local, () => Date.now(), "leetcode"),
+      neetcode: historyCache(local, () => Date.now(), "neetcode"),
+    },
     sleep,
     now: () => Date.now(),
     newId: () => crypto.randomUUID(),
-    facts: (slug) => PROBLEM_TABLE.byLeetcodeSlug(slug),
+    facts: (site, slug) =>
+      site === "leetcode" ? PROBLEM_TABLE.byLeetcodeSlug(slug) : PROBLEM_TABLE.byNeetcodeSlug(slug),
   });
 
   chrome.runtime.onConnect.addListener((port) => {

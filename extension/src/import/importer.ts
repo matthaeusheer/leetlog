@@ -1,23 +1,34 @@
 /**
- * The background's import (#512): one LeetCode read at a time, shared by every Import page that
- * asks; paced here (hidden tabs throttle timers), fetched in a leetcode.com tab. A whole history
- * is cached for a day. A read stops once no page listens; a stopped one (slowed, failed, signed
- * out, left) resumes where it stopped if started again soon, while the worker lives.
+ * The background's import (#512, #513): one read of LeetCode and NeetCode side by side at a
+ * time, shared by every Import page that asks; paced here (hidden tabs throttle timers), fetched
+ * in each site's own tab. Each site's whole history is cached for a day. A read stops once no
+ * page listens; a stopped one (slowed, failed, signed out, left) resumes where it stopped if
+ * started again soon, while the worker lives.
  */
-import type { ProblemFacts } from "@/lib/extension/problem-facts";
+import type { ProblemFacts, ProblemSite } from "@/lib/extension/problem-facts";
 import type { SiteProgress, SiteState } from "@/lib/import/bridge";
-import type { ImportHistory } from "@/lib/import/history";
+import {
+  type ImportHistory,
+  MAX_IMPORT_PROBLEMS,
+  MAX_IMPORT_SUBMISSIONS,
+} from "@/lib/import/history";
 import type { HistoryCache } from "./history-cache";
 import { type LeetcodePage, type LeetcodeRead, readLeetcode } from "./leetcode-reader";
+import {
+  type NeetcodeAnswer,
+  type NeetcodeCall,
+  type NeetcodeRead,
+  readNeetcode,
+} from "./neetcode-reader";
 import type { ImportNews } from "./page-bridge";
 
 /** The service worker stops after 30 s without events: news at least this often while waiting. */
 export const HEARTBEAT_MS = 20_000;
-/** The growing history (with code) goes to the page this often; progress after every page. */
+/** The growing history (with code) goes to the page this often; progress after every step. */
 export const HISTORY_EVERY_MS = 10_000;
 /**
- * A stopped read resumes at its offset only this soon: pages are by offset, newest first, so new
- * submissions since would shift them and be missed. Later, it reads from the start.
+ * A stopped read resumes where it stopped only this soon: LeetCode's pages are by offset, newest
+ * first, so new submissions since would shift them and be missed. Later, it reads from the start.
  */
 export const RESUME_MS = 10 * 60_000;
 
@@ -28,100 +39,197 @@ export type LeetcodeTab = {
   close(): Promise<void>;
 };
 
+/** A neetcode.io tab whose content script makes NeetCode's read calls (with its token). */
+export type NeetcodeTab = {
+  call(call: NeetcodeCall): Promise<NeetcodeAnswer>;
+  close(): Promise<void>;
+};
+
 export type ImporterDeps = {
-  /** A leetcode.com tab ready to fetch; null when none could be opened. */
+  /** A site tab ready to fetch; null when none could be opened. */
   openLeetcode(): Promise<LeetcodeTab | null>;
-  cache: HistoryCache;
+  openNeetcode(): Promise<NeetcodeTab | null>;
+  caches: Record<ProblemSite, HistoryCache>;
   sleep(ms: number): Promise<void>;
   now(): number;
   newId(): string;
-  facts(slug: string): ProblemFacts | null;
+  /** The problem table's facts for a site's slug. */
+  facts(site: ProblemSite, slug: string): ProblemFacts | null;
 };
 
 type Send = (news: ImportNews) => void;
 
-const sites = (state: SiteState, read: number): SiteProgress[] => [
-  { site: "leetcode", state, read },
-];
-
+const SITES: ProblemSite[] = ["leetcode", "neetcode"];
 const EMPTY: ImportHistory = { problems: [], submissions: [] };
 
-/** Every page left: the read stops (and closes its tab) instead of running unseen. */
+/**
+ * Both sites' histories as one, within the Import history's limits. Over the Submission limit,
+ * each site keeps an even share (a smaller history all of it), so neither crowds the other out.
+ */
+export function mergeHistories(histories: ImportHistory[]): ImportHistory {
+  const shares = new Map<ImportHistory, number>();
+  let budget = MAX_IMPORT_SUBMISSIONS;
+  const bySize = [...histories].sort((a, b) => a.submissions.length - b.submissions.length);
+  bySize.forEach((history, i) => {
+    const share = Math.min(history.submissions.length, Math.floor(budget / (bySize.length - i)));
+    shares.set(history, share);
+    budget -= share;
+  });
+  const submissions = histories.flatMap((history) =>
+    history.submissions.slice(0, shares.get(history)),
+  );
+  const used = new Set(submissions.map((submission) => submission.problem));
+  const problems = histories
+    .flatMap((history) => history.problems)
+    .filter((problem) => used.has(problem.key))
+    .slice(0, MAX_IMPORT_PROBLEMS);
+  const kept = new Set(problems.map((problem) => problem.key));
+  return {
+    problems,
+    submissions: submissions.filter((submission) => kept.has(submission.problem)),
+  };
+}
+
+/** Every page left: the read stops (and closes its tabs) instead of running unseen. */
 class NobodyListens extends Error {}
+
+type Read = { state: SiteState; history: ImportHistory };
+/** How a site's read reaches its tab and the page. */
+type Hooks = {
+  /** Throws once no page listens: the read ends as failed, kept to resume. */
+  listened(): void;
+  sleep(ms: number): Promise<void>;
+  knownIds: ReadonlyMap<string, string>;
+  onStep(read: Read): void;
+};
 
 export function importer(deps: ImporterDeps) {
   /** The pages told about the read under way. */
   const listeners = new Set<Send>();
   let running: Promise<void> | null = null;
   let latest: ImportNews | null = null;
-  /** A read that stopped early, and when: to resume. */
-  let partial: { read: LeetcodeRead; at: number } | null = null;
+  /** Per site, a read that stopped early, and when: to resume. */
+  const partial: Partial<Record<ProblemSite, { read: Read; at: number }>> = {};
+  /** Where each site is in the read under way. */
+  const progress = new Map<ProblemSite, { state: SiteState; history: ImportHistory }>();
+  let historySentAt = Number.NEGATIVE_INFINITY;
 
+  const sites = (): SiteProgress[] =>
+    SITES.map((site) => {
+      const now = progress.get(site);
+      return { site, state: now?.state ?? "reading", read: now?.history.submissions.length ?? 0 };
+    });
   const broadcast = (news: ImportNews) => {
     latest = news;
     for (const send of listeners) send(news);
   };
-  const failed = (history: ImportHistory) =>
-    broadcast({ type: "history", sites: sites("failed", history.submissions.length), history });
-  const listened = () => {
-    if (listeners.size === 0) throw new NobodyListens();
+  const sendProgress = () => broadcast({ type: "progress", sites: sites() });
+  const sendHistory = () => {
+    historySentAt = deps.now();
+    const history = mergeHistories(SITES.map((site) => progress.get(site)?.history ?? EMPTY));
+    broadcast({ type: "history", sites: sites(), history });
+  };
+  /** A site moved: the history when it stopped or every few seconds, else progress. */
+  const update = (site: ProblemSite, read: Read) => {
+    progress.set(site, { state: read.state, history: read.history });
+    if (read.state !== "reading" || deps.now() - historySentAt >= HISTORY_EVERY_MS) sendHistory();
+    else sendProgress();
   };
 
-  async function run() {
-    const cached = await deps.cache.fresh();
-    if (cached) {
-      broadcast({
-        type: "history",
-        sites: sites("done", cached.submissions.length),
-        history: cached,
-      });
-      return;
-    }
-    const from = partial && deps.now() - partial.at < RESUME_MS ? partial.read : undefined;
-    let progress: ImportNews = {
-      type: "progress",
-      sites: sites("reading", from?.history.submissions.length ?? 0),
+  const hooks = (knownIds: ReadonlyMap<string, string>, site: ProblemSite): Hooks => ({
+    listened: () => {
+      if (listeners.size === 0) throw new NobodyListens();
+    },
+    // In steps, telling the page between them: keeps the worker alive through a 60 s wait.
+    sleep: async (ms) => {
+      for (let left = ms; left > 0; left -= HEARTBEAT_MS) {
+        // Nobody left: the next call ends the read (as failed, kept to resume).
+        if (listeners.size === 0) return;
+        await deps.sleep(Math.min(left, HEARTBEAT_MS));
+        if (left > HEARTBEAT_MS) sendProgress();
+      }
+    },
+    knownIds,
+    onStep: (read) => update(site, read),
+  });
+
+  /** One site's read: open its tab, read (resuming a recent stop), cache a whole history. */
+  async function readSite<R extends Read, T extends { close(): Promise<void> }>(
+    site: ProblemSite,
+    open: () => Promise<T | null>,
+    read: (tab: T, hooks: Hooks, from?: R) => Promise<R>,
+  ) {
+    const stopped = partial[site];
+    const from = stopped && deps.now() - stopped.at < RESUME_MS ? (stopped.read as R) : undefined;
+    const failed = () => {
+      const history = from?.history ?? EMPTY;
+      update(site, { state: "failed", history });
     };
-    broadcast(progress);
-    const tab = await deps.openLeetcode();
-    if (!tab) return failed(from?.history ?? EMPTY);
-    let historySentAt = Number.NEGATIVE_INFINITY;
+    if (listeners.size === 0) return failed();
+    const tab = await open().catch(() => null);
+    if (!tab) return failed();
     try {
-      const read = await readLeetcode(
-        {
-          fetchPage: (offset) => {
-            listened();
-            return tab.fetchPage(offset);
-          },
-          // In steps, telling the page between them: keeps the worker alive through a 60 s wait.
-          sleep: async (ms) => {
-            for (let left = ms; left > 0; left -= HEARTBEAT_MS) {
-              // Nobody left: the next fetch ends the read (as failed, kept to resume).
-              if (listeners.size === 0) return;
-              await deps.sleep(Math.min(left, HEARTBEAT_MS));
-              if (left > HEARTBEAT_MS) broadcast(progress);
-            }
-          },
-          newId: deps.newId,
-          facts: deps.facts,
-          knownIds: await deps.cache.knownIds(),
-          onPage: (read) => {
-            const count = read.history.submissions.length;
-            progress = { type: "progress", sites: sites(read.state, count) };
-            const final = read.state !== "reading";
-            if (final || deps.now() - historySentAt >= HISTORY_EVERY_MS) {
-              historySentAt = deps.now();
-              broadcast({ type: "history", sites: progress.sites, history: read.history });
-            } else broadcast(progress);
-          },
-        },
-        from,
-      );
-      partial = read.state === "done" ? null : { read, at: deps.now() };
-      if (read.state === "done") await deps.cache.save(read.history);
+      const knownIds = await deps.caches[site].knownIds();
+      const result = await read(tab, hooks(knownIds, site), from);
+      partial[site] = result.state === "done" ? undefined : { read: result, at: deps.now() };
+      if (result.state === "done") await deps.caches[site].save(result.history);
+    } catch {
+      failed();
     } finally {
       await tab.close().catch(() => {});
     }
+  }
+
+  const leetcode = () =>
+    readSite<LeetcodeRead, LeetcodeTab>("leetcode", deps.openLeetcode, (tab, hooks, from) =>
+      readLeetcode(
+        {
+          fetchPage: (offset) => {
+            hooks.listened();
+            return tab.fetchPage(offset);
+          },
+          sleep: hooks.sleep,
+          newId: deps.newId,
+          facts: (slug) => deps.facts("leetcode", slug),
+          knownIds: hooks.knownIds,
+          onPage: hooks.onStep,
+        },
+        from,
+      ),
+    );
+
+  const neetcode = () =>
+    readSite<NeetcodeRead, NeetcodeTab>("neetcode", deps.openNeetcode, (tab, hooks, from) =>
+      readNeetcode(
+        {
+          call: (call) => {
+            hooks.listened();
+            return tab.call(call);
+          },
+          sleep: hooks.sleep,
+          newId: deps.newId,
+          facts: (slug) => deps.facts("neetcode", slug),
+          knownIds: hooks.knownIds,
+          onStep: hooks.onStep,
+        },
+        from,
+      ),
+    );
+
+  async function run() {
+    progress.clear();
+    historySentAt = Number.NEGATIVE_INFINITY;
+    const cached = await Promise.all(SITES.map((site) => deps.caches[site].fresh()));
+    const toRead: ProblemSite[] = [];
+    SITES.forEach((site, i) => {
+      const history = cached[i];
+      if (history) progress.set(site, { state: "done", history });
+      else toRead.push(site);
+    });
+    if (toRead.length === 0) return sendHistory();
+    if (toRead.length < SITES.length) sendHistory();
+    else sendProgress();
+    await Promise.all(toRead.map((site) => (site === "leetcode" ? leetcode() : neetcode())));
   }
 
   return {
@@ -134,7 +242,15 @@ export function importer(deps: ImporterDeps) {
       }
       latest = null;
       running = run()
-        .catch(() => failed(partial?.read.history ?? EMPTY))
+        .catch(() => {
+          for (const site of SITES)
+            if ((progress.get(site)?.state ?? "reading") === "reading")
+              progress.set(site, {
+                state: "failed",
+                history: progress.get(site)?.history ?? EMPTY,
+              });
+          sendHistory();
+        })
         .finally(() => {
           running = null;
           listeners.clear();
