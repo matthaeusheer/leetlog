@@ -1,0 +1,174 @@
+import { describe, expect, it } from "vitest";
+import type { ProblemFacts } from "@/lib/extension/problem-facts";
+import type { ImportHistory, ImportSubmission } from "./history";
+import type { ReviewAttempt, ReviewProblem } from "./plan";
+import {
+  batches,
+  counts,
+  initialChoice,
+  isFiltering,
+  matchesFilters,
+  mergeChoice,
+  NO_FILTERS,
+  toSelection,
+  withoutCode,
+} from "./review";
+
+function facts(over: Partial<ProblemFacts> = {}): ProblemFacts {
+  return {
+    site: "leetcode",
+    slug: "two-sum",
+    name: "Two Sum",
+    number: 1,
+    difficulty: "Easy",
+    topic: "Arrays & Hashing",
+    url: "https://leetcode.com/problems/two-sum/",
+    ...over,
+  };
+}
+
+const attempt = (day: string, over: Partial<ReviewAttempt> = {}): ReviewAttempt => ({
+  day,
+  solved: "Yes",
+  sites: ["leetcode"],
+  newSubmissions: 1,
+  state: "new",
+  ...over,
+});
+
+const row = (
+  key: string,
+  attempts: ReviewAttempt[],
+  over: Partial<ReviewProblem> = {},
+): ReviewProblem => ({
+  key,
+  keys: [key],
+  facts: facts({ slug: key }),
+  problemId: null,
+  state: attempts.every((a) => a.state === "existing")
+    ? "existing"
+    : attempts.some((a) => a.state === "existing")
+      ? "partly"
+      : "new",
+  attempts,
+  ...over,
+});
+
+let n = 0;
+const sub = (problem: string, code = "x"): ImportSubmission => ({
+  id: `id-${++n}`,
+  submitted_at: "2026-11-11T20:25:06.000Z",
+  site: "leetcode",
+  external_id: `lc-${n}`,
+  status: "accepted",
+  language: "python3",
+  code,
+  runtime_ms: null,
+  memory_kb: null,
+  runtime_percentile: null,
+  memory_percentile: null,
+  passed_tests: null,
+  total_tests: null,
+  failed_input: null,
+  actual_output: null,
+  expected_output: null,
+  error_message: null,
+  problem,
+});
+
+describe("initialChoice", () => {
+  it("chooses every day not in LeetLog yet, and nothing already there", () => {
+    const rows = [
+      row("a", [attempt("2026-11-02"), attempt("2026-11-01", { state: "existing" })]),
+      row("b", [attempt("2026-10-01", { state: "existing" })]),
+      row("c", [attempt("2026-09-01", { state: "partly" })]),
+    ];
+    const chosen = initialChoice(rows);
+    expect([...chosen.keys()]).toEqual(["a", "c"]);
+    expect([...(chosen.get("a") ?? [])]).toEqual(["2026-11-02"]);
+    expect(counts(rows, chosen)).toEqual({ problems: 2, attempts: 2 });
+  });
+});
+
+describe("mergeChoice", () => {
+  it("keeps what the user deselected while new rows and days stream in", () => {
+    const before = [
+      row("a", [attempt("2026-11-02"), attempt("2026-11-01")]),
+      row("b", [attempt("2026-10-01")]),
+    ];
+    const chosen = initialChoice(before);
+    chosen.get("a")?.delete("2026-11-01");
+    chosen.delete("b");
+    const after = [
+      row("a", [attempt("2026-11-03"), attempt("2026-11-02"), attempt("2026-11-01")]),
+      row("b", [attempt("2026-10-01")]),
+      row("c", [attempt("2026-09-01")]),
+    ];
+    const merged = mergeChoice(before, after, chosen);
+    expect(toSelection(merged)).toEqual([
+      { key: "a", days: ["2026-11-02", "2026-11-03"] },
+      { key: "c", days: ["2026-09-01"] },
+    ]);
+  });
+});
+
+describe("toSelection", () => {
+  it("leaves out Problems with no chosen day", () => {
+    expect(toSelection(new Map([["a", new Set<string>()]]))).toEqual([]);
+  });
+});
+
+describe("filters", () => {
+  const twoSum = row("two-sum", [attempt("2026-11-01", { sites: ["neetcode"] })]);
+
+  it("matches name, number, difficulty, Topic and site", () => {
+    expect(isFiltering(NO_FILTERS)).toBe(false);
+    expect(matchesFilters(twoSum, { ...NO_FILTERS, query: "two" })).toBe(true);
+    expect(matchesFilters(twoSum, { ...NO_FILTERS, query: "1" })).toBe(true);
+    expect(matchesFilters(twoSum, { ...NO_FILTERS, query: "three" })).toBe(false);
+    expect(matchesFilters(twoSum, { ...NO_FILTERS, difficulties: ["Hard"] })).toBe(false);
+    expect(matchesFilters(twoSum, { ...NO_FILTERS, topics: ["Arrays & Hashing"] })).toBe(true);
+    expect(matchesFilters(twoSum, { ...NO_FILTERS, sites: ["leetcode"] })).toBe(false);
+    expect(matchesFilters(twoSum, { ...NO_FILTERS, sites: ["neetcode"] })).toBe(true);
+  });
+});
+
+describe("withoutCode", () => {
+  it("drops code and keeps everything else", () => {
+    const history: ImportHistory = { problems: [], submissions: [sub("a", "secret")] };
+    expect(withoutCode(history).submissions[0]).toMatchObject({
+      code: null,
+      external_id: history.submissions[0].external_id,
+    });
+  });
+});
+
+describe("batches", () => {
+  const history: ImportHistory = {
+    problems: [
+      { key: "a", facts: facts({ slug: "a" }) },
+      { key: "a-nc", facts: facts({ slug: "a", site: "neetcode" }) },
+      { key: "b", facts: facts({ slug: "b" }) },
+      { key: "c", facts: facts({ slug: "c" }) },
+    ],
+    submissions: [sub("a", "x".repeat(500)), sub("a-nc"), sub("b", "x".repeat(500)), sub("c")],
+  };
+  const rows = [
+    row("a", [attempt("d")], { keys: ["a", "a-nc"] }),
+    row("b", [attempt("d")]),
+    row("c", [attempt("d")]),
+  ];
+
+  it("sends every key of a Problem together, and only chosen Problems", () => {
+    const [only] = batches(history, rows, [{ key: "a", days: ["d"] }]);
+    expect(only.history.problems.map((p) => p.key)).toEqual(["a", "a-nc"]);
+    expect(only.history.submissions.map((s) => s.problem)).toEqual(["a", "a-nc"]);
+  });
+
+  it("starts a new batch when the next Problem would pass the budget", () => {
+    const selection = ["a", "b", "c"].map((key) => ({ key, days: ["d"] }));
+    const out = batches(history, rows, selection, 1200);
+    expect(out.length).toBeGreaterThan(1);
+    expect(out.flatMap((b) => b.selection.map((s) => s.key))).toEqual(["a", "b", "c"]);
+  });
+});

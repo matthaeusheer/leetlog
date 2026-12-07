@@ -6,6 +6,7 @@ import { Invalid, object, type Parsed, parse, text } from "@/lib/extension/field
 import { parseImportHistory } from "@/lib/import/history";
 import {
   type ImportSelection,
+  type ImportWrites,
   importWrites,
   planImport,
   type ReviewProblem,
@@ -36,6 +37,14 @@ function parseSelection(input: unknown): Parsed<ImportSelection> {
   });
 }
 
+function newestAttempt(attempts: ImportWrites["attempts"]): ImportResult["newest"] {
+  const newest = attempts.reduce<ImportWrites["attempts"][number] | null>(
+    (best, attempt) => (!best || attempt.attempted_on > best.attempted_on ? attempt : best),
+    null,
+  );
+  return newest ? { problemId: newest.problem_id, attemptId: newest.id } : null;
+}
+
 /** The Import page's review rows for a read history (sent without code). */
 export async function previewImport(history: unknown): Promise<ActionResult<ReviewProblem[]>> {
   const user = await requireWritableUser({ redirectIfSignedOut: false });
@@ -51,7 +60,13 @@ export async function previewImport(history: unknown): Promise<ActionResult<Revi
   }
 }
 
-export type ImportResult = { problems: number; attempts: number; submissions: number };
+export type ImportResult = {
+  problems: number;
+  attempts: number;
+  submissions: number;
+  /** The newest Attempt written, for the Tracker's highlight; null when nothing new. */
+  newest: { problemId: string; attemptId: string } | null;
+};
 
 /**
  * Imports the chosen part of a history (one batch of the Import page, with code). Recomputed
@@ -84,6 +99,7 @@ export async function runImport(
         problems: writes.problems.length,
         attempts: writes.attempts.length,
         submissions: writes.submissions.length,
+        newest: newestAttempt(writes.attempts),
       },
     };
   } catch (error) {

@@ -37,6 +37,8 @@ export type ReviewAttempt = {
 export type ReviewProblem = {
   /** The first history key of this Problem: what a selection names. */
   key: string;
+  /** Every history key that is this Problem (one per site at most): what a batch must carry. */
+  keys: string[];
   facts: ProblemFacts;
   /** The user's Problem it goes to, or null for a new one. */
   problemId: string | null;
@@ -79,7 +81,13 @@ type Day = {
   submissions: ImportSubmission[];
   fresh: ImportSubmission[];
 };
-type Group = { key: string; facts: ProblemFacts; problemId: string | null; days: Day[] };
+type Group = {
+  key: string;
+  keys: string[];
+  facts: ProblemFacts;
+  problemId: string | null;
+  days: Day[];
+};
 
 const storedKey = (site: string, externalId: string) => `${site}\u0000${externalId}`;
 
@@ -112,6 +120,7 @@ function groups(history: ImportHistory, existing: ExistingData, timeZone: string
       // A LeetCode problem's facts win over NeetCode's for the same Problem.
       group = {
         key: problem.key,
+        keys: [],
         facts: problem.facts,
         problemId: matchProblem(problem.facts, existing.problems)?.id ?? null,
         days: [],
@@ -120,6 +129,7 @@ function groups(history: ImportHistory, existing: ExistingData, timeZone: string
     } else if (group.facts.site !== "leetcode" && problem.facts.site === "leetcode") {
       group.facts = problem.facts;
     }
+    group.keys.push(problem.key);
     groupOfKey.set(problem.key, group);
   }
   const seen = new Set<string>();
@@ -183,7 +193,14 @@ export function planImport(
       : states.size === 1 && states.has("existing")
         ? "existing"
         : "partly";
-    return { key: group.key, facts: group.facts, problemId: group.problemId, state, attempts };
+    return {
+      key: group.key,
+      keys: group.keys,
+      facts: group.facts,
+      problemId: group.problemId,
+      state,
+      attempts,
+    };
   });
 }
 
