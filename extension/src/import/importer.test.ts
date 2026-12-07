@@ -256,6 +256,58 @@ describe("importer: one read of LeetCode and NeetCode at a time, for every Impor
     expect(parseImportHistory(done?.history).ok).toBe(true);
   });
 
+  it("restarts a stopped site at once on retry, while the other site still reads (#548)", async () => {
+    // LeetCode is held mid-read; NeetCode stops signed out meanwhile.
+    const { run, calls, listen, setNeetcode, holdLeetcode } = rig([ok([row(1)], false)], {
+      streak: { status: 401, body: null },
+    });
+    const release = holdLeetcode();
+    const page = listen();
+    const reading = run.start(page.send);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(site(page.news.at(-1), "neetcode")?.state).toBe("signed_out");
+    expect(site(page.news.at(-1), "leetcode")?.state).toBe("reading");
+
+    // Retry while LeetCode still reads: NeetCode reads again now, not after LeetCode.
+    setNeetcode(neetcodeHistory(2));
+    const retry = run.start(page.send);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls.filter((c) => c === "streak")).toHaveLength(3);
+    expect(site(page.news.at(-1), "neetcode")?.state).toBe("done");
+    expect(site(page.news.at(-1), "leetcode")?.state).toBe("reading");
+
+    release();
+    await Promise.all([reading, retry]);
+    expect(lastHistory(page.news)?.sites).toEqual([
+      { site: "leetcode", state: "done", read: 1 },
+      { site: "neetcode", state: "done", read: 2 },
+    ]);
+  });
+
+  it("shows a retried site as reading at once, and never reads a site twice at a time", async () => {
+    const { run, calls, listen, setNeetcode, holdLeetcode } = rig([ok([row(1)], false)], {
+      streak: { status: 401, body: null },
+    });
+    const release = holdLeetcode();
+    const page = listen();
+    const reading = run.start(page.send);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    setNeetcode(neetcodeHistory(2));
+    const before = page.news.length;
+    const retry = run.start(page.send);
+    // Synchronously told: the click is never dead.
+    expect(page.news.length).toBeGreaterThan(before);
+    expect(site(page.news[before], "neetcode")?.state).toBe("reading");
+    // A second Retry while LeetCode reads and NeetCode is done starts nothing.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const streaks = calls.filter((c) => c === "streak").length;
+    const third = run.start(page.send);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls.filter((c) => c === "streak")).toHaveLength(streaks);
+    release();
+    await Promise.all([reading, retry, third]);
+  });
+
   it("joins a read already under way instead of starting another", async () => {
     const { run, tabs, listen } = rig([ok(full(1000), true), ok([row(1)], false)]);
     const first = listen();

@@ -134,7 +134,7 @@ sequenceDiagram
 | Installed / updated | Open `/import` tabs reload by themselves (content scripts start only in pages loaded after) |
 | To the page | `progress` after each step; `history` (both sites merged, with code) ≤ every 10 s and whenever a site stops |
 | Every page left | Reads stop, our tabs close |
-| Retry (`start` again) | Joins a read under way; per site, resumes a stopped one where it stopped if < 10 min old (worker alive), else from the start |
+| Retry (`start` again) | During a read: stopped sites (failed, slowed, signed out) read again at once, next to the one still reading; else joins it. Per site, resumes a stopped one where it stopped if < 10 min old (worker alive), else from the start |
 | Cache | Per site, whole history, 24 h, `storage.local`; skipped over quota; wins over a new read that day (Retry after a NeetCode log-in reads NeetCode only). Submission ids kept by `external_id` |
 
 ### LeetCode
