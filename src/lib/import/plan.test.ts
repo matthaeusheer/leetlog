@@ -68,7 +68,7 @@ describe("localDay", () => {
 });
 
 describe("planImport", () => {
-  it("makes one Attempt per Problem per local day, newest first, Solved from Accepted", () => {
+  it("makes one Attempt per Problem per local day, newest first, Imported when Accepted", () => {
     const rows = planImport(
       history([
         sub({ submitted_at: "2026-11-03T10:00:00Z", status: "wrong_answer" }),
@@ -82,7 +82,13 @@ describe("planImport", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ key: "fibonacci-number", state: "new", problemId: null });
     expect(rows[0]?.attempts).toEqual([
-      { day: "2026-11-11", solved: "Yes", sites: ["leetcode"], newSubmissions: 2, state: "new" },
+      {
+        day: "2026-11-11",
+        solved: "Imported",
+        sites: ["leetcode"],
+        newSubmissions: 2,
+        state: "new",
+      },
       { day: "2026-11-03", solved: "No", sites: ["leetcode"], newSubmissions: 2, state: "new" },
     ]);
   });
@@ -174,7 +180,7 @@ describe("planImport", () => {
     const existing: ExistingData = {
       ...NONE,
       problems: [{ id: "p", name: "Fibonacci Number", leetcode_number: 509 }],
-      attempts: [{ id: "a1", problem_id: "p", attempted_on: "2026-11-11" }],
+      attempts: [{ id: "a1", problem_id: "p", attempted_on: "2026-11-11", solved: "With hints" }],
       submissions: [
         { attempt_id: "a1", site: "leetcode", external_id: "a" },
         { attempt_id: "a1", site: "leetcode", external_id: "b" },
@@ -199,12 +205,14 @@ describe("planImport", () => {
     const existing: ExistingData = {
       ...NONE,
       problems: [{ id: "p", name: "Fibonacci Number", leetcode_number: 509 }],
-      attempts: [{ id: "a1", problem_id: "p", attempted_on: "2026-11-11" }],
+      attempts: [{ id: "a1", problem_id: "p", attempted_on: "2026-11-11", solved: "With hints" }],
       submissions: [{ attempt_id: "a1", site: "leetcode", external_id: "a" }],
     };
+    // The day shows the user's own Solved?, which the Import keeps.
     expect(planImport(h, existing, "UTC")[0]?.attempts[0]).toMatchObject({
       state: "partly",
       newSubmissions: 1,
+      solved: "With hints",
     });
     const writes = importWrites(
       h,
@@ -237,7 +245,7 @@ describe("planImport", () => {
     const existing: ExistingData = {
       ...NONE,
       problems: [{ id: "p", name: "Fibonacci Number", leetcode_number: 509 }],
-      attempts: [{ id: "a1", problem_id: "p", attempted_on: "2026-11-11" }],
+      attempts: [{ id: "a1", problem_id: "p", attempted_on: "2026-11-11", solved: "With hints" }],
       submissions: Array.from({ length: 45 }, (_, i) => ({
         attempt_id: "a1",
         site: "leetcode",

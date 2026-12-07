@@ -6,7 +6,7 @@
  * keeps a log fresh every day. See docs/adr/0003-generated-seed-sql.md.
  */
 
-import type { Difficulty, SolveStatus } from "../../../src/lib/enums";
+import type { Difficulty, LoggedSolveStatus } from "../../../src/lib/enums";
 import {
   type CatalogProblem,
   catalogProblem,
@@ -74,7 +74,7 @@ export type GeneratedAttempt = {
   problem: string;
   ago: number;
   minutes: number;
-  solved: SolveStatus;
+  solved: LoggedSolveStatus;
   redoIn: number | null;
   reflection: string | null;
 };
@@ -85,7 +85,7 @@ export type GeneratedLog = {
   submissions: GeneratedSubmission[];
 };
 
-const FIRST_TRY: Record<Difficulty, Record<SolveStatus, number>> = {
+const FIRST_TRY: Record<Difficulty, Record<LoggedSolveStatus, number>> = {
   Easy: { Yes: 78, "With hints": 15, "With solutions": 5, No: 2 },
   Medium: { Yes: 40, "With hints": 30, "With solutions": 15, No: 15 },
   Hard: { Yes: 8, "With hints": 17, "With solutions": 35, No: 40 },
@@ -95,8 +95,8 @@ const MINUTES: Record<Difficulty, [number, number]> = {
   Medium: [16, 38],
   Hard: [32, 62],
 };
-const ORDER: SolveStatus[] = ["No", "With solutions", "With hints", "Yes"];
-const REFLECT_CHANCE: Record<SolveStatus, number> = {
+const ORDER: LoggedSolveStatus[] = ["No", "With solutions", "With hints", "Yes"];
+const REFLECT_CHANCE: Record<LoggedSolveStatus, number> = {
   Yes: 0.3,
   "With hints": 0.7,
   "With solutions": 0.85,
@@ -129,9 +129,9 @@ export function specName(spec: ProblemSpec): string {
   return resolve(spec).name;
 }
 
-function shift(status: SolveStatus, steps: number): SolveStatus {
+function shift(status: LoggedSolveStatus, steps: number): LoggedSolveStatus {
   const index = ORDER.indexOf(status);
-  return ORDER[Math.max(0, Math.min(ORDER.length - 1, index + steps))] as SolveStatus;
+  return ORDER[Math.max(0, Math.min(ORDER.length - 1, index + steps))] as LoggedSolveStatus;
 }
 
 export function generateLog(profile: Profile): GeneratedLog {
@@ -155,7 +155,7 @@ export function generateLog(profile: Profile): GeneratedLog {
   const attempts: GeneratedAttempt[] = [];
 
   const reflect = (
-    status: SolveStatus,
+    status: LoggedSolveStatus,
     topic: string,
     repeat: boolean,
     note?: string,
@@ -183,7 +183,7 @@ export function generateLog(profile: Profile): GeneratedLog {
 
   const minutesFor = (
     difficulty: Difficulty,
-    status: SolveStatus,
+    status: LoggedSolveStatus,
     repeat: boolean,
     ago: number,
   ) => {
@@ -200,7 +200,7 @@ export function generateLog(profile: Profile): GeneratedLog {
   const firsts: {
     name: string;
     ago: number;
-    status: SolveStatus;
+    status: LoggedSolveStatus;
     stuck: boolean;
     topic: string;
     difficulty: Difficulty;
@@ -225,7 +225,7 @@ export function generateLog(profile: Profile): GeneratedLog {
         });
         return;
       }
-      let status: SolveStatus = stuck ? "No" : rng.weighted(FIRST_TRY[info.difficulty]);
+      let status: LoggedSolveStatus = stuck ? "No" : rng.weighted(FIRST_TRY[info.difficulty]);
       if (!stuck && rng.chance((1 - phase.skill) * 0.3)) status = shift(status, -1);
       if (!stuck && rng.chance(phase.skill * 0.15)) status = shift(status, 1);
       attempts.push({
@@ -259,7 +259,7 @@ export function generateLog(profile: Profile): GeneratedLog {
   for (const first of firsts) {
     let ago = first.ago;
     let status = first.status;
-    const wantsMore = (current: SolveStatus, round: number) =>
+    const wantsMore = (current: LoggedSolveStatus, round: number) =>
       first.stuck
         ? round === 0 && rng.chance(0.5)
         : current === "Yes"

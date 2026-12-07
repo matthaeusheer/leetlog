@@ -7,7 +7,7 @@ import { cleanMinutes } from "@/features/tracker/attempt-form";
 import { PROBLEM_LIMIT } from "@/lib/billing/limit";
 import { cn } from "@/lib/cn";
 import { todayIso } from "@/lib/dates";
-import { DIFFICULTIES, difficultyTint, SOLVE_STATUSES, solveTint } from "@/lib/enums";
+import { DIFFICULTIES, difficultyTint, LOGGED_SOLVE_STATUSES, solveTint } from "@/lib/enums";
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import { newId } from "@/lib/id";
 import { COLUMN_LIMITS } from "@/lib/limits";
@@ -231,7 +231,7 @@ export function FormStep({
         <fieldset className="flex flex-col gap-1">
           <legend className="pb-1 font-medium text-12 text-gray-11">Solved?</legend>
           <div className="grid grid-cols-2 gap-2">
-            {SOLVE_STATUSES.map((status) => {
+            {LOGGED_SOLVE_STATUSES.map((status) => {
               const selected = draft?.form.solved === status;
               return (
                 <button

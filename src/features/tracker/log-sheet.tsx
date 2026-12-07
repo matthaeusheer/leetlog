@@ -21,7 +21,7 @@ import type { SuggestInput } from "@/features/links/suggest-input";
 import { useSuggestions } from "@/features/links/use-suggestions";
 import { cn } from "@/lib/cn";
 import { todayIso } from "@/lib/dates";
-import { difficultyTint, SOLVE_STATUSES, solveTint } from "@/lib/enums";
+import { difficultyTint, LOGGED_SOLVE_STATUSES, solveTint } from "@/lib/enums";
 import {
   type LeetcodeProblem,
   loadedLeetcodeCatalog,
@@ -438,7 +438,7 @@ function FormStep({
         <fieldset className="flex flex-col gap-1">
           <legend className="pb-1 font-medium text-12 text-fg-muted">Solved?</legend>
           <div className="grid grid-cols-2 gap-2">
-            {SOLVE_STATUSES.map((status) => {
+            {LOGGED_SOLVE_STATUSES.map((status) => {
               const selected = form.solved === status;
               return (
                 <button

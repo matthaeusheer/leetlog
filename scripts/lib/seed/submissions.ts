@@ -5,7 +5,7 @@
  * like the log itself; times are seconds after midnight of the Attempt's day.
  */
 
-import type { SolveStatus } from "../../../src/lib/enums";
+import type { LoggedSolveStatus } from "../../../src/lib/enums";
 import type { GeneratedAttempt } from "./generate";
 import { createRng, hashSeed, type Rng } from "./rng";
 import { type CatalogEntry, type FailedSubmit, SUBMIT_CATALOG } from "./submit-catalog";
@@ -43,7 +43,7 @@ const LAST_SUBMIT = 23 * 3600 + 50 * 60;
 type Outcome = Omit<GeneratedSubmission, "problem" | "ago" | "at" | "externalId" | "language">;
 
 /** How many failed submits come before the last one, by the Attempt's outcome. */
-const FAILURES: Record<SolveStatus, Record<"0" | "1" | "2" | "3", number>> = {
+const FAILURES: Record<LoggedSolveStatus, Record<"0" | "1" | "2" | "3", number>> = {
   Yes: { "0": 65, "1": 30, "2": 5, "3": 0 },
   "With hints": { "0": 25, "1": 45, "2": 25, "3": 5 },
   "With solutions": { "0": 10, "1": 45, "2": 35, "3": 10 },

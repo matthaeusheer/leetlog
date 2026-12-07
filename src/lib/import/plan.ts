@@ -4,20 +4,27 @@
  * is never trusted with what exists.
  *
  * - One Attempt per Problem per local day (the user's time zone), across both sites, as the
- *   Extension logs live. Solved? is Yes when the day holds an Accepted Submission, else No.
- *   Minutes, redo and review dates stay empty; nothing is estimated.
+ *   Extension logs live. Solved? is Imported when the day holds an Accepted Submission (solved
+ *   on the site; with hints or a solution is unknown, so it never counts as solved alone), else
+ *   No. Minutes, redo and review dates stay empty; nothing is estimated.
  * - A history problem is the user's Problem with the same LeetCode number, else the same name
  *   (as the Extension's Log panel matches). History problems that are one Problem merge.
  * - A Submission already stored (same site and site id) is never written again; a day whose
  *   Attempt exists only gets the missing Submissions, the latest first up to 50 per Attempt.
  */
+import type { SolveStatus } from "@/lib/enums";
 import { matchProblem, type ProblemFacts, type ProblemSite } from "@/lib/extension/problem-facts";
 import { MAX_SUBMISSIONS_PER_ATTEMPT } from "@/lib/extension/submission-request";
 import type { ImportHistory, ImportSubmission } from "./history";
 
 export type ExistingData = {
   problems: { id: string; name: string; leetcode_number: number | null }[];
-  attempts: { id: string; problem_id: string; attempted_on: string }[];
+  attempts: {
+    id: string;
+    problem_id: string;
+    attempted_on: string;
+    solved: SolveStatus | null;
+  }[];
   submissions: { attempt_id: string; site: string; external_id: string | null }[];
   topics: { id: string; name: string }[];
 };
@@ -25,9 +32,13 @@ export type ExistingData = {
 /** `new`: nothing of it is in LeetLog · `partly`: some of it is · `existing`: all of it is. */
 export type ImportState = "new" | "partly" | "existing";
 
+/** What an Import writes as Solved?: Imported for a day with an Accepted, else No. */
+export type ImportedSolve = Extract<SolveStatus, "Imported" | "No">;
+
 export type ReviewAttempt = {
   day: string;
-  solved: "Yes" | "No";
+  /** What LeetLog shows after the Import: the user's own for a day in LeetLog, else the Import's. */
+  solved: SolveStatus | null;
   sites: ProblemSite[];
   /** Submissions this day brings that LeetLog does not hold yet. */
   newSubmissions: number;
@@ -62,7 +73,7 @@ export type AttemptWrite = {
   id: string;
   problem_id: string;
   attempted_on: string;
-  solved: "Yes" | "No";
+  solved: ImportedSolve;
 };
 export type SubmissionWrite = Omit<ImportSubmission, "id" | "problem"> & {
   id: string;
@@ -78,6 +89,8 @@ export type ImportWrites = {
 type Day = {
   day: string;
   attemptId: string | null;
+  /** The stored Attempt's Solved?, for a day in LeetLog. */
+  storedSolved: SolveStatus | null;
   submissions: ImportSubmission[];
   fresh: ImportSubmission[];
 };
@@ -144,7 +157,13 @@ function groups(history: ImportHistory, existing: ExistingData, timeZone: string
       const attempt = group.problemId
         ? existing.attempts.find((a) => a.problem_id === group.problemId && a.attempted_on === day)
         : undefined;
-      entry = { day, attemptId: attempt?.id ?? null, submissions: [], fresh: [] };
+      entry = {
+        day,
+        attemptId: attempt?.id ?? null,
+        storedSolved: attempt?.solved ?? null,
+        submissions: [],
+        fresh: [],
+      };
       group.days.push(entry);
     }
     entry.submissions.push(submission);
@@ -166,6 +185,9 @@ function writable(day: Day, existing: ExistingData): ImportSubmission[] {
     .reverse();
 }
 
+const importedSolve = (day: Day): ImportedSolve =>
+  day.submissions.some((s) => s.status === "accepted") ? "Imported" : "No";
+
 function dayState(day: Day, existing: ExistingData): ImportState {
   if (!day.attemptId) return "new";
   return writable(day, existing).length > 0 ? "partly" : "existing";
@@ -181,7 +203,7 @@ export function planImport(
     const attempts = group.days.map(
       (day): ReviewAttempt => ({
         day: day.day,
-        solved: day.submissions.some((s) => s.status === "accepted") ? "Yes" : "No",
+        solved: day.attemptId ? day.storedSolved : importedSolve(day),
         sites: [...new Set(day.submissions.map((s) => s.site))].sort(),
         newSubmissions: writable(day, existing).length,
         state: dayState(day, existing),
@@ -248,7 +270,7 @@ export function importWrites(
           id: attemptId,
           problem_id: problemId,
           attempted_on: day.day,
-          solved: day.submissions.some((s) => s.status === "accepted") ? "Yes" : "No",
+          solved: importedSolve(day),
         });
       }
       for (const { problem: _problem, ...submission } of rows) {
