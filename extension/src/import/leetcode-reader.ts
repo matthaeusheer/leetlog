@@ -139,7 +139,7 @@ function pageRows(body: unknown): { rows: unknown[]; hasNext: boolean } | null {
 
 /**
  * Reads from `from.offset` (else the start) until LeetCode has no more: one page at a time,
- * 2 s apart; 403 → wait 60 s and ask again, three times, then `slowed`; 401 → `signed_out`;
+ * 2 s apart; 403 → `waiting`, 60 s, ask again, three times, then `slowed`; 401 → `signed_out`;
  * anything else → `failed`. What was read is kept in every outcome.
  */
 export async function readLeetcode(
@@ -178,6 +178,8 @@ export async function readLeetcode(
       if (waits >= SLOW_DOWN_TRIES) return stop("slowed");
       waits++;
       pause = SLOW_DOWN_MS;
+      // The page shows the wait, not a silent hang.
+      deps.onPage?.(snapshot("waiting"));
       continue;
     }
     const page = answer.status === 200 ? pageRows(answer.body) : null;

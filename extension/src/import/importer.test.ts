@@ -94,11 +94,16 @@ function rig(
     neetcode: historyCache(storage, () => now, "neetcode"),
   };
   let neetcodeAnswers = neetcode;
+  /** The heartbeat the importer keeps while a read runs: beat it by hand. */
+  const heartbeat = { beat: null as (() => void) | null, every: 0, stopped: 0 };
+  /** Holds the next LeetCode answer until released: a call that takes long. */
+  let hold: Promise<void> | null = null;
   const run = importer({
     openLeetcode: async (): Promise<LeetcodeTab | null> => {
       tabs.opened++;
       return {
         fetchPage: async () => {
+          if (hold) await hold;
           const next = queue.shift();
           if (!next) throw new Error("no answer");
           return next;
@@ -131,6 +136,14 @@ function rig(
     now: () => now,
     newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, "0")}`,
     facts: () => null,
+    every: (ms, beat) => {
+      heartbeat.every = ms;
+      heartbeat.beat = beat;
+      return () => {
+        heartbeat.stopped++;
+        heartbeat.beat = null;
+      };
+    },
   });
   const listen = () => {
     const news: ImportNews[] = [];
@@ -150,6 +163,17 @@ function rig(
     calls,
     listen,
     advance: (ms: number) => (now += ms),
+    heartbeat,
+    holdLeetcode: () => {
+      let release = () => {};
+      hold = new Promise<void>((resolve) => {
+        release = () => {
+          hold = null;
+          resolve();
+        };
+      });
+      return release;
+    },
     left: () => queue.length,
     setNeetcode: (answers: Record<string, NeetcodeAnswer> | null) => {
       neetcodeAnswers = answers;
@@ -272,6 +296,22 @@ describe("importer: one read of LeetCode and NeetCode at a time, for every Impor
     const gaps = page.at.slice(1).map((t, i) => t - (page.at[i] as number));
     expect(Math.max(...gaps)).toBeLessThanOrEqual(HEARTBEAT_MS);
     expect(page.at.at(-1)).toBeGreaterThanOrEqual(60_000);
+  });
+
+  it("keeps the page posted while a slow call is under way, and stops when the read ends", async () => {
+    const { run, listen, heartbeat, holdLeetcode } = rig([ok([row(1)], false)]);
+    const release = holdLeetcode();
+    const page = listen();
+    const reading = run.start(page.send);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(heartbeat.every).toBe(HEARTBEAT_MS);
+    const before = page.news.length;
+    heartbeat.beat?.();
+    expect(page.news.length).toBe(before + 1);
+    expect(site(page.news.at(-1), "leetcode")?.state).toBe("reading");
+    release();
+    await reading;
+    expect(heartbeat.stopped).toBe(1);
   });
 
   it("sends the growing history at most every few seconds, news after every page", async () => {

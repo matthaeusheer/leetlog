@@ -3,10 +3,14 @@
  * start asks the background to read the history over the `import` port, handing its news to the
  * page. Only this page's own messages count (`page-bridge.ts`); nothing else on LeetLog is read.
  */
+
+import type { SiteProgress } from "@/lib/import/bridge";
 import { FROM_EXTENSION } from "@/lib/import/bridge";
-import { IMPORT_PORT, pageRequest, toPage } from "./page-bridge";
+import { IMPORT_PORT, pageRequest, toPage, whenLost } from "./page-bridge";
 
 let port: chrome.runtime.Port | null = null;
+/** The sites as last told, while a read was asked for; null when none was. */
+let lastSites: SiteProgress[] | null = null;
 
 const post = (message: object) => window.postMessage(message, location.origin);
 
@@ -16,11 +20,17 @@ function connect(): chrome.runtime.Port | null {
     const opened = chrome.runtime.connect({ name: IMPORT_PORT });
     opened.onMessage.addListener((news: unknown) => {
       const message = toPage(news);
-      if (message) post(message);
+      if (!message) return;
+      if (message.type !== "ready") lastSites = message.sites;
+      post(message);
     });
     // The worker stopped or the Extension was reloaded: the next start connects again.
     opened.onDisconnect.addListener(() => {
       if (port === opened) port = null;
+      // Mid-read: the page offers Retry instead of reading forever.
+      const lost = lastSites && whenLost(lastSites);
+      lastSites = null;
+      if (lost) post(lost);
     });
     port = opened;
     return opened;
@@ -40,6 +50,7 @@ function start() {
     if (!opened) break;
     try {
       opened.postMessage({ type: "start" });
+      lastSites = [];
       return;
     } catch {
       port = null;

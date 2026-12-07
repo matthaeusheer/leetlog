@@ -6,10 +6,12 @@
 import {
   type ExtensionMessage,
   FROM_EXTENSION,
+  isUnderWay,
   type PageMessage,
   readExtensionMessage,
   readPageMessage,
   type SiteProgress,
+  stalledSites,
 } from "@/lib/import/bridge";
 import type { ImportHistory } from "@/lib/import/history";
 import { isObject } from "../is-object";
@@ -36,4 +38,14 @@ export function pageRequest(
 export function toPage(news: unknown): ExtensionMessage | null {
   if (!isObject(news) || (news.type !== "progress" && news.type !== "history")) return null;
   return readExtensionMessage({ ...news, source: FROM_EXTENSION });
+}
+
+/**
+ * The background went away during a read (its worker stopped, or the Extension was reloaded):
+ * what was still under way failed, so the page offers Retry instead of waiting forever. `sites`:
+ * the last news (empty when none came). Null once the read had ended.
+ */
+export function whenLost(sites: SiteProgress[]): (ExtensionMessage & { type: "progress" }) | null {
+  if (sites.length > 0 && !sites.some((site) => isUnderWay(site.state))) return null;
+  return { source: FROM_EXTENSION, type: "progress", sites: stalledSites(sites) };
 }

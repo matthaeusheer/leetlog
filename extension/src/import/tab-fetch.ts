@@ -53,6 +53,18 @@ export function readTabFetch(
     : null;
 }
 
+/** A tab that hasn't answered one call by now never will (closed, discarded, frozen). */
+export const TAB_ANSWER_MS = 30_000;
+
+/** `answer`, or a rejection once it took longer than `ms`: the read then ends with Retry. */
+export function withinTime<T>(answer: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("the tab did not answer in time")), ms);
+  });
+  return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+}
+
 export const submissionsUrl = (offset: number) =>
   `${SITE_ORIGINS.leetcode}/api/submissions/?offset=${offset}&limit=${PAGE_SIZE}&lastkey=`;
 

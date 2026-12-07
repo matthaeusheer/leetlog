@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { fetchNeetcode, fetchSubmissions, readTabFetch, submissionsUrl } from "./tab-fetch";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  fetchNeetcode,
+  fetchSubmissions,
+  readTabFetch,
+  submissionsUrl,
+  TAB_ANSWER_MS,
+  withinTime,
+} from "./tab-fetch";
 
 describe("readTabFetch: what the background may ask a leetcode.com tab", () => {
   const own = { id: "ext" };
@@ -136,5 +143,21 @@ describe("fetchNeetcode: one NeetCode read call, with the tab's token", () => {
     const stale = keeper("old");
     expect((await fetchNeetcode({ fn: "streak" }, stale.keeper, fetcher)).status).toBe(401);
     expect(stale.refused).toEqual(["old"]);
+  });
+});
+
+describe("withinTime: a tab's answer, or a failure once it takes too long", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("passes an answer that comes in time", async () => {
+    await expect(withinTime(Promise.resolve(7), 1000)).resolves.toBe(7);
+  });
+
+  it("rejects once the tab took too long, so the read ends with Retry instead of hanging", async () => {
+    vi.useFakeTimers();
+    const late = withinTime(new Promise(() => {}), TAB_ANSWER_MS);
+    const settled = expect(late).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(TAB_ANSWER_MS);
+    await settled;
   });
 });

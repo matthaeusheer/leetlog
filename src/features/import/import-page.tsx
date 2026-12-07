@@ -15,7 +15,13 @@ import { cn } from "@/lib/cn";
 import { difficultyTint, solveTint } from "@/lib/enums";
 import type { ProblemSite } from "@/lib/extension/problem-facts";
 import { EXTENSION_DOWNLOAD_PATH } from "@/lib/extension-download";
-import { pageMessage, readExtensionMessage, type SiteProgress } from "@/lib/import/bridge";
+import {
+  isUnderWay,
+  pageMessage,
+  readExtensionMessage,
+  type SiteProgress,
+  stalledSites,
+} from "@/lib/import/bridge";
 import { type ImportHistory, parseImportHistory } from "@/lib/import/history";
 import type { ReviewAttempt, ReviewProblem } from "@/lib/import/plan";
 import {
@@ -46,6 +52,11 @@ const LOG_IN: Record<ProblemSite, string> = {
 /** How long the page waits for the Extension to answer before offering it. */
 const DETECT_MS = 2500;
 const PREVIEW_DEBOUNCE_MS = 400;
+/**
+ * The Extension sends news at least every 20 s while it reads. This long without any: it stopped
+ * (its worker died, a tab froze), so what was still under way offers Retry instead of spinning.
+ */
+const SILENCE_MS = 60_000;
 
 type ExtensionState = "detecting" | "missing" | "ready";
 
@@ -149,7 +160,11 @@ function SiteStatus({ site, onRetry }: { site: SiteProgress; onRetry: () => void
         </>
       ) : (
         <span className="tabular-nums">
-          {site.state === "done" ? `${submissions} read` : `${submissions} read so far…`}
+          {site.state === "done"
+            ? `${submissions} read`
+            : site.state === "waiting"
+              ? `${submissions} read, waiting for the site…`
+              : `${submissions} read so far…`}
         </span>
       )}
     </span>
@@ -317,7 +332,11 @@ export function ImportPage({
   const sitesRef = useRef<SiteProgress[]>(sites);
   sitesRef.current = sites;
 
+  /** When the Extension last said anything about the read. */
+  const heardAt = useRef(0);
+
   const start = useCallback(() => {
+    heardAt.current = Date.now();
     setReadError(null);
     window.postMessage(pageMessage("start"), window.location.origin);
   }, []);
@@ -343,6 +362,7 @@ export function ImportPage({
         start();
         return;
       }
+      heardAt.current = Date.now();
       setSites(message.sites);
       if (message.type === "history") {
         const parsed = parseImportHistory(message.history);
@@ -363,7 +383,15 @@ export function ImportPage({
       else if (sitesRef.current.some((site) => site.state === "signed_out")) start();
     };
     window.addEventListener("focus", onFocus);
+    // Silent too long while reading: the read stopped somewhere; offer Retry.
+    const watchdog = window.setInterval(() => {
+      if (!ready || Date.now() - heardAt.current < SILENCE_MS) return;
+      const now = sitesRef.current;
+      if (now.length > 0 && !now.some((site) => isUnderWay(site.state))) return;
+      setSites(stalledSites(now));
+    }, 5_000);
     return () => {
+      window.clearInterval(watchdog);
       cancelled = true;
       uninstall?.();
       window.removeEventListener("message", onMessage);
@@ -378,7 +406,12 @@ export function ImportPage({
     if (!history) return;
     let stale = false;
     const timer = window.setTimeout(async () => {
-      const result = await previewImport(withoutCode(history));
+      // A rejection (offline, or LeetLog redeployed since this page loaded) must not leave the
+      // page reading forever: it offers Read again.
+      const result = await previewImport(withoutCode(history)).catch(() => ({
+        ok: false as const,
+        error: "LeetLog can't be reached. Reload the page.",
+      }));
       if (stale) return;
       if (!result.ok) {
         setReadError(result.error);
@@ -396,7 +429,7 @@ export function ImportPage({
   }, [history]);
 
   const reading =
-    extension === "ready" && (sites.length === 0 || sites.some((site) => site.state === "reading"));
+    extension === "ready" && (sites.length === 0 || sites.some((site) => isUnderWay(site.state)));
   const fresh = useMemo(() => (rows ?? []).filter((row) => row.state !== "existing"), [rows]);
   const existing = useMemo(() => (rows ?? []).filter((row) => row.state === "existing"), [rows]);
   const shown = useMemo(
@@ -456,7 +489,10 @@ export function ImportPage({
     setImporting({ done: 0, total: work.length });
     let newest: { problemId: string; attemptId: string } | null = null;
     for (const [index, batch] of work.entries()) {
-      const result = await runImport(batch.history, batch.selection);
+      const result = await runImport(batch.history, batch.selection).catch(() => ({
+        ok: false as const,
+        error: "LeetLog can't be reached. Reload the page; nothing is written twice.",
+      }));
       if (!result.ok) {
         // Batches already written stay; the next try writes nothing twice.
         setImporting(null);

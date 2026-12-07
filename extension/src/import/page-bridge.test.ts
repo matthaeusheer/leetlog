@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FROM_EXTENSION, pageMessage, readExtensionMessage } from "@/lib/import/bridge";
-import { pageRequest, toPage } from "./page-bridge";
+import { pageRequest, toPage, whenLost } from "./page-bridge";
 
 const ORIGIN = "https://leetlog.dev";
 const self = {};
@@ -62,5 +62,36 @@ describe("toPage: the background's news, as the page reads it", () => {
     ).toBeNull();
     expect(toPage({ type: "ready" })).toBeNull();
     expect(toPage(null)).toBeNull();
+  });
+});
+
+describe("whenLost: the background went away during a read", () => {
+  it("tells the page what was still under way failed, so it offers Retry", () => {
+    expect(
+      whenLost([
+        { site: "leetcode", state: "done", read: 49 },
+        { site: "neetcode", state: "reading", read: 12 },
+      ]),
+    ).toEqual({
+      source: FROM_EXTENSION,
+      type: "progress",
+      sites: [
+        { site: "leetcode", state: "done", read: 49 },
+        { site: "neetcode", state: "failed", read: 12 },
+      ],
+    });
+  });
+
+  it("fails both sites when nothing came yet", () => {
+    expect(whenLost([])?.sites.map((s) => s.state)).toEqual(["failed", "failed"]);
+  });
+
+  it("says nothing once the read had ended", () => {
+    expect(
+      whenLost([
+        { site: "leetcode", state: "done", read: 49 },
+        { site: "neetcode", state: "signed_out", read: 0 },
+      ]),
+    ).toBeNull();
   });
 });
