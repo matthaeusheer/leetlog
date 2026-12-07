@@ -5,28 +5,29 @@ import { type AllowEntry, checkRawGrays, rawGraysIn, scanRawGrays } from "./raw-
  * Raw grays outside tokens.css (ADR 0028). Components name a role (`text-fg-muted`,
  * `border-line`); only the files below use the scale itself, each for its reason.
  */
+const DATA_VIZ = "data viz: uses the scale as a scale";
 const allowlist: AllowEntry[] = [
   {
     path: "src/features/dashboard/heatmap.tsx",
     token: "*",
-    reason: "data viz: uses the scale as a scale",
+    reason: DATA_VIZ,
   },
   {
     path: "src/features/dashboard/progress-card.tsx",
     token: "*",
-    reason: "data viz: uses the scale as a scale",
+    reason: DATA_VIZ,
   },
   {
     path: "src/features/dashboard/solve-time-chart.tsx",
     token: "*",
-    reason: "data viz: uses the scale as a scale",
+    reason: DATA_VIZ,
   },
   {
     path: "src/features/dashboard/topic-coverage.tsx",
     token: "*",
-    reason: "data viz: uses the scale as a scale",
+    reason: DATA_VIZ,
   },
-  { path: "src/features/investment", token: "*", reason: "data viz: uses the scale as a scale" },
+  { path: "src/features/investment", token: "*", reason: DATA_VIZ },
   { path: "src/features/landing", token: "*", reason: "marketing illustration" },
   {
     path: "src/components/ui/kbd.tsx",
@@ -70,6 +71,7 @@ describe("rawGraysIn", () => {
     ["color: var( --gray-6 );", "var( --gray-6 )"],
     ["background: var(--color-gray-3);", "--color-gray-3"],
     ['{ caretColor: "var(--gray-3)" }', "var(--gray-3)"],
+    ['style.getPropertyValue("--gray-12")', "--gray-12"],
   ])("finds %s", (text, token) => {
     expect(tokens(text)[0]).toBe(token);
   });

@@ -84,12 +84,12 @@ function readPalette(): Palette {
   const style = getComputedStyle(document.documentElement);
   const get = (name: string) => style.getPropertyValue(name).trim();
   return {
-    bg: get("--gray-1"),
-    ring: get("--gray-4"),
-    edge: get("--gray-8"),
-    neutral: get("--gray-10"),
-    text: get("--gray-12"),
-    muted: get("--gray-11"),
+    bg: get("--bg-canvas"),
+    ring: get("--line-faint"),
+    edge: get("--line-stronger"),
+    neutral: get("--fg-subtle"),
+    text: get("--fg"),
+    muted: get("--fg-muted"),
     l: get("--tint-solid-l"),
     c: get("--tint-solid-c"),
   };

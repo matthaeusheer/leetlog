@@ -13,15 +13,16 @@ const CLASS = new RegExp(
   `(?<![^\\s"'\`{(,])(?:[^\\s"'\`:]+:)*!?(?:${PROPERTY})-gray-\\d+(?:/\\d+)?!?(?![\\w-])`,
   "g",
 );
-const VARIABLE = /var\(\s*--gray-\d+\s*\)|--color-gray-\d+(?![\w-])/g;
+/** `var(--gray-N)`, `--color-gray-N`, and the bare name read in TS (`getPropertyValue("--gray-N")`). */
+const VARIABLE = /var\(\s*--gray-\d+\s*\)|--color-gray-\d+(?![\w-])|(?<=["'`])--gray-\d+(?=["'`])/g;
 
-export type RawGray = { line: number; token: string };
-export type Hit = RawGray & { file: string };
+export type LineHit = { line: number; token: string };
+export type FileHit = LineHit & { file: string };
 /** `path` is a file or a directory; `token` is the exact token, or "*" for every one. */
 export type AllowEntry = { path: string; token: string; reason: string };
 
-export function rawGraysIn(text: string): RawGray[] {
-  const found: RawGray[] = [];
+export function rawGraysIn(text: string): LineHit[] {
+  const found: LineHit[] = [];
   text.split("\n").forEach((content, index) => {
     const hits = [...content.matchAll(CLASS), ...content.matchAll(VARIABLE)];
     hits.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
@@ -31,8 +32,8 @@ export function rawGraysIn(text: string): RawGray[] {
 }
 
 /** Every raw gray in `dir`'s .ts, .tsx and .css files, except tokens.css, this file and tests. */
-export function scanRawGrays(dir = "src"): Hit[] {
-  const hits: Hit[] = [];
+export function scanRawGrays(dir = "src"): FileHit[] {
+  const hits: FileHit[] = [];
   const walk = (current: string) => {
     for (const name of readdirSync(current).sort()) {
       const path = join(current, name);
@@ -40,8 +41,8 @@ export function scanRawGrays(dir = "src"): Hit[] {
       else if (
         /\.(tsx?|css)$/.test(name) &&
         !/\.test\.tsx?$/.test(name) &&
-        path !== join("src", "styles", "tokens.css") &&
-        path !== join("src", "styles", "raw-gray.ts")
+        path !== join(dir, "styles", "tokens.css") &&
+        path !== join(dir, "styles", "raw-gray.ts")
       ) {
         for (const hit of rawGraysIn(readFileSync(path, "utf8"))) hits.push({ file: path, ...hit });
       }
@@ -51,12 +52,12 @@ export function scanRawGrays(dir = "src"): Hit[] {
   return hits;
 }
 
-const covers = (entry: AllowEntry, hit: Hit) =>
+const covers = (entry: AllowEntry, hit: FileHit) =>
   (hit.file === entry.path || hit.file.startsWith(`${entry.path}/`)) &&
   (entry.token === "*" || entry.token === hit.token);
 
 /** Hits no entry allows (`file:line: token`) and entries that allow nothing (`path: token`). */
-export function checkRawGrays(hits: Hit[], allowlist: AllowEntry[]) {
+export function checkRawGrays(hits: FileHit[], allowlist: AllowEntry[]) {
   return {
     violations: hits
       .filter((hit) => !allowlist.some((entry) => covers(entry, hit)))
