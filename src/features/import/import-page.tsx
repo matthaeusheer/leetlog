@@ -36,6 +36,7 @@ import type { Tint } from "@/lib/tints";
 import { previewImport, runImport } from "./actions";
 import type { DevBridgeMode } from "./dev-bridge";
 import { ImportFilterBar } from "./import-filter-bar";
+import { useStuckToBottom } from "./use-stuck";
 
 const SITE_NAME: Record<ProblemSite, string> = { leetcode: "LeetCode", neetcode: "NeetCode" };
 const LOG_IN: Record<ProblemSite, string> = {
@@ -309,6 +310,8 @@ export function ImportPage({
   const [filters, setFilters] = useState<ImportFilters>(NO_FILTERS);
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [existingOpen, setExistingOpen] = useState(false);
+  // The footer's top line shows only while rows scroll under it.
+  const { sentinel: footerSentinel, stuck: footerStuck } = useStuckToBottom();
   const rowsRef = useRef<ReviewProblem[]>([]);
   const chosenRef = useRef<Chosen>(chosen);
   chosenRef.current = chosen;
@@ -484,7 +487,8 @@ export function ImportPage({
               Import needs the Browser Extension
             </h2>
             <p className="text-14 text-fg-muted">
-              It reads your history on LeetCode and NeetCode. Install it, then reload this page.
+              It reads your history on LeetCode and NeetCode. Install or update it, then reload this
+              page.
             </p>
           </div>
           <Button variant="primary" asChild>
@@ -606,39 +610,48 @@ export function ImportPage({
       ) : null}
 
       {nothingNew ? null : (
-        <div className="sticky bottom-0 z-30 mt-4 border-line border-t bg-canvas">
-          <div className="flex min-h-16 w-full flex-wrap items-center justify-between gap-3 py-3">
-            <span className="flex flex-wrap items-center gap-x-6 gap-y-1 text-13 text-fg-muted">
-              {readError || importError ? (
-                <span className="text-danger">{readError ?? importError}</span>
-              ) : (
-                sites.map((site) => <SiteStatus key={site.site} site={site} onRetry={start} />)
-              )}
-            </span>
-            {readError ? (
-              <Button variant="primary" className="w-full sm:w-auto" onClick={start}>
-                Read again
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                className="w-full sm:w-auto"
-                disabled={!done || importing !== null || total.problems === 0}
-                onClick={importChosen}
-              >
-                {importing
-                  ? importing.total > 1
-                    ? `Importing ${Math.min(importing.done + 1, importing.total)} of ${importing.total}…`
-                    : "Importing…"
-                  : !done
-                    ? "Reading history…"
-                    : importError
-                      ? "Retry import"
-                      : `Import ${plural(total.problems, "Problem")} · ${plural(total.attempts, "Attempt")}`}
-              </Button>
+        <>
+          <div
+            className={cn(
+              "sticky bottom-0 z-30 mt-4 border-t bg-canvas",
+              footerStuck ? "border-line" : "border-transparent",
             )}
+          >
+            <div className="flex min-h-16 w-full flex-wrap items-center justify-between gap-3 py-3">
+              <span className="flex flex-wrap items-center gap-x-6 gap-y-1 text-13 text-fg-muted">
+                {readError || importError ? (
+                  <span className="text-danger">{readError ?? importError}</span>
+                ) : (
+                  sites.map((site) => <SiteStatus key={site.site} site={site} onRetry={start} />)
+                )}
+              </span>
+              {readError ? (
+                <Button variant="primary" className="w-full sm:w-auto" onClick={start}>
+                  Read again
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  className="w-full sm:w-auto"
+                  disabled={!done || importing !== null || total.problems === 0}
+                  onClick={importChosen}
+                >
+                  {importing
+                    ? importing.total > 1
+                      ? `Importing ${Math.min(importing.done + 1, importing.total)} of ${importing.total}…`
+                      : "Importing…"
+                    : !done
+                      ? "Reading history…"
+                      : importError
+                        ? "Retry import"
+                        : `Import ${plural(total.problems, "Problem")} · ${plural(total.attempts, "Attempt")}`}
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
+          {/* At the footer's natural place: off screen while rows scroll under the footer. */}
+          <div ref={footerSentinel} aria-hidden />
+        </>
       )}
     </PageColumn>
   );
