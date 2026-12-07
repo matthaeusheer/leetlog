@@ -40,20 +40,21 @@ const line = {
   "line-inverse": 12,
 };
 
-const cases: [utility: string, property: string, step: number][] = [
-  ...Object.entries(text).map(([role, step]) => [`text-${role}`, "color", step] as const),
+type Case = [utility: string, property: string, step: number];
+const cases: Case[] = [
+  ...Object.entries(text).map(([role, step]): Case => [`text-${role}`, "color", step]),
   ...Object.entries(background).map(
-    ([role, step]) => [`bg-${role}`, "background-color", step] as const,
+    ([role, step]): Case => [`bg-${role}`, "background-color", step],
   ),
-  ...Object.entries(line).flatMap(([role, step]) => [
-    [`border-${role}`, "border-color", step] as const,
-    [`border-t-${role}`, "border-top-color", step] as const,
-    [`divide-${role}`, "border-color", step] as const,
-    [`ring-${role}`, "--tw-ring-color", step] as const,
-    [`inset-ring-${role}`, "--tw-inset-ring-color", step] as const,
-    [`outline-${role}`, "outline-color", step] as const,
+  ...Object.entries(line).flatMap(([role, step]): Case[] => [
+    [`border-${role}`, "border-color", step],
+    [`border-t-${role}`, "border-top-color", step],
+    [`divide-${role}`, "border-color", step],
+    [`ring-${role}`, "--tw-ring-color", step],
+    [`inset-ring-${role}`, "--tw-inset-ring-color", step],
+    [`outline-${role}`, "outline-color", step],
   ]),
-].map(([u, p, s]) => [u, p, s]);
+];
 
 describe("role utilities", () => {
   it.each(cases)("%s sets %s to gray %i", (utility, property, step) => {

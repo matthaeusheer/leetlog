@@ -43,12 +43,12 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 | 1 | App background |
 | 2 | Subtle surface (nav, code blocks, sticky headers) |
 | 3–5 | Element backgrounds: rest / hover / active |
-| 6–8 | Borders: subtle / default / strong |
+| 4–8 | Borders: faint → stronger, default 6 |
 | 9–10 | Placeholder, disabled, icons |
 | 11 | Secondary text |
 | 12 | Primary text |
 
-**Roles** (ADR 0028): what a gray is for. Aliases of a step: same color, light and dark. Each exists for its property only (`bg-fg-muted` generates nothing). CSS variable for SVG, canvas, inline styles.
+**Roles** (ADR 0028): what a gray is for. Alias of a step: its color, in light and dark. Each exists for its property only (`bg-fg-muted` generates nothing). CSS variable for SVG, canvas, inline styles.
 
 | Utility | Variable | Step | Use |
 |---|---|---|---|
