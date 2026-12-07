@@ -3,10 +3,11 @@
  * time, shared by every Import page that asks; paced here (hidden tabs throttle timers), fetched
  * in each site's own tab. Each site's whole history is cached for a day. A read stops once no
  * page listens; a stopped one (slowed, failed, signed out, left) resumes where it stopped if
- * started again soon, while the worker lives.
+ * started again soon, while the worker lives. Started again while the other site still reads,
+ * the stopped site reads again at once (#548).
  */
 import type { ProblemFacts, ProblemSite } from "@/lib/extension/problem-facts";
-import type { SiteProgress, SiteState } from "@/lib/import/bridge";
+import { isUnderWay, type SiteProgress, type SiteState } from "@/lib/import/bridge";
 import {
   type ImportHistory,
   MAX_IMPORT_PROBLEMS,
@@ -231,7 +232,43 @@ export function importer(deps: ImporterDeps) {
     if (toRead.length === 0) return sendHistory();
     if (toRead.length < SITES.length) sendHistory();
     else sendProgress();
-    await Promise.all(toRead.map((site) => (site === "leetcode" ? leetcode() : neetcode())));
+    for (const site of toRead) launch(site);
+    // Until every site's read ended, retries started meanwhile included.
+    while (pending.size > 0) await Promise.allSettled([...pending]);
+  }
+
+  /** Each site's latest read; a new one for a site starts only once its last one ended. */
+  const siteRuns = new Map<ProblemSite, Promise<void>>();
+  /** Every site read the current run still waits for. */
+  const pending = new Set<Promise<void>>();
+  function launch(site: ProblemSite) {
+    const before = siteRuns.get(site) ?? Promise.resolve();
+    const read = before.catch(() => {}).then(() => (site === "leetcode" ? leetcode() : neetcode()));
+    siteRuns.set(site, read);
+    pending.add(read);
+    void read
+      .finally(() => {
+        pending.delete(read);
+        if (siteRuns.get(site) === read) siteRuns.delete(site);
+      })
+      .catch(() => {});
+  }
+
+  /**
+   * Retry during a read (#548): every site that stopped (failed, slowed, signed out) reads again
+   * now, next to the one still reading, and the page sees it reading at once. True if any did.
+   */
+  function retryStopped(): boolean {
+    let retried = false;
+    for (const site of SITES) {
+      const now = progress.get(site);
+      if (!now || isUnderWay(now.state) || now.state === "done") continue;
+      progress.set(site, { state: "reading", history: now.history });
+      launch(site);
+      retried = true;
+    }
+    if (retried) sendProgress();
+    return retried;
   }
 
   return {
@@ -239,7 +276,8 @@ export function importer(deps: ImporterDeps) {
     start(send: Send): Promise<void> {
       listeners.add(send);
       if (running) {
-        if (latest) send(latest);
+        // Retry while another site still reads: the stopped sites start again now.
+        if (!retryStopped() && latest) send(latest);
         return running;
       }
       latest = null;
