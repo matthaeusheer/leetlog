@@ -2,6 +2,7 @@
 
 import { Check, Download } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
 import { PROBLEM_SITES, type ProblemSite } from "@/lib/extension/problem-facts";
@@ -23,7 +24,11 @@ export function ImportCard({
   return (
     <Card id="import" className={className}>
       <CardBody
-        title="Import"
+        title={
+          <span className="flex items-center gap-2">
+            Import <Badge>Beta</Badge>
+          </span>
+        }
         description="Your LeetCode and NeetCode history, read by the Browser Extension. Running it again brings in only what's new."
       >
         <div className="divide-y divide-line rounded-control border border-line">

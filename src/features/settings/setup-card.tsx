@@ -1,5 +1,6 @@
 import { ArrowUpRight, ChevronDown, ChevronRight } from "lucide-react";
 import { Fragment } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
 import { cn } from "@/lib/cn";
@@ -36,11 +37,7 @@ export function SetupCard({
           <span className="flex min-w-0 flex-col gap-1">
             <span className="flex items-center gap-2">
               <span className="font-semibold text-16 text-fg tracking-tight">{title}</span>
-              {badge ? (
-                <span className="inline-flex h-5 items-center rounded-chip border border-line px-2 font-medium text-12 text-fg-muted">
-                  {badge}
-                </span>
-              ) : null}
+              {badge ? <Badge>{badge}</Badge> : null}
             </span>
             <span className="text-14 text-fg-muted">{description}</span>
           </span>

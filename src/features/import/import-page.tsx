@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageColumn, PageHeader } from "@/components/shell/page-header";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -40,9 +41,17 @@ import {
 import { type GutterDigits, gutterDigits } from "@/lib/number-gutter";
 import type { Tint } from "@/lib/tints";
 import { previewImport, runImport } from "./actions";
+import { callAction, pageCallDeps } from "./call-action";
 import type { DevBridgeMode } from "./dev-bridge";
 import { ImportFilterBar } from "./import-filter-bar";
 import { useStuckToBottom } from "./use-stuck-to-bottom";
+
+/** Import is still being polished (owner): marked Beta wherever it is offered as a feature. */
+const IMPORT_TITLE = (
+  <span className="flex items-center gap-2">
+    Import <Badge>Beta</Badge>
+  </span>
+);
 
 const SITE_NAME: Record<ProblemSite, string> = { leetcode: "LeetCode", neetcode: "NeetCode" };
 const LOG_IN: Record<ProblemSite, string> = {
@@ -406,13 +415,9 @@ export function ImportPage({
     if (!history) return;
     let stale = false;
     const timer = window.setTimeout(async () => {
-      // A rejection (offline, or LeetLog redeployed since this page loaded) must not leave the
-      // page reading forever: it offers Read again.
-      const result = await previewImport(withoutCode(history)).catch(() => ({
-        ok: false as const,
-        error: "LeetLog can't be reached. Reload the page.",
-      }));
-      if (stale) return;
+      // Redeployed since this page loaded: it reloads itself. Offline: it offers Read again.
+      const result = await callAction(() => previewImport(withoutCode(history)), pageCallDeps);
+      if (stale || !result) return;
       if (!result.ok) {
         setReadError(result.error);
         return;
@@ -489,10 +494,11 @@ export function ImportPage({
     setImporting({ done: 0, total: work.length });
     let newest: { problemId: string; attemptId: string } | null = null;
     for (const [index, batch] of work.entries()) {
-      const result = await runImport(batch.history, batch.selection).catch(() => ({
-        ok: false as const,
-        error: "LeetLog can't be reached. Reload the page; nothing is written twice.",
-      }));
+      const result = await callAction(
+        () => runImport(batch.history, batch.selection),
+        pageCallDeps,
+      );
+      if (!result) return;
       if (!result.ok) {
         // Batches already written stay; the next try writes nothing twice.
         setImporting(null);
@@ -510,7 +516,7 @@ export function ImportPage({
   if (extension === "missing") {
     return (
       <PageColumn>
-        <PageHeader title="Import" />
+        <PageHeader title={IMPORT_TITLE} />
         <Card className="flex flex-col items-center gap-4 px-6 py-16 text-center">
           <span className="flex size-10 items-center justify-center rounded-control border border-line bg-surface text-fg-muted">
             <Download className="size-5" strokeWidth={1.5} />
@@ -542,7 +548,7 @@ export function ImportPage({
 
   return (
     <PageColumn className="pb-0">
-      <PageHeader title="Import" />
+      <PageHeader title={IMPORT_TITLE} />
       {nothingNew ? (
         <Card>
           <EmptyState
