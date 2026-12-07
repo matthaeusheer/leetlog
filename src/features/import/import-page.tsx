@@ -301,7 +301,7 @@ function ProblemRow({
                     <SiteMark key={site} site={site} />
                   ))}
                 </span>
-                <span className="ml-auto whitespace-nowrap text-12 text-fg-subtle">
+                <span className="ml-auto min-w-0 text-right text-12 text-fg-subtle leading-tight sm:whitespace-nowrap">
                   {label.short === label.full ? (
                     label.full
                   ) : (
