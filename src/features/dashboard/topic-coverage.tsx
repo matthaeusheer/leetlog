@@ -57,7 +57,10 @@ export function TopicCoverage({ topics }: { topics: Topic[] }) {
           );
         })}
       </div>
-      <div className="flex items-center gap-4 text-12 text-gray-10" style={tintStyle(null)}>
+      <div
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 whitespace-nowrap text-12 text-gray-10"
+        style={tintStyle(null)}
+      >
         <span className="flex items-center gap-1">
           <span className="tint-solid h-2 w-3 rounded-full bg-gray-11" /> Alone
         </span>
