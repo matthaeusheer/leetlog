@@ -7,12 +7,12 @@ import { ATTEMPT_HREF } from "@/lib/links";
 import type { RecentAttempt } from "./queries";
 
 export function Recent({ recent }: { recent: RecentAttempt[] }) {
-  if (!recent.length) return <p className="text-13 text-gray-11">No attempts yet.</p>;
+  if (!recent.length) return <p className="text-13 text-fg-muted">No attempts yet.</p>;
   return (
-    <ul className="flex h-full flex-col divide-y divide-gray-4">
+    <ul className="flex h-full flex-col divide-y divide-line-faint">
       {recent.map((attempt) => (
         <li key={attempt.id} className="flex max-h-10 min-h-8 flex-1 items-center gap-3 text-13">
-          <span className="w-16 shrink-0 text-12 text-gray-10 tabular-nums">
+          <span className="w-16 shrink-0 text-12 text-fg-subtle tabular-nums">
             {formatDateCompact(attempt.date)}
           </span>
           <Link

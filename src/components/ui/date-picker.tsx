@@ -81,9 +81,9 @@ export function DatePicker({
           disabled && "cursor-not-allowed",
           "flex min-w-0 items-center text-left text-13 tabular-nums outline-none",
           variant === "field" &&
-            "h-8 w-full rounded-control border border-gray-6 bg-gray-1 px-2 hover:border-gray-7 focus-visible:border-accent",
+            "h-8 w-full rounded-control border border-line bg-canvas px-2 hover:border-line-strong focus-visible:border-accent",
           variant === "cell" && "h-full w-full px-2",
-          value ? "text-gray-12" : "text-gray-9",
+          value ? "text-fg" : "text-fg-faint",
           isDue && "font-medium text-warning",
           className,
         )}
@@ -167,7 +167,7 @@ export function Calendar({
       </div>
       <div className="grid grid-cols-7 gap-px text-center">
         {WEEKDAYS.map((day) => (
-          <span key={day} className="py-1 text-12 text-gray-10">
+          <span key={day} className="py-1 text-12 text-fg-subtle">
             {day}
           </span>
         ))}
@@ -180,8 +180,8 @@ export function Calendar({
               type="button"
               onClick={() => onPick(iso)}
               className={cn(
-                "h-8 rounded-control text-13 tabular-nums hover:bg-gray-4",
-                inMonth ? "text-gray-12" : "text-gray-9",
+                "h-8 rounded-control text-13 tabular-nums hover:bg-element-hover",
+                inMonth ? "text-fg" : "text-fg-faint",
                 iso === today && "font-semibold text-accent-text",
                 iso === value && "bg-accent text-accent-contrast hover:bg-accent",
               )}

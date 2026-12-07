@@ -29,7 +29,7 @@ function ShortcutHint({ label, keys }: { label: string; keys: string[] }) {
   return (
     <span className="flex items-center gap-2">
       {label}
-      <span className="flex items-center gap-1 text-gray-9">
+      <span className="flex items-center gap-1 text-fg-faint">
         {keys.map((key, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a fixed sequence in which G may repeat
           <span key={index} className="contents">
@@ -77,8 +77,8 @@ function NavLink({
         "flex items-center rounded-control transition-colors duration-150 ease-out",
         drawer ? "h-tap gap-3 px-3 text-15" : "h-8 gap-2 px-2 text-14",
         active
-          ? "bg-gray-5 font-medium text-gray-12"
-          : "text-gray-11 hover:bg-gray-4 hover:text-gray-12",
+          ? "bg-element-active font-medium text-fg"
+          : "text-fg-muted hover:bg-element-hover hover:text-fg",
       )}
     >
       <item.icon className={drawer ? "size-5 shrink-0" : "size-4 shrink-0"} strokeWidth={1.5} />
@@ -111,7 +111,7 @@ function FeedbackButton({ drawer, onClick }: { drawer?: boolean; onClick: () => 
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center rounded-control text-gray-11 transition-colors duration-150 ease-out hover:bg-gray-4 hover:text-gray-12",
+        "flex w-full items-center rounded-control text-fg-muted transition-colors duration-150 ease-out hover:bg-element-hover hover:text-fg",
         drawer ? "h-tap gap-3 px-3 text-15" : "h-8 gap-2 px-2 text-14",
       )}
     >
@@ -265,7 +265,7 @@ export function Nav({
     <Link
       href="/home"
       prefetch={false}
-      className="flex h-10 items-center gap-2 px-2 font-semibold text-16 text-gray-12 tracking-tight"
+      className="flex h-10 items-center gap-2 px-2 font-semibold text-16 text-fg tracking-tight"
     >
       <Wordmark className="size-6" />
       <span className="rail-narrow:sr-only">LeetLog</span>
@@ -277,7 +277,7 @@ export function Nav({
       <nav
         aria-label="Main"
         data-rail={collapsed ? "collapsed" : undefined}
-        className="sticky top-0 hidden h-viewport w-nav-collapsed shrink-0 flex-col gap-1 border-gray-6 border-r bg-gray-2 px-2 py-3 sm:flex rail-wide:w-nav"
+        className="sticky top-0 hidden h-viewport w-nav-collapsed shrink-0 flex-col gap-1 border-line border-r bg-surface px-2 py-3 sm:flex rail-wide:w-nav"
       >
         {/* Icon-only between sm and lg (or collapsed), so the name moves into a tooltip as for the
             links below. */}

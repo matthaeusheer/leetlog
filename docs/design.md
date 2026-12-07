@@ -36,7 +36,7 @@ Geist Sans and Geist Mono (`geist` package), Latin first (`src/app/_fonts`):
 - Numbers use `tabular-nums`. Headings use `tracking-tight`. All labels are sentence case.
 
 ## Color
-One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
+One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics. The scale the roles below alias:
 
 | Step | Use |
 |---|---|
@@ -73,6 +73,7 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 | `border-line-inverse` | `--line-inverse` | 12 | Border on inverse |
 
 - `line-*` also as `divide-`, `ring-`, `inset-ring-`, `outline-`.
+- Raw grays (`*-gray-N`, `var(--gray-N)`): only on the allowlist in `src/styles/raw-gray.test.ts` (data viz, landing), each with a reason.
 
 - **Accent** (blue): `accent` (solid), `accent-text`, `accent-subtle`. Focus rings, selection, links. Nothing else.
   - Tracker cells: one indicator for every cell, a 2px inset `accent` ring, on keyboard focus and while its picker or editor is open (`cellTriggerClass`, `cellRingClass`). Reflection: its open box covers the cell and is the one outline (1px `accent` ring, `rounded-control`; no field border, no cell ring). Never under Done/Retry: on their row the Reflection ends where they begin (`row-done`).
@@ -133,7 +134,7 @@ Color is spent where it carries meaning, and only once per row:
 | Topic | `chip`: tinted pill | the one colored block in a tracker row |
 | Difficulty | `text`: colored text, no background | Easy green 150 · Medium amber 80 · Hard red 25 |
 | Solved? | `dot`: colored dot + neutral text | Yes green · With hints amber · With solutions orange 50 · No violet 300 |
-| LeetCode number | mono, `gray-10`, before the name | `112  Path Sum` (`ProblemName`) |
+| LeetCode number | mono, `fg-subtle`, before the name | `112  Path Sum` (`ProblemName`) |
 
 ## Scale
 - App: root font size 110% (`data-surface="app"` on the app layout). Type, spacing, columns scale together, like browser zoom.
@@ -240,7 +241,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 - **Overview and Editor** (Templates, Patterns): cards are for reading, the name (with a pencil) opens the Editor, a right-hand sheet of `max-w-article`. Nothing else on a card edits. Prose fields are `MarkdownEditor`s (Tab nests a bullet, else moves on); code fields are `CodeEditor`s (Tab indents; Esc, then Tab, moves on).
 - **Detail sheet** (`features/knowledge/detail-sheet.tsx`): one shell for a template, a pattern, a Library item.
   - `DialogContent side="right"`, `max-w-article`; full-screen on phones.
-  - Header bar: title, close. Sections: one column (`gap-6`, `p-4`), labels `text-12` medium `gray-11` (as on cards).
+  - Header bar: title, close. Sections: one column (`gap-6`, `p-4`), labels `text-12` medium `fg-muted` (as on cards).
   - Footer pinned to the bottom: other actions left; Close/Cancel, then the primary action, right.
 
   | Sheet | Order |
@@ -305,7 +306,7 @@ lucide-react at 16px (`size-4`), `strokeWidth={1.5}`.
 
   | Where | Chips | Style |
   |---|---|---|
-  | After each link row's "+" | up to 3 of that kind | `border-dashed border-gray-7`, `text-13 gray-11`, number in mono |
+  | After each link row's "+" | up to 3 of that kind | `border-dashed border-line-strong`, `text-13 fg-muted`, number in mono |
   | Topic picker | up to 3 Topics (Template, Problem: only while it has none) | dashed, in the Topic's tint |
   | Problem details, Topic | as the Topic picker | as the Topic picker |
 
@@ -364,7 +365,7 @@ Never a two-digit year (`22.11.25` reads like two days). No year headings: the T
 - Settings, Theme card (every width, the only control on phones): Dark / Light / System, saves on change.
 
 ## Overlays
-- Tooltips: dark pill in both themes (light `gray-12`; dark `gray-3` + `gray-6` border), 12px (`TOOLTIP_SURFACE`).
+- Tooltips: dark pill in both themes (light `inverse`; dark `element` + `line` border), 12px (`TOOLTIP_SURFACE`).
 - Portal, fixed, clamped to the viewport: scroll containers never clip them (`useChartTooltip`).
 
 ## Banned
@@ -493,6 +494,6 @@ A Template's code examples. Language: dropdown from `src/lib/code-languages.ts` 
 | Esc, then Tab / Shift-Tab | leaves the field; a second Esc reaches the sheet (closes it) |
 | ⌘↵ | nothing in the field: the host saves |
 
-- Look: `CodeBlock`'s surface (`gray-2`) in the field's border, no line numbers; colors = the Shiki theme's (`--code-*` in `tokens.css`, light and dark). 6 lines high at least, grows to `max-h-code-max`, then scrolls.
+- Look: `CodeBlock`'s surface (`bg-surface`) in the field's border, no line numbers; colors = the Shiki theme's (`--code-*` in `tokens.css`, light and dark). 6 lines high at least, grows to `max-h-code-max`, then scrolls.
 - Lazy: CodeMirror and the grammar load when a field mounts; until then the code shows as plain text in the same box. A failed load falls back to `Textarea tabIndents mono`.
 - Read-only (Demo): highlighted, selectable, Tab moves on.

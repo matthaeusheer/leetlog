@@ -46,16 +46,16 @@ export const CONNECT_TRY = "Read my Hash Map template and suggest links.";
 function Chat() {
   return (
     <div className="flex w-full flex-col gap-2 text-12">
-      <p className="ml-auto max-w-48 rounded-card bg-gray-4 px-3 py-2 text-gray-12">
+      <p className="ml-auto max-w-48 rounded-card bg-element-hover px-3 py-2 text-fg">
         {CONNECT_TRY}
       </p>
-      <span className="inline-flex h-5 w-fit items-center gap-1 rounded-chip border border-gray-6 bg-gray-1 px-2 font-mono text-gray-11">
+      <span className="inline-flex h-5 w-fit items-center gap-1 rounded-chip border border-line bg-canvas px-2 font-mono text-fg-muted">
         leetlog · get_template
       </span>
       <span className="flex flex-col gap-1">
-        <span className="h-2 w-full rounded-full bg-gray-4" />
-        <span className="h-2 w-5/6 rounded-full bg-gray-4" />
-        <span className="h-2 w-2/3 rounded-full bg-gray-4" />
+        <span className="h-2 w-full rounded-full bg-element-hover" />
+        <span className="h-2 w-5/6 rounded-full bg-element-hover" />
+        <span className="h-2 w-2/3 rounded-full bg-element-hover" />
       </span>
     </div>
   );
@@ -76,9 +76,9 @@ export function ConnectAgentCard({ url, className }: { url: string; className?: 
       className={className}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-medium text-gray-12">Address</span>
+        <span className="font-medium text-fg">Address</span>
         <span className="flex min-w-0 items-center gap-1">
-          <span className="select-all break-all text-gray-12">{url}</span>
+          <span className="select-all break-all text-fg">{url}</span>
           <CopyButton text={url} label="Copy address" />
         </span>
       </div>
@@ -88,7 +88,7 @@ export function ConnectAgentCard({ url, className }: { url: string; className?: 
           <StepPath steps={steps} />
         </SetupSection>
       ))}
-      <div className="flex flex-col gap-1 text-13 text-gray-11">
+      <div className="flex flex-col gap-1 text-13 text-fg-muted">
         <p>{CONNECT_FINISH}</p>
         <p>Then ask, for example: “{CONNECT_TRY}”</p>
       </div>

@@ -17,9 +17,9 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("flex flex-col items-start gap-2 px-4 py-8", className)}>
-      {Icon ? <Icon className="size-4 text-gray-9" strokeWidth={1.5} /> : null}
-      <p className="font-medium text-14 text-gray-12">{title}</p>
-      {description ? <p className="text-13 text-gray-11">{description}</p> : null}
+      {Icon ? <Icon className="size-4 text-fg-faint" strokeWidth={1.5} /> : null}
+      <p className="font-medium text-14 text-fg">{title}</p>
+      {description ? <p className="text-13 text-fg-muted">{description}</p> : null}
       {action ? <div className="pt-2">{action}</div> : null}
     </div>
   );

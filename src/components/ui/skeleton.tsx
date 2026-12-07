@@ -10,7 +10,7 @@ export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
     <div
       aria-hidden="true"
       data-skeleton=""
-      className={cn("animate-skeleton rounded-control bg-gray-4", className)}
+      className={cn("animate-skeleton rounded-control bg-element-hover", className)}
       {...props}
     />
   );

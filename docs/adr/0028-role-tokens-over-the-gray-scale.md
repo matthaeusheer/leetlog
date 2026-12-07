@@ -28,4 +28,4 @@ Status: accepted.
 ## Consequences
 
 - A new gray use needs a role, or a reason on the allowlist.
-- Retheming a role is one line in `tokens.css`.
+- Retheming a role is its lines in `tokens.css`: one per namespace, plus its variable in the light and dark blocks.

@@ -7,8 +7,8 @@ import { cn } from "@/lib/cn";
 export function Wordmark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" className={cn("size-4 shrink-0", className)} aria-hidden="true">
-      <rect x="1" y="1" width="14" height="14" rx="3" fill="var(--gray-12)" />
-      <path d="M5 4.5v7h6" stroke="var(--gray-1)" strokeWidth="1.75" fill="none" />
+      <rect x="1" y="1" width="14" height="14" rx="3" fill="var(--bg-inverse)" />
+      <path d="M5 4.5v7h6" stroke="var(--fg-inverse)" strokeWidth="1.75" fill="none" />
     </svg>
   );
 }

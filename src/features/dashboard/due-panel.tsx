@@ -12,9 +12,9 @@ function overdue(dueOn: string, today: string) {
 
 /** Problems whose redo date has come and that haven't been attempted since (handover §4.5). */
 export function DuePanel({ items, today }: { items: DueItem[]; today: string }) {
-  if (!items.length) return <p className="text-13 text-gray-11">Nothing to redo.</p>;
+  if (!items.length) return <p className="text-13 text-fg-muted">Nothing to redo.</p>;
   return (
-    <ul className="flex flex-col divide-y divide-gray-4">
+    <ul className="flex flex-col divide-y divide-line-faint">
       {items.map((item) => (
         <li key={item.id} className="flex h-10 items-center gap-3 text-13">
           <Link
@@ -31,7 +31,7 @@ export function DuePanel({ items, today }: { items: DueItem[]; today: string }) 
             </Chip>
           ) : null}
           <span
-            className="w-16 shrink-0 text-right text-12 text-gray-11 tabular-nums"
+            className="w-16 shrink-0 text-right text-12 text-fg-muted tabular-nums"
             title={`Redo due ${formatDate(item.dueOn)}`}
           >
             {overdue(item.dueOn, today)}

@@ -205,7 +205,7 @@ export function LibraryList({
 function LibraryCard({ item, onOpen }: { item: OverviewItem; onOpen: (slug: string) => void }) {
   const state = STATE_LABEL[item.state];
   return (
-    <article className="mb-4 flex break-inside-avoid flex-col gap-2 rounded-card border border-gray-6 p-4">
+    <article className="mb-4 flex break-inside-avoid flex-col gap-2 rounded-card border border-line p-4">
       <header className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 font-semibold text-16 tracking-tight">
           <Link
@@ -224,9 +224,9 @@ function LibraryCard({ item, onOpen }: { item: OverviewItem; onOpen: (slug: stri
         </h3>
         <Chip className="shrink-0">{KIND_LABEL[item.kind]}</Chip>
       </header>
-      <p className="text-13 text-gray-11">{item.summary}</p>
+      <p className="text-13 text-fg-muted">{item.summary}</p>
       {state ? (
-        <p className="flex items-center gap-1 text-12 text-gray-11">
+        <p className="flex items-center gap-1 text-12 text-fg-muted">
           {item.state === "added" || item.state === "newer" ? (
             <Check className="size-3" strokeWidth={1.5} aria-hidden="true" />
           ) : null}

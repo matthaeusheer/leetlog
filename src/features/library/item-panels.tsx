@@ -77,15 +77,15 @@ export function RelatedProblems({ label, related }: { label: string; related: Re
   return (
     <section aria-label={label} className="flex flex-col gap-1">
       <h3 className={SECTION_LABEL}>{label}</h3>
-      <ul className="flex flex-col divide-y divide-gray-6">
+      <ul className="flex flex-col divide-y divide-line">
         {related.map((problem) => (
           <li key={problem.number} className="flex items-center justify-between gap-3 py-2">
             <div className="flex min-w-0 flex-col">
-              <span className="truncate text-14 text-gray-12">
-                <span className="text-gray-11">{problem.number}. </span>
+              <span className="truncate text-14 text-fg">
+                <span className="text-fg-muted">{problem.number}. </span>
                 {problem.title}
               </span>
-              <span className="text-12 text-gray-11">
+              <span className="text-12 text-fg-muted">
                 {problem.attempts
                   ? `Attempted ${problem.attempts}x`
                   : problem.problemId
@@ -275,7 +275,7 @@ export function AdoptPanel({
             disabled={pending}
             onChange={(event) => setWhy(event.target.value)}
           />
-          <span className="self-end text-12 text-gray-11" aria-hidden="true">
+          <span className="self-end text-12 text-fg-muted" aria-hidden="true">
             {why.length}/{WHY_MAX_CHARS}
           </span>
         </div>
@@ -284,7 +284,7 @@ export function AdoptPanel({
           <fieldset className="flex flex-col gap-1">
             <legend className={SECTION_LABEL}>Link to your problems</legend>
             {linkable.map((problem) => (
-              <label key={problem.id} className="flex items-center gap-2 text-14 text-gray-12">
+              <label key={problem.id} className="flex items-center gap-2 text-14 text-fg">
                 <input
                   type="checkbox"
                   className="size-4 accent-accent"
@@ -321,7 +321,7 @@ export function AdoptPanel({
         }
         note={errorNote(`${fieldId}-error`, error)}
       >
-        <span className="text-13 text-gray-11">
+        <span className="text-13 text-fg-muted">
           {left === 0 && freeLabel
             ? `Next one frees up on ${freeLabel}`
             : `${left} of ${ADOPT_LIMIT} left this week`}

@@ -157,10 +157,10 @@ export function AttemptView({
       <AttemptSubmissions attemptId={id} />
 
       {demo ? null : (
-        <section className="flex items-center justify-between border-gray-6 border-t pt-4">
+        <section className="flex items-center justify-between border-line border-t pt-4">
           {confirmDelete ? (
             <>
-              <span className="text-13 text-gray-11">Delete this attempt?</span>
+              <span className="text-13 text-fg-muted">Delete this attempt?</span>
               <div className="flex gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
                   Cancel

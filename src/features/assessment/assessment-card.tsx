@@ -18,8 +18,8 @@ const REFRESH_MS = 10_000;
 /** One part of the Assessment: its name in a left column from `sm`, above it on a phone. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-2 border-gray-5 border-t py-4 sm:grid-cols-assessment sm:gap-6">
-      <h3 className="font-medium text-13 text-gray-12">{title}</h3>
+    <section className="grid gap-2 border-line-subtle border-t py-4 sm:grid-cols-assessment sm:gap-6">
+      <h3 className="font-medium text-13 text-fg">{title}</h3>
       <div className="min-w-0">{children}</div>
     </section>
   );
@@ -48,17 +48,17 @@ function ProblemList({
           key={problem.number}
           className="grid grid-cols-assessment-problem items-baseline gap-x-3"
         >
-          <span className="text-right text-gray-11 tabular-nums">{problem.number}</span>
+          <span className="text-right text-fg-muted tabular-nums">{problem.number}</span>
           <span className="flex min-w-0 flex-col">
             <a
               href={problemUrls[problem.number]}
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-gray-12 hover:underline"
+              className="font-medium text-fg hover:underline"
             >
               {problem.name}
             </a>
-            <span className="text-gray-11">{problem.why}</span>
+            <span className="text-fg-muted">{problem.why}</span>
           </span>
           <Chip
             appearance="text"
@@ -92,13 +92,13 @@ function Plan({
           {block.focus ? (
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <TopicChip name={block.focus.topic} hues={hues} />
-              <span className="text-gray-11">{block.focus.why}</span>
+              <span className="text-fg-muted">{block.focus.why}</span>
             </p>
           ) : labelled ? (
-            <p className="text-gray-11">Also</p>
+            <p className="text-fg-muted">Also</p>
           ) : null}
           {block.problems.length > 0 ? (
-            <div className={cn(labelled && "border-gray-5 border-l pl-3")}>
+            <div className={cn(labelled && "border-line-subtle border-l pl-3")}>
               <ProblemList problems={block.problems} problemUrls={problemUrls} />
             </div>
           ) : null}
@@ -117,7 +117,7 @@ function Topics({ report, hues }: { report: Report; hues: ReadonlyMap<string, Ti
           key={group.standing}
           className="grid items-start gap-x-3 gap-y-2 sm:grid-cols-assessment-topic"
         >
-          <span className="flex h-5 items-center text-12 text-gray-11">{group.label}</span>
+          <span className="flex h-5 items-center text-12 text-fg-muted">{group.label}</span>
           {group.standing === "untouched" ? (
             <div className="flex flex-wrap gap-2">
               {group.topics.map((topic) => (
@@ -134,7 +134,7 @@ function Topics({ report, hues }: { report: Report; hues: ReadonlyMap<string, Ti
                   <span className="min-w-0">
                     <TopicChip name={topic.topic} hues={hues} />
                   </span>
-                  <span className="text-gray-11">{topic.note}</span>
+                  <span className="text-fg-muted">{topic.note}</span>
                 </li>
               ))}
             </ul>
@@ -156,7 +156,7 @@ function ReportView({
 }) {
   return (
     <div className="flex flex-col text-13">
-      <p className="max-w-prose pb-4 text-15 text-gray-12">{report.summary}</p>
+      <p className="max-w-prose pb-4 text-15 text-fg">{report.summary}</p>
       <Section title="Plan">
         <Plan report={report} hues={hues} problemUrls={problemUrls} />
       </Section>
@@ -167,7 +167,7 @@ function ReportView({
       ) : null}
       {report.changes.length > 0 ? (
         <Section title="Since last time">
-          <ul className="flex flex-col gap-1 text-gray-11">
+          <ul className="flex flex-col gap-1 text-fg-muted">
             {report.changes.map((change) => (
               <li key={change}>{change}</li>
             ))}
@@ -224,7 +224,7 @@ export function AssessmentCard({
           <>
             Assessment
             {data.date ? (
-              <span className="ml-3 font-normal text-12 text-gray-11 tabular-nums">
+              <span className="ml-3 font-normal text-12 text-fg-muted tabular-nums">
                 Last updated {data.date}
               </span>
             ) : null}
@@ -233,7 +233,7 @@ export function AssessmentCard({
         action={
           <div className="flex items-center gap-3">
             {waiting && data.requestedAt ? (
-              <span className="text-13 text-gray-11 tabular-nums">since {data.requestedAt}</span>
+              <span className="text-13 text-fg-muted tabular-nums">since {data.requestedAt}</span>
             ) : null}
             <Button size="sm" onClick={update} disabled={busy} aria-busy={busy}>
               {busy ? "Updating…" : "Update"}
@@ -249,14 +249,14 @@ export function AssessmentCard({
             </p>
           ) : null}
           {data.goalChanged && !busy ? (
-            <p className="text-13 text-gray-11">Your goal changed since. Update to plan for it.</p>
+            <p className="text-13 text-fg-muted">Your goal changed since. Update to plan for it.</p>
           ) : null}
           {latest ? (
             <div key={latest.id} className="animate-fade-in">
               {latest.report ? (
                 <ReportView report={latest.report} hues={hues} problemUrls={data.problemUrls} />
               ) : (
-                <p className="text-14 text-gray-11">This Assessment can't be shown.</p>
+                <p className="text-14 text-fg-muted">This Assessment can't be shown.</p>
               )}
             </div>
           ) : null}

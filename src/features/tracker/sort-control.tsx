@@ -37,16 +37,16 @@ export function SortControl({ sort, onSort }: { sort: Sort; onSort: (sort: Sort)
   const standard = isDefaultSort(sort);
   const triggerRef = useRef<HTMLButtonElement>(null);
   return (
-    <div className="flex h-6 items-stretch overflow-hidden rounded-control border border-gray-6 text-12">
+    <div className="flex h-6 items-stretch overflow-hidden rounded-control border border-line text-12">
       {standard ? null : (
-        <span className="flex items-center border-gray-6 border-r bg-gray-2 px-2 text-gray-11">
+        <span className="flex items-center border-line border-r bg-surface px-2 text-fg-muted">
           Sort
         </span>
       )}
       <DropdownMenu>
         <DropdownMenuTrigger
           ref={triggerRef}
-          className="flex items-center gap-2 rounded-chip px-2 font-medium text-gray-12 hover:bg-gray-3 focus-visible:-outline-offset-2"
+          className="flex items-center gap-2 rounded-chip px-2 font-medium text-fg hover:bg-element focus-visible:-outline-offset-2"
         >
           {standard ? (
             <>
@@ -84,7 +84,7 @@ export function SortControl({ sort, onSort }: { sort: Sort; onSort: (sort: Sort)
             onSort(DEFAULT_SORT);
             triggerRef.current?.focus();
           }}
-          className="flex items-center border-gray-6 border-l px-1 text-gray-10 hover:bg-gray-3 hover:text-gray-12 focus-visible:-outline-offset-2"
+          className="flex items-center border-line border-l px-1 text-fg-subtle hover:bg-element hover:text-fg focus-visible:-outline-offset-2"
         >
           <X className="size-3" strokeWidth={1.5} />
         </button>

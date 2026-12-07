@@ -104,7 +104,7 @@ export function InlineInputCell({
           if (!passOn) event.stopPropagation();
         }}
         className={cn(
-          "h-full w-full min-w-0 bg-gray-1 px-cell text-13 tabular-nums",
+          "h-full w-full min-w-0 bg-canvas px-cell text-13 tabular-nums",
           cellRingClass,
           className,
         )}
@@ -128,7 +128,7 @@ export function InlineInputCell({
       className={cn(
         cellTriggerClass,
         "tabular-nums",
-        !value && "text-gray-9",
+        !value && "text-fg-faint",
         disabled && "cursor-not-allowed",
         className,
       )}
@@ -180,7 +180,7 @@ export function ReflectionCell({
         className={cn(
           cellTriggerClass,
           "data-[state=open]:ring-0",
-          value ? "text-gray-12" : "text-gray-9",
+          value ? "text-fg" : "text-fg-faint",
         )}
         onPointerEnter={preloadMarkdownEditor}
         onFocus={preloadMarkdownEditor}
@@ -207,7 +207,7 @@ export function ReflectionCell({
           }}
           placeholder="What did you learn?"
         />
-        {readOnly && <span className="px-3 pb-2 text-12 text-gray-10">{DEMO_DISABLED_HINT}</span>}
+        {readOnly && <span className="px-3 pb-2 text-12 text-fg-subtle">{DEMO_DISABLED_HINT}</span>}
       </PopoverContent>
     </Popover>
   );

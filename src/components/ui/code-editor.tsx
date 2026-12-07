@@ -17,8 +17,8 @@ export type CodeEditorProps = {
 
 /** The box: the code block's surface, the field's border and focus. */
 export const codeEditorBoxClass = cn(
-  "block overflow-hidden rounded-control border border-gray-6 bg-gray-2 font-mono text-16 sm:text-13",
-  "transition-colors duration-150 ease-out hover:border-gray-7",
+  "block overflow-hidden rounded-control border border-line bg-surface font-mono text-16 sm:text-13",
+  "transition-colors duration-150 ease-out hover:border-line-strong",
   "focus-within:border-accent focus-within:hover:border-accent",
 );
 
@@ -37,7 +37,7 @@ export function CodeEditorFallback({
         className,
       )}
     >
-      {value || <span className="text-gray-9">{placeholder}</span>}
+      {value || <span className="text-fg-faint">{placeholder}</span>}
     </pre>
   );
 }
@@ -59,7 +59,7 @@ export function CodeTextarea({
       aria-label={label}
       readOnly={readOnly}
       placeholder={placeholder}
-      className={cn("max-h-code-max min-h-code-min field-sizing-content bg-gray-2", className)}
+      className={cn("max-h-code-max min-h-code-min field-sizing-content bg-surface", className)}
       value={value}
       onChange={(event) => onChange?.(event.target.value)}
     />

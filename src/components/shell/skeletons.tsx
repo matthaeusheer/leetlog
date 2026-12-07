@@ -98,7 +98,7 @@ export function TrackerSkeleton() {
       <div className="flex flex-col gap-px">
         {Array.from({ length: 18 }, (_, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows
-          <Skeleton key={index} className="h-8 shrink-0 rounded-none bg-gray-3" />
+          <Skeleton key={index} className="h-8 shrink-0 rounded-none bg-element" />
         ))}
       </div>
     </ListPageSkeleton>

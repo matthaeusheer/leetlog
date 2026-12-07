@@ -31,10 +31,10 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
       {children}
       <A.Root open={options !== null} onOpenChange={(open) => !open && close(false)}>
         <A.Portal>
-          <A.Overlay className="fixed inset-0 z-50 animate-fade-in bg-gray-12/20 dark:bg-gray-1/60" />
-          <A.Content className="fixed top-16 left-1/2 z-50 flex w-full max-w-dialog -translate-x-1/2 animate-pop-in flex-col gap-3 rounded-card bg-gray-1 p-4 shadow-popover">
+          <A.Overlay className="fixed inset-0 z-50 animate-fade-in bg-inverse/20 dark:bg-canvas/60" />
+          <A.Content className="fixed top-16 left-1/2 z-50 flex w-full max-w-dialog -translate-x-1/2 animate-pop-in flex-col gap-3 rounded-card bg-canvas p-4 shadow-popover">
             <A.Title className="font-medium text-14">{options?.title}</A.Title>
-            <A.Description className="text-13 text-gray-11">
+            <A.Description className="text-13 text-fg-muted">
               {options?.description ?? "This cannot be undone."}
             </A.Description>
             <div className="flex justify-end gap-2 pt-2">

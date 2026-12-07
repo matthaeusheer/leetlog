@@ -221,10 +221,10 @@ function RemoveButton({
       type="button"
       aria-label={`Remove link to ${link.title}`}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center text-gray-10 hover:text-gray-12",
+        "inline-flex shrink-0 items-center justify-center text-fg-subtle hover:text-fg",
         touch
-          ? "-ml-2 h-full w-tap rounded-r-control focus-visible:-outline-offset-2 active:bg-gray-4"
-          : "mr-1 size-4 rounded-chip hover:bg-gray-4",
+          ? "-ml-2 h-full w-tap rounded-r-control focus-visible:-outline-offset-2 active:bg-element-hover"
+          : "mr-1 size-4 rounded-chip hover:bg-element-hover",
       )}
       onClick={() => state.remove(link)}
     >
@@ -310,7 +310,7 @@ function KindLinks({
 
   return (
     <section className="flex flex-col gap-1" aria-labelledby={labelId}>
-      <h3 id={labelId} className="font-medium text-12 text-gray-11">
+      <h3 id={labelId} className="font-medium text-12 text-fg-muted">
         {label}
       </h3>
       {group ? (
@@ -363,13 +363,13 @@ function SuggestedChip({
         type="button"
         aria-label={`Link suggested ${option.kind} ${option.title}`}
         className={cn(
-          "flex min-w-0 items-center gap-1 rounded-control border border-gray-7 border-dashed text-gray-11 outline-none hover:border-gray-9 hover:text-gray-12 focus-visible:ring-2 focus-visible:ring-accent",
-          touch ? "h-tap px-3 text-14 active:bg-gray-3" : "h-6 px-2 text-13",
+          "flex min-w-0 items-center gap-1 rounded-control border border-line-strong border-dashed text-fg-muted outline-none hover:border-gray-9 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent",
+          touch ? "h-tap px-3 text-14 active:bg-element" : "h-6 px-2 text-13",
         )}
         onClick={() => onPick(option)}
       >
         {number ? (
-          <span className="font-mono text-12 text-gray-10 tabular-nums">{number}</span>
+          <span className="font-mono text-12 text-fg-subtle tabular-nums">{number}</span>
         ) : null}
         <span className="truncate">{option.title}</span>
       </button>

@@ -32,8 +32,8 @@ export function LimitBar({ state }: { state: LimitState }) {
   const notice = limitNotice(state);
   if (!notice) return null;
   return (
-    <output className="flex flex-wrap items-center justify-between gap-3 border-gray-6 border-t bg-gray-2 px-4 py-2">
-      <p className="text-13 text-gray-11 tabular-nums">{notice}</p>
+    <output className="flex flex-wrap items-center justify-between gap-3 border-line border-t bg-surface px-4 py-2">
+      <p className="text-13 text-fg-muted tabular-nums">{notice}</p>
       <UpgradeLinks size="sm" />
     </output>
   );
@@ -60,7 +60,7 @@ export function LimitDialog({
         }
       >
         <div className="flex flex-col gap-4 p-4">
-          <p className="text-14 text-gray-11">{explanation(state)}</p>
+          <p className="text-14 text-fg-muted">{explanation(state)}</p>
           <UpgradeLinks />
         </div>
       </DialogContent>

@@ -299,12 +299,12 @@ export function Section<T>({
         >
           <ChevronDown
             className={cn(
-              "size-4 shrink-0 text-gray-10 transition-transform",
+              "size-4 shrink-0 text-fg-subtle transition-transform",
               !open && "-rotate-90",
             )}
             strokeWidth={1.5}
           />
-          <span className="font-semibold text-16 text-gray-12 tracking-tight">{name}</span>
+          <span className="font-semibold text-16 text-fg tracking-tight">{name}</span>
         </ListRow>
       </h2>
       {open ? <div className="gap-4 pt-4 lg:columns-2 2xl:columns-3">{children}</div> : null}

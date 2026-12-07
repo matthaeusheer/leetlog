@@ -37,7 +37,7 @@ export function ProblemName({
       {number || (align && digits > 0) ? (
         <span
           className={cn(
-            "shrink-0 text-right font-mono text-12 text-gray-10 tabular-nums",
+            "shrink-0 text-right font-mono text-12 text-fg-subtle tabular-nums",
             align && GUTTER[digits],
           )}
         >
