@@ -1,6 +1,6 @@
 # Production launch runbook
 
-Everything only you can do, in the order it has to happen. Tick the boxes here as you go; `docs/LAUNCH.md` stays the overall checklist (the item name is given in _italics_ after each step so you can find it there). Terms follow [`GLOSSARY.md`](../GLOSSARY.md).
+Everything only you can do, in the order it has to happen. Tick the boxes here as you go; `docs/LAUNCH.md` lists what is still open. Terms follow [`GLOSSARY.md`](../GLOSSARY.md).
 
 Dashboards change their labels now and then: steps name the page and the setting, not exact click paths.
 
