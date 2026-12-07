@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { DatePicker } from "@/components/ui/date-picker";
 import { fieldClass, Label } from "@/components/ui/input";
+import { ListRow } from "@/components/ui/list-row";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { ProblemName } from "@/components/ui/problem-name";
 import {
@@ -202,9 +203,6 @@ export function LogSheet({
   );
 }
 
-const rowClass =
-  "flex min-h-tap w-full items-center gap-2 px-4 text-left text-14 hover:bg-gray-2 focus-visible:-outline-offset-2 active:bg-gray-3";
-
 function PickStep({
   query,
   onQuery,
@@ -240,17 +238,13 @@ function PickStep({
     const count = attemptCounts.get(problem.id) ?? 0;
     return (
       <li key={problem.id}>
-        <button
-          type="button"
-          className={rowClass}
-          onClick={() => onPick({ kind: "existing", problem })}
-        >
+        <ListRow size="tap" onClick={() => onPick({ kind: "existing", problem })}>
           <ProblemName name={problem.name} number={problem.leetcode_number} className="flex-1" />
           <Difficulty value={problem.difficulty} />
           <span className="w-8 shrink-0 text-right text-12 text-gray-10 tabular-nums">
             {count ? `${count}×` : ""}
           </span>
-        </button>
+        </ListRow>
       </li>
     );
   };
@@ -259,11 +253,11 @@ function PickStep({
     if (hit.kind === "mine") return problemRow(hit.problem);
     return (
       <li key={hit.key}>
-        <button type="button" className={rowClass} onClick={() => pickHit(hit)}>
+        <ListRow size="tap" onClick={() => pickHit(hit)}>
           <ProblemName name={hit.title} number={hit.number} className="flex-1" />
           <Difficulty value={hit.entry.difficulty} />
           <span className="w-8 shrink-0" />
-        </button>
+        </ListRow>
       </li>
     );
   };
@@ -316,16 +310,15 @@ function PickStep({
         {hits.custom ? (
           <Group heading={hits.hits.length ? undefined : "No match"}>
             <li>
-              <button
-                type="button"
-                className={rowClass}
+              <ListRow
+                size="tap"
                 onClick={() =>
                   hits.custom && onPick({ kind: "new", name: hits.custom, entry: null })
                 }
               >
                 <Plus className="size-4 shrink-0 text-gray-10" strokeWidth={1.5} />
                 <span className="truncate">Add “{hits.custom}” as a custom problem</span>
-              </button>
+              </ListRow>
             </li>
           </Group>
         ) : null}
