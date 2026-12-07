@@ -553,6 +553,7 @@ export type Database = {
           current_period_end: string | null
           is_demo: boolean
           interview_goal: string | null
+          annotations: Json
           last_imports: Json
           plan: string
           progress_goal: string
@@ -570,6 +571,7 @@ export type Database = {
           current_period_end?: string | null
           is_demo?: boolean
           interview_goal?: string | null
+          annotations?: Json
           last_imports?: Json
           plan?: string
           progress_goal?: string
@@ -587,6 +589,7 @@ export type Database = {
           current_period_end?: string | null
           is_demo?: boolean
           interview_goal?: string | null
+          annotations?: Json
           last_imports?: Json
           plan?: string
           progress_goal?: string

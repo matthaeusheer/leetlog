@@ -33,12 +33,20 @@ The Problem ("My First Problem", or "First Sample Problem" before the rename) th
 _Avoid_: Starter problem, tutorial problem, onboarding problem
 
 **Get-started banner**:
-The orange-tinted strip above an empty Dashboard while the user has no Problem: "Welcome to LeetLog!", then "Create your first log", "Write a template", "Add a pattern". "Create your first log" is spotlit on every visit; each action starts a Spotlight toward that page. Never in the Demo.
+The orange-tinted strip above an empty Dashboard while the user has no Problem: "Welcome to LeetLog!", then "Create your first log", "Import from LeetCode / NeetCode", "Write a template", "Add a pattern". "Create your first log" and the Import action are spotlit on every visit; the Import action opens the Import page, each other action starts a Spotlight toward its page. Never in the Demo.
 _Avoid_: Welcome card, onboarding
 
 **Spotlight**:
-The landing lamp's warm, drifting, breathing glow round one control for a few seconds (outside a solid button, just inside a nav item), the rest of the page dimmed for the first two seconds, pointing at the next step toward the first Problem: "Create your first log" on every visit to the empty Dashboard, the nav item a Get-started banner action names, then that page's create button ("Log attempt" on every Tracker visit while the user has no Problem). Then once, the moment the first Problem is saved: the Dashboard nav item. Stops at once when its control is used. Otherwise ends when the user has a Problem. Never in the Demo.
+The landing lamp's warm, drifting, breathing glow round one control for a few seconds (outside a solid button, just inside a nav item), the rest of the page dimmed for the first two seconds, pointing at the next step toward the first Problem: "Create your first log" and "Import from LeetCode / NeetCode" on every visit to the empty Dashboard, the nav item a Get-started banner action names, then that page's create button ("Log attempt" on every Tracker visit while the user has no Problem). Then once, the moment the first Problem is saved: the Dashboard nav item. Stops at once when its control is used. Otherwise ends when the user has a Problem. Never in the Demo.
 _Avoid_: First-run hint (old name), tour, coach mark, beam
+
+**Import**:
+Bringing a user's past LeetCode and NeetCode history into LeetLog: the Extension reads it, the Import page shows what is new, and the chosen Problems, Attempts (one per Problem and day, no minutes, no redo date) and Submissions are saved. Past the Problem limit; running it again brings in only what's new. Started from the Get-started banner, the Import Annotation or Settings → Import.
+_Avoid_: Sync, migration, backfill
+
+**Annotation**:
+A small, dismissible one-off offer card at the bottom right of a page, out of the way and never taking focus: an action, "Maybe later" (gone for the rest of the day), "Don't show again", and a link to where it is laid out in full. The choice is saved for every device. At most one at a time; never in the Demo. The first: the Import offer on the Dashboard for users with Problems who never imported.
+_Avoid_: Popup, toast, coach mark, banner
 
 **Heatmap**:
 The dashboard's activity grid: one square per day of a chosen calendar year, grouped in a block per month, coloured by how many Attempts happened that day. Month names are centred over their block, and the header holds only the year dropdown (no statistics: those live on the progress card). Hovering a day lists the Problems attempted (up to 5, then "...").

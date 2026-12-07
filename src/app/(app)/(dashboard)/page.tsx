@@ -9,8 +9,10 @@ import { type DashboardData, loadDashboard } from "@/features/dashboard/queries"
 import { Recent } from "@/features/dashboard/recent";
 import { SolveTimeChart } from "@/features/dashboard/solve-time-chart";
 import { TopicCoverage } from "@/features/dashboard/topic-coverage";
+import { ImportAnnotation } from "@/features/import/import-annotation";
 import { InvestmentCard } from "@/features/investment/investment-card";
 import { loadSkills, type SkillsData } from "@/features/investment/queries";
+import { annotationToShow, readAnnotations, readLastImports } from "@/lib/annotations";
 import { showGetStartedBanner } from "@/lib/spotlight";
 import { activeDaysInYear, currentStreak, longestStreak } from "@/lib/stats";
 import { requireUser } from "@/lib/supabase/server";
@@ -19,13 +21,25 @@ import { viewerToday } from "@/lib/timezone";
 const days = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
 
 export default async function DashboardPage() {
-  const { supabase, kind } = await requireUser();
+  const { supabase, user, kind } = await requireUser();
   const demo = kind === "demo";
   const today = await viewerToday();
-  const [data, skills] = await Promise.all([
+  const [data, skills, { data: profile }] = await Promise.all([
     loadDashboard(supabase, today),
     loadSkills(supabase, today),
+    supabase
+      .from("profiles")
+      .select("annotations, last_imports")
+      .eq("user_id", user.id)
+      .maybeSingle(),
   ]);
+  const annotation = annotationToShow({
+    problemCount: data.problemCount,
+    imported: Object.keys(readLastImports(profile?.last_imports)).length > 0,
+    annotations: readAnnotations(profile?.annotations),
+    today,
+    demo,
+  });
 
   return (
     <PageColumn>
@@ -44,6 +58,7 @@ export default async function DashboardPage() {
         ) : null}
         <Panels data={data} skills={skills} today={today} demo={demo} />
       </div>
+      {annotation === "import" ? <ImportAnnotation /> : null}
     </PageColumn>
   );
 }
