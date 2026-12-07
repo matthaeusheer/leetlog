@@ -216,11 +216,12 @@ export function AgentChat({ signedIn }: { signedIn: boolean }) {
       <LandingContainer className="grid gap-8 lg:grid-cols-3 lg:items-center lg:gap-12">
         <div className="flex flex-col gap-2">
           <h2 id="agents-title" className="font-semibold text-20 text-gray-12 tracking-tight">
-            Think it through with your agent
+            LeetLog MCP Server
           </h2>
           <p className="max-w-prose text-16 text-gray-11">
-            LeetLog has an MCP server. Connect Claude or any other MCP agent: it reads your
-            templates, talks them through with you and saves what you learned.{" "}
+            <span className="font-medium text-gray-12">Think it through with your agent.</span>{" "}
+            Connect Claude or any other MCP agent: it reads your templates, talks them through with
+            you and saves what you learned.{" "}
             <a
               href={setupHref(SETUP_CARDS.connectAgent, signedIn)}
               className="text-gray-12 underline underline-offset-2 hover:text-accent-text"

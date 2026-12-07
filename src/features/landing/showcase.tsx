@@ -3,15 +3,10 @@
 import Image from "next/image";
 import * as React from "react";
 import { cn } from "@/lib/cn";
+import { CarouselDots } from "./carousel-dots";
 import { LandingContainer } from "./landing-container";
 import { useOnScreen, usePrefersReducedMotion } from "./motion";
-import {
-  keyIndex,
-  nextIndex,
-  SHOWCASE_INTERVAL_MS,
-  SHOWCASE_QUOTE,
-  SHOWCASE_VIEWS,
-} from "./showcase-data";
+import { nextIndex, SHOWCASE_INTERVAL_MS, SHOWCASE_QUOTE, SHOWCASE_VIEWS } from "./showcase-data";
 
 /** The frame's widest: the 75rem column minus 2 × 2rem gutter (narrower on short screens). */
 const MEDIA_SIZES = "(min-width: 75rem) 71rem, 100vw";
@@ -57,7 +52,6 @@ export function Showcase() {
   const [active, setActive] = React.useState(0);
   const [held, setHeld] = React.useState(false);
   const sectionRef = React.useRef<HTMLDivElement>(null);
-  const tabRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const onScreen = useOnScreen(sectionRef);
   const reduced = usePrefersReducedMotion();
   const turning = onScreen && !held && !reduced;
@@ -73,14 +67,6 @@ export function Showcase() {
     );
     return () => window.clearTimeout(timer);
   }, [turning, active, count]);
-
-  function onTabKeyDown(event: React.KeyboardEvent, index: number) {
-    const target = keyIndex(event.key, index, count);
-    if (target === null) return;
-    event.preventDefault();
-    setActive(target);
-    tabRefs.current[target]?.focus();
-  }
 
   return (
     <section id="product-shot" aria-label="Product tour" className="py-16">
@@ -121,34 +107,14 @@ export function Showcase() {
               ))}
             </div>
           </BrowserFrame>
-          <div role="tablist" aria-label="Product views" className="mt-4 flex justify-center">
-            {SHOWCASE_VIEWS.map((view, index) => (
-              <button
-                key={view.id}
-                ref={(element) => {
-                  tabRefs.current[index] = element;
-                }}
-                id={`showcase-tab-${view.id}`}
-                type="button"
-                role="tab"
-                aria-selected={index === active}
-                aria-controls={`showcase-panel-${view.id}`}
-                aria-label={`Show the ${view.label}`}
-                tabIndex={index === active ? 0 : -1}
-                onClick={() => setActive(index)}
-                onKeyDown={(event) => onTabKeyDown(event, index)}
-                className="group flex size-8 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-gray-12 focus-visible:outline-offset-2"
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "size-2 rounded-full transition-colors group-hover:bg-gray-11",
-                    index === active ? "bg-gray-12" : "bg-gray-7",
-                  )}
-                />
-              </button>
-            ))}
-          </div>
+          <CarouselDots
+            idPrefix="showcase"
+            slides={SHOWCASE_VIEWS}
+            active={active}
+            onChange={setActive}
+            label="Product views"
+            className="mt-4"
+          />
         </div>
         <figure className="mx-auto mt-10 max-w-prose text-center">
           <blockquote className="text-balance font-medium text-20 text-gray-12 tracking-tight">
