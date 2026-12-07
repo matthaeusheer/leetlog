@@ -45,7 +45,8 @@ export function manifest({ leetlogUrl, version }: { leetlogUrl: string; version:
       default_icon: icons,
     },
     background: { service_worker: "background.js", type: "module" },
-    permissions: ["storage"],
+    // scripting: the Import bridge in LeetLog tabs open at install or update (open-tabs.ts).
+    permissions: ["storage", "scripting"],
     host_permissions: [`${leetlog}/*`, ...SITES],
     // On the whole site: both are single-page apps, so a problem is often reached from a list
     // without a page load. The scripts act on `/problems/<slug>` paths only.

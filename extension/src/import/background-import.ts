@@ -12,6 +12,7 @@ import { PROBLEM_TABLE } from "../problem-table/lookup";
 import { SITE_ORIGINS } from "../sites";
 import { historyCache } from "./history-cache";
 import { importer, type LeetcodeTab, type NeetcodeTab } from "./importer";
+import { bridgeOpenTabs } from "./open-tabs";
 import { IMPORT_PORT, type ImportNews } from "./page-bridge";
 import { TAB_ANSWER_MS, type TabFetch, withinTime } from "./tab-fetch";
 
@@ -108,14 +109,20 @@ export function installImport(leetlogOrigin: string) {
       site === "leetcode" ? PROBLEM_TABLE.byLeetcodeSlug(slug) : PROBLEM_TABLE.byNeetcodeSlug(slug),
   });
 
-  // Installed or updated while the Import page is open: the page can't reach this version until
-  // it reloads (content scripts only start in pages loaded after), so reload it for the user.
-  // `tabs.query` matches LeetLog's URLs through its host permission; reloading needs none.
-  chrome.runtime.onInstalled.addListener(async () => {
-    const tabs = await chrome.tabs.query({ url: `${leetlogOrigin}/import*` }).catch(() => []);
-    for (const tab of tabs)
-      if (tab.id !== undefined) await chrome.tabs.reload(tab.id).catch(() => {});
-  });
+  // Installed or updated while LeetLog is open (any page: Import is often reached from Settings
+  // without a load): start the Import bridge in those tabs, no reload (`open-tabs.ts`).
+  chrome.runtime.onInstalled.addListener(({ reason }) =>
+    bridgeOpenTabs(
+      {
+        query: (url) => chrome.tabs.query({ url }),
+        inject: async (tabId) => {
+          await chrome.scripting.executeScript({ target: { tabId }, files: ["import-bridge.js"] });
+        },
+      },
+      leetlogOrigin,
+      reason,
+    ),
+  );
 
   chrome.runtime.onConnect.addListener((port) => {
     // Only this Extension's content script on LeetLog's own origin.

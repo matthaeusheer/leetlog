@@ -48,7 +48,7 @@
 | NeetCode token | `extension/src/import/neetcode-token.ts` (pure), `page/firebase-store.ts` | Detector captures; neetcode.io content script keeps (memory) |
 | Import cache | `extension/src/import/history-cache.ts` | Background, `chrome.storage.local`, per site |
 
-Permissions: `storage`; hosts `leetcode.com`, `neetcode.io`, the `LEETLOG_URL` origin. No `tabs`, `scripting`, `cookies`, `<all_urls>`.
+Permissions: `storage`, `scripting` (only into its hosts: the Import bridge in LeetLog tabs open at install or update, no reload); hosts `leetcode.com`, `neetcode.io`, the `LEETLOG_URL` origin. No `tabs`, `cookies`, `<all_urls>`.
 
 - Import tabs without `tabs`: `tabs.query({url})` matches via the sites' host permissions; `tabs.create`, `tabs.remove`, `tabs.sendMessage` need none.
 
@@ -266,7 +266,7 @@ sequenceDiagram
 | No panel on accept | Saved today already; or tab opened before install/reload → reload the tab |
 | LeetCode changed its API | Detector sees nothing, or Submissions miss fields → record new submit/check answers in `submissions.test.ts`, adapt `submissions.ts` |
 | Wrong problem or no number | Not in the table, GraphQL failed → regenerate the table; pick the Problem in the popup |
-| /import: "Import needs the Browser Extension" | Extension built for another LeetLog origin, or loaded unpacked over an open `/import` from an older build → reload the page |
+| /import: "Import needs the Browser Extension" | Extension built for another LeetLog origin → install that site's copy. A build before `scripting` (installed while LeetLog was open) → reload the page |
 | Test keeps asking for the Extension | Installed copy is for another site (Chrome shows its name: `leetlog.dev` vs `leetlog.dev (test.leetlog.dev)`) → install the copy from that site's Settings |
 | Import: "waiting for the site…" for minutes | The site asked to slow down: 60 s per wait, up to 3 per call, then `slowed` with Retry |
 | Import: LeetCode "failed" | No leetcode.com tab could be opened or answered (e.g. a bot check) → open leetcode.com, then Retry |

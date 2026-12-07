@@ -8,7 +8,7 @@ describe("the Extension's manifest", () => {
       manifest_version: 3,
       name: "leetlog.dev (localhost:3312)",
       version: "0.1.0",
-      permissions: ["storage"],
+      permissions: ["storage", "scripting"],
       host_permissions: [
         "http://localhost:3312/*",
         "https://leetcode.com/*",
@@ -19,10 +19,12 @@ describe("the Extension's manifest", () => {
     });
   });
 
-  it("asks for no permission beyond storage and its hosts", () => {
+  it("asks for no permission beyond storage, scripting into its own hosts, and its hosts", () => {
     const built = manifest({ leetlogUrl: "https://leetlog.dev", version: "0.1.0" });
-    expect(built.permissions).toEqual(["storage"]);
-    expect(JSON.stringify(built)).not.toMatch(/<all_urls>|"tabs"|"scripting"|"cookies"/);
+    // scripting reaches only the host permissions below (no warning of its own): it starts the
+    // Import bridge in LeetLog tabs open at install, instead of reloading them.
+    expect(built.permissions).toEqual(["storage", "scripting"]);
+    expect(JSON.stringify(built)).not.toMatch(/<all_urls>|"tabs"|"cookies"/);
   });
 
   it("watches submissions on LeetCode and NeetCode, answers the Import page on LeetLog", () => {
