@@ -36,7 +36,7 @@ import type { Tint } from "@/lib/tints";
 import { previewImport, runImport } from "./actions";
 import type { DevBridgeMode } from "./dev-bridge";
 import { ImportFilterBar } from "./import-filter-bar";
-import { useStuckToBottom } from "./use-stuck";
+import { useStuckToBottom } from "./use-stuck-to-bottom";
 
 const SITE_NAME: Record<ProblemSite, string> = { leetcode: "LeetCode", neetcode: "NeetCode" };
 const LOG_IN: Record<ProblemSite, string> = {
@@ -311,7 +311,7 @@ export function ImportPage({
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [existingOpen, setExistingOpen] = useState(false);
   // The footer's top line shows only while rows scroll under it.
-  const { sentinel: footerSentinel, stuck: footerStuck } = useStuckToBottom();
+  const { sentinelRef: footerSentinelRef, stuck: footerStuck } = useStuckToBottom();
   const rowsRef = useRef<ReviewProblem[]>([]);
   const chosenRef = useRef<Chosen>(chosen);
   chosenRef.current = chosen;
@@ -650,7 +650,7 @@ export function ImportPage({
             </div>
           </div>
           {/* At the footer's natural place: off screen while rows scroll under the footer. */}
-          <div ref={footerSentinel} aria-hidden />
+          <div ref={footerSentinelRef} aria-hidden />
         </>
       )}
     </PageColumn>
