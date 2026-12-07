@@ -52,8 +52,8 @@ Not secret, but stored next to the secrets. The email lists are personal data: k
 | Name | Value | Stored in |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The Supabase project's URL and publishable key | Vercel Production and Preview |
-| `NEXT_PUBLIC_SITE_URL` | `https://leetlog-prod.vercel.app` / `https://leetlog-test.vercel.app` | Vercel Production / Preview |
-| `ALLOWED_EMAILS` | Owner and beta testers | Vercel Production only |
+| `NEXT_PUBLIC_SITE_URL` | `https://leetlog.dev` / `https://test.leetlog.dev` | Vercel Production / Preview |
+| `ALLOWED_EMAILS` | Unset (open sign-ups); only an emergency stop | nowhere |
 | `ADMIN_EMAILS` | Owner | Vercel Production and Preview |
 | `DEMO_ENABLED`, `DEMO_USER_EMAIL` | `true`, `demo@leetlog.dev` | Vercel; the email also in the GitHub Environments |
 | `NEXT_PUBLIC_DEV_LOGIN` | `true` | Vercel Preview only, never Production |

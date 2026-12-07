@@ -32,8 +32,8 @@ Database roles: `anon` has no table privileges, `authenticated` gets select/inse
 | Gate | Test (`leetlog-test.vercel.app`) | Production (`leetlog-prod.vercel.app`) |
 |---|---|---|
 | Vercel login (Deployment Protection) | yes: Vercel team members only | no |
-| Google consent screen in Testing mode | test users only | test users only |
-| `ALLOWED_EMAILS` | not set: everyone past the gates above | owner and beta testers; others see "not invited" |
+| Google consent screen | Testing mode: test users only | must be published (In production), or only test users get past Google |
+| `ALLOWED_EMAILS` | not set: everyone past the gates above | not set: anyone can sign in (set it to your own address only as an emergency stop) |
 | Persona sign-in form (`NEXT_PUBLIC_DEV_LOGIN`) | yes | never |
 
 `ALLOWED_EMAILS` only guards the UI. A signed-in user calling the API directly is stopped by RLS, which is the real boundary.
@@ -56,12 +56,6 @@ gh api -X PUT repos/matthaeusheer/leetlog/interaction-limits -f limit=collaborat
 gh api -X PUT repos/matthaeusheer/leetlog/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors
 gh api repos/matthaeusheer/leetlog/interaction-limits --jq .expires_at   # renewal date
 ```
-
-## Add or remove a beta tester
-
-1. Add or remove their Google address in `BETA_TESTER_EMAILS` (agent VM, `~/leetlog-secrets.env`); the agent rebuilds `ALLOWED_EMAILS` on Vercel Production from `ADMIN_EMAIL` and that list.
-2. Google Cloud, Google Auth Platform, Audience, Test users: add or remove the same address.
-3. Publish a release: Vercel reads `ALLOWED_EMAILS` at deploy time.
 
 ## Sign-in
 
