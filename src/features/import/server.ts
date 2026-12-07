@@ -25,7 +25,11 @@ export async function loadExisting(supabase: ServerClient): Promise<ExistingData
       supabase.from("problems").select("id, name, leetcode_number").order("id").range(from, to),
     ),
     all((from, to) =>
-      supabase.from("attempts").select("id, problem_id, attempted_on").order("id").range(from, to),
+      supabase
+        .from("attempts")
+        .select("id, problem_id, attempted_on, solved")
+        .order("id")
+        .range(from, to),
     ),
     all((from, to) =>
       supabase

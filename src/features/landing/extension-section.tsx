@@ -8,7 +8,7 @@ import { fieldClass, Label } from "@/components/ui/input";
 import { ProblemName } from "@/components/ui/problem-name";
 import { SETUP_CARDS, setupHref } from "@/features/settings/setup-links";
 import { cn } from "@/lib/cn";
-import { difficultyTint, SOLVE_STATUSES, solveTint } from "@/lib/enums";
+import { difficultyTint, LOGGED_SOLVE_STATUSES, solveTint } from "@/lib/enums";
 import { TINT, tintStyle } from "@/lib/tints";
 import { CarouselDots } from "./carousel-dots";
 import {
@@ -153,7 +153,7 @@ function LogPanel() {
         </div>
         <Field label="Solved?">
           <div className="grid grid-cols-2 gap-2">
-            {SOLVE_STATUSES.map((status) => (
+            {LOGGED_SOLVE_STATUSES.map((status) => (
               <div
                 key={status}
                 className={cn(

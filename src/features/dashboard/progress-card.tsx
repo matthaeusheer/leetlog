@@ -48,6 +48,7 @@ export function ProgressCard({
         difficulty,
         clean: 0,
         assisted: 0,
+        imported: 0,
         total: 0,
       },
   );
@@ -67,6 +68,7 @@ export function ProgressCard({
       to: from + span,
       clean: from + (row.clean / row.total) * span,
       assisted: from + ((row.clean + row.assisted) / row.total) * span,
+      imported: from + ((row.clean + row.assisted + (row.imported ?? 0)) / row.total) * span,
     };
   });
   const focus = rows.find((row) => row.difficulty === active);
@@ -112,7 +114,7 @@ export function ProgressCard({
               strokeLinecap="round"
             />
           ) : null}
-          {segments.map(({ row, from, to, clean, assisted }) => {
+          {segments.map(({ row, from, to, clean, assisted, imported }) => {
             const tint = difficultyTint[row.difficulty];
             const dim = active !== null && active !== row.difficulty;
             return (
@@ -130,6 +132,16 @@ export function ProgressCard({
                   strokeWidth={STROKE}
                   strokeLinecap="round"
                 />
+                {/* Imported: the history, in gray; not counted as solved (how is unknown). */}
+                {(row.imported ?? 0) > 0 ? (
+                  <path
+                    d={arc(from, Math.max(imported, from + 0.5))}
+                    fill="none"
+                    stroke="var(--gray-8)"
+                    strokeWidth={STROKE}
+                    strokeLinecap="round"
+                  />
+                ) : null}
                 {row.clean + row.assisted > 0 ? (
                   <path
                     d={arc(from, Math.max(assisted, from + 0.5))}

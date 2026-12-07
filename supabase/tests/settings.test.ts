@@ -141,7 +141,32 @@ describe("progress goal and dashboard_stats", () => {
     await user.client.from("attempts").insert({ problem_id: on?.id as string, solved: "Yes" });
     const { data } = await user.client.rpc("dashboard_stats");
     const stats = data as { solved: { difficulty: string; clean: number; total: number }[] };
-    expect(stats.solved).toEqual([{ difficulty: "Easy", clean: 1, assisted: 0, total: 1 }]);
+    expect(stats.solved).toEqual([
+      { difficulty: "Easy", clean: 1, assisted: 0, imported: 0, total: 1 },
+    ]);
+  });
+
+  it("counts an Imported Problem apart, below any solve of the user's own", async () => {
+    const user = await createUser();
+    const { data: problems } = await user.client
+      .from("problems")
+      .insert([
+        { name: "Two Sum", leetcode_number: 1, difficulty: "Easy" },
+        { name: "Contains Duplicate", leetcode_number: 217, difficulty: "Easy" },
+      ])
+      .select("id, leetcode_number");
+    const id = (n: number) => problems?.find((p) => p.leetcode_number === n)?.id as string;
+    await user.client.from("attempts").insert([
+      { problem_id: id(1), solved: "Imported", attempted_on: "2026-08-04" },
+      { problem_id: id(217), solved: "Imported", attempted_on: "2026-08-04" },
+      { problem_id: id(217), solved: "With hints", attempted_on: "2026-12-06" },
+    ]);
+    const { data } = await user.client.rpc("dashboard_stats");
+    const stats = data as { solved: unknown[]; topics: { imported: number }[] };
+    expect(stats.solved).toEqual([
+      { difficulty: "Easy", clean: 0, assisted: 1, imported: 1, total: 2 },
+    ]);
+    expect(stats.topics.every((topic) => typeof topic.imported === "number")).toBe(true);
   });
 
   it("reports the leetcode goal when chosen", async () => {

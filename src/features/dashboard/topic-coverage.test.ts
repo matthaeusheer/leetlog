@@ -12,6 +12,7 @@ const topics = (count: number): Topic[] =>
     position: index,
     clean: 1,
     assisted: 0,
+    imported: 0,
     total: 4,
   }));
 

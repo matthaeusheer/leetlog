@@ -12,6 +12,8 @@ export type SolvedByDifficulty = {
   difficulty: Difficulty;
   clean: number;
   assisted: number;
+  /** Problems whose best Attempt is Imported: solved on the site, how is unknown. */
+  imported: number;
   total: number;
 };
 export type TopicCoverage = {
@@ -21,6 +23,7 @@ export type TopicCoverage = {
   position: number;
   clean: number;
   assisted: number;
+  imported: number;
   total: number;
 };
 export type DueItem = {

@@ -294,9 +294,13 @@ function ProblemRow({
                 <span className="w-col-xs whitespace-nowrap text-fg tabular-nums">
                   {formatDay(attempt.day)}
                 </span>
-                <Chip appearance="dot" tint={solveTint[attempt.solved]} className="w-col-xs">
-                  {attempt.solved}
-                </Chip>
+                <span className="w-col-xs">
+                  {attempt.solved ? (
+                    <Chip appearance="dot" tint={solveTint[attempt.solved]}>
+                      {attempt.solved}
+                    </Chip>
+                  ) : null}
+                </span>
                 <span className="flex gap-1">
                   {attempt.sites.map((site) => (
                     <SiteMark key={site} site={site} />
@@ -607,6 +611,13 @@ export function ImportPage({
             summary={isFiltering(filters) ? `${shown.length} of ${fresh.length}` : null}
             className="mb-3"
           />
+          <p className="mb-3 flex flex-wrap items-center gap-x-1 text-13 text-fg-muted">
+            Solved days come in as
+            <Chip appearance="dot" tint={solveTint.Imported}>
+              Imported
+            </Chip>
+            without Minutes: hints and time are not on LeetCode or NeetCode.
+          </p>
           <Card>
             <div className="flex h-10 items-center gap-3 border-line border-b bg-surface px-4 text-12 text-fg-muted">
               <Checkbox

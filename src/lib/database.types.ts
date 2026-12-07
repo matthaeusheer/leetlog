@@ -949,7 +949,7 @@ export type Database = {
     Enums: {
       difficulty: "Easy" | "Medium" | "Hard"
       entity_kind: "problem" | "template" | "pattern" | "topic"
-      solve_status: "Yes" | "With hints" | "With solutions" | "No"
+      solve_status: "Yes" | "With hints" | "With solutions" | "Imported" | "No"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1082,7 +1082,7 @@ export const Constants = {
     Enums: {
       difficulty: ["Easy", "Medium", "Hard"],
       entity_kind: ["problem", "template", "pattern", "topic"],
-      solve_status: ["Yes", "With hints", "With solutions", "No"],
+      solve_status: ["Yes", "With hints", "With solutions", "Imported", "No"],
     },
   },
 } as const

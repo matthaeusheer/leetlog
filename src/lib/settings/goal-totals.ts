@@ -12,7 +12,13 @@ for (const problem of NEETCODE_150) {
   NEETCODE_TOPIC_TOTALS[problem.topic] = (NEETCODE_TOPIC_TOTALS[problem.topic] ?? 0) + 1;
 }
 
-type Solved = { difficulty: Difficulty; clean: number; assisted: number; total: number };
+type Solved = {
+  difficulty: Difficulty;
+  clean: number;
+  assisted: number;
+  imported?: number;
+  total: number;
+};
 
 /**
  * The per-difficulty rows measured against the goal in effect. The database
@@ -24,7 +30,14 @@ export function applyGoalTotals<T extends Solved>(rows: T[], goal: ProgressGoal)
   const totals = goal === "leetcode" ? LEETCODE_TOTALS : NEETCODE_TOTALS;
   return (["Easy", "Medium", "Hard"] as const).map((difficulty) => {
     const row = rows.find((candidate) => candidate.difficulty === difficulty);
-    return { clean: 0, assisted: 0, ...row, difficulty, total: totals[difficulty] } as T;
+    return {
+      clean: 0,
+      assisted: 0,
+      imported: 0,
+      ...row,
+      difficulty,
+      total: totals[difficulty],
+    } as T;
   });
 }
 

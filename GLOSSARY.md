@@ -41,8 +41,11 @@ The landing lamp's warm, drifting, breathing glow round one control for a few se
 _Avoid_: First-run hint (old name), tour, coach mark, beam
 
 **Import**:
-Bringing a user's past LeetCode and NeetCode history into LeetLog: the Extension reads it, the Import page shows what is new, and the chosen Problems, Attempts (one per Problem and day, no minutes, no redo date) and Submissions are saved. Past the Problem limit; running it again brings in only what's new. Started from the Get-started banner, the Import Annotation or Settings → Import.
+Bringing a user's past LeetCode and NeetCode history into LeetLog: the Extension reads it, the Import page shows what is new, and the chosen Problems, Attempts (one per Problem and day, Solved? Imported or No, no minutes, no redo date) and Submissions are saved. A day already in LeetLog keeps the user's own Attempt and only gains its missing Submissions. Past the Problem limit; running it again brings in only what's new. Started from the Get-started banner, the Import Annotation or Settings → Import.
 _Avoid_: Sync, migration, backfill
+
+**Imported** (Solved?):
+The gray Solved? an Import gives a day with an Accepted Submission: solved on the site, with hints or a solution unknown. Never counted as solved on the Dashboard (a gray segment of its own); not offered when logging. The user may change it in the Tracker.
 
 **Annotation**:
 A small, dismissible one-off offer card at the bottom right of a page, out of the way and never taking focus: an action, "Maybe later" (gone for the rest of the day), "Don't show again", and a link to where it is laid out in full. The choice is saved for every device. At most one at a time; never in the Demo. The first: the Import offer on the Dashboard for users with Problems who never imported.
