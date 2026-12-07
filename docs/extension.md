@@ -1,6 +1,6 @@
 # Extension (leetlog.dev)
 
-- The [Extension](../GLOSSARY.md#extension) for Chrome and Brave: logs Attempts from LeetCode and NeetCode problem pages; reads the LeetCode history for the [Import](../GLOSSARY.md#import) page.
+- The [Extension](../GLOSSARY.md#extension) for Chrome and Brave: logs Attempts from LeetCode and NeetCode problem pages; reads the LeetCode and NeetCode history for the [Import](../GLOSSARY.md#import) page.
 - Signed in = the browser is logged in to LeetLog ([ADR 0018](adr/0018-extension-signs-in-with-the-site-session.md)).
 - Design record: [specs/browser-extension-grill.md](specs/browser-extension-grill.md).
 
@@ -42,13 +42,14 @@
 | Submissions not yet sent | `extension/src/submission-buffer.ts` | Background, `chrome.storage.session` |
 | Problem table | `extension/src/data/problem-table.json` | Content script, panel, background (Import) |
 | Import bridge | `extension/src/import/bridge-content.ts` (`page-bridge.ts` pure) | LeetLog origin, whole site: isolated world |
-| Import read | `extension/src/import/importer.ts`, `leetcode-reader.ts` (pure) | Background |
-| Import fetch | `extension/src/import/tab-fetch.ts` | Content script, leetcode.com only |
-| Import cache | `extension/src/import/history-cache.ts` | Background, `chrome.storage.local` |
+| Import read | `extension/src/import/importer.ts`, `leetcode-reader.ts`, `neetcode-reader.ts` (pure) | Background |
+| Import fetch | `extension/src/import/tab-fetch.ts` | Content script, leetcode.com and neetcode.io |
+| NeetCode token | `extension/src/import/neetcode-token.ts` (pure), `page/firebase-store.ts` | Detector captures; neetcode.io content script keeps (memory) |
+| Import cache | `extension/src/import/history-cache.ts` | Background, `chrome.storage.local`, per site |
 
 Permissions: `storage`; hosts `leetcode.com`, `neetcode.io`, the `LEETLOG_URL` origin. No `tabs`, `scripting`, `cookies`, `<all_urls>`.
 
-- Import tabs without `tabs`: `tabs.query({url})` matches via the leetcode.com host permission; `tabs.create`, `tabs.remove`, `tabs.sendMessage` need none.
+- Import tabs without `tabs`: `tabs.query({url})` matches via the sites' host permissions; `tabs.create`, `tabs.remove`, `tabs.sendMessage` need none.
 
 ## How detection works
 
@@ -122,18 +123,24 @@ sequenceDiagram
 
 - `/import` → `ping` → content script on the LeetLog origin answers `ready` (only `event.source === window`, same origin; silent once orphaned by a reload, so the page asks to reload).
 - `start` → port `import` to the background (accepted from the LeetLog origin only) → `progress` / `history` back to the page (`src/lib/import/bridge.ts`).
-- Sites: `leetcode` only (NeetCode: #513).
+- Sites: `leetcode` and `neetcode`, read side by side; one merged history, both states in `sites`.
 
 | Step | Rule |
 |---|---|
-| Transport | `fetch` in a leetcode.com tab's content script (first-party cookies). Open tab whose script answers, else a new inactive `https://leetcode.com/`, closed when done. Never a problem page |
+| Transport | `fetch` in the site's tab, content script. Open tab whose script answers, else a new inactive home page (`https://leetcode.com/`, `https://neetcode.io/`), closed when done. Never a problem page |
+| Keep-alive | News to the page at least every 20 s (worker) |
+| To the page | `progress` after each step; `history` (both sites merged, with code) ≤ every 10 s and whenever a site stops |
+| Every page left | Reads stop, our tabs close |
+| Retry (`start` again) | Joins a read under way; per site, resumes a stopped one where it stopped if < 10 min old (worker alive), else from the start |
+| Cache | Per site, whole history, 24 h, `storage.local`; skipped over quota; wins over a new read that day (Retry after a NeetCode log-in reads NeetCode only). Submission ids kept by `external_id` |
+
+### LeetCode
+
+| Step | Rule |
+|---|---|
+| Auth | First-party cookies |
 | Request | `GET /api/submissions/?offset&limit=20&lastkey=` only |
 | Pacing | Background: 2 s per page; 403 → 60 s, same offset, 3×, then `slowed`; 401 → `signed_out`; other → `failed` |
-| Keep-alive | News to the page at least every 20 s (worker) |
-| To the page | `progress` after each page; `history` (with code) first page, then ≤ every 10 s, and at the end |
-| Every page left | Read stops, our tab closes |
-| Retry (`start` again) | Joins a read under way; resumes a stopped one at its offset if < 10 min old (worker alive), else from the start |
-| Cache | Whole history, 24 h, `storage.local`; skipped over quota; wins over a new read that day. Submission ids kept by LeetCode id |
 
 | Row field | Submission |
 |---|---|
@@ -146,28 +153,53 @@ sequenceDiagram
 
 - Rows LeetLog would refuse are skipped (`readSubmission`), so one odd row never blocks the history.
 
+### NeetCode ([#513](https://github.com/matthaeusheer/leetlog/issues/513))
+
+| Step | Rule |
+|---|---|
+| Token | Firebase ID token. Detector (main world) reads `Authorization: Bearer` off the page's own `neetcode.io/api/*` calls → content script; else Firebase's IndexedDB `firebaseLocalStorageDb` (`stsTokenManager.accessToken`, unexpired; never created). Memory only, in the neetcode.io content script: the background never sees it |
+| Calls | `POST /api/callableFunctionHttp` `{data: {functionId: "getUserStreakData"}}` → active UTC days (newest first) → `getUserDailyActivity` `{date}` per day → problem ids → `POST /api/getProblemMetadataFunctionHttp` `{data: {problemId}}` per problem. Nothing else; nothing that writes |
+| Pacing | Background: 300 ms between calls; 429/403/5xx → 60 s, same call, 3×, then `slowed`; other → `failed` |
+| Signed out | No token, or 401 twice (the tab drops a refused token and looks again; 3 s between) → `signed_out` |
+
+| `submissionHistory` entry | Submission |
+|---|---|
+| problem id + `date` | `external_id` = `<problemId>:<ISO time>`; `id` = uuid (stable via the cache) |
+| problem id (NeetCode slug) | Problem key `neetcode:<slug>`; facts from the problem table (LeetCode number, name), else the day's `problemName` + difficulty, no number |
+| `statusDescription` | Judge0 words, as the detector (`Runtime Error (NZEC)` → runtime_error) |
+| `time` s, `memory` KB | ms; KB |
+| `language`, `code` | language, code |
+
+- Request and answer wrappers (`data`/`result`) are read leniently: unverified against a signed-in account beyond the research doc.
+
 ```mermaid
 sequenceDiagram
     participant P as /import (LeetLog)
     participant C as Import bridge (content script)
     participant B as Background
     participant T as leetcode.com tab (content script)
-    participant LC as LeetCode
+    participant N as neetcode.io tab (content script, token)
     P->>C: ping
     C-->>P: ready
     P->>C: start
     C->>B: port "import": start
-    B->>B: cache < 24 h? → history, done
-    B->>T: import-ping (open tab, else new inactive tab)
-    loop every 2 s until has_next false
-        B->>T: import-page offset
-        T->>LC: GET /api/submissions/?offset&limit=20
-        LC-->>T: 200 rows · 403 wait 60 s · 401 signed out
-        T-->>B: status + body
-        B-->>C: progress / history
-        C-->>P: postMessage
+    B->>B: per site: cache < 24 h? → done
+    par LeetCode
+        B->>T: import-ping (open tab, else new inactive tab)
+        loop every 2 s until has_next false
+            B->>T: import-page offset
+            T-->>B: status + body (GET /api/submissions/)
+        end
+    and NeetCode
+        B->>N: import-ping (open tab, else new inactive tab)
+        loop every 300 ms: streak, each day, each problem
+            B->>N: import-neetcode call
+            N-->>B: status + body (POST with Bearer token)
+        end
     end
-    B->>B: cache, close our tab
+    B-->>C: progress / history (both sites)
+    C-->>P: postMessage
+    B->>B: cache per site, close our tabs
 ```
 
 ## In-page panel
@@ -210,7 +242,8 @@ sequenceDiagram
 | LeetLog | Problem facts, the form (date, minutes taken, Solved?, redo date, Reflection) |
 | LeetLog, only with a Save | Each judged submit: code, language, verdict, tests, runtime, memory, beats %, failing test, error, time, LeetCode submission id |
 | LeetCode | GraphQL question query (slug), only for problems outside the table; `GET /api/submissions/` pages, only on Import |
-| LeetLog's Import page | The LeetCode history read (code included); the page decides what is sent to LeetLog |
+| NeetCode | Only on Import: `getUserStreakData`, `getUserDailyActivity`, `getProblemMetadataFunctionHttp` (read calls), with the page's own token |
+| LeetLog's Import page | The LeetCode and NeetCode history read (code included; never the token); the page decides what is sent to LeetLog |
 | Nobody | Run code, browsing |
 
 ## Regenerate the problem table
