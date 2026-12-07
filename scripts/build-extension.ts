@@ -68,6 +68,8 @@ await build({
     // Content scripts: the page-world detector and the isolated in-page panel side.
     detector: join(extension, "src/detector/main.ts"),
     content: join(extension, "src/page/content.ts"),
+    // On LeetLog's origin: the Import page's bridge.
+    "import-bridge": join(extension, "src/import/bridge-content.ts"),
   },
   format: "iife",
   outdir: dist,

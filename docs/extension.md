@@ -1,6 +1,6 @@
 # Extension (leetlog.dev)
 
-- The [Extension](../GLOSSARY.md#extension) for Chrome and Brave: logs Attempts from LeetCode and NeetCode problem pages.
+- The [Extension](../GLOSSARY.md#extension) for Chrome and Brave: logs Attempts from LeetCode and NeetCode problem pages; reads the LeetCode history for the [Import](../GLOSSARY.md#import) page.
 - Signed in = the browser is logged in to LeetLog ([ADR 0018](adr/0018-extension-signs-in-with-the-site-session.md)).
 - Design record: [specs/browser-extension-grill.md](specs/browser-extension-grill.md).
 
@@ -40,9 +40,15 @@
 | Panel ↔ page messages | `extension/src/panel-messages.ts` (pure) | Content script, in-page panel |
 | Session state per problem | `extension/src/problem-state.ts` | Background, `chrome.storage.session` |
 | Submissions not yet sent | `extension/src/submission-buffer.ts` | Background, `chrome.storage.session` |
-| Problem table | `extension/src/data/problem-table.json` | Content script, panel |
+| Problem table | `extension/src/data/problem-table.json` | Content script, panel, background (Import) |
+| Import bridge | `extension/src/import/bridge-content.ts` (`page-bridge.ts` pure) | LeetLog origin, whole site: isolated world |
+| Import read | `extension/src/import/importer.ts`, `leetcode-reader.ts` (pure) | Background |
+| Import fetch | `extension/src/import/tab-fetch.ts` | Content script, leetcode.com only |
+| Import cache | `extension/src/import/history-cache.ts` | Background, `chrome.storage.local` |
 
 Permissions: `storage`; hosts `leetcode.com`, `neetcode.io`, the `LEETLOG_URL` origin. No `tabs`, `scripting`, `cookies`, `<all_urls>`.
+
+- Import tabs without `tabs`: `tabs.query({url})` matches via the leetcode.com host permission; `tabs.create`, `tabs.remove`, `tabs.sendMessage` need none.
 
 ## How detection works
 
@@ -112,6 +118,57 @@ sequenceDiagram
     P->>B: saved → reset Active time, mark today
 ```
 
+## Import ([#476](https://github.com/matthaeusheer/leetlog/issues/476))
+
+- `/import` → `ping` → content script on the LeetLog origin answers `ready` (only `event.source === window`, same origin).
+- `start` → port `import` to the background (accepted from the LeetLog origin only) → `progress` / `history` back to the page (`src/lib/import/bridge.ts`).
+- Sites: `leetcode` only (NeetCode: #513).
+
+| Step | Rule |
+|---|---|
+| Transport | `fetch` in a leetcode.com tab's content script (first-party cookies). Open tab whose script answers, else a new inactive `https://leetcode.com/`, closed when done. Never a problem page |
+| Request | `GET /api/submissions/?offset&limit=20&lastkey=` only |
+| Pacing | Background: 2 s per page; 403 → 60 s, same offset, 3×, then `slowed`; 401 → `signed_out`; other → `failed` |
+| Keep-alive | News to the page at least every 20 s (worker) |
+| To the page | `progress` after each page; `history` (with code) first page, then ≤ every 10 s, and at the end |
+| Retry (`start` again) | Joins a read under way; resumes a stopped one at its offset (while the worker lives) |
+| Cache | Whole history, 24 h, `storage.local`; skipped over quota. Submission ids kept by LeetCode id |
+
+| Row field | Submission |
+|---|---|
+| `id` | `external_id`; `id` = uuid (stable via the cache) |
+| `title_slug` | Problem key `leetcode:<slug>`; facts from the problem table, else title + slug, no number |
+| `timestamp` (Unix s) | `submitted_at` |
+| `status` 10/11/12/13/14/15/20 | accepted / wrong_answer / memory / output / time limit / runtime_error / compile_error; else other |
+| `runtime` "49 ms", `memory` "18.9 MB" | ms; KB (× 1024); "N/A" → null |
+| `lang`, `code` | language, code |
+
+- Rows LeetLog would refuse are skipped (`readSubmission`), so one odd row never blocks the history.
+
+```mermaid
+sequenceDiagram
+    participant P as /import (LeetLog)
+    participant C as Import bridge (content script)
+    participant B as Background
+    participant T as leetcode.com tab (content script)
+    participant LC as LeetCode
+    P->>C: ping
+    C-->>P: ready
+    P->>C: start
+    C->>B: port "import": start
+    B->>B: cache < 24 h? → history, done
+    B->>T: import-ping (open tab, else new inactive tab)
+    loop every 2 s until has_next false
+        B->>T: import-page offset
+        T->>LC: GET /api/submissions/?offset&limit=20
+        LC-->>T: 200 rows · 403 wait 60 s · 401 signed out
+        T-->>B: status + body
+        B-->>C: progress / history
+        C-->>P: postMessage
+    end
+    B->>B: cache, close our tab
+```
+
 ## In-page panel
 
 - Closed shadow root → iframe of `panel.html`. Site CSS and scripts can't reach the form.
@@ -126,6 +183,7 @@ sequenceDiagram
 ## One panel at a time
 
 - Toolbar popup on a problem page: starts on that problem; elsewhere: the search.
+- Popup only: "Import history" (top right) → `${LEETLOG_URL}/import`, new tab.
 - Opening it closes the in-page panel; nothing reopens when the popup closes.
 - Card on another problem (left open across in-app navigation): it closes too, its draft stays for that problem.
 - Typed text carries over (drafts per problem, session storage):
@@ -150,7 +208,8 @@ sequenceDiagram
 |---|---|
 | LeetLog | Problem facts, the form (date, minutes taken, Solved?, redo date, Reflection) |
 | LeetLog, only with a Save | Each judged submit: code, language, verdict, tests, runtime, memory, beats %, failing test, error, time, LeetCode submission id |
-| LeetCode | GraphQL question query (slug), only for problems outside the table |
+| LeetCode | GraphQL question query (slug), only for problems outside the table; `GET /api/submissions/` pages, only on Import |
+| LeetLog's Import page | The LeetCode history read (code included); the page decides what is sent to LeetLog |
 | Nobody | Run code, browsing |
 
 ## Regenerate the problem table
@@ -168,3 +227,6 @@ sequenceDiagram
 | No panel on accept | Saved today already; or tab opened before install/reload → reload the tab |
 | LeetCode changed its API | Detector sees nothing, or Submissions miss fields → record new submit/check answers in `submissions.test.ts`, adapt `submissions.ts` |
 | Wrong problem or no number | Not in the table, GraphQL failed → regenerate the table; pick the Problem in the popup |
+| /import: "Import needs the Browser Extension" | Extension built for another LeetLog origin, or `/import` open before install/reload → reload the page |
+| Import: LeetCode "failed" | No leetcode.com tab could be opened or answered (e.g. a bot check) → open leetcode.com, then Retry |
+| Import: LeetCode "slowed" | Three 403s in a row → wait a minute, Retry (resumes) |

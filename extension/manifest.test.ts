@@ -25,13 +25,23 @@ describe("the Extension's manifest", () => {
     expect(JSON.stringify(built)).not.toMatch(/<all_urls>|"tabs"|"scripting"|"cookies"/);
   });
 
-  it("watches submissions on LeetCode and NeetCode only, in-app navigation included", () => {
+  it("watches submissions on LeetCode and NeetCode, answers the Import page on LeetLog", () => {
     const built = manifest({ leetlogUrl: "https://leetlog.dev", version: "0.1.0" });
     const sites = ["https://leetcode.com/*", "https://neetcode.io/*"];
     expect(built.content_scripts).toEqual([
       { matches: sites, js: ["detector.js"], run_at: "document_start", world: "MAIN" },
       { matches: sites, js: ["content.js"], run_at: "document_idle" },
+      { matches: ["https://leetlog.dev/*"], js: ["import-bridge.js"], run_at: "document_idle" },
     ]);
+  });
+
+  it("answers the Import page on the build's LeetLog origin only", () => {
+    const built = manifest({ leetlogUrl: "http://localhost:3312/import", version: "0.1.0" });
+    expect(built.content_scripts.at(-1)).toEqual({
+      matches: ["http://localhost:3312/*"],
+      js: ["import-bridge.js"],
+      run_at: "document_idle",
+    });
   });
 
   it("lets only LeetCode and NeetCode pages frame the Log panel", () => {

@@ -25,6 +25,7 @@ export function buildOrigin(): string {
 }
 
 export function manifest({ leetlogUrl, version }: { leetlogUrl: string; version: string }) {
+  const leetlog = leetlogOrigin(leetlogUrl);
   const icons = Object.fromEntries(ICON_SIZES.map((size) => [size, `icons/${size}.png`]));
   return {
     manifest_version: 3,
@@ -39,7 +40,7 @@ export function manifest({ leetlogUrl, version }: { leetlogUrl: string; version:
     },
     background: { service_worker: "background.js", type: "module" },
     permissions: ["storage"],
-    host_permissions: [`${leetlogOrigin(leetlogUrl)}/*`, ...SITES],
+    host_permissions: [`${leetlog}/*`, ...SITES],
     // On the whole site: both are single-page apps, so a problem is often reached from a list
     // without a page load. The scripts act on `/problems/<slug>` paths only.
     content_scripts: [
@@ -47,6 +48,8 @@ export function manifest({ leetlogUrl, version }: { leetlogUrl: string; version:
       { matches: SITES, js: ["detector.js"], run_at: "document_start", world: "MAIN" },
       // Isolated: problem facts, Active time, the in-page Log panel.
       { matches: SITES, js: ["content.js"], run_at: "document_idle" },
+      // LeetLog itself, whole site (Next navigates without loads): answers the Import page.
+      { matches: [`${leetlog}/*`], js: ["import-bridge.js"], run_at: "document_idle" },
     ],
     // The in-page panel frames the panel; no other site can.
     web_accessible_resources: [

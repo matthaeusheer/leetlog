@@ -2,15 +2,16 @@
  * The content script on LeetCode and NeetCode (isolated world): knows the problem page's
  * problem, counts its Active time, notes an opened solution, hands each Submission the detector
  * (`detector/main.ts`) reports to the background, and opens the in-page Log panel on an Accepted
- * one.
+ * one. On leetcode.com it also fetches the history pages the background asks for (Import).
  */
 import { todayIso } from "@/lib/dates";
 import type { ProblemFacts, ProblemSite } from "@/lib/extension/problem-facts";
+import { fetchSubmissions, readTabFetch } from "../import/tab-fetch";
 import { isObject } from "../is-object";
 import { draftKey } from "../problem-key";
 import { opensOnAccept, type ProblemState, prefillOf } from "../problem-state";
 import { readTabMessage, type StateMessage, type TabProblem } from "../protocol";
-import { isProblemSite } from "../sites";
+import { isProblemSite, SITE_ORIGINS } from "../sites";
 import { type Clock, startClock, takeSeconds, turned } from "./active-time";
 import { createPagePanel } from "./page-panel";
 import { type ProblemPage, pageOf, resolveFacts } from "./problem-page";
@@ -142,6 +143,20 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     if (!state) return null;
     return { facts, prefill: prefillOf(state, { accepted: accepted.has(key), today: todayIso() }) };
   })().then(sendResponse, () => sendResponse(null));
+  return true;
+});
+
+// The Import (#512): LeetCode's own history list, read in this first-party tab, paced by the
+// background. Nothing but GET /api/submissions/.
+chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+  if (location.origin !== SITE_ORIGINS.leetcode) return false;
+  const request = readTabFetch(message, sender, chrome.runtime.id);
+  if (!request) return false;
+  if (request.type === "import-ping") {
+    sendResponse(true);
+    return false;
+  }
+  fetchSubmissions(request.offset, fetch).then(sendResponse, () => sendResponse(null));
   return true;
 });
 
