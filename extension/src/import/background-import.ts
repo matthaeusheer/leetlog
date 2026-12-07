@@ -20,12 +20,12 @@ const TAB_POLL_MS = 500;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-const tell = (tabId: number, message: TabFetch): Promise<unknown> =>
+const askTab = (tabId: number, message: TabFetch): Promise<unknown> =>
   chrome.tabs.sendMessage(tabId, message);
 
 async function answers(tabId: number): Promise<boolean> {
   try {
-    return (await tell(tabId, { type: "import-ping" })) === true;
+    return (await askTab(tabId, { type: "import-ping" })) === true;
   } catch {
     // No content script there (opened before the Extension was installed or reloaded).
     return false;
@@ -35,7 +35,7 @@ async function answers(tabId: number): Promise<boolean> {
 function leetcodeTab(tabId: number, ours: boolean): LeetcodeTab {
   return {
     async fetchPage(offset) {
-      const page = await tell(tabId, { type: "import-page", offset });
+      const page = await askTab(tabId, { type: "import-page", offset });
       if (!isObject(page) || typeof page.status !== "number") throw new Error("no answer");
       return page as LeetcodePage;
     },

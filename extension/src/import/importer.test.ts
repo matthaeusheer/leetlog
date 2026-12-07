@@ -3,7 +3,7 @@ import type { ImportHistory } from "@/lib/import/history";
 import { parseImportHistory } from "@/lib/import/history";
 import type { StorageArea } from "../panel/drafts";
 import { historyCache } from "./history-cache";
-import { HEARTBEAT_MS, HISTORY_EVERY_MS, importer, type LeetcodeTab } from "./importer";
+import { HEARTBEAT_MS, HISTORY_EVERY_MS, importer, type LeetcodeTab, RESUME_MS } from "./importer";
 import type { LeetcodePage } from "./leetcode-reader";
 import type { ImportNews } from "./page-bridge";
 
@@ -65,7 +65,7 @@ function rig(answers: LeetcodePage[]) {
     const news: ImportNews[] = [];
     return { news, send: (message: ImportNews) => news.push(message) };
   };
-  return { run, tabs, listen, advance: (ms: number) => (now += ms) };
+  return { run, tabs, listen, advance: (ms: number) => (now += ms), left: () => queue.length };
 }
 
 const lastHistory = (news: ImportNews[]) =>
@@ -181,12 +181,35 @@ describe("importer: one read of LeetCode at a time, for every Import page listen
     expect(lastHistory(lonely)?.sites).toEqual([{ site: "leetcode", state: "failed", read: 0 }]);
   });
 
-  it("stops telling a page that left", async () => {
-    const { run, listen } = rig([ok(full(1000), true), ok([row(1)], false)]);
+  it("stops reading and closes its tab once every page left", async () => {
+    const { run, tabs, listen, left } = rig([ok(full(1000), true), ok([row(1)], false)]);
     const page = listen();
     const reading = run.start(page.send);
     run.leave(page.send);
     await reading;
     expect(page.news.length).toBeLessThanOrEqual(1);
+    expect(left()).toBe(2);
+    expect(tabs).toEqual({ opened: 1, closed: 1 });
+  });
+
+  it("reads from the start again when a stopped read is old", async () => {
+    const forbidden = { status: 403, body: null };
+    const { run, listen, advance, left } = rig([
+      ok(full(1000), true),
+      forbidden,
+      forbidden,
+      forbidden,
+      forbidden,
+      ok([row(2000), ...full(1000).slice(0, 19)], true),
+      ok([row(980), row(1)], false),
+    ]);
+    await run.start(listen().send);
+    advance(RESUME_MS);
+    const retry = listen();
+    await run.start(retry.send);
+    expect(left()).toBe(0);
+    const done = lastHistory(retry.news);
+    expect(done?.sites).toEqual([{ site: "leetcode", state: "done", read: 22 }]);
+    expect(done?.history.submissions[0]?.external_id).toBe("2000");
   });
 });

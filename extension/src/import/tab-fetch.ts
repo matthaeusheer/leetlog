@@ -4,7 +4,8 @@
  * it and asks for each page.
  */
 import { isObject } from "../is-object";
-import type { LeetcodePage } from "./leetcode-reader";
+import { SITE_ORIGINS } from "../sites";
+import { type LeetcodePage, PAGE_SIZE } from "./leetcode-reader";
 
 /** Background → leetcode.com content script. `import-ping`: is a content script here? */
 export type TabFetch = { type: "import-ping" } | { type: "import-page"; offset: number };
@@ -27,7 +28,7 @@ export function readTabFetch(
 }
 
 export const submissionsUrl = (offset: number) =>
-  `https://leetcode.com/api/submissions/?offset=${offset}&limit=20&lastkey=`;
+  `${SITE_ORIGINS.leetcode}/api/submissions/?offset=${offset}&limit=${PAGE_SIZE}&lastkey=`;
 
 /** One page: its status and JSON body (null when not JSON). Rejects when offline. */
 export async function fetchSubmissions(

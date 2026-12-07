@@ -1,10 +1,12 @@
 /**
  * The background's import (#512): one LeetCode read at a time, shared by every Import page that
  * asks; paced here (hidden tabs throttle timers), fetched in a leetcode.com tab. A whole history
- * is cached for a day; a slowed or failed read resumes where it stopped while the worker lives.
+ * is cached for a day. A read stops once no page listens; a stopped one (slowed, failed, signed
+ * out, left) resumes where it stopped if started again soon, while the worker lives.
  */
 import type { ProblemFacts } from "@/lib/extension/problem-facts";
 import type { SiteProgress, SiteState } from "@/lib/import/bridge";
+import type { ImportHistory } from "@/lib/import/history";
 import type { HistoryCache } from "./history-cache";
 import { type LeetcodePage, type LeetcodeRead, readLeetcode } from "./leetcode-reader";
 import type { ImportNews } from "./page-bridge";
@@ -13,6 +15,11 @@ import type { ImportNews } from "./page-bridge";
 export const HEARTBEAT_MS = 20_000;
 /** The growing history (with code) goes to the page this often; progress after every page. */
 export const HISTORY_EVERY_MS = 10_000;
+/**
+ * A stopped read resumes at its offset only this soon: pages are by offset, newest first, so new
+ * submissions since would shift them and be missed. Later, it reads from the start.
+ */
+export const RESUME_MS = 10 * 60_000;
 
 /** A leetcode.com tab whose content script fetches for the import. */
 export type LeetcodeTab = {
@@ -37,43 +44,62 @@ const sites = (state: SiteState, read: number): SiteProgress[] => [
   { site: "leetcode", state, read },
 ];
 
+const EMPTY: ImportHistory = { problems: [], submissions: [] };
+
+/** Every page left: the read stops (and closes its tab) instead of running unseen. */
+class NobodyListens extends Error {}
+
 export function importer(deps: ImporterDeps) {
   /** The pages told about the read under way. */
   const listeners = new Set<Send>();
   let running: Promise<void> | null = null;
   let latest: ImportNews | null = null;
-  /** A read that stopped early, to resume. */
-  let partial: LeetcodeRead | null = null;
+  /** A read that stopped early, and when: to resume. */
+  let partial: { read: LeetcodeRead; at: number } | null = null;
 
-  const tell = (news: ImportNews) => {
+  const broadcast = (news: ImportNews) => {
     latest = news;
     for (const send of listeners) send(news);
+  };
+  const failed = (history: ImportHistory) =>
+    broadcast({ type: "history", sites: sites("failed", history.submissions.length), history });
+  const listened = () => {
+    if (listeners.size === 0) throw new NobodyListens();
   };
 
   async function run() {
     const cached = await deps.cache.fresh();
     if (cached) {
-      tell({ type: "history", sites: sites("done", cached.submissions.length), history: cached });
+      broadcast({
+        type: "history",
+        sites: sites("done", cached.submissions.length),
+        history: cached,
+      });
       return;
     }
-    tell({ type: "progress", sites: sites("reading", partial?.history.submissions.length ?? 0) });
+    const from = partial && deps.now() - partial.at < RESUME_MS ? partial.read : undefined;
+    let progress: ImportNews = {
+      type: "progress",
+      sites: sites("reading", from?.history.submissions.length ?? 0),
+    };
+    broadcast(progress);
     const tab = await deps.openLeetcode();
-    if (!tab) {
-      const history = partial?.history ?? { problems: [], submissions: [] };
-      tell({ type: "history", sites: sites("failed", history.submissions.length), history });
-      return;
-    }
+    if (!tab) return failed(from?.history ?? EMPTY);
     let historySentAt = Number.NEGATIVE_INFINITY;
-    let progress: ImportNews = latest as ImportNews;
     try {
       const read = await readLeetcode(
         {
-          fetchPage: (offset) => tab.fetchPage(offset),
+          fetchPage: (offset) => {
+            listened();
+            return tab.fetchPage(offset);
+          },
           // In steps, telling the page between them: keeps the worker alive through a 60 s wait.
           sleep: async (ms) => {
             for (let left = ms; left > 0; left -= HEARTBEAT_MS) {
+              // Nobody left: the next fetch ends the read (as failed, kept to resume).
+              if (listeners.size === 0) return;
               await deps.sleep(Math.min(left, HEARTBEAT_MS));
-              if (left > HEARTBEAT_MS) tell(progress);
+              if (left > HEARTBEAT_MS) broadcast(progress);
             }
           },
           newId: deps.newId,
@@ -85,13 +111,13 @@ export function importer(deps: ImporterDeps) {
             const final = read.state !== "reading";
             if (final || deps.now() - historySentAt >= HISTORY_EVERY_MS) {
               historySentAt = deps.now();
-              tell({ type: "history", sites: sites(read.state, count), history: read.history });
-            } else tell(progress);
+              broadcast({ type: "history", sites: progress.sites, history: read.history });
+            } else broadcast(progress);
           },
         },
-        partial ?? undefined,
+        from,
       );
-      partial = read.state === "done" ? null : read;
+      partial = read.state === "done" ? null : { read, at: deps.now() };
       if (read.state === "done") await deps.cache.save(read.history);
     } finally {
       await tab.close().catch(() => {});
@@ -108,10 +134,7 @@ export function importer(deps: ImporterDeps) {
       }
       latest = null;
       running = run()
-        .catch(() => {
-          const history = partial?.history ?? { problems: [], submissions: [] };
-          tell({ type: "history", sites: sites("failed", history.submissions.length), history });
-        })
+        .catch(() => failed(partial?.read.history ?? EMPTY))
         .finally(() => {
           running = null;
           listeners.clear();

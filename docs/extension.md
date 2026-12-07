@@ -120,7 +120,7 @@ sequenceDiagram
 
 ## Import ([#476](https://github.com/matthaeusheer/leetlog/issues/476))
 
-- `/import` → `ping` → content script on the LeetLog origin answers `ready` (only `event.source === window`, same origin).
+- `/import` → `ping` → content script on the LeetLog origin answers `ready` (only `event.source === window`, same origin; silent once orphaned by a reload, so the page asks to reload).
 - `start` → port `import` to the background (accepted from the LeetLog origin only) → `progress` / `history` back to the page (`src/lib/import/bridge.ts`).
 - Sites: `leetcode` only (NeetCode: #513).
 
@@ -131,8 +131,9 @@ sequenceDiagram
 | Pacing | Background: 2 s per page; 403 → 60 s, same offset, 3×, then `slowed`; 401 → `signed_out`; other → `failed` |
 | Keep-alive | News to the page at least every 20 s (worker) |
 | To the page | `progress` after each page; `history` (with code) first page, then ≤ every 10 s, and at the end |
-| Retry (`start` again) | Joins a read under way; resumes a stopped one at its offset (while the worker lives) |
-| Cache | Whole history, 24 h, `storage.local`; skipped over quota. Submission ids kept by LeetCode id |
+| Every page left | Read stops, our tab closes |
+| Retry (`start` again) | Joins a read under way; resumes a stopped one at its offset if < 10 min old (worker alive), else from the start |
+| Cache | Whole history, 24 h, `storage.local`; skipped over quota; wins over a new read that day. Submission ids kept by LeetCode id |
 
 | Row field | Submission |
 |---|---|
@@ -230,3 +231,4 @@ sequenceDiagram
 | /import: "Import needs the Browser Extension" | Extension built for another LeetLog origin, or `/import` open before install/reload → reload the page |
 | Import: LeetCode "failed" | No leetcode.com tab could be opened or answered (e.g. a bot check) → open leetcode.com, then Retry |
 | Import: LeetCode "slowed" | Three 403s in a row → wait a minute, Retry (resumes) |
+| Import: nothing new from today | History cached for 24 h (panel decision) → import again the next day |

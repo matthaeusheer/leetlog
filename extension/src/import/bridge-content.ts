@@ -30,15 +30,33 @@ function connect(): chrome.runtime.Port | null {
   }
 }
 
-window.addEventListener("message", (event) => {
-  const request = pageRequest(event, window, location.origin);
-  if (request === "ping") post({ source: FROM_EXTENSION, type: "ready" });
-  if (request === "start") {
+/** False once the Extension was reloaded or removed since this page loaded (orphaned script). */
+const alive = () => Boolean(chrome.runtime?.id);
+
+function start() {
+  // Twice: the port may have closed before its onDisconnect ran.
+  for (let tries = 0; tries < 2; tries++) {
+    const opened = connect();
+    if (!opened) break;
     try {
-      connect()?.postMessage({ type: "start" });
+      opened.postMessage({ type: "start" });
+      return;
     } catch {
       port = null;
-      connect()?.postMessage({ type: "start" });
     }
   }
+  // Nothing answers: the page offers Retry.
+  post({
+    source: FROM_EXTENSION,
+    type: "progress",
+    sites: [{ site: "leetcode", state: "failed", read: 0 }],
+  });
+}
+
+window.addEventListener("message", (event) => {
+  const request = pageRequest(event, window, location.origin);
+  // An orphaned script stays silent: the page asks to reload instead of waiting forever.
+  if (!request || !alive()) return;
+  if (request === "ping") post({ source: FROM_EXTENSION, type: "ready" });
+  else start();
 });

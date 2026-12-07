@@ -191,6 +191,8 @@ describe("readLeetcode: the user's LeetCode history, page by page", () => {
           row(5, "two-sum"),
           { id: 6 },
           row(7, "two-sum", { timestamp: "soon" }),
+          row(9, "two-sum", { timestamp: "" }),
+          row(10, "two-sum", { timestamp: null }),
           row(8, "two-sum"),
         ],
         false,

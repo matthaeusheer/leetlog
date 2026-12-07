@@ -90,8 +90,12 @@ function readRow(
   if (!isObject(row)) return null;
   const slug = text(row.title_slug);
   const id = typeof row.id === "number" || typeof row.id === "string" ? String(row.id) : null;
-  const seconds = Number(row.timestamp);
-  if (!slug || !id || typeof row.timestamp === "boolean" || !Number.isFinite(seconds)) return null;
+  // Unix seconds, a number or digits (never "" or null: those would read as 1970).
+  const seconds =
+    typeof row.timestamp === "number" || /^\d+$/.test(String(row.timestamp))
+      ? Number(row.timestamp)
+      : Number.NaN;
+  if (!slug || !id || !Number.isFinite(seconds) || seconds <= 0) return null;
   try {
     const facts = readProblemFacts(
       deps.facts(slug) ?? {

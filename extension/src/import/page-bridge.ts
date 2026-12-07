@@ -11,12 +11,13 @@ import {
   readPageMessage,
   type SiteProgress,
 } from "@/lib/import/bridge";
+import type { ImportHistory } from "@/lib/import/history";
 import { isObject } from "../is-object";
 
 /** Background → content script, over the `import` port. */
 export type ImportNews =
   | { type: "progress"; sites: SiteProgress[] }
-  | { type: "history"; sites: SiteProgress[]; history: unknown };
+  | { type: "history"; sites: SiteProgress[]; history: ImportHistory };
 
 /** The port the LeetLog content script opens to the background. */
 export const IMPORT_PORT = "import";
