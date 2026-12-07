@@ -21,6 +21,9 @@ function refresh() {
 
 const date = z.iso.date().describe("YYYY-MM-DD");
 
+/** A Problem's link: a web address only, as the database checks (`problems_url_http`). */
+const webUrl = z.url({ protocol: /^https?$/ }).max(2048);
+
 const TEMPLATE_FIELDS = {
   topic_id: id.nullable().optional().describe("Its one Topic; null for none."),
   signals: markdown().describe("When to reach for it."),
@@ -319,7 +322,7 @@ export function registerWriteTools(server: McpServer, ctx: McpContext) {
           .object({
             name: z.string().trim().min(1).max(200),
             leetcode_number: z.number().int().positive().nullable().optional(),
-            url: z.url().max(2048).nullable().optional(),
+            url: webUrl.nullable().optional(),
             difficulty: z.enum(DIFFICULTIES).nullable().optional(),
             topic_id: id.nullable().optional(),
           })
@@ -401,7 +404,7 @@ export function registerWriteTools(server: McpServer, ctx: McpContext) {
         id,
         name: z.string().trim().min(1).max(200).optional(),
         leetcode_number: z.number().int().positive().nullable().optional(),
-        url: z.url().max(2048).nullable().optional(),
+        url: webUrl.nullable().optional(),
         difficulty: z.enum(DIFFICULTIES).nullable().optional(),
         topic_id: id.nullable().optional(),
       },

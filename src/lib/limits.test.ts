@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COLUMN_LIMITS, friendlyDbError, TOO_LONG_ERROR } from "./limits";
+import { COLUMN_LIMITS, friendlyDbError, HTTP_URL_ERROR, TOO_LONG_ERROR } from "./limits";
 
 describe("COLUMN_LIMITS", () => {
   it("matches the limits in the migrations exactly", () => {
@@ -22,6 +22,11 @@ describe("friendlyDbError", () => {
     expect(friendlyDbError({ code: "23514", message: "new row violates check constraint" })).toBe(
       TOO_LONG_ERROR,
     );
+  });
+
+  it("explains a Problem url that is not a web address", () => {
+    const message = 'new row for relation "problems" violates check constraint "problems_url_http"';
+    expect(friendlyDbError({ code: "23514", message })).toBe(HTTP_URL_ERROR);
   });
 
   it("passes other messages through", () => {

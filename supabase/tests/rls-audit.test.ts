@@ -95,6 +95,21 @@ describe("RLS audit: every table in public", () => {
     }
   });
 
+  it("keeps every reference between user tables within one user", async () => {
+    // Foreign-key checks run without RLS: a key on the id alone accepts another user's row.
+    // Between two tables with a user_id, the key must be (user_id, <ref>) on both sides.
+    const rows = await sql<{ name: string }>(`
+      select con.conrelid::regclass || '.' || con.conname as name
+      from pg_constraint con
+      join pg_attribute own on own.attrelid = con.conrelid and own.attname = 'user_id'
+      join pg_attribute ref on ref.attrelid = con.confrelid and ref.attname = 'user_id'
+      where con.contype = 'f' and con.connamespace = 'public'::regnamespace
+        and con.confrelid::regclass::text not like 'auth.%'
+        and not (own.attnum = any (con.conkey) and ref.attnum = any (con.confkey))
+      order by 1`);
+    expect(rows.map((r) => r.name)).toEqual([]);
+  });
+
   it("makes the demo user read-only on every table users can write", async () => {
     // Needs the demo migrations (PR #32): restrictive policies for each write verb.
     const writable = await tablesWhere(
