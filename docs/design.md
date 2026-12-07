@@ -445,6 +445,7 @@ node scripts/capture-showcase.mjs http://localhost:<port> [--persona peter@leetl
 | Primitive | Notes |
 |---|---|
 | `Button` | `primary` / `secondary` / `ghost` / `danger`; `sm` / `md` / `icon` |
+| `ListRow` | Full-width tappable row; button or `asChild`; hover `surface`, press `element`, inset focus; `size`: `tap` (44px, 16px inline, 14px) / `auto` (caller lays out); `tone`: `selected` / `highlight` |
 | `Input`, `Textarea`, `Label` | `Textarea tabIndents mono` for code (Tab = 4 spaces) |
 | `Chip` | Tinted label; `appearance`: `chip` / `text` / `dot` |
 | `ChipSelect` | Searchable popover of chips, check on the selected one |

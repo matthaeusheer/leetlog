@@ -2,6 +2,7 @@
 
 import { List, Table2 } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
+import { ListRow } from "@/components/ui/list-row";
 import { ProblemName } from "@/components/ui/problem-name";
 import { cn } from "@/lib/cn";
 import { formatDateCompact } from "@/lib/dates";
@@ -28,6 +29,9 @@ export function ProblemList({
   onOpen: (group: ProblemGroup) => void;
   className?: string;
 }) {
+  // Just logged wins over a `?highlight=` link.
+  const rowTone = (id: string) =>
+    marked === id ? "selected" : highlightedProblemId === id ? "highlight" : undefined;
   return (
     <ul className={cn("divide-y divide-gray-6 border-gray-6 border-b", className)}>
       {groups.map((group) => {
@@ -37,15 +41,10 @@ export function ProblemList({
         return (
           <li key={problem.id} data-list-problem={problem.id}>
             {/* Two 20px lines, a 4px gap and 8px padding: 60px, over the 56px a tap needs. */}
-            <button
-              type="button"
+            <ListRow
               onClick={() => onOpen(group)}
-              className={cn(
-                "flex w-full flex-col justify-center gap-1 px-4 py-2 text-left transition-colors duration-150 ease-out hover:bg-gray-2 focus-visible:-outline-offset-2 active:bg-gray-3",
-                marked === problem.id
-                  ? "bg-accent-subtle hover:bg-accent-subtle"
-                  : highlightedProblemId === problem.id && "bg-highlight hover:bg-highlight",
-              )}
+              tone={rowTone(problem.id)}
+              className="flex flex-col justify-center gap-1 px-4 py-2"
             >
               <span className="flex w-full items-baseline gap-2 text-13">
                 <ProblemName
@@ -79,7 +78,7 @@ export function ProblemList({
                   ) : null}
                 </span>
               </span>
-            </button>
+            </ListRow>
           </li>
         );
       })}

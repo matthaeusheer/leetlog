@@ -8,6 +8,7 @@ import { Chip } from "@/components/ui/chip";
 import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
+import { ListRow } from "@/components/ui/list-row";
 import { SuggestedTopicChip } from "@/features/knowledge/topic-picker";
 import { KindLinkRows, LinksSection, useStoredLinks } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
@@ -295,12 +296,11 @@ function SheetBody({
             {history.map((attempt) => (
               <li key={attempt.id}>
                 {/* The date opens the Attempt view, the whole row its target. */}
-                <button
-                  type="button"
+                <ListRow
                   data-attempt-row={attempt.id}
                   aria-haspopup="dialog"
                   onClick={() => onOpenAttempt(attempt.id)}
-                  className="group/attempt flex w-full flex-col gap-1 p-3 text-left hover:bg-gray-2 focus-visible:-outline-offset-2 active:bg-gray-3"
+                  className="group/attempt flex flex-col gap-1 p-3"
                 >
                   <AttemptSummary attempt={attempt} />
                   {attempt.reflection ? (
@@ -308,7 +308,7 @@ function SheetBody({
                       {stripMarkdown(attempt.reflection)}
                     </span>
                   ) : null}
-                </button>
+                </ListRow>
               </li>
             ))}
           </ol>
