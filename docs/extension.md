@@ -165,6 +165,7 @@ sequenceDiagram
 | "Log in to LeetLog" | Signed out, or the Demo → log in to the build's LeetLog, same browser profile |
 | Brave: always signed out | Shields block LeetLog's cookies → Shields on the LeetLog site: cookies allowed, not "Block all" |
 | Test build signed out | No Vercel Authentication cookie → open `test.leetlog.dev` once |
+| Toolbar popup opens seconds late or not at all (button highlighted) | Chrome/Brave on macOS bug, not the Extension (since Sept 2026, hits every extension's popup) → wait for a browser update; logging on problem pages and Import don't need the popup |
 | No panel on accept | Saved today already; or tab opened before install/reload → reload the tab |
 | LeetCode changed its API | Detector sees nothing, or Submissions miss fields → record new submit/check answers in `submissions.test.ts`, adapt `submissions.ts` |
 | Wrong problem or no number | Not in the table, GraphQL failed → regenerate the table; pick the Problem in the popup |
