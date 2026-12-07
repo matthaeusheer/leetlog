@@ -61,10 +61,10 @@ const HISTORY: ImportHistory = {
   ],
 };
 
-describe("historyCache: a whole LeetCode history, kept for a day", () => {
+describe("historyCache: a whole history per site, kept for a day", () => {
   it("gives back what was saved within 24 h, nothing after", async () => {
     let now = 1_000_000;
-    const cache = historyCache(fakeArea(), () => now);
+    const cache = historyCache(fakeArea(), () => now, "leetcode");
     expect(await cache.fresh()).toBeNull();
     await cache.save(HISTORY);
     now += CACHE_MS - 1;
@@ -75,7 +75,7 @@ describe("historyCache: a whole LeetCode history, kept for a day", () => {
 
   it("keeps the Submissions' ids by LeetCode id, even once stale", async () => {
     let now = 0;
-    const cache = historyCache(fakeArea(), () => now);
+    const cache = historyCache(fakeArea(), () => now, "leetcode");
     await cache.save(HISTORY);
     now += 7 * CACHE_MS;
     expect(await cache.knownIds()).toEqual(
@@ -83,9 +83,16 @@ describe("historyCache: a whole LeetCode history, kept for a day", () => {
     );
   });
 
+  it("keeps each site's history apart", async () => {
+    const area = fakeArea();
+    await historyCache(area, () => 0, "leetcode").save(HISTORY);
+    expect(await historyCache(area, () => 0, "neetcode").fresh()).toBeNull();
+    expect(await historyCache(area, () => 0, "leetcode").fresh()).toEqual(HISTORY);
+  });
+
   it("skips caching when storage is full, and reads nothing from a broken entry", async () => {
     const area = fakeArea();
-    const cache = historyCache(area, () => 0);
+    const cache = historyCache(area, () => 0, "leetcode");
     area.full = true;
     await expect(cache.save(HISTORY)).resolves.toBeUndefined();
     expect(await cache.fresh()).toBeNull();

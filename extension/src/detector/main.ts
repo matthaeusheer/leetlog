@@ -1,9 +1,12 @@
 /**
  * Runs in the problem page's own JavaScript world (manifest `world: "MAIN"`, `document_start`):
  * wraps `fetch` and `XMLHttpRequest` to read the submit calls, and posts each judged submit (a
- * Submission) to the content script. The page's calls behave exactly as before: the wrappers
- * return the original results, read clones, and swallow their own errors.
+ * Submission) to the content script. On neetcode.io it also hands the content script the
+ * Firebase token the page's own API calls carry (the Import, #513), never storing it. The page's
+ * calls behave exactly as before: the wrappers return the original results, read clones, and
+ * swallow their own errors.
  */
+import { bearerToken } from "../import/neetcode-token";
 import { siteOfOrigin } from "../sites";
 import { createDetector, type Judged, parseJson as parse } from "./submissions";
 
@@ -31,6 +34,34 @@ function absolute(url: string | URL): string | null {
   }
 }
 
+/** The token the page's NeetCode API calls carry: to the content script when new or asked for. */
+let token: string | null = null;
+const postToken = () => {
+  if (token)
+    window.postMessage(
+      { source: "leetlog-detector", type: "neetcode-token", token },
+      location.origin,
+    );
+};
+function sawToken(url: string | null, headers: unknown) {
+  if (site !== "neetcode" || !url) return;
+  const seen = bearerToken(url, headers);
+  if (!seen || seen === token) return;
+  token = seen;
+  postToken();
+}
+if (site === "neetcode") {
+  window.addEventListener("message", (event) => {
+    try {
+      if (event.source !== window || event.origin !== location.origin) return;
+      const data: unknown = event.data;
+      if (typeof data !== "object" || data === null) return;
+      const { source, type } = data as Record<string, unknown>;
+      if (source === "leetlog-content" && type === "neetcode-token") postToken();
+    } catch {}
+  });
+}
+
 if (site) {
   const detector = createDetector(site);
   const observe = (url: string, requestBody: unknown, response: unknown) => {
@@ -47,6 +78,8 @@ if (site) {
       const [input, init] = args;
       const raw = input instanceof Request ? input.url : input;
       url = absolute(raw);
+      sawToken(url, init?.headers);
+      if (input instanceof Request) sawToken(url, input.headers);
       if (url && !detector.wants(url)) url = null;
       else if (url) {
         if (typeof init?.body === "string") requestBody = Promise.resolve(init.body);
@@ -77,18 +110,29 @@ if (site) {
   };
 
   const calls = new WeakMap<XMLHttpRequest, string>();
-  const { open, send } = XMLHttpRequest.prototype;
+  const opened = new WeakMap<XMLHttpRequest, string>();
+  const { open, send, setRequestHeader } = XMLHttpRequest.prototype;
   XMLHttpRequest.prototype.open = function (
     this: XMLHttpRequest,
     ...args: Parameters<typeof open>
   ) {
     try {
       const url = absolute(args[1]);
+      if (url) opened.set(this, url);
       if (url && detector.wants(url)) calls.set(this, url);
       else calls.delete(this);
     } catch {}
     return (open as (...a: unknown[]) => void).apply(this, args);
   } as typeof open;
+  XMLHttpRequest.prototype.setRequestHeader = function (
+    this: XMLHttpRequest,
+    ...args: Parameters<typeof setRequestHeader>
+  ) {
+    try {
+      sawToken(opened.get(this) ?? null, [args]);
+    } catch {}
+    return setRequestHeader.apply(this, args);
+  };
   XMLHttpRequest.prototype.send = function (
     this: XMLHttpRequest,
     ...args: Parameters<typeof send>

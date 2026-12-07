@@ -49,7 +49,8 @@ const VERDICTS: Record<string, SubmissionStatus> = {
   "Compilation Error": "compile_error",
 };
 
-function verdict(words: string): SubmissionStatus {
+/** A verdict in the words either judge shows (NeetCode: Judge0's). */
+export function verdict(words: string): SubmissionStatus {
   // NeetCode names the kind of runtime error: "Runtime Error (NZEC)".
   return VERDICTS[words] ?? (words.startsWith("Runtime Error") ? "runtime_error" : "other");
 }
