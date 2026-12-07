@@ -9,6 +9,7 @@ import { type ChipOption, ChipSelect } from "@/components/ui/chip-select";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { ListRow } from "@/components/ui/list-row";
+import { MarkdownEditor, preloadMarkdownEditor } from "@/components/ui/markdown-editor";
 import { SuggestedTopicChip } from "@/features/knowledge/topic-picker";
 import { KindLinkRows, LinksSection, useStoredLinks } from "@/features/links/editable-links";
 import type { LinkedEntity } from "@/features/links/queries";
@@ -19,7 +20,13 @@ import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { solveTint } from "@/lib/enums";
 import { stripMarkdown } from "@/lib/matching/text";
 import { type Attempt, leetcodeUrl, type Problem } from "@/lib/types";
-import { AttemptView, type KeptText } from "./attempt-view";
+import {
+  AttemptView,
+  type KeptText,
+  NotSaved,
+  REFLECTION_SAVE_DELAY,
+  useKeptField,
+} from "./attempt-view";
 import { PROBLEM_LINK_ROWS, problemSuggestInput } from "./problem-links";
 import { DIFFICULTY_OPTIONS } from "./tracker-table";
 import type { TrackerStore } from "./use-tracker-store";
@@ -137,6 +144,7 @@ export function ProblemSheet({
               onOpenAttempt={onOpenAttempt}
               onClose={onClose}
               onLinksChange={onLinksChange}
+              kept={kept}
             />
           </div>
           {attempt ? (
@@ -165,6 +173,7 @@ function SheetBody({
   onOpenAttempt,
   onClose,
   onLinksChange,
+  kept,
 }: {
   problem: Problem;
   attempts: Attempt[];
@@ -174,6 +183,8 @@ function SheetBody({
   onOpenAttempt: (attemptId: string) => void;
   onClose: () => void;
   onLinksChange: (problemId: string, links: LinkedEntity[]) => void;
+  /** Shared with the Attempt view: a refused Reflection is there in both. */
+  kept: KeptText;
 }) {
   const demo = useDemo();
   const links = useStoredLinks({ kind: "problem", id: problem.id }, undefined, (list) =>
@@ -296,20 +307,16 @@ function SheetBody({
           <ol className="flex flex-col divide-y divide-line overflow-hidden rounded-card border border-line">
             {history.map((attempt) => (
               <li key={attempt.id}>
-                {/* The date opens the Attempt view, the whole row its target. */}
+                {/* The date opens the Attempt view; the Reflection is written right here. */}
                 <ListRow
                   data-attempt-row={attempt.id}
                   aria-haspopup="dialog"
                   onClick={() => onOpenAttempt(attempt.id)}
-                  className="group/attempt flex flex-col gap-1 p-3"
+                  className="group/attempt flex p-3 pb-1"
                 >
                   <AttemptSummary attempt={attempt} />
-                  {attempt.reflection ? (
-                    <span className="line-clamp-2 text-13 text-fg-muted">
-                      {stripMarkdown(attempt.reflection)}
-                    </span>
-                  ) : null}
                 </ListRow>
+                <AttemptReflection attempt={attempt} store={store} kept={kept} />
               </li>
             ))}
           </ol>
@@ -349,6 +356,110 @@ function SheetBody({
           )}
         </section>
       )}
+    </div>
+  );
+}
+
+/**
+ * An Attempt's Reflection on its row, written in place: a click opens the editor on the text, a
+ * click away or Ctrl/Cmd+Enter closes it. It saves after a pause and on close, as in the Attempt
+ * view; a refused save keeps the editor open with the text and Retry.
+ */
+function AttemptReflection({
+  attempt,
+  store,
+  kept,
+}: {
+  attempt: Attempt;
+  store: TrackerStore;
+  kept: KeptText;
+}) {
+  const demo = useDemo();
+  const key = `${attempt.id}:reflection`;
+  const [editing, setEditing] = useState(() => kept.has(key));
+  const text = attempt.reflection ? stripMarkdown(attempt.reflection) : "";
+
+  if (editing) {
+    return (
+      <ReflectionEditor
+        attempt={attempt}
+        store={store}
+        kept={kept}
+        onClose={() => setEditing(false)}
+        onRefused={() => setEditing(true)}
+      />
+    );
+  }
+  if (demo) {
+    return text ? <p className="line-clamp-2 px-3 pb-3 text-13 text-fg-muted">{text}</p> : null;
+  }
+  return (
+    <button
+      type="button"
+      aria-label={text ? `Reflection: ${text}` : "Reflection"}
+      className={cn(
+        "mb-2 block w-full px-3 py-1 text-left text-13 transition-colors duration-150 ease-out hover:bg-surface focus-visible:-outline-offset-2",
+        text ? "text-fg-muted" : "text-fg-faint",
+      )}
+      onPointerEnter={preloadMarkdownEditor}
+      onFocus={preloadMarkdownEditor}
+      onClick={() => setEditing(true)}
+    >
+      <span className="line-clamp-2">{text || "What did you learn?"}</span>
+    </button>
+  );
+}
+
+function ReflectionEditor({
+  attempt,
+  store,
+  kept,
+  onClose,
+  onRefused,
+}: {
+  attempt: Attempt;
+  store: TrackerStore;
+  kept: KeptText;
+  onClose: () => void;
+  onRefused: () => void;
+}) {
+  const id = attempt.id;
+  const reflection = useKeptField({
+    key: `${id}:reflection`,
+    stored: attempt.reflection ?? "",
+    kept,
+    delay: REFLECTION_SAVE_DELAY,
+    save: (value) => store.patchAttempt(id, { reflection: value.trim() ? value : null }),
+  });
+  // Closed at once (the store shows the text); opened again with it if the server refuses.
+  const close = () => {
+    void reflection.commit().then((outcome) => {
+      if (outcome === "refused") onRefused();
+    });
+    onClose();
+  };
+
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the editor's focusout, not a control of its own
+    <div
+      className="flex flex-col gap-1 px-3 pb-3"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
+      }}
+    >
+      <MarkdownEditor
+        autoFocus={!reflection.failed}
+        aria-label="Reflection"
+        value={reflection.draft}
+        onChange={reflection.change}
+        maxLength={20000}
+        placeholder="What did you learn?"
+        className="min-h-16 max-h-reflection-room"
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) close();
+        }}
+      />
+      {reflection.failed ? <NotSaved onRetry={() => void reflection.commit()} /> : null}
     </div>
   );
 }

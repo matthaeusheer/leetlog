@@ -25,7 +25,7 @@ export type KeptText = Map<string, string>;
 const fieldSize = "max-sm:h-10 max-sm:text-16";
 
 /** How long typing in the Reflection pauses before it is saved. */
-const REFLECTION_SAVE_DELAY = 800;
+export const REFLECTION_SAVE_DELAY = 800;
 
 /**
  * The Attempt view (GLOSSARY.md): the problem sheet's second stage, where an Attempt is edited.
@@ -193,7 +193,7 @@ export function AttemptView({
 }
 
 /** A refused save: the text stays where it was typed (docs/ui-rules.md, never lose typed work). */
-function NotSaved({ onRetry, className }: { onRetry: () => void; className?: string }) {
+export function NotSaved({ onRetry, className }: { onRetry: () => void; className?: string }) {
   return (
     <div className={className}>
       <span className="inline-flex items-center gap-2 text-12 text-danger">
@@ -211,7 +211,7 @@ function NotSaved({ onRetry, className }: { onRetry: () => void; className?: str
  * save keeps it (also in `kept`, for when the view is opened again) and offers Retry. `delay`:
  * saved after a pause in typing too, not only by `commit`. Unsent text is sent when the view goes.
  */
-function useKeptField({
+export function useKeptField({
   key,
   stored,
   kept,
@@ -232,18 +232,22 @@ function useKeptField({
   const timer = useRef<number | undefined>(undefined);
   const discarded = useRef(false);
 
-  const commit = useCallback(() => {
+  /** Resolves to what the server said, or `undefined` when nothing was sent or a later save decides. */
+  const commit = useCallback((): Promise<EditOutcome | undefined> => {
     window.clearTimeout(timer.current);
     timer.current = undefined;
     const { draft: value, stored: saved, save: send } = latest.current;
-    if (discarded.current || (value === saved && !kept.has(key))) return;
+    if (discarded.current || (value === saved && !kept.has(key))) return Promise.resolve(undefined);
     const ticket = ++seq.current;
-    void send(value).then((outcome) => {
+    // Sent: closing the field right after does not send it a second time.
+    latest.current.stored = value;
+    return send(value).then((outcome) => {
       // A later save of the field decides.
-      if (seq.current !== ticket || discarded.current) return;
+      if (seq.current !== ticket || discarded.current) return undefined;
       if (outcome === "refused") kept.set(key, value);
       else kept.delete(key);
       setFailed(outcome === "refused");
+      return outcome;
     });
   }, [key, kept]);
 
@@ -253,7 +257,7 @@ function useKeptField({
       latest.current.draft = value;
       if (delay === undefined) return;
       window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(commit, delay);
+      timer.current = window.setTimeout(() => void commit(), delay);
     },
     [commit, delay],
   );
@@ -261,7 +265,8 @@ function useKeptField({
   // Back, Close or another Attempt: what was typed is not left behind.
   useEffect(
     () => () => {
-      if (timer.current !== undefined || latest.current.draft !== latest.current.stored) commit();
+      if (timer.current !== undefined || latest.current.draft !== latest.current.stored)
+        void commit();
     },
     [commit],
   );
