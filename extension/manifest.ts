@@ -1,6 +1,6 @@
 /** The Extension's Manifest V3, built per LeetLog environment (`LEETLOG_URL`, ADR 0018). */
 
-import { PRODUCTION_ORIGIN, siteUrl } from "../src/lib/seo/site";
+import { offProductionHost, PRODUCTION_ORIGIN, siteUrl } from "../src/lib/seo/site";
 
 const ICON_SIZES = [16, 32, 48, 128] as const;
 
@@ -26,7 +26,8 @@ export function buildOrigin(): string {
 
 /** "leetlog.dev" for Production; any other site's copy names it, so Chrome tells them apart. */
 function extensionName(leetlog: string): string {
-  return leetlog === PRODUCTION_ORIGIN ? "leetlog.dev" : `leetlog.dev (${new URL(leetlog).host})`;
+  const host = offProductionHost(leetlog);
+  return host ? `leetlog.dev (${host})` : "leetlog.dev";
 }
 
 export function manifest({ leetlogUrl, version }: { leetlogUrl: string; version: string }) {

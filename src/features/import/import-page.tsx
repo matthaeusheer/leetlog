@@ -565,7 +565,7 @@ export function ImportPage({
             </h2>
             <p className="text-14 text-fg-muted">
               {/* Client only: the missing state shows once detection timed out in the browser. */}
-              {missingExtensionText(window.location.host)}
+              {missingExtensionText(window.location.origin)}
             </p>
           </div>
           <Button variant="primary" asChild>
