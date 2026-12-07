@@ -114,7 +114,10 @@ export function Panel({
       className="flex min-h-0 flex-1 flex-col bg-gray-1 text-gray-12"
     >
       {/* Close only in a page: the popup closes by clicking outside it. */}
-      <BrandBar onClose={mode === "page" ? () => close(mode) : null} />
+      <BrandBar
+        onClose={mode === "page" ? () => close(mode) : null}
+        importLink={mode === "popup"}
+      />
       {step.step === "pick" ? (
         <PickStep
           account={account}

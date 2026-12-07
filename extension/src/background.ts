@@ -3,11 +3,13 @@
  * browser's LeetLog session cookie (ADR 0018); a panel inside another site's page could not send
  * it (third-party), so the panel asks here (`protocol.ts`). It also keeps each problem's session
  * state (`problem-state.ts`) for the content scripts, which cannot reach session storage, and the
- * Submissions not yet with LeetLog (`submission-buffer.ts`).
+ * Submissions not yet with LeetLog (`submission-buffer.ts`), and reads the LeetCode history for
+ * LeetLog's Import page (`import/`).
  */
 import { todayIso } from "@/lib/dates";
 import { readSubmissions, type SubmissionInput } from "@/lib/extension/submission-request";
 import { appendSubmissions, askLeetlog } from "./api";
+import { installImport } from "./import/background-import";
 import { isObject } from "./is-object";
 import type { StorageArea } from "./panel/drafts";
 import { problemStates } from "./problem-state";
@@ -106,3 +108,5 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   ask(message).then(sendResponse, () => sendResponse({ kind: "network" }));
   return true;
 });
+
+installImport(__LEETLOG_URL__);

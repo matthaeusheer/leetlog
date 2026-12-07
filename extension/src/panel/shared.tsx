@@ -21,8 +21,17 @@ export function LoginButton({ className }: { className?: string }) {
   );
 }
 
-/** LeetLog's mark and name on every step (a link to LeetLog), with Close in a page. */
-export function BrandBar({ onClose }: { onClose: (() => void) | null }) {
+/**
+ * LeetLog's mark and name on every step (a link to LeetLog), with Close in a page and Import
+ * history (LeetLog's Import page, a new tab) in the popup.
+ */
+export function BrandBar({
+  onClose,
+  importLink = false,
+}: {
+  onClose: (() => void) | null;
+  importLink?: boolean;
+}) {
   return (
     <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-gray-6 border-b pr-2 pl-4">
       <a
@@ -34,6 +43,16 @@ export function BrandBar({ onClose }: { onClose: (() => void) | null }) {
         <Wordmark className="size-5" />
         LeetLog
       </a>
+      {importLink ? (
+        <a
+          href={`${LEETLOG_URL}/import`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex h-8 items-center rounded-control px-2 text-13 text-gray-11 hover:bg-gray-4 hover:text-gray-12 focus-visible:-outline-offset-2"
+        >
+          Import history
+        </a>
+      ) : null}
       {onClose ? (
         <button type="button" className={iconButton} onClick={onClose}>
           <X className="size-4" strokeWidth={1.5} />

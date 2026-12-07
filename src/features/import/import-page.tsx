@@ -137,20 +137,19 @@ function SiteStatus({ site, onRetry }: { site: SiteProgress; onRetry: () => void
         <a href={LOG_IN[site.site]} target="_blank" rel="noreferrer" className={link}>
           Log in to read it
         </a>
-      ) : site.state === "failed" ? (
+      ) : site.state === "failed" || site.state === "slowed" ? (
         <>
-          couldn't be read ·{" "}
+          {site.state === "failed"
+            ? "couldn't be read"
+            : `${submissions} read, the site asked to wait`}{" "}
+          ·{" "}
           <button type="button" onClick={onRetry} className={link}>
             Retry
           </button>
         </>
       ) : (
         <span className="tabular-nums">
-          {site.state === "done"
-            ? `${submissions} read`
-            : site.state === "slowed"
-              ? `${submissions} read, waiting for the site…`
-              : `${submissions} read so far…`}
+          {site.state === "done" ? `${submissions} read` : `${submissions} read so far…`}
         </span>
       )}
     </span>
@@ -397,9 +396,7 @@ export function ImportPage({
   }, [history]);
 
   const reading =
-    extension === "ready" &&
-    (sites.length === 0 ||
-      sites.some((site) => site.state === "reading" || site.state === "slowed"));
+    extension === "ready" && (sites.length === 0 || sites.some((site) => site.state === "reading"));
   const fresh = useMemo(() => (rows ?? []).filter((row) => row.state !== "existing"), [rows]);
   const existing = useMemo(() => (rows ?? []).filter((row) => row.state === "existing"), [rows]);
   const shown = useMemo(
