@@ -157,9 +157,9 @@ sequenceDiagram
 
 | Step | Rule |
 |---|---|
-| Token | Firebase ID token. Detector (main world) reads `Authorization: Bearer` off the page's own `neetcode.io/api/*` calls → content script; else Firebase's IndexedDB `firebaseLocalStorageDb` (`stsTokenManager.accessToken`, unexpired; never created). Memory only, in the neetcode.io content script: the background never sees it |
+| Token | Firebase ID token. Detector (main world) reads `Authorization: Bearer` off the page's own `neetcode.io/api/*` calls → content script (`window.postMessage` within the page, which holds the token anyway); else Firebase's IndexedDB `firebaseLocalStorageDb` (`stsTokenManager.accessToken`, unexpired; never created). Memory only, in the neetcode.io content script: the background never sees it |
 | Calls | `POST /api/callableFunctionHttp` `{data: {functionId: "getUserStreakData"}}` → active UTC days (newest first) → `getUserDailyActivity` `{date}` per day → problem ids → `POST /api/getProblemMetadataFunctionHttp` `{data: {problemId}}` per problem. Nothing else; nothing that writes |
-| Pacing | Background: 300 ms between calls; 429/403/5xx → 60 s, same call, 3×, then `slowed`; other → `failed` |
+| Pacing | Background: 300 ms between calls; 429/403/5xx → 60 s, same call, 3×, then `slowed`; a problem it can't give (4xx, no history, id not a slug) skipped; other → `failed` |
 | Signed out | No token, or 401 twice (the tab drops a refused token and looks again; 3 s between) → `signed_out` |
 
 | `submissionHistory` entry | Submission |

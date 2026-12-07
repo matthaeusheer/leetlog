@@ -21,12 +21,14 @@ import {
 import { verdict } from "../detector/submissions";
 import { isObject } from "../is-object";
 import { neetcodeUrl } from "../problem-table/lookup";
+import { SLOW_DOWN_MS, SLOW_DOWN_TRIES } from "./leetcode-reader";
 
-/** Research: no limit hit at 0 s; pace 250–500 ms. */
+/** Research: no limit hit at 0 s; pace 250–500 ms. 429, 403, 5xx: back off as on LeetCode. */
 export const NEETCODE_GAP_MS = 300;
-/** 429, 403, 5xx: wait as on LeetCode, then ask again; `slowed` after three waits. */
-export const SLOW_DOWN_MS = 60_000;
-export const SLOW_DOWN_TRIES = 3;
+/** A UTC day, as NeetCode names active days. */
+export const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** NeetCode's problem ids are slugs: anything else is never asked for. */
+export const PROBLEM_ID = /^[a-z0-9][a-z0-9-]{0,199}$/i;
 /** After a 401 the tab looks for a fresh token: ask once more after this. */
 export const SIGN_IN_WAIT_MS = 3_000;
 
@@ -60,8 +62,9 @@ export type NeetcodeReaderDeps = {
   onStep?(read: NeetcodeRead): void;
 };
 
-const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** Trimmed text; null when empty or not text. */
+const trimmed = (value: unknown) =>
+  typeof value === "string" && value.trim() ? value.trim() : null;
 
 /** The answer's payload: Firebase callables wrap it in `result`, NeetCode's own in `data`. */
 function payload(body: unknown): Record<string, unknown> | null {
@@ -85,17 +88,20 @@ function dayProblems(body: unknown): ProblemRef[] | null {
   const rows = payload(body)?.submissions;
   if (!Array.isArray(rows)) return null;
   return rows.flatMap((row) => {
-    const id = isObject(row) ? text(row.problemId) : null;
-    if (!isObject(row) || !id) return [];
-    const difficulty = DIFFICULTIES.find((d) => d === text(row.difficulty)) ?? null;
-    return [{ id, name: text(row.problemName), difficulty }];
+    const id = isObject(row) ? trimmed(row.problemId) : null;
+    if (!isObject(row) || !id || !PROBLEM_ID.test(id)) return [];
+    const difficulty = DIFFICULTIES.find((d) => d === trimmed(row.difficulty)) ?? null;
+    return [{ id, name: trimmed(row.problemName), difficulty }];
   });
 }
 
-/** An ISO text, ms since 1970, or a Firestore timestamp → ISO; null otherwise. */
+/** Numbers below this are Unix seconds, not ms (ms reached it in 1970, seconds in 33658). */
+const SECONDS_BELOW = 1e12;
+
+/** An ISO text, Unix ms or s, or a Firestore timestamp → ISO; null otherwise. */
 function isoTime(value: unknown): string | null {
   let ms = Number.NaN;
-  if (typeof value === "number") ms = value;
+  if (typeof value === "number") ms = value < SECONDS_BELOW ? value * 1000 : value;
   else if (typeof value === "string" && value.trim()) ms = Date.parse(value);
   else if (isObject(value)) {
     const seconds = value.seconds ?? value._seconds;
@@ -147,8 +153,8 @@ function readEntry(
         submitted_at: at,
         site: "neetcode",
         external_id: externalId,
-        status: verdict(text(first(entry, "statusDescription", "status")) ?? ""),
-        language: text(first(entry, "language", "lang")),
+        status: verdict(trimmed(first(entry, "statusDescription", "status")) ?? ""),
+        language: trimmed(first(entry, "language", "lang")),
         code: typeof entry.code === "string" ? entry.code : null,
         runtime_ms: seconds === null ? null : Math.round(seconds * 1000),
         memory_kb: kilobytes === null ? null : Math.round(kilobytes),
@@ -164,7 +170,8 @@ function readEntry(
 /**
  * Reads from `from` (else the start) until every problem's history is in: one call at a time,
  * 300 ms apart. 429/403/5xx → wait 60 s and ask again, three times, then `slowed`; 401 → ask
- * once more after 3 s (the tab looks for a fresh token), then `signed_out`; anything else →
+ * once more after 3 s (the tab looks for a fresh token), then `signed_out`; a problem NeetCode
+ * can't give (4xx, no history) is skipped; anything else →
  * `failed`. What was read is kept in every outcome.
  */
 export async function readNeetcode(
@@ -196,8 +203,8 @@ export async function readNeetcode(
   };
 
   let pause = 0;
-  /** One call, paced and retried; the body, or the state the read stops in. */
-  async function ask(call: NeetcodeCall): Promise<{ body: unknown } | { stop: SiteState }> {
+  /** One call, paced; retried on 401 once and on 429/403/5xx. The answer, or how the read stops. */
+  async function ask(call: NeetcodeCall): Promise<NeetcodeAnswer | { stop: SiteState }> {
     let waits = 0;
     let unauthorized = 0;
     while (true) {
@@ -220,25 +227,25 @@ export async function readNeetcode(
         pause = SLOW_DOWN_MS;
         continue;
       }
-      if (answer.status !== 200) return { stop: "failed" };
-      return { body: answer.body };
+      return answer;
     }
   }
 
   if (!cursor.days) {
     const answer = await ask({ fn: "streak" });
     if ("stop" in answer) return stop(answer.stop);
-    const days = activeDays(answer.body);
+    const days = answer.status === 200 ? activeDays(answer.body) : null;
     if (!days) return stop("failed");
     cursor.days = days;
     deps.onStep?.(snapshot("reading"));
   }
   const found = new Set(cursor.problems.map((p) => p.id));
-  while (cursor.days.length > 0) {
+  // Past the problem limit, more days would only name problems that are dropped.
+  while (cursor.days.length > 0 && found.size < MAX_IMPORT_PROBLEMS) {
     const date = cursor.days[0] as string;
     const answer = await ask({ fn: "day", date });
     if ("stop" in answer) return stop(answer.stop);
-    const refs = dayProblems(answer.body);
+    const refs = answer.status === 200 ? dayProblems(answer.body) : null;
     if (!refs) return stop("failed");
     for (const ref of refs) {
       if (found.has(ref.id) || found.size >= MAX_IMPORT_PROBLEMS) continue;
@@ -252,14 +259,15 @@ export async function readNeetcode(
     const ref = cursor.problems[cursor.done] as ProblemRef;
     const answer = await ask({ fn: "problem", problemId: ref.id });
     if ("stop" in answer) return stop(answer.stop);
-    const entries = payload(answer.body)?.submissionHistory;
-    if (!Array.isArray(entries)) return stop("failed");
+    // A problem NeetCode can't give (gone, premium: 4xx or no history) is skipped, so it never
+    // blocks the rest.
+    const entries = answer.status === 200 ? payload(answer.body)?.submissionHistory : null;
     const key = `neetcode:${ref.id}`;
     let problem: ImportProblem | null = null;
     try {
       problem = { key, facts: factsFor(ref, deps) };
     } catch {}
-    for (const raw of problem ? entries : []) {
+    for (const raw of problem && Array.isArray(entries) ? entries : []) {
       const submission = readEntry(raw, ref.id, key, deps);
       if (!submission || submissions.has(submission.external_id)) continue;
       if (submissions.size >= MAX_IMPORT_SUBMISSIONS) break;

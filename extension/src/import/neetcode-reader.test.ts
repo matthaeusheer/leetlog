@@ -266,17 +266,59 @@ describe("readNeetcode: the user's NeetCode history, day by day, problem by prob
     expect(slowed.asked).toHaveLength(4);
   });
 
-  it("fails on another answer or none, keeping what was read", async () => {
+  it("skips a problem NeetCode can't give, and ids that aren't slugs", async () => {
     const neetcode = fakeNeetcode({
+      streak: streak({ "2026-08-04": 1 }),
+      "day 2026-08-04": day(
+        ["gone-problem", "Gone"],
+        ["../markProblemComplete", "Not a slug"],
+        ["odd-answer", "Odd"],
+        ["duplicate-integer", "Contains Duplicate"],
+      ),
+      "problem gone-problem": status(404),
+      "problem odd-answer": ok({ nothing: true }),
+      "problem duplicate-integer": problem(entry("2026-08-04T10:00:00.000Z")),
+    });
+    const read = await readNeetcode(neetcode.deps);
+    expect(read.state).toBe("done");
+    expect(neetcode.asked).not.toContain("problem ../markProblemComplete");
+    expect(read.history.problems.map((p) => p.key)).toEqual(["neetcode:duplicate-integer"]);
+    expect(parseImportHistory(read.history).ok).toBe(true);
+  });
+
+  it("reads a time in Unix seconds or ms alike", async () => {
+    const neetcode = fakeNeetcode({
+      streak: streak({ "2026-08-04": 1 }),
+      "day 2026-08-04": day(["duplicate-integer", "Contains Duplicate"]),
+      "problem duplicate-integer": problem(
+        entry("x", { date: 1_785_830_400 }),
+        entry("x", { date: 1_785_834_000_000 }),
+      ),
+    });
+    const read = await readNeetcode(neetcode.deps);
+    expect(read.history.submissions.map((s) => s.submitted_at)).toEqual([
+      "2026-08-04T08:00:00.000Z",
+      "2026-08-04T09:00:00.000Z",
+    ]);
+  });
+
+  it("fails when the days can't be read, or NeetCode can't be reached, keeping what was read", async () => {
+    const neetcode = fakeNeetcode({
+      streak: streak({ "2026-08-04": 1, "2026-08-05": 1 }),
+      "day 2026-08-05": day(["duplicate-integer", "Contains Duplicate"]),
+      "day 2026-08-04": status(400),
+    });
+    expect((await readNeetcode(neetcode.deps)).state).toBe("failed");
+
+    const offline = fakeNeetcode({
       streak: streak({ "2026-08-04": 1 }),
       "day 2026-08-04": day(
         ["duplicate-integer", "Contains Duplicate"],
         ["two-integer-sum", "Two Sum"],
       ),
       "problem duplicate-integer": problem(entry("2026-08-04T10:00:00.000Z")),
-      "problem two-integer-sum": status(400),
     });
-    const read = await readNeetcode(neetcode.deps);
+    const read = await readNeetcode(offline.deps);
     expect(read.state).toBe("failed");
     expect(read.history.submissions).toHaveLength(1);
 

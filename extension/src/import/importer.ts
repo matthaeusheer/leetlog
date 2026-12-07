@@ -62,11 +62,22 @@ type Send = (news: ImportNews) => void;
 const SITES: ProblemSite[] = ["leetcode", "neetcode"];
 const EMPTY: ImportHistory = { problems: [], submissions: [] };
 
-/** Both sites' histories as one, within the Import history's limits. */
+/**
+ * Both sites' histories as one, within the Import history's limits. Over the Submission limit,
+ * each site keeps an even share (a smaller history all of it), so neither crowds the other out.
+ */
 export function mergeHistories(histories: ImportHistory[]): ImportHistory {
-  const submissions = histories
-    .flatMap((history) => history.submissions)
-    .slice(0, MAX_IMPORT_SUBMISSIONS);
+  const shares = new Map<ImportHistory, number>();
+  let budget = MAX_IMPORT_SUBMISSIONS;
+  const bySize = [...histories].sort((a, b) => a.submissions.length - b.submissions.length);
+  bySize.forEach((history, i) => {
+    const share = Math.min(history.submissions.length, Math.floor(budget / (bySize.length - i)));
+    shares.set(history, share);
+    budget -= share;
+  });
+  const submissions = histories.flatMap((history) =>
+    history.submissions.slice(0, shares.get(history)),
+  );
   const used = new Set(submissions.map((submission) => submission.problem));
   const problems = histories
     .flatMap((history) => history.problems)

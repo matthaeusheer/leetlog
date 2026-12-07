@@ -9,7 +9,7 @@
 import { isObject } from "../is-object";
 import { SITE_ORIGINS } from "../sites";
 import { type LeetcodePage, PAGE_SIZE } from "./leetcode-reader";
-import type { NeetcodeAnswer, NeetcodeCall } from "./neetcode-reader";
+import { DAY, type NeetcodeAnswer, type NeetcodeCall, PROBLEM_ID } from "./neetcode-reader";
 import type { TokenKeeper } from "./neetcode-token";
 
 /** Background → site content script. `import-ping`: is a content script here? */
@@ -17,10 +17,6 @@ export type TabFetch =
   | { type: "import-ping" }
   | { type: "import-page"; offset: number }
   | { type: "import-neetcode"; call: NeetcodeCall };
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** NeetCode's problem ids are slugs. */
-const PROBLEM_ID = /^[a-z0-9][a-z0-9-]{0,199}$/i;
 
 function readCall(call: unknown): NeetcodeCall | null {
   if (!isObject(call)) return null;

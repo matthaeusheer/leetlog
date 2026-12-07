@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProblemSite } from "@/lib/extension/problem-facts";
 import type { ImportHistory } from "@/lib/import/history";
-import { parseImportHistory } from "@/lib/import/history";
+import { MAX_IMPORT_SUBMISSIONS, parseImportHistory } from "@/lib/import/history";
 import type { StorageArea } from "../panel/drafts";
 import { historyCache } from "./history-cache";
 import {
@@ -9,6 +9,7 @@ import {
   HISTORY_EVERY_MS,
   importer,
   type LeetcodeTab,
+  mergeHistories,
   type NeetcodeTab,
   RESUME_MS,
 } from "./importer";
@@ -351,5 +352,52 @@ describe("importer: one read of LeetCode and NeetCode at a time, for every Impor
     const done = lastHistory(retry.news);
     expect(site(done, "leetcode")).toEqual({ site: "leetcode", state: "done", read: 22 });
     expect(done?.history.submissions[0]?.external_id).toBe("2000");
+  });
+});
+
+describe("mergeHistories: both sites as one history, within its limits", () => {
+  const history = (site: ProblemSite, count: number): ImportHistory => ({
+    problems: [
+      {
+        key: `${site}:p`,
+        facts: {
+          site,
+          slug: "p",
+          name: "P",
+          number: null,
+          difficulty: null,
+          topic: null,
+          url: "https://x.test/",
+        },
+      },
+    ],
+    submissions: Array.from(
+      { length: count },
+      (_, i) => ({ problem: `${site}:p`, external_id: `${site}${i}` }) as never,
+    ),
+  });
+  const from = (merged: ImportHistory, name: ProblemSite) =>
+    merged.submissions.filter((s) => s.problem.startsWith(name)).length;
+
+  it("keeps everything under the limit", () => {
+    const merged = mergeHistories([history("leetcode", 3), history("neetcode", 2)]);
+    expect([from(merged, "leetcode"), from(merged, "neetcode")]).toEqual([3, 2]);
+    expect(merged.problems).toHaveLength(2);
+  });
+
+  it("over the limit, gives each site an even share, so neither crowds the other out", () => {
+    const even = mergeHistories([
+      history("leetcode", MAX_IMPORT_SUBMISSIONS),
+      history("neetcode", 15_000),
+    ]);
+    expect([from(even, "leetcode"), from(even, "neetcode")]).toEqual([10_000, 10_000]);
+    const small = mergeHistories([
+      history("leetcode", MAX_IMPORT_SUBMISSIONS),
+      history("neetcode", 400),
+    ]);
+    expect([from(small, "leetcode"), from(small, "neetcode")]).toEqual([
+      MAX_IMPORT_SUBMISSIONS - 400,
+      400,
+    ]);
   });
 });
