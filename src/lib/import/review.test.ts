@@ -5,6 +5,8 @@ import type { ReviewAttempt, ReviewProblem } from "./plan";
 import {
   batches,
   counts,
+  dayLabel,
+  importLabelParts,
   initialChoice,
   isFiltering,
   matchesFilters,
@@ -108,6 +110,69 @@ describe("counts", () => {
       row("c", [attempt("2026-09-01", { state: "partly" })], { problemId: "p-c" }),
     ];
     expect(counts(rows, initialChoice(rows))).toEqual({ problems: 1, attempts: 3, additions: 2 });
+  });
+});
+
+describe("dayLabel", () => {
+  it("counts the submissions of a new day, on wide screens only", () => {
+    expect(dayLabel(attempt("2026-11-11", { newSubmissions: 3 }))).toEqual({
+      full: "3 submissions",
+      short: null,
+    });
+    expect(dayLabel(attempt("2026-11-11", { newSubmissions: 1 })).full).toBe("1 submission");
+  });
+
+  it("says a logged day gains submissions, shorter on a phone", () => {
+    expect(dayLabel(attempt("2026-11-11", { state: "partly", newSubmissions: 2 }))).toEqual({
+      full: "Adds 2 submissions to your Attempt",
+      short: "Adds 2 submissions",
+    });
+    expect(dayLabel(attempt("2026-11-11", { state: "partly", newSubmissions: 1 })).short).toBe(
+      "Adds 1 submission",
+    );
+  });
+
+  it("says a logged day with nothing new is already logged", () => {
+    expect(dayLabel(attempt("2026-11-11", { state: "existing", newSubmissions: 0 }))).toEqual({
+      full: "Already logged",
+      short: "Already logged",
+    });
+  });
+});
+
+describe("importLabelParts", () => {
+  it("names new Problems and Attempts, and the logged ones gaining submissions", () => {
+    expect(importLabelParts({ problems: 84, attempts: 131, additions: 3 })).toEqual({
+      main: "Import 84 Problems · 131 Attempts",
+      additions: "adds submissions to 3 logged",
+    });
+  });
+
+  it("leaves out what is zero, and singular counts read singular", () => {
+    expect(importLabelParts({ problems: 0, attempts: 1, additions: 0 })).toEqual({
+      main: "Import 1 Attempt",
+      additions: null,
+    });
+    expect(importLabelParts({ problems: 1, attempts: 1, additions: 1 }).main).toBe(
+      "Import 1 Problem · 1 Attempt",
+    );
+  });
+
+  it("only additions: says it adds submissions to logged Attempts", () => {
+    expect(importLabelParts({ problems: 0, attempts: 0, additions: 4 })).toEqual({
+      main: "Add submissions to 4 logged Attempts",
+      additions: null,
+    });
+    expect(importLabelParts({ problems: 0, attempts: 0, additions: 1 }).main).toBe(
+      "Add submissions to 1 logged Attempt",
+    );
+  });
+
+  it("nothing chosen: Import 0 Attempts", () => {
+    expect(importLabelParts({ problems: 0, attempts: 0, additions: 0 })).toEqual({
+      main: "Import 0 Attempts",
+      additions: null,
+    });
   });
 });
 
