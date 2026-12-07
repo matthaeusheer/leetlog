@@ -9,5 +9,5 @@ export function missingExtensionText(origin: string): string {
   const install = host
     ? `Install the copy for ${host} in Settings`
     : "Install or update it in Settings";
-  return `It reads your history on LeetCode and NeetCode. ${install}, then reload this page.`;
+  return `It reads your history on LeetCode and NeetCode. ${install}, then come back here.`;
 }
