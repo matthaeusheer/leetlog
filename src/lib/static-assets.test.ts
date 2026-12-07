@@ -56,6 +56,7 @@ describe("links", () => {
       "features/landing/landing-footer.tsx", // fixed legal pages and mailto
       "app/login/page.tsx", // the mode switch: /login?mode=...
       "features/links/links-panel.tsx", // item pages
+      "components/ui/annotation.tsx", // the offer's fixed settings link
     ];
     const computed = sources.flatMap(({ path, text }) =>
       linkHrefs(text)
