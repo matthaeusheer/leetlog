@@ -225,6 +225,8 @@ export async function readNeetcode(
         if (waits >= SLOW_DOWN_TRIES) return { stop: "slowed" };
         waits++;
         pause = SLOW_DOWN_MS;
+        // The page shows the wait, not a silent hang.
+        deps.onStep?.(snapshot("waiting"));
         continue;
       }
       return answer;

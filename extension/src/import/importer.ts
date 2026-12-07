@@ -55,6 +55,8 @@ export type ImporterDeps = {
   newId(): string;
   /** The problem table's facts for a site's slug. */
   facts(site: ProblemSite, slug: string): ProblemFacts | null;
+  /** Runs `beat` every `ms` until the returned stop is called (a timer in the worker). */
+  every?(ms: number, beat: () => void): () => void;
 };
 
 type Send = (news: ImportNews) => void;
@@ -241,6 +243,9 @@ export function importer(deps: ImporterDeps) {
         return running;
       }
       latest = null;
+      // News at least every 20 s, even while one call takes long: keeps the worker alive, and
+      // the page knows the read still runs (it offers Retry after a long silence).
+      const stopBeating = deps.every?.(HEARTBEAT_MS, sendProgress);
       running = run()
         .catch(() => {
           for (const site of SITES)
@@ -252,6 +257,7 @@ export function importer(deps: ImporterDeps) {
           sendHistory();
         })
         .finally(() => {
+          stopBeating?.();
           running = null;
           listeners.clear();
         });

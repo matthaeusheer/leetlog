@@ -258,8 +258,12 @@ describe("readNeetcode: the user's NeetCode history, day by day, problem by prob
     const backOff = fakeNeetcode({
       streak: [status(429), status(503), status(403), streak({})],
     });
-    expect((await readNeetcode(backOff.deps)).state).toBe("done");
+    const seen: string[] = [];
+    const read = await readNeetcode({ ...backOff.deps, onStep: (r) => seen.push(r.state) });
+    expect(read.state).toBe("done");
     expect(backOff.slept).toEqual([60_000, 60_000, 60_000]);
+    // Each wait is shown, not a silent hang.
+    expect(seen.slice(0, 3)).toEqual(["waiting", "waiting", "waiting"]);
 
     const slowed = fakeNeetcode({ streak: status(429) });
     expect((await readNeetcode(slowed.deps)).state).toBe("slowed");
@@ -349,6 +353,9 @@ describe("readNeetcode: the user's NeetCode history, day by day, problem by prob
       ["reading", 0],
       ["reading", 0],
       ["reading", 1],
+      ["waiting", 1],
+      ["waiting", 1],
+      ["waiting", 1],
       ["slowed", 1],
     ]);
 

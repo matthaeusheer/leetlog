@@ -128,7 +128,10 @@ sequenceDiagram
 | Step | Rule |
 |---|---|
 | Transport | `fetch` in the site's tab, content script. Open tab whose script answers, else a new inactive home page (`https://leetcode.com/`, `https://neetcode.io/`), closed when done. Never a problem page |
-| Keep-alive | News to the page at least every 20 s (worker) |
+| Keep-alive | News to the page at least every 20 s (worker timer), also during a long call |
+| Site states | `reading` · `waiting` (60 s back-off, "waiting for the site…") · `done` · `signed_out` · `slowed` · `failed` |
+| Never endless | A tab call > 30 s → `failed`. Port lost mid-read → bridge posts `failed` for what was under way. Page: 60 s without news → same. All offer Retry |
+| Installed / updated | Open `/import` tabs reload by themselves (content scripts start only in pages loaded after) |
 | To the page | `progress` after each step; `history` (both sites merged, with code) ≤ every 10 s and whenever a site stops |
 | Every page left | Reads stop, our tabs close |
 | Retry (`start` again) | Joins a read under way; per site, resumes a stopped one where it stopped if < 10 min old (worker alive), else from the start |
@@ -140,7 +143,7 @@ sequenceDiagram
 |---|---|
 | Auth | First-party cookies |
 | Request | `GET /api/submissions/?offset&limit=20&lastkey=` only |
-| Pacing | Background: 2 s per page; 403 → 60 s, same offset, 3×, then `slowed`; 401 → `signed_out`; other → `failed` |
+| Pacing | Background: 2 s per page; 403 → `waiting` 60 s, same offset, 3×, then `slowed`; 401 → `signed_out`; other → `failed` |
 
 | Row field | Submission |
 |---|---|
@@ -159,7 +162,7 @@ sequenceDiagram
 |---|---|
 | Token | Firebase ID token. Detector (main world) reads `Authorization: Bearer` off the page's own `neetcode.io/api/*` calls → content script (`window.postMessage` within the page, which holds the token anyway); else Firebase's IndexedDB `firebaseLocalStorageDb` (`stsTokenManager.accessToken`, unexpired; never created). Memory only, in the neetcode.io content script: the background never sees it |
 | Calls | `POST /api/callableFunctionHttp` `{data: {functionId: "getUserStreakData"}}` → active UTC days (newest first) → `getUserDailyActivity` `{date}` per day → problem ids → `POST /api/getProblemMetadataFunctionHttp` `{data: {problemId}}` per problem. Nothing else; nothing that writes |
-| Pacing | Background: 300 ms between calls; 429/403/5xx → 60 s, same call, 3×, then `slowed`; a problem it can't give (4xx, no history, id not a slug) skipped; other → `failed` |
+| Pacing | Background: 300 ms between calls; 429/403/5xx → `waiting` 60 s, same call, 3×, then `slowed`; a problem it can't give (4xx, no history, id not a slug) skipped; other → `failed` |
 | Signed out | No token, or 401 twice (the tab drops a refused token and looks again; 3 s between) → `signed_out` |
 
 | `submissionHistory` entry | Submission |
@@ -262,7 +265,8 @@ sequenceDiagram
 | No panel on accept | Saved today already; or tab opened before install/reload → reload the tab |
 | LeetCode changed its API | Detector sees nothing, or Submissions miss fields → record new submit/check answers in `submissions.test.ts`, adapt `submissions.ts` |
 | Wrong problem or no number | Not in the table, GraphQL failed → regenerate the table; pick the Problem in the popup |
-| /import: "Import needs the Browser Extension" | Extension built for another LeetLog origin, or `/import` open before install/reload → reload the page |
+| /import: "Import needs the Browser Extension" | Extension built for another LeetLog origin, or loaded unpacked over an open `/import` from an older build → reload the page |
+| Import: "waiting for the site…" for minutes | The site asked to slow down: 60 s per wait, up to 3 per call, then `slowed` with Retry |
 | Import: LeetCode "failed" | No leetcode.com tab could be opened or answered (e.g. a bot check) → open leetcode.com, then Retry |
 | Import: LeetCode "slowed" | Three 403s in a row → wait a minute, Retry (resumes) |
 | Import: nothing new from today | History cached for 24 h (panel decision) → import again the next day |

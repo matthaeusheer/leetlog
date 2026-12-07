@@ -228,9 +228,12 @@ describe("readLeetcode: the user's LeetCode history, page by page", () => {
       ),
       20: [{ status: 403, body: null }, page([row(900, "two-sum")], false)],
     });
-    const read = await readLeetcode(leetcode.deps);
+    const seen: string[] = [];
+    const read = await readLeetcode({ ...leetcode.deps, onPage: (r) => seen.push(r.state) });
     expect(leetcode.asked).toEqual([0, 20, 20]);
     expect(leetcode.slept).toEqual([2000, 60_000]);
+    // The page shows the wait, not a silent hang.
+    expect(seen).toEqual(["reading", "waiting", "done"]);
     expect(read.state).toBe("done");
     expect(read.history.submissions).toHaveLength(21);
   });
