@@ -53,24 +53,24 @@ function httpUrl(value: unknown, path: string): string {
   return raw;
 }
 
-function facts(value: unknown): ProblemFacts {
-  const raw = object(value, "problem.facts");
+/** A problem's facts, as the Extension reads them from a page (or its problem table). */
+export function readProblemFacts(value: unknown, path = "problem.facts"): ProblemFacts {
+  const raw = object(value, path);
   const number = nullable(raw.number, (number) => {
     const valid = wholeNumber(number, 1, MAX_NUMBER);
-    if (valid === undefined)
-      throw new Invalid("problem.facts.number must be a whole number from 1");
+    if (valid === undefined) throw new Invalid(`${path}.number must be a whole number from 1`);
     return valid;
   });
   return {
-    site: oneOf(raw.site, PROBLEM_SITES, "problem.facts.site"),
-    slug: text(raw.slug, "problem.facts.slug", MAX_SLUG, { required: true }),
-    name: text(raw.name, "problem.facts.name", limit("problems.name"), {
+    site: oneOf(raw.site, PROBLEM_SITES, `${path}.site`),
+    slug: text(raw.slug, `${path}.slug`, MAX_SLUG, { required: true }),
+    name: text(raw.name, `${path}.name`, limit("problems.name"), {
       required: true,
     }).trim(),
     number,
-    difficulty: nullable(raw.difficulty, (d) => oneOf(d, DIFFICULTIES, "problem.facts.difficulty")),
-    topic: nullable(raw.topic, (t) => text(t, "problem.facts.topic", limit("topics.name"))),
-    url: httpUrl(raw.url, "problem.facts.url"),
+    difficulty: nullable(raw.difficulty, (d) => oneOf(d, DIFFICULTIES, `${path}.difficulty`)),
+    topic: nullable(raw.topic, (t) => text(t, `${path}.topic`, limit("topics.name"))),
+    url: httpUrl(raw.url, `${path}.url`),
   };
 }
 
@@ -104,7 +104,7 @@ export function parseAttemptRequest(input: unknown): Parsed<AttemptRequest> {
     const request: AttemptRequest = {
       problem: {
         id: uuid(problem.id, "problem.id"),
-        facts: facts(problem.facts),
+        facts: readProblemFacts(problem.facts),
         topic_id: nullable(problem.topic_id, (id) => uuid(id, "problem.topic_id")),
         difficulty: nullable(problem.difficulty, (d) =>
           oneOf(d, DIFFICULTIES, "problem.difficulty"),

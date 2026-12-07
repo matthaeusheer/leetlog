@@ -111,7 +111,8 @@ function truncatedText(value: unknown, path: string, column: string): string {
   return /[\uD800-\uDBFF]$/.test(kept) ? kept.slice(0, -1) : kept;
 }
 
-function submission(value: unknown, path: string): SubmissionInput {
+/** One Submission, read field by field (shared with the history import). */
+export function readSubmission(value: unknown, path: string): SubmissionInput {
   const raw: Fields = object(value, path);
   const at = (field: string) => `${path}.${field}`;
   const output = (field: string) =>
@@ -161,7 +162,7 @@ export function readSubmissions(
   if (value.length < min || value.length > MAX_SUBMISSIONS_PER_ATTEMPT) {
     throw new Invalid(`${path} must hold ${min} to ${MAX_SUBMISSIONS_PER_ATTEMPT} Submissions`);
   }
-  const submissions = value.map((item, i) => submission(item, `${path}[${i}]`));
+  const submissions = value.map((item, i) => readSubmission(item, `${path}[${i}]`));
   const ids = new Set(submissions.map((s) => s.id));
   if (ids.size !== submissions.length) throw new Invalid(`${path} must not repeat an id`);
   return submissions;

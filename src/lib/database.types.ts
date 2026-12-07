@@ -553,6 +553,7 @@ export type Database = {
           current_period_end: string | null
           is_demo: boolean
           interview_goal: string | null
+          last_imports: Json
           plan: string
           progress_goal: string
           stripe_customer_id: string | null
@@ -569,6 +570,7 @@ export type Database = {
           current_period_end?: string | null
           is_demo?: boolean
           interview_goal?: string | null
+          last_imports?: Json
           plan?: string
           progress_goal?: string
           stripe_customer_id?: string | null
@@ -585,6 +587,7 @@ export type Database = {
           current_period_end?: string | null
           is_demo?: boolean
           interview_goal?: string | null
+          last_imports?: Json
           plan?: string
           progress_goal?: string
           stripe_customer_id?: string | null
@@ -889,6 +892,16 @@ export type Database = {
       feedback_allowed: { Args: { p_user: string }; Returns: boolean }
       headline_text: { Args: { value: string }; Returns: string }
       is_assessment_user: { Args: never; Returns: boolean }
+      import_history: {
+        Args: {
+          p_attempts: Json
+          p_problems: Json
+          p_sites: string[]
+          p_submissions: Json
+          p_user: string
+        }
+        Returns: undefined
+      }
       is_demo: { Args: never; Returns: boolean }
       library_copy_item: {
         Args: { item_id: string; p_why: string; target_user: string }
