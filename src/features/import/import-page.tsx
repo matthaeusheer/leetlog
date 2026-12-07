@@ -1,0 +1,649 @@
+"use client";
+
+import { ChevronDown, ChevronRight, Download, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PageColumn, PageHeader } from "@/components/shell/page-header";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ProblemName } from "@/components/ui/problem-name";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/cn";
+import { difficultyTint, solveTint } from "@/lib/enums";
+import type { ProblemSite } from "@/lib/extension/problem-facts";
+import { EXTENSION_DOWNLOAD_PATH } from "@/lib/extension-download";
+import { pageMessage, readExtensionMessage, type SiteProgress } from "@/lib/import/bridge";
+import { type ImportHistory, parseImportHistory } from "@/lib/import/history";
+import type { ReviewAttempt, ReviewProblem } from "@/lib/import/plan";
+import {
+  batches,
+  type Chosen,
+  counts,
+  type ImportFilters,
+  initialChoice,
+  isFiltering,
+  matchesFilters,
+  mergeChoice,
+  NO_FILTERS,
+  toSelection,
+  withoutCode,
+} from "@/lib/import/review";
+import { type GutterDigits, gutterDigits } from "@/lib/number-gutter";
+import type { Tint } from "@/lib/tints";
+import { previewImport, runImport } from "./actions";
+import type { DevBridgeMode } from "./dev-bridge";
+import { ImportFilterBar } from "./import-filter-bar";
+
+const SITE_NAME: Record<ProblemSite, string> = { leetcode: "LeetCode", neetcode: "NeetCode" };
+const SITE_MARK: Record<ProblemSite, string> = { leetcode: "LC", neetcode: "NC" };
+const LOG_IN: Record<ProblemSite, string> = {
+  leetcode: "https://leetcode.com/accounts/login/",
+  neetcode: "https://neetcode.io/",
+};
+/** How long the page waits for the Extension to answer before offering it. */
+const DETECT_MS = 2500;
+const PREVIEW_DEBOUNCE_MS = 400;
+
+type ExtensionState = "detecting" | "missing" | "ready";
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/** "Aug 4" this year, "Oct 24, 2019" before. */
+function formatDay(day: string) {
+  const date = new Date(`${day}T00:00:00Z`);
+  const thisYear = date.getUTCFullYear() === new Date().getUTCFullYear();
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: thisYear ? undefined : "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function SiteMark({ site }: { site: ProblemSite }) {
+  return (
+    <span
+      title={SITE_NAME[site]}
+      className="inline-flex h-4 items-center rounded-chip border border-gray-6 px-1 font-medium font-mono text-12 text-gray-11"
+    >
+      {SITE_MARK[site]}
+    </span>
+  );
+}
+
+function Checkbox({
+  checked,
+  indeterminate = false,
+  disabled = false,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  indeterminate?: boolean;
+  disabled?: boolean;
+  onChange?: () => void;
+  label: string;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      aria-label={label}
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+      className="size-4 shrink-0 cursor-pointer accent-accent disabled:cursor-default disabled:opacity-50"
+    />
+  );
+}
+
+function DayChip({ attempt, chosen }: { attempt: ReviewAttempt; chosen: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-chip border border-gray-6 px-2 text-12 tabular-nums",
+        attempt.solved === "No" && "border-dashed",
+        chosen ? "text-gray-12" : "text-gray-10",
+      )}
+    >
+      {formatDay(attempt.day)}
+      {attempt.solved === "No" ? (
+        <>
+          <X aria-hidden className="size-3" strokeWidth={1.5} />
+          <span className="sr-only">not solved</span>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+/** What the Extension is doing on each site, in the footer. */
+function SiteStatus({ site, onRetry }: { site: SiteProgress; onRetry: () => void }) {
+  const status = {
+    reading: `${site.read} read…`,
+    done: `${site.read} read`,
+    slowed: "waiting for the site",
+    signed_out: null,
+    failed: null,
+  }[site.state];
+  return (
+    <span className="flex items-center gap-1 whitespace-nowrap">
+      <SiteMark site={site.site} />
+      {site.state === "signed_out" ? (
+        <a
+          href={LOG_IN[site.site]}
+          target="_blank"
+          rel="noreferrer"
+          className="text-accent underline-offset-2 hover:underline"
+        >
+          Log in to {SITE_NAME[site.site]}
+        </a>
+      ) : site.state === "failed" ? (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="text-accent underline-offset-2 hover:underline"
+        >
+          Retry {SITE_NAME[site.site]}
+        </button>
+      ) : (
+        <span className="tabular-nums">{status}</span>
+      )}
+    </span>
+  );
+}
+
+function ProblemRow({
+  row,
+  digits,
+  days,
+  open,
+  topicTint,
+  onToggle,
+  onToggleDay,
+  onOpen,
+}: {
+  row: ReviewProblem;
+  digits: GutterDigits;
+  days: Set<string> | undefined;
+  open: boolean;
+  topicTint: Tint;
+  onToggle: () => void;
+  onToggleDay: (day: string) => void;
+  onOpen: () => void;
+}) {
+  const fresh = row.attempts.filter((attempt) => attempt.state !== "existing");
+  const picked = fresh.filter((attempt) => days?.has(attempt.day)).length;
+  const selected = picked > 0;
+  const chips = row.attempts.map((attempt) => (
+    <DayChip key={attempt.day} attempt={attempt} chosen={selected && !!days?.has(attempt.day)} />
+  ));
+  return (
+    <li className="border-gray-6 border-b last:border-b-0">
+      <div className="flex min-h-tap items-center gap-3 px-4 py-2 text-13">
+        <Checkbox
+          label={`Import ${row.facts.name}`}
+          checked={selected}
+          indeterminate={selected && picked < fresh.length}
+          onChange={onToggle}
+        />
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left"
+        >
+          <ProblemName
+            name={row.facts.name}
+            number={row.facts.number}
+            digits={digits}
+            className={cn("w-full", selected ? "text-gray-12" : "text-gray-10")}
+            nameClassName="truncate"
+          />
+          <span className="flex flex-wrap gap-1 lg:hidden">{chips}</span>
+        </button>
+        <span className="hidden w-col-difficulty lg:block">
+          {row.facts.difficulty ? (
+            <Chip appearance="text" tint={difficultyTint[row.facts.difficulty]}>
+              {row.facts.difficulty}
+            </Chip>
+          ) : null}
+        </span>
+        <span className="hidden w-col-md lg:block">
+          {row.facts.topic ? <Chip tint={topicTint}>{row.facts.topic}</Chip> : null}
+        </span>
+        <span className="hidden w-col-lg flex-wrap items-center gap-1 lg:flex">{chips}</span>
+        <button
+          type="button"
+          aria-label={open ? "Hide attempts" : "Show attempts"}
+          onClick={onOpen}
+          className="flex size-4 items-center justify-center text-gray-10 hover:text-gray-12"
+        >
+          {open ? (
+            <ChevronDown className="size-4" strokeWidth={1.5} />
+          ) : (
+            <ChevronRight className="size-4" strokeWidth={1.5} />
+          )}
+        </button>
+      </div>
+      {open ? (
+        <ul className="border-gray-6 border-t bg-gray-2 py-1">
+          {row.attempts.map((attempt) => {
+            const existing = attempt.state === "existing";
+            return (
+              <li key={attempt.day} className="flex h-10 items-center gap-3 px-4 text-13 sm:pl-12">
+                <Checkbox
+                  label={`Import ${formatDay(attempt.day)}`}
+                  checked={existing || !!days?.has(attempt.day)}
+                  disabled={existing}
+                  onChange={() => onToggleDay(attempt.day)}
+                />
+                <span className="w-col-xs whitespace-nowrap text-gray-12 tabular-nums">
+                  {formatDay(attempt.day)}
+                </span>
+                <Chip appearance="dot" tint={solveTint[attempt.solved]} className="w-col-xs">
+                  {attempt.solved}
+                </Chip>
+                <span className="flex gap-1">
+                  {attempt.sites.map((site) => (
+                    <SiteMark key={site} site={site} />
+                  ))}
+                </span>
+                <span className="ml-auto hidden text-12 text-gray-10 sm:inline">
+                  {existing ? "In LeetLog" : plural(attempt.newSubmissions, "submission")}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+const SKELETON_KEYS = ["a", "b", "c", "d", "e", "f"];
+
+function SkeletonRows({ count }: { count: number }) {
+  return (
+    <>
+      {SKELETON_KEYS.slice(0, count).map((key) => (
+        <li
+          key={key}
+          className="flex h-tap items-center gap-3 border-gray-6 border-b px-4 last:border-b-0"
+        >
+          <Skeleton className="size-4" />
+          <Skeleton className="h-3 w-48" />
+        </li>
+      ))}
+    </>
+  );
+}
+
+/**
+ * The Import page (#476): finds the Extension, lets it read the history on LeetCode and
+ * NeetCode, shows what is new, and imports what the user keeps chosen.
+ */
+export function ImportPage({
+  topicTints,
+  devBridge = null,
+}: {
+  /** The user's Topics' tints, by name. */
+  topicTints: Record<string, Tint>;
+  /** Local dev only: answer as a made-up Extension. */
+  devBridge?: DevBridgeMode | null;
+}) {
+  const router = useRouter();
+  const [extension, setExtension] = useState<ExtensionState>("detecting");
+  const [sites, setSites] = useState<SiteProgress[]>([]);
+  const [history, setHistory] = useState<ImportHistory | null>(null);
+  const [rows, setRows] = useState<ReviewProblem[] | null>(null);
+  /** The history `rows` were planned from: while it isn't the latest, the review is not final. */
+  const [rowsFor, setRowsFor] = useState<ImportHistory | null>(null);
+  const [chosen, setChosen] = useState<Chosen>(() => new Map());
+  const [readError, setReadError] = useState<string | null>(null);
+  const [importing, setImporting] = useState<{ done: number; total: number } | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [filters, setFilters] = useState<ImportFilters>(NO_FILTERS);
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const [existingOpen, setExistingOpen] = useState(false);
+  const rowsRef = useRef<ReviewProblem[]>([]);
+  const chosenRef = useRef<Chosen>(chosen);
+  chosenRef.current = chosen;
+  const sitesRef = useRef<SiteProgress[]>(sites);
+  sitesRef.current = sites;
+
+  const start = useCallback(() => {
+    setReadError(null);
+    window.postMessage(pageMessage("start"), window.location.origin);
+  }, []);
+
+  // Find the Extension, then let it read. A late answer (installed meanwhile) still starts it.
+  useEffect(() => {
+    let uninstall: (() => void) | undefined;
+    let cancelled = false;
+    if (devBridge) {
+      void import("./dev-bridge").then(({ installDevBridge }) => {
+        if (!cancelled) uninstall = installDevBridge(devBridge);
+      });
+    }
+    let ready = false;
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin) return;
+      const message = readExtensionMessage(event.data);
+      if (!message) return;
+      if (message.type === "ready") {
+        if (ready) return;
+        ready = true;
+        setExtension("ready");
+        start();
+        return;
+      }
+      setSites(message.sites);
+      if (message.type === "history") {
+        const parsed = parseImportHistory(message.history);
+        if (parsed.ok) setHistory(parsed.value);
+        else setReadError("LeetLog can't read what the Extension sent. Update the Extension.");
+      }
+    };
+    window.addEventListener("message", onMessage);
+    const ping = () => window.postMessage(pageMessage("ping"), window.location.origin);
+    const pinger = window.setInterval(() => (ready ? window.clearInterval(pinger) : ping()), 300);
+    ping();
+    const giveUp = window.setTimeout(() => {
+      if (!ready) setExtension("missing");
+    }, DETECT_MS);
+    // Back from logging in on a site (or from installing): read again.
+    const onFocus = () => {
+      if (!ready) ping();
+      else if (sitesRef.current.some((site) => site.state === "signed_out")) start();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      uninstall?.();
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("focus", onFocus);
+      window.clearInterval(pinger);
+      window.clearTimeout(giveUp);
+    };
+  }, [devBridge, start]);
+
+  // Rows follow the history as it streams in; what the user deselected stays deselected.
+  useEffect(() => {
+    if (!history) return;
+    let stale = false;
+    const timer = window.setTimeout(async () => {
+      const result = await previewImport(withoutCode(history));
+      if (stale) return;
+      if (!result.ok) {
+        setReadError(result.error);
+        return;
+      }
+      setChosen(mergeChoice(rowsRef.current, result.data, chosenRef.current));
+      rowsRef.current = result.data;
+      setRows(result.data);
+      setRowsFor(history);
+    }, PREVIEW_DEBOUNCE_MS);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+  }, [history]);
+
+  const reading =
+    extension === "ready" &&
+    (sites.length === 0 ||
+      sites.some((site) => site.state === "reading" || site.state === "slowed"));
+  const fresh = useMemo(() => (rows ?? []).filter((row) => row.state !== "existing"), [rows]);
+  const existing = useMemo(() => (rows ?? []).filter((row) => row.state === "existing"), [rows]);
+  const shown = useMemo(
+    () => fresh.filter((row) => matchesFilters(row, filters)),
+    [fresh, filters],
+  );
+  const total = counts(fresh, chosen);
+  const digits = gutterDigits(shown.map((row) => row.facts.number));
+  const shownChosen = shown.filter((row) => (chosen.get(row.key)?.size ?? 0) > 0).length;
+
+  const topicOptions = useMemo(
+    () =>
+      [...new Set(fresh.flatMap((row) => (row.facts.topic ? [row.facts.topic] : [])))]
+        .sort()
+        .map((name) => ({ value: name, label: name, tint: topicTints[name] ?? null })),
+    [fresh, topicTints],
+  );
+
+  const toggleRow = (row: ReviewProblem) =>
+    setChosen((current) => {
+      const next = new Map(current);
+      if ((current.get(row.key)?.size ?? 0) > 0) next.delete(row.key);
+      else next.set(row.key, initialChoice([row]).get(row.key) ?? new Set());
+      return next;
+    });
+  const toggleDay = (row: ReviewProblem, day: string) =>
+    setChosen((current) => {
+      const next = new Map(current);
+      const days = new Set(current.get(row.key));
+      if (days.has(day)) days.delete(day);
+      else days.add(day);
+      next.set(row.key, days);
+      return next;
+    });
+  const toggleShown = () =>
+    setChosen((current) => {
+      const next = new Map(current);
+      const all = shownChosen === shown.length;
+      for (const row of shown) {
+        if (all) next.delete(row.key);
+        else next.set(row.key, initialChoice([row]).get(row.key) ?? new Set());
+      }
+      return next;
+    });
+  const toggleOpen = (key: string) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  async function importChosen() {
+    if (!history || !rows) return;
+    const work = batches(history, rows, toSelection(chosen));
+    setImportError(null);
+    setImporting({ done: 0, total: work.length });
+    let newest: { problemId: string; attemptId: string } | null = null;
+    for (const [index, batch] of work.entries()) {
+      const result = await runImport(batch.history, batch.selection);
+      if (!result.ok) {
+        // Batches already written stay; the next try writes nothing twice.
+        setImporting(null);
+        setImportError(result.error);
+        return;
+      }
+      newest = result.data.newest ?? newest;
+      setImporting({ done: index + 1, total: work.length });
+    }
+    router.push(
+      newest ? `/tracker?highlight=${newest.problemId}&attempt=${newest.attemptId}` : "/tracker",
+    );
+  }
+
+  if (extension === "missing") {
+    return (
+      <PageColumn>
+        <PageHeader title="Import" />
+        <Card className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+          <span className="flex size-10 items-center justify-center rounded-control border border-gray-6 bg-gray-2 text-gray-11">
+            <Download className="size-5" strokeWidth={1.5} />
+          </span>
+          <div className="flex flex-col gap-1">
+            <h2 className="font-semibold text-16 text-gray-12 tracking-tight">
+              Import needs the Browser Extension
+            </h2>
+            <p className="text-14 text-gray-11">
+              It reads your history on LeetCode and NeetCode. Install it, then reload this page.
+            </p>
+          </div>
+          <Button variant="primary" asChild>
+            <a href={EXTENSION_DOWNLOAD_PATH} download>
+              <Download strokeWidth={1.5} />
+              Get the Extension
+            </a>
+          </Button>
+        </Card>
+      </PageColumn>
+    );
+  }
+
+  // Final once reading stopped and the rows show the last history (or nothing was read at all).
+  const done = extension === "ready" && !reading && rowsFor === history;
+  const nothingNew = done && fresh.length === 0;
+  const blocked = sites.filter((site) => site.state === "signed_out" || site.state === "failed");
+
+  return (
+    <PageColumn className="pb-0">
+      <PageHeader title="Import" />
+      {nothingNew ? (
+        <Card>
+          <EmptyState
+            title={existing.length ? "Everything is already in LeetLog" : "No history found"}
+            description={
+              blocked.length
+                ? `Log in to ${blocked.map((site) => SITE_NAME[site.site]).join(" and ")} to read it too.`
+                : undefined
+            }
+            action={
+              <Button variant="secondary" asChild>
+                <Link href="/tracker">Open Tracker</Link>
+              </Button>
+            }
+          />
+        </Card>
+      ) : (
+        <>
+          <ImportFilterBar
+            filters={filters}
+            onChange={setFilters}
+            topicOptions={topicOptions}
+            summary={isFiltering(filters) ? `${shown.length} of ${fresh.length}` : null}
+            className="mb-3"
+          />
+          <Card>
+            <div className="flex h-10 items-center gap-3 border-gray-6 border-b bg-gray-2 px-4 text-12 text-gray-11">
+              <Checkbox
+                label="Select all"
+                checked={shown.length > 0 && shownChosen === shown.length}
+                indeterminate={shownChosen > 0 && shownChosen < shown.length}
+                disabled={shown.length === 0}
+                onChange={toggleShown}
+              />
+              <span className="flex-1">Problem</span>
+              <span className="hidden w-col-difficulty lg:block">Difficulty</span>
+              <span className="hidden w-col-md lg:block">Topic</span>
+              <span className="hidden w-col-lg lg:block">Attempts</span>
+              <span className="w-4" />
+            </div>
+            <ul>
+              {shown.map((row) => (
+                <ProblemRow
+                  key={row.key}
+                  row={row}
+                  digits={digits}
+                  days={chosen.get(row.key)}
+                  open={open.has(row.key)}
+                  topicTint={row.facts.topic ? (topicTints[row.facts.topic] ?? null) : null}
+                  onToggle={() => toggleRow(row)}
+                  onToggleDay={(day) => toggleDay(row, day)}
+                  onOpen={() => toggleOpen(row.key)}
+                />
+              ))}
+              {done ? null : <SkeletonRows count={rows?.length ? 2 : 6} />}
+              {done && shown.length === 0 ? (
+                <li className="px-4 py-8 text-13 text-gray-11">No problems match</li>
+              ) : null}
+            </ul>
+          </Card>
+        </>
+      )}
+
+      {existing.length && !nothingNew ? (
+        <Card className="mt-4">
+          <button
+            type="button"
+            onClick={() => setExistingOpen((value) => !value)}
+            aria-expanded={existingOpen}
+            className="flex h-tap w-full items-center gap-2 px-4 text-13 text-gray-11"
+          >
+            {existingOpen ? (
+              <ChevronDown className="size-4" strokeWidth={1.5} />
+            ) : (
+              <ChevronRight className="size-4" strokeWidth={1.5} />
+            )}
+            Already in LeetLog
+            <span className="text-gray-10">· {plural(existing.length, "problem")}</span>
+          </button>
+          {existingOpen ? (
+            <ul className="border-gray-6 border-t">
+              {existing.map((row) => (
+                <li
+                  key={row.key}
+                  className="flex h-10 items-center px-4 text-13 text-gray-10 sm:pl-12"
+                >
+                  <ProblemName
+                    name={row.facts.name}
+                    number={row.facts.number}
+                    digits={gutterDigits(existing.map((item) => item.facts.number))}
+                    nameClassName="truncate"
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {nothingNew ? null : (
+        <div className="sticky bottom-0 z-30 mt-4 border-gray-6 border-t bg-gray-1">
+          <div className="flex min-h-16 w-full flex-wrap items-center justify-between gap-3 py-3">
+            <span className="flex flex-wrap items-center gap-3 text-12 text-gray-11">
+              {readError || importError ? (
+                <span className="text-danger">{readError ?? importError}</span>
+              ) : (
+                sites.map((site) => <SiteStatus key={site.site} site={site} onRetry={start} />)
+              )}
+            </span>
+            {readError ? (
+              <Button variant="primary" className="w-full sm:w-auto" onClick={start}>
+                Read again
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                className="w-full sm:w-auto"
+                disabled={!done || importing !== null || total.problems === 0}
+                onClick={importChosen}
+              >
+                {importing
+                  ? importing.total > 1
+                    ? `Importing ${Math.min(importing.done + 1, importing.total)} of ${importing.total}…`
+                    : "Importing…"
+                  : !done
+                    ? "Reading history…"
+                    : importError
+                      ? "Retry import"
+                      : `Import ${plural(total.problems, "Problem")} · ${plural(total.attempts, "Attempt")}`}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </PageColumn>
+  );
+}
