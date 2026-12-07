@@ -87,6 +87,31 @@ describe("afterAuthorize", () => {
     expect(afterAuthorize(to, origin)).toEqual({ kind: "pass", to });
   });
 
+  it("passes an error redirect to a known hosted client", () => {
+    const to = "https://claude.ai/api/mcp/auth_callback?error=access_denied&state=x";
+    expect(afterAuthorize(to, origin)).toEqual({ kind: "pass", to });
+  });
+
+  it("refuses to send the browser anywhere the redirect policy does not allow", () => {
+    // Clients can register at Supabase directly, with any return address: our origin must not
+    // become an open redirect to it.
+    for (const to of [
+      "https://evil.example/cb?error=invalid_request&state=x",
+      "http://evil.example/cb?error=invalid_request",
+      "https://claude.ai.evil.example/cb?error=x",
+      "javascript:alert(1)",
+    ]) {
+      expect(afterAuthorize(to, origin), to).toEqual({ kind: "refused" });
+    }
+  });
+
+  it("passes a redirect to our own origin", () => {
+    expect(afterAuthorize("/login?error=x", origin)).toEqual({
+      kind: "pass",
+      to: `${origin}/login?error=x`,
+    });
+  });
+
   it("has nothing to do without a Location", () => {
     expect(afterAuthorize(null, origin)).toEqual({ kind: "none" });
   });

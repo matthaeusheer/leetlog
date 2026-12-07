@@ -3,6 +3,8 @@
  * fetch, no Next.
  */
 
+import { judgeRedirect } from "./redirect-policy";
+
 /** Where the MCP endpoint lives; also the protected resource's path. */
 export const MCP_PATH = "/api/mcp";
 export const CONSENT_PATH = "/oauth/consent";
@@ -66,12 +68,18 @@ export function bearerChallenge(origin: string, error?: "invalid_token"): string
 /**
  * Where to send the browser after Supabase answered an authorize request: our consent page when
  * it started one (it redirects to its Site URL's consent path, which may not be us), else wherever
- * it pointed (an error back to the client), else nowhere (answer its body as is).
+ * it pointed (an error back to the client) if the redirect policy allows it, else nowhere (answer
+ * its body as is). Clients can register at Supabase directly with any return address, and
+ * Supabase sends errors there: passing those on unchecked made our origin an open redirect.
  */
 export function afterAuthorize(
   location: string | null,
   origin: string,
-): { kind: "consent"; to: string } | { kind: "pass"; to: string } | { kind: "none" } {
+):
+  | { kind: "consent"; to: string }
+  | { kind: "pass"; to: string }
+  | { kind: "refused" }
+  | { kind: "none" } {
   if (!location) return { kind: "none" };
   let url: URL;
   try {
@@ -86,5 +94,7 @@ export function afterAuthorize(
       to: `${origin}${CONSENT_PATH}?${new URLSearchParams({ authorization_id: id })}`,
     };
   }
-  return { kind: "pass", to: url.toString() };
+  const to = url.toString();
+  if (url.origin !== origin && !judgeRedirect(to).ok) return { kind: "refused" };
+  return { kind: "pass", to };
 }

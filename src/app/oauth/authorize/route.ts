@@ -17,6 +17,15 @@ export async function GET(request: Request) {
     answer.headers.get("location"),
     publicOrigin(request.url, request.headers),
   );
+  if (next.kind === "refused") {
+    return new Response(
+      "This app's sign-in address is not allowed. LeetLog sends sign-ins only to apps on your computer and to known clients.",
+      {
+        status: 400,
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      },
+    );
+  }
   if (next.kind !== "none") {
     return new Response(null, {
       status: 302,
