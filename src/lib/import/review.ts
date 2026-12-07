@@ -5,12 +5,12 @@
 import type { Difficulty } from "@/lib/enums";
 import type { ProblemSite } from "@/lib/extension/problem-facts";
 import type { ImportHistory } from "./history";
-import type { ImportSelection, ReviewProblem } from "./plan";
+import type { ImportSelection, ReviewAttempt, ReviewProblem } from "./plan";
 
 /** Per Problem (review key), the chosen days. */
 export type Chosen = Map<string, Set<string>>;
 
-/** Everything not yet in LeetLog: the default, so most users just press Import. */
+/** Everything not yet logged: the default, so most users just press Import. */
 export function initialChoice(rows: ReviewProblem[]): Chosen {
   return new Map(
     rows
@@ -54,8 +54,8 @@ export function toSelection(chosen: Chosen): ImportSelection {
 }
 
 /**
- * "Import 84 Problems · 131 Attempts · adds to 3 in LeetLog": what the chosen days write. Problems
- * and Attempts count only new ones; `additions` counts chosen days whose Attempt is in LeetLog
+ * "Import 84 Problems · 131 Attempts · adds submissions to 3 logged": what the chosen days write. Problems
+ * and Attempts count only new ones; `additions` counts chosen days whose Attempt is logged
  * already and only gains Submissions (its Reflection, Minutes and Solved? stay).
  */
 export function counts(rows: ReviewProblem[], chosen: Chosen) {
@@ -71,6 +71,43 @@ export function counts(rows: ReviewProblem[], chosen: Chosen) {
     additions += picked.length - fresh;
   }
   return { problems, attempts, additions };
+}
+
+export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/**
+ * What the Import does to a day, for its row: a new day counts its submissions (wide screens
+ * only, `short` null); a logged day gains submissions or is already logged. `short` fits a phone.
+ */
+export function dayLabel(attempt: ReviewAttempt): { full: string; short: string | null } {
+  const submissions = plural(attempt.newSubmissions, "submission");
+  if (attempt.state === "new") return { full: submissions, short: null };
+  if (attempt.state === "partly")
+    return { full: `Adds ${submissions} to your Attempt`, short: `Adds ${submissions}` };
+  return { full: "Already logged", short: "Already logged" };
+}
+
+/**
+ * The Import button: "Import 84 Problems · 131 Attempts" plus, from sm up, "adds submissions to 3
+ * logged" (`additions`); with only additions chosen, "Add submissions to 3 logged Attempts".
+ */
+export function importLabelParts(total: ReturnType<typeof counts>): {
+  main: string;
+  additions: string | null;
+} {
+  const parts = [
+    total.problems ? plural(total.problems, "Problem") : null,
+    total.attempts || !total.additions ? plural(total.attempts, "Attempt") : null,
+  ].filter(Boolean);
+  if (!parts.length)
+    return {
+      main: `Add submissions to ${plural(total.additions, "logged Attempt")}`,
+      additions: null,
+    };
+  return {
+    main: `Import ${parts.join(" · ")}`,
+    additions: total.additions ? `adds submissions to ${total.additions} logged` : null,
+  };
 }
 
 export type ImportFilters = {

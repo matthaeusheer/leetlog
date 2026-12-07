@@ -30,12 +30,15 @@ import {
   batches,
   type Chosen,
   counts,
+  dayLabel,
   type ImportFilters,
+  importLabelParts,
   initialChoice,
   isFiltering,
   matchesFilters,
   mergeChoice,
   NO_FILTERS,
+  plural,
   toSelection,
   withoutCode,
 } from "@/lib/import/review";
@@ -69,8 +72,6 @@ const PREVIEW_DEBOUNCE_MS = 400;
 const SILENCE_MS = 60_000;
 
 type ExtensionState = "detecting" | "missing" | "ready";
-
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** "Aug 4" this year, "Oct 24, 2019" before. */
 function formatDay(day: string) {
@@ -123,25 +124,17 @@ function Checkbox({
   );
 }
 
-/** A day whose Attempt is in LeetLog already (Import only adds its missing Submissions). */
-const inLeetLog = (attempt: ReviewAttempt) => attempt.state !== "new";
+/** A day whose Attempt is logged already (Import only adds its missing Submissions). */
+const isLogged = (attempt: ReviewAttempt) => attempt.state !== "new";
 
-/**
- * "Import 1 Problem · 5 Attempts · adds to 1 in LeetLog": only what is new, named. The additions
- * only fit on wider screens; on a phone the day rows say it.
- */
-function importLabel(total: { problems: number; attempts: number; additions: number }) {
-  const parts = [
-    total.problems ? plural(total.problems, "Problem") : null,
-    total.attempts || !total.additions ? plural(total.attempts, "Attempt") : null,
-  ].filter(Boolean);
-  const additions = `adds to ${total.additions} in LeetLog`;
-  if (!parts.length) return `Add to ${plural(total.additions, "Attempt")} in LeetLog`;
+/** The additions only fit on wider screens; on a phone the day rows say it. */
+function ImportLabel({ total }: { total: ReturnType<typeof counts> }) {
+  const { main, additions } = importLabelParts(total);
   return (
     // One span: the button's flex gap would split the text.
     <span>
-      Import {parts.join(" · ")}
-      {total.additions ? <span className="hidden sm:inline"> · {additions}</span> : null}
+      {main}
+      {additions ? <span className="hidden sm:inline"> · {additions}</span> : null}
     </span>
   );
 }
@@ -149,16 +142,16 @@ function importLabel(total: { problems: number; attempts: number; additions: num
 function DayChip({ attempt, chosen }: { attempt: ReviewAttempt; chosen: boolean }) {
   return (
     <span
-      title={inLeetLog(attempt) ? "In LeetLog" : undefined}
+      title={isLogged(attempt) ? "Already logged" : undefined}
       className={cn(
         "inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-chip border border-line px-2 text-12 tabular-nums",
         attempt.solved === "No" && "border-dashed",
-        inLeetLog(attempt) && "border-transparent bg-element",
+        isLogged(attempt) && "border-transparent bg-element",
         chosen ? "text-fg" : "text-fg-subtle",
       )}
     >
       {formatDay(attempt.day)}
-      {inLeetLog(attempt) ? <span className="sr-only">in LeetLog</span> : null}
+      {isLogged(attempt) ? <span className="sr-only">already logged</span> : null}
       {attempt.solved === "No" ? (
         <>
           <X aria-hidden className="size-3" strokeWidth={1.5} />
@@ -284,6 +277,7 @@ function ProblemRow({
         <ul className="border-line border-t bg-surface py-1">
           {row.attempts.map((attempt) => {
             const existing = attempt.state === "existing";
+            const label = dayLabel(attempt);
             return (
               <li key={attempt.day} className="flex h-10 items-center gap-3 px-4 text-13 sm:pl-12">
                 <Checkbox
@@ -307,14 +301,14 @@ function ProblemRow({
                     <SiteMark key={site} site={site} />
                   ))}
                 </span>
-                <span className="ml-auto whitespace-nowrap text-12 text-fg-subtle">
-                  {inLeetLog(attempt) ? "In LeetLog" : null}
-                  {existing ? null : (
-                    <span className="hidden sm:inline">
-                      {inLeetLog(attempt)
-                        ? ` · adds ${plural(attempt.newSubmissions, "submission")}`
-                        : plural(attempt.newSubmissions, "submission")}
-                    </span>
+                <span className="ml-auto min-w-0 text-right text-12 text-fg-subtle leading-tight sm:whitespace-nowrap">
+                  {label.short === label.full ? (
+                    label.full
+                  ) : (
+                    <>
+                      {label.short ? <span className="sm:hidden">{label.short}</span> : null}
+                      <span className="hidden sm:inline">{label.full}</span>
+                    </>
                   )}
                 </span>
               </li>
@@ -589,7 +583,7 @@ export function ImportPage({
       {nothingNew ? (
         <Card>
           <EmptyState
-            title={existing.length ? "Everything is already in LeetLog" : "No history found"}
+            title={existing.length ? "Everything is already logged" : "No history found"}
             description={
               blocked.length
                 ? `Log in to ${blocked.map((site) => SITE_NAME[site.site]).join(" and ")} to read it too.`
@@ -612,11 +606,15 @@ export function ImportPage({
             className="mb-3"
           />
           <p className="mb-3 flex flex-wrap items-center gap-x-1 text-13 text-fg-muted">
-            Solved days come in as
-            <Chip appearance="dot" tint={solveTint.Imported}>
-              Imported
-            </Chip>
-            without Minutes: hints and time are not on LeetCode or NeetCode.
+            LeetCode and NeetCode don't record hints or time. Days you solved come in as
+            {/* The comma hugs the chip: the paragraph's flex gap would split them. */}
+            <span className="inline-flex items-center">
+              <Chip appearance="dot" tint={solveTint.Imported}>
+                Imported
+              </Chip>
+              ,
+            </span>
+            with no Minutes.
           </p>
           <Card>
             <div className="flex h-10 items-center gap-3 border-line border-b bg-surface px-4 text-12 text-fg-muted">
@@ -669,7 +667,7 @@ export function ImportPage({
             ) : (
               <ChevronRight className="size-4" strokeWidth={1.5} />
             )}
-            Already in LeetLog
+            Already logged
             <span className="text-fg-subtle">· {plural(existing.length, "problem")}</span>
           </button>
           {existingOpen ? (
@@ -719,15 +717,19 @@ export function ImportPage({
                   disabled={!done || importing !== null || total.attempts + total.additions === 0}
                   onClick={importChosen}
                 >
-                  {importing
-                    ? importing.total > 1
-                      ? `Importing ${Math.min(importing.done + 1, importing.total)} of ${importing.total}…`
-                      : "Importing…"
-                    : !done
-                      ? "Reading history…"
-                      : importError
-                        ? "Retry import"
-                        : importLabel(total)}
+                  {importing ? (
+                    importing.total > 1 ? (
+                      `Importing ${Math.min(importing.done + 1, importing.total)} of ${importing.total}…`
+                    ) : (
+                      "Importing…"
+                    )
+                  ) : !done ? (
+                    "Reading history…"
+                  ) : importError ? (
+                    "Retry import"
+                  ) : (
+                    <ImportLabel total={total} />
+                  )}
                 </Button>
               )}
             </div>
