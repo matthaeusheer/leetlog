@@ -68,6 +68,7 @@ Node's 60 s `headersTimeout` did not close idle connections early: none were clo
 
 ## What to expect
 
+- **Reviewing from another device (Tailscale):** `pnpm demo:serve --port <p> --tailnet <ip>`. It listens on that address and points the browser's Supabase sign-in there too: `127.0.0.1:55321` in a laptop's or phone's browser is that device, not the VM. Only Tailscale addresses (100.64.0.0/10) are accepted.
 - **Reviewing:** use `pnpm demo:serve` (README). On a production build there is no compiling on request and no reload of every tab on a restart. The 10 minute keep-alive means a forward that drops the server's close cannot strand idle connections.
 - **Still possible on demo:serve:** connections cut by its own restart, a laptop going to sleep or a dropped SSH session can still be lost. If pages hang, reload the tab. If that does not help, close and reopen the forwarded port in VS Code, or reconnect the window.
 - **Writing code with `next dev` through the forward:** nothing here changes it. Keep few tabs open, expect the first open of each page to compile, and expect every open tab to reload when the server restarts. If it hangs, use the same steps as above.

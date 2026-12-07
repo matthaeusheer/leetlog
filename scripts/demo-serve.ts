@@ -14,6 +14,7 @@ import {
   demoRefusals,
   ENV_FILES,
   KEEP_ALIVE_MS,
+  tailnetSupabaseUrl,
 } from "./lib/demo-serve";
 
 const root = join(import.meta.dirname, "..");
@@ -29,6 +30,9 @@ const refusals = demoRefusals(env);
 if (refusals.length > 0) {
   for (const refusal of refusals) console.error(`demo:serve refused: ${refusal}`);
   process.exit(1);
+}
+if (options.tailnet && env.NEXT_PUBLIC_SUPABASE_URL) {
+  env.NEXT_PUBLIC_SUPABASE_URL = tailnetSupabaseUrl(env.NEXT_PUBLIC_SUPABASE_URL, options.tailnet);
 }
 
 // `next build` points next-env.d.ts at its own output; it is put back whatever happens

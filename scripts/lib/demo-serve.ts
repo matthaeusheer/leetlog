@@ -22,19 +22,49 @@ export const KEEP_ALIVE_MS = 10 * 60 * 1000;
 
 const LOOPBACK = /^(localhost|127(\.\d+){3}|\[::1\])$/;
 
-export type DemoOptions = { port: string; host: string; build: boolean };
+/** A Tailscale address (100.64.0.0/10): reachable only from the owner's own devices. */
+const TAILNET = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}$/;
 
+export type DemoOptions = { port: string; host: string; build: boolean; tailnet: string | null };
+
+/**
+ * `--tailnet <ip>`: serve for review from another device on the tailnet. The server listens on
+ * that address, and the browser reaches the local Supabase stack there too (see `demoEnv`),
+ * since `127.0.0.1` in a phone's or laptop's browser is that device, not this machine.
+ */
 export function demoOptions(argv: string[]): DemoOptions {
   const { values } = parseArgs({
     args: argv,
     options: {
       port: { type: "string", default: "3000" },
-      host: { type: "string", default: "127.0.0.1" },
+      host: { type: "string" },
+      tailnet: { type: "string" },
       "no-build": { type: "boolean", default: false },
     },
   });
   if (!/^\d{1,5}$/.test(values.port)) throw new Error("--port must be a number");
-  return { port: values.port, host: values.host, build: !values["no-build"] };
+  const tailnet = values.tailnet ?? null;
+  if (tailnet !== null && !TAILNET.test(tailnet)) {
+    throw new Error("--tailnet must be a Tailscale address (100.64.0.0/10)");
+  }
+  if (tailnet !== null && values.host) throw new Error("--tailnet sets the host: drop --host");
+  return {
+    port: values.port,
+    host: tailnet ?? values.host ?? "127.0.0.1",
+    build: !values["no-build"],
+    tailnet,
+  };
+}
+
+/**
+ * The local stack's URL with the tailnet address for its host, so the browser on another
+ * device and this server reach the same stack (and use the same auth cookie name).
+ * Call only after `demoRefusals` accepted the loopback URL.
+ */
+export function tailnetSupabaseUrl(url: string, tailnet: string): string {
+  const parsed = new URL(url);
+  parsed.hostname = tailnet;
+  return parsed.origin;
 }
 
 /** Why this environment must not be served with persona buttons; empty when it may. */
