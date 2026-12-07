@@ -1,6 +1,6 @@
 /** The Extension's Manifest V3, built per LeetLog environment (`LEETLOG_URL`, ADR 0018). */
 
-import { siteUrl } from "../src/lib/seo/site";
+import { offProductionHost, PRODUCTION_ORIGIN, siteUrl } from "../src/lib/seo/site";
 
 const ICON_SIZES = [16, 32, 48, 128] as const;
 
@@ -8,7 +8,7 @@ const SITES = ["https://leetcode.com/*", "https://neetcode.io/*"];
 
 /** The one LeetLog origin a build talks to. */
 export function leetlogOrigin(leetlogUrl: string | undefined): string {
-  const url = new URL(leetlogUrl?.trim() || "https://leetlog.dev");
+  const url = new URL(leetlogUrl?.trim() || PRODUCTION_ORIGIN);
   if (url.protocol !== "https:" && url.protocol !== "http:") {
     throw new Error(`LEETLOG_URL must be http(s): ${leetlogUrl}`);
   }
@@ -24,12 +24,18 @@ export function buildOrigin(): string {
   return leetlogOrigin(process.env.LEETLOG_URL?.trim() || siteUrl().href);
 }
 
+/** "leetlog.dev" for Production; any other site's copy names it, so Chrome tells them apart. */
+function extensionName(leetlog: string): string {
+  const host = offProductionHost(leetlog);
+  return host ? `leetlog.dev (${host})` : "leetlog.dev";
+}
+
 export function manifest({ leetlogUrl, version }: { leetlogUrl: string; version: string }) {
   const leetlog = leetlogOrigin(leetlogUrl);
   const icons = Object.fromEntries(ICON_SIZES.map((size) => [size, `icons/${size}.png`]));
   return {
     manifest_version: 3,
-    name: "leetlog.dev",
+    name: extensionName(leetlog),
     description: "Log LeetCode and NeetCode attempts in LeetLog.",
     version,
     icons,

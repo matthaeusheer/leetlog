@@ -15,6 +15,7 @@
 
 - Output: `extension/dist/` (unpacked), `extension/leetlog-extension.zip`, `public/extension/leetlog-extension.zip`. All git-ignored.
 - Origin: `LEETLOG_URL`, else as `siteUrl()` (`NEXT_PUBLIC_SITE_URL` → preview host → `https://leetlog.dev`). The only LeetLog origin the build talks to, and its host permission.
+- Name in Chrome: `leetlog.dev` for `https://leetlog.dev`; any other origin → `leetlog.dev (<host>)`, e.g. `leetlog.dev (test.leetlog.dev)`, `leetlog.dev (localhost:3000)`.
 - Download: Settings → Browser Extension → `/extension/leetlog-extension.zip` (signed in). `next dev` serves the last `ext:build`.
 - Test needs the Vercel Authentication cookie: open `test.leetlog.dev` once in that browser.
 
@@ -266,6 +267,7 @@ sequenceDiagram
 | LeetCode changed its API | Detector sees nothing, or Submissions miss fields → record new submit/check answers in `submissions.test.ts`, adapt `submissions.ts` |
 | Wrong problem or no number | Not in the table, GraphQL failed → regenerate the table; pick the Problem in the popup |
 | /import: "Import needs the Browser Extension" | Extension built for another LeetLog origin, or loaded unpacked over an open `/import` from an older build → reload the page |
+| Test keeps asking for the Extension | Installed copy is for another site (Chrome shows its name: `leetlog.dev` vs `leetlog.dev (test.leetlog.dev)`) → install the copy from that site's Settings |
 | Import: "waiting for the site…" for minutes | The site asked to slow down: 60 s per wait, up to 3 per call, then `slowed` with Retry |
 | Import: LeetCode "failed" | No leetcode.com tab could be opened or answered (e.g. a bot check) → open leetcode.com, then Retry |
 | Import: LeetCode "slowed" | Three 403s in a row → wait a minute, Retry (resumes) |

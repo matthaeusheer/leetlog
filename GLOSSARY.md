@@ -229,7 +229,7 @@ The order of the Problems in the Tracker. The default is newest first: the Probl
 ## Extension
 
 **Extension**:
-LeetLog's browser add-on for Chrome and Brave, named leetlog.dev, that logs Attempts from LeetCode and NeetCode problem pages. Signed in whenever the browser is logged in to LeetLog.
+LeetLog's browser add-on for Chrome and Brave, named leetlog.dev, that logs Attempts from LeetCode and NeetCode problem pages. Signed in whenever the browser is logged in to LeetLog. Each LeetLog site builds its own copy; off Production it is named `leetlog.dev (<host>)`.
 _Avoid_: Plugin, add-on, app
 
 **Log panel**:

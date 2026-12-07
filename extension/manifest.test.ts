@@ -6,7 +6,7 @@ describe("the Extension's manifest", () => {
     const built = manifest({ leetlogUrl: "http://localhost:3312/", version: "0.1.0" });
     expect(built).toMatchObject({
       manifest_version: 3,
-      name: "leetlog.dev",
+      name: "leetlog.dev (localhost:3312)",
       version: "0.1.0",
       permissions: ["storage"],
       host_permissions: [
@@ -52,6 +52,15 @@ describe("the Extension's manifest", () => {
         matches: ["https://leetcode.com/*", "https://neetcode.io/*"],
       },
     ]);
+  });
+
+  it("is named leetlog.dev for Production, after its site for any other", () => {
+    const name = (leetlogUrl: string) => manifest({ leetlogUrl, version: "0.1.0" }).name;
+    expect(name("https://leetlog.dev")).toBe("leetlog.dev");
+    expect(name("https://leetlog.dev/import")).toBe("leetlog.dev");
+    expect(name("https://test.leetlog.dev")).toBe("leetlog.dev (test.leetlog.dev)");
+    expect(name("http://localhost:3000/")).toBe("leetlog.dev (localhost:3000)");
+    expect(name("http://leetlog.dev")).toBe("leetlog.dev (leetlog.dev)");
   });
 
   it("takes LeetLog's origin from LEETLOG_URL, Production by default", () => {

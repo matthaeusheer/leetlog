@@ -1,4 +1,4 @@
-/** The Settings cards a landing section links to (`id` on the card, `#<id>` opens it). */
+/** The Settings cards other pages link to (`id` on the card, `#<id>` opens it). */
 export const SETUP_CARDS = {
   installApp: "install-app",
   connectAgent: "connect-agent",

@@ -1,4 +1,11 @@
-const PRODUCTION_ORIGIN = "https://leetlog.dev";
+/** Production LeetLog. */
+export const PRODUCTION_ORIGIN = "https://leetlog.dev";
+
+/** A LeetLog origin's host (`test.leetlog.dev`, `localhost:3000`), or null for Production. */
+export function offProductionHost(origin: string): string | null {
+  const url = new URL(origin);
+  return url.origin === PRODUCTION_ORIGIN ? null : url.host;
+}
 
 /**
  * This deployment's origin: `NEXT_PUBLIC_SITE_URL`, else the preview hostname on
