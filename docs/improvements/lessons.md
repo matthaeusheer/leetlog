@@ -9,4 +9,4 @@ The owner's steer for every Improvement proposal and every UI or feature change.
 
 ## Avoid
 
-None yet.
+- **Prompt text repeated on every empty row.** A full import brings hundreds of empty Attempts; a "What did you learn?" on each is noise. Keep empty rows quiet. (#544)
