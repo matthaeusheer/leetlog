@@ -13,6 +13,9 @@ const STEPS: readonly { phase: ExtensionPhase; ms: number }[] = [
 
 export const EXTENSION_LOOP_MS = STEPS.reduce((sum, step) => sum + step.ms, 0);
 
+/** Where a replay starts: the submission not judged yet, so it ends on the Log panel. */
+export const EXTENSION_REPLAY_MS = STEPS[0].ms;
+
 /** The phase `ms` milliseconds into the loop. */
 export function extensionPhaseAt(ms: number): ExtensionPhase {
   let at = ms % EXTENSION_LOOP_MS;
