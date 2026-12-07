@@ -33,7 +33,7 @@ export function ShowMore({
     >
       {expanded ? "Show less" : "Show more"}
       <span className="sr-only"> of {what}</span>
-      {!expanded && hint ? <span className="text-gray-10">: {hint}</span> : null}
+      {!expanded && hint ? <span className="text-fg-subtle">: {hint}</span> : null}
     </TextButton>
   );
 }
