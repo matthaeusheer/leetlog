@@ -406,7 +406,12 @@ export function ImportPage({
     if (!history) return;
     let stale = false;
     const timer = window.setTimeout(async () => {
-      const result = await previewImport(withoutCode(history));
+      // A rejection (offline, or LeetLog redeployed since this page loaded) must not leave the
+      // page reading forever: it offers Read again.
+      const result = await previewImport(withoutCode(history)).catch(() => ({
+        ok: false as const,
+        error: "LeetLog can't be reached. Reload the page.",
+      }));
       if (stale) return;
       if (!result.ok) {
         setReadError(result.error);
@@ -484,7 +489,10 @@ export function ImportPage({
     setImporting({ done: 0, total: work.length });
     let newest: { problemId: string; attemptId: string } | null = null;
     for (const [index, batch] of work.entries()) {
-      const result = await runImport(batch.history, batch.selection);
+      const result = await runImport(batch.history, batch.selection).catch(() => ({
+        ok: false as const,
+        error: "LeetLog can't be reached. Reload the page; nothing is written twice.",
+      }));
       if (!result.ok) {
         // Batches already written stay; the next try writes nothing twice.
         setImporting(null);
