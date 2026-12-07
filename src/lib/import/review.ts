@@ -10,7 +10,7 @@ import type { ImportSelection, ReviewAttempt, ReviewProblem } from "./plan";
 /** Per Problem (review key), the chosen days. */
 export type Chosen = Map<string, Set<string>>;
 
-/** Everything not yet in LeetLog: the default, so most users just press Import. */
+/** Everything not yet logged: the default, so most users just press Import. */
 export function initialChoice(rows: ReviewProblem[]): Chosen {
   return new Map(
     rows
@@ -55,7 +55,7 @@ export function toSelection(chosen: Chosen): ImportSelection {
 
 /**
  * "Import 84 Problems · 131 Attempts · adds submissions to 3 logged": what the chosen days write. Problems
- * and Attempts count only new ones; `additions` counts chosen days whose Attempt is in LeetLog
+ * and Attempts count only new ones; `additions` counts chosen days whose Attempt is logged
  * already and only gains Submissions (its Reflection, Minutes and Solved? stay).
  */
 export function counts(rows: ReviewProblem[], chosen: Chosen) {
@@ -73,7 +73,7 @@ export function counts(rows: ReviewProblem[], chosen: Chosen) {
   return { problems, attempts, additions };
 }
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
  * What the Import does to a day, for its row: a new day counts its submissions (wide screens

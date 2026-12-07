@@ -38,6 +38,7 @@ import {
   matchesFilters,
   mergeChoice,
   NO_FILTERS,
+  plural,
   toSelection,
   withoutCode,
 } from "@/lib/import/review";
@@ -71,8 +72,6 @@ const PREVIEW_DEBOUNCE_MS = 400;
 const SILENCE_MS = 60_000;
 
 type ExtensionState = "detecting" | "missing" | "ready";
-
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** "Aug 4" this year, "Oct 24, 2019" before. */
 function formatDay(day: string) {
@@ -126,7 +125,7 @@ function Checkbox({
 }
 
 /** A day whose Attempt is logged already (Import only adds its missing Submissions). */
-const logged = (attempt: ReviewAttempt) => attempt.state !== "new";
+const isLogged = (attempt: ReviewAttempt) => attempt.state !== "new";
 
 /** The additions only fit on wider screens; on a phone the day rows say it. */
 function ImportLabel({ total }: { total: ReturnType<typeof counts> }) {
@@ -143,16 +142,16 @@ function ImportLabel({ total }: { total: ReturnType<typeof counts> }) {
 function DayChip({ attempt, chosen }: { attempt: ReviewAttempt; chosen: boolean }) {
   return (
     <span
-      title={logged(attempt) ? "Already logged" : undefined}
+      title={isLogged(attempt) ? "Already logged" : undefined}
       className={cn(
         "inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-chip border border-line px-2 text-12 tabular-nums",
         attempt.solved === "No" && "border-dashed",
-        logged(attempt) && "border-transparent bg-element",
+        isLogged(attempt) && "border-transparent bg-element",
         chosen ? "text-fg" : "text-fg-subtle",
       )}
     >
       {formatDay(attempt.day)}
-      {logged(attempt) ? <span className="sr-only">already logged</span> : null}
+      {isLogged(attempt) ? <span className="sr-only">already logged</span> : null}
       {attempt.solved === "No" ? (
         <>
           <X aria-hidden className="size-3" strokeWidth={1.5} />
