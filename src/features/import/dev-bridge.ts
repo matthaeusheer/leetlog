@@ -125,7 +125,8 @@ function submission(
   const site = seed[5];
   const at = `${day}T19:${String(10 + minute).padStart(2, "0")}:00.000Z`;
   return {
-    id: crypto.randomUUID(),
+    // Not crypto.randomUUID(): browsers offer it only on HTTPS and localhost, not the tailnet URL.
+    id: `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`,
     submitted_at: at,
     site,
     external_id: site === "leetcode" ? String(1_400_000_000 + ids * 7919) : `${seed[0]}:${at}`,
