@@ -23,6 +23,8 @@ describe("ListRow", () => {
         "active:bg-element",
         "focus-visible:-outline-offset-2",
         "transition-colors",
+        "duration-150",
+        "ease-out",
       ]),
     );
   });

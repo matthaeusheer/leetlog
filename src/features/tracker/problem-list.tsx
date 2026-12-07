@@ -29,6 +29,9 @@ export function ProblemList({
   onOpen: (group: ProblemGroup) => void;
   className?: string;
 }) {
+  // Just logged wins over a `?highlight=` link.
+  const rowTone = (id: string) =>
+    marked === id ? "selected" : highlightedProblemId === id ? "highlight" : undefined;
   return (
     <ul className={cn("divide-y divide-gray-6 border-gray-6 border-b", className)}>
       {groups.map((group) => {
@@ -40,13 +43,7 @@ export function ProblemList({
             {/* Two 20px lines, a 4px gap and 8px padding: 60px, over the 56px a tap needs. */}
             <ListRow
               onClick={() => onOpen(group)}
-              tone={
-                marked === problem.id
-                  ? "selected"
-                  : highlightedProblemId === problem.id
-                    ? "highlight"
-                    : undefined
-              }
+              tone={rowTone(problem.id)}
               className="flex flex-col justify-center gap-1 px-4 py-2"
             >
               <span className="flex w-full items-baseline gap-2 text-13">
