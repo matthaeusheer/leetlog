@@ -269,4 +269,5 @@ sequenceDiagram
 | Import: "waiting for the site…" for minutes | The site asked to slow down: 60 s per wait, up to 3 per call, then `slowed` with Retry |
 | Import: LeetCode "failed" | No leetcode.com tab could be opened or answered (e.g. a bot check) → open leetcode.com, then Retry |
 | Import: LeetCode "slowed" | Three 403s in a row → wait a minute, Retry (resumes) |
+| Import: "LeetLog can't be reached" | Server call failed twice (tried again after 1.5 s); cause in the browser console. A redeploy since the page loaded reloads it once instead (`call-action.ts`); twice in 30 s → "LeetLog was updated. Reload the page." |
 | Import: nothing new from today | History cached for 24 h (panel decision) → import again the next day |
