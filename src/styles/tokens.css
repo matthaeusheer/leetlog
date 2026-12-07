@@ -47,6 +47,29 @@
   --gray-11: #646464;
   --gray-12: #202020;
 
+  /* Roles (ADR 0028): what a gray is for, for SVG, canvas and inline styles. Aliases only.
+     Repeated in the dark block: a var() resolves where it is declared, so a `class="dark"`
+     subtree needs its own. Utilities: the @theme block below. */
+  --fg: var(--gray-12);
+  --fg-muted: var(--gray-11);
+  --fg-subtle: var(--gray-10);
+  --fg-faint: var(--gray-9);
+  --fg-inverse: var(--gray-1);
+  --bg-canvas: var(--gray-1);
+  --bg-surface: var(--gray-2);
+  --bg-element: var(--gray-3);
+  --bg-element-hover: var(--gray-4);
+  --bg-element-active: var(--gray-5);
+  --bg-line: var(--gray-6);
+  --bg-inverse: var(--gray-12);
+  --bg-inverse-hover: var(--gray-11);
+  --line-faint: var(--gray-4);
+  --line-subtle: var(--gray-5);
+  --line: var(--gray-6);
+  --line-strong: var(--gray-7);
+  --line-stronger: var(--gray-8);
+  --line-inverse: var(--gray-12);
+
   /* Accent (blue): focus, selection, links only */
   --accent-subtle: #e6f4fe;
   --accent-solid: #0090ff;
@@ -146,6 +169,27 @@
   --gray-11: #b4b4b4;
   --gray-12: #eeeeee;
 
+  /* Roles (ADR 0028): same as :root, redeclared so they resolve to the dark grays. */
+  --fg: var(--gray-12);
+  --fg-muted: var(--gray-11);
+  --fg-subtle: var(--gray-10);
+  --fg-faint: var(--gray-9);
+  --fg-inverse: var(--gray-1);
+  --bg-canvas: var(--gray-1);
+  --bg-surface: var(--gray-2);
+  --bg-element: var(--gray-3);
+  --bg-element-hover: var(--gray-4);
+  --bg-element-active: var(--gray-5);
+  --bg-line: var(--gray-6);
+  --bg-inverse: var(--gray-12);
+  --bg-inverse-hover: var(--gray-11);
+  --line-faint: var(--gray-4);
+  --line-subtle: var(--gray-5);
+  --line: var(--gray-6);
+  --line-strong: var(--gray-7);
+  --line-stronger: var(--gray-8);
+  --line-inverse: var(--gray-12);
+
   --accent-subtle: #0d2847;
   --accent-solid: #0090ff;
   --accent-text: #70b8ff;
@@ -241,6 +285,46 @@
 
   --color-get-started: var(--get-started-bg);
   --color-get-started-border: var(--get-started-border);
+
+  /* Roles (ADR 0028), one namespace per property: `text-fg-muted` exists, `bg-fg-muted` does not.
+     They point at the gray step, not at the role variable, so each utility resolves at its own
+     element (right under a `class="dark"` subtree). Divide falls back to border; ring and
+     outline need their own. */
+  --text-color-fg: var(--gray-12);
+  --text-color-fg-muted: var(--gray-11);
+  --text-color-fg-subtle: var(--gray-10);
+  --text-color-fg-faint: var(--gray-9);
+  --text-color-fg-inverse: var(--gray-1);
+
+  --background-color-canvas: var(--gray-1);
+  --background-color-surface: var(--gray-2);
+  --background-color-element: var(--gray-3);
+  --background-color-element-hover: var(--gray-4);
+  --background-color-element-active: var(--gray-5);
+  --background-color-line: var(--gray-6); /* drawn separators */
+  --background-color-inverse: var(--gray-12);
+  --background-color-inverse-hover: var(--gray-11);
+
+  --border-color-line-faint: var(--gray-4);
+  --border-color-line-subtle: var(--gray-5);
+  --border-color-line: var(--gray-6);
+  --border-color-line-strong: var(--gray-7);
+  --border-color-line-stronger: var(--gray-8);
+  --border-color-line-inverse: var(--gray-12);
+
+  --ring-color-line-faint: var(--gray-4);
+  --ring-color-line-subtle: var(--gray-5);
+  --ring-color-line: var(--gray-6);
+  --ring-color-line-strong: var(--gray-7);
+  --ring-color-line-stronger: var(--gray-8);
+  --ring-color-line-inverse: var(--gray-12);
+
+  --outline-color-line-faint: var(--gray-4);
+  --outline-color-line-subtle: var(--gray-5);
+  --outline-color-line: var(--gray-6);
+  --outline-color-line-strong: var(--gray-7);
+  --outline-color-line-stronger: var(--gray-8);
+  --outline-color-line-inverse: var(--gray-12);
 
   /* Type: 12 / 13 / 14 / 15 / 16 / 20 / 24 / 32, plus 48 / 64 for marketing display */
   --font-*: initial;

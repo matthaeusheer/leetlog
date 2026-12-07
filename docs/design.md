@@ -43,10 +43,36 @@ One 12-step **gray** scale (`gray-1` … `gray-12`), Radix semantics:
 | 1 | App background |
 | 2 | Subtle surface (nav, code blocks, sticky headers) |
 | 3–5 | Element backgrounds: rest / hover / active |
-| 6–8 | Borders: subtle / default / strong |
+| 4–8 | Borders: faint → stronger, default 6 |
 | 9–10 | Placeholder, disabled, icons |
 | 11 | Secondary text |
 | 12 | Primary text |
+
+**Roles** (ADR 0028): what a gray is for. Alias of a step: its color, in light and dark. Each exists for its property only (`bg-fg-muted` generates nothing). CSS variable for SVG, canvas, inline styles.
+
+| Utility | Variable | Step | Use |
+|---|---|---|---|
+| `text-fg` | `--fg` | 12 | Primary text |
+| `text-fg-muted` | `--fg-muted` | 11 | Secondary text |
+| `text-fg-subtle` | `--fg-subtle` | 10 | Tertiary text, icons (AA) |
+| `text-fg-faint` | `--fg-faint` | 9 | Placeholder, disabled (below AA) |
+| `text-fg-inverse` | `--fg-inverse` | 1 | Text on `bg-inverse` |
+| `bg-canvas` | `--bg-canvas` | 1 | App background |
+| `bg-surface` | `--bg-surface` | 2 | Subtle surface; row hover |
+| `bg-element` | `--bg-element` | 3 | Element at rest; row press |
+| `bg-element-hover` | `--bg-element-hover` | 4 | Element hover |
+| `bg-element-active` | `--bg-element-active` | 5 | Element active |
+| `bg-line` | `--bg-line` | 6 | Drawn separators (`h-px`) |
+| `bg-inverse` | `--bg-inverse` | 12 | Inverse fill (primary button, tooltip) |
+| `bg-inverse-hover` | `--bg-inverse-hover` | 11 | Its hover |
+| `border-line-faint` | `--line-faint` | 4 | Faintest border |
+| `border-line-subtle` | `--line-subtle` | 5 | Subtle border |
+| `border-line` | `--line` | 6 | Default border |
+| `border-line-strong` | `--line-strong` | 7 | Strong border, hover |
+| `border-line-stronger` | `--line-stronger` | 8 | Strongest border |
+| `border-line-inverse` | `--line-inverse` | 12 | Border on inverse |
+
+- `line-*` also as `divide-`, `ring-`, `inset-ring-`, `outline-`.
 
 - **Accent** (blue): `accent` (solid), `accent-text`, `accent-subtle`. Focus rings, selection, links. Nothing else.
   - Tracker cells: one indicator for every cell, a 2px inset `accent` ring, on keyboard focus and while its picker or editor is open (`cellTriggerClass`, `cellRingClass`). Reflection: its open box covers the cell and is the one outline (1px `accent` ring, `rounded-control`; no field border, no cell ring). Never under Done/Retry: on their row the Reflection ends where they begin (`row-done`).
