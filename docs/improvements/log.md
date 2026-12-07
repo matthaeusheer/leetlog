@@ -16,6 +16,13 @@ A revised proposal gets one entry per round, the latest on top.
 <!-- entries below -->
 
 ## 2026-12-07 #544 Write the Reflection in place on the Problem sheet's Attempt rows
+- **Verdict**: rejected
+- **What**: Each Attempt row on the Problem sheet edits its Reflection in place; empty ones show "What did you learn?"
+- **Why proposed**: phone path took 4 taps through the Attempt view; finishes Edit in place (#442, #464)
+- **Owner**: "I would reject this then, since it clutters everything"
+- **Lesson**: Avoid rule sharpened: clutter outweighs saved taps
+
+## 2026-12-07 #544 Write the Reflection in place on the Problem sheet's Attempt rows
 - **Verdict**: accepted
 - **What**: Each Attempt row on the Problem sheet edits its Reflection in place; empty ones show "What did you learn?"
 - **Why proposed**: phone path took 4 taps through the Attempt view; finishes Edit in place (#442, #464)
