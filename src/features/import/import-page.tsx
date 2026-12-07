@@ -65,7 +65,7 @@ function formatDay(day: string) {
 /** Where an Attempt's Submissions came from, written out. */
 function SiteMark({ site }: { site: ProblemSite }) {
   return (
-    <span className="inline-flex h-5 items-center rounded-chip border border-gray-6 px-2 text-12 text-gray-11">
+    <span className="inline-flex h-5 items-center rounded-chip border border-line px-2 text-12 text-fg-muted">
       {SITE_NAME[site]}
     </span>
   );
@@ -105,9 +105,9 @@ function DayChip({ attempt, chosen }: { attempt: ReviewAttempt; chosen: boolean 
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-chip border border-gray-6 px-2 text-12 tabular-nums",
+        "inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-chip border border-line px-2 text-12 tabular-nums",
         attempt.solved === "No" && "border-dashed",
-        chosen ? "text-gray-12" : "text-gray-10",
+        chosen ? "text-fg" : "text-fg-subtle",
       )}
     >
       {formatDay(attempt.day)}
@@ -131,7 +131,7 @@ function SiteStatus({ site, onRetry }: { site: SiteProgress; onRetry: () => void
   const link = "text-accent underline-offset-2 hover:underline";
   return (
     <span className="whitespace-nowrap">
-      <span className="font-medium text-gray-12">{name}</span>{" "}
+      <span className="font-medium text-fg">{name}</span>{" "}
       {site.state === "signed_out" ? (
         <a href={LOG_IN[site.site]} target="_blank" rel="noreferrer" className={link}>
           Log in to read it
@@ -182,7 +182,7 @@ function ProblemRow({
     <DayChip key={attempt.day} attempt={attempt} chosen={selected && !!days?.has(attempt.day)} />
   ));
   return (
-    <li className="border-gray-6 border-b last:border-b-0">
+    <li className="border-line border-b last:border-b-0">
       <div className="flex min-h-tap items-center gap-3 px-4 py-2 text-13">
         <Checkbox
           label={`Import ${row.facts.name}`}
@@ -200,7 +200,7 @@ function ProblemRow({
             name={row.facts.name}
             number={row.facts.number}
             digits={digits}
-            className={cn("w-full", selected ? "text-gray-12" : "text-gray-10")}
+            className={cn("w-full", selected ? "text-fg" : "text-fg-subtle")}
             nameClassName="truncate"
           />
           <span className="flex flex-wrap gap-1 lg:hidden">{chips}</span>
@@ -220,7 +220,7 @@ function ProblemRow({
           type="button"
           aria-label={open ? "Hide attempts" : "Show attempts"}
           onClick={onOpen}
-          className="flex size-4 items-center justify-center text-gray-10 hover:text-gray-12"
+          className="flex size-4 items-center justify-center text-fg-subtle hover:text-fg"
         >
           {open ? (
             <ChevronDown className="size-4" strokeWidth={1.5} />
@@ -230,7 +230,7 @@ function ProblemRow({
         </button>
       </div>
       {open ? (
-        <ul className="border-gray-6 border-t bg-gray-2 py-1">
+        <ul className="border-line border-t bg-surface py-1">
           {row.attempts.map((attempt) => {
             const existing = attempt.state === "existing";
             return (
@@ -241,7 +241,7 @@ function ProblemRow({
                   disabled={existing}
                   onChange={() => onToggleDay(attempt.day)}
                 />
-                <span className="w-col-xs whitespace-nowrap text-gray-12 tabular-nums">
+                <span className="w-col-xs whitespace-nowrap text-fg tabular-nums">
                   {formatDay(attempt.day)}
                 </span>
                 <Chip appearance="dot" tint={solveTint[attempt.solved]} className="w-col-xs">
@@ -252,7 +252,7 @@ function ProblemRow({
                     <SiteMark key={site} site={site} />
                   ))}
                 </span>
-                <span className="ml-auto hidden text-12 text-gray-10 sm:inline">
+                <span className="ml-auto hidden text-12 text-fg-subtle sm:inline">
                   {existing ? "In LeetLog" : plural(attempt.newSubmissions, "submission")}
                 </span>
               </li>
@@ -272,7 +272,7 @@ function SkeletonRows({ count }: { count: number }) {
       {SKELETON_KEYS.slice(0, count).map((key) => (
         <li
           key={key}
-          className="flex h-tap items-center gap-3 border-gray-6 border-b px-4 last:border-b-0"
+          className="flex h-tap items-center gap-3 border-line border-b px-4 last:border-b-0"
         >
           <Skeleton className="size-4" />
           <Skeleton className="h-3 w-48" />
@@ -476,14 +476,14 @@ export function ImportPage({
       <PageColumn>
         <PageHeader title="Import" />
         <Card className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-          <span className="flex size-10 items-center justify-center rounded-control border border-gray-6 bg-gray-2 text-gray-11">
+          <span className="flex size-10 items-center justify-center rounded-control border border-line bg-surface text-fg-muted">
             <Download className="size-5" strokeWidth={1.5} />
           </span>
           <div className="flex flex-col gap-1">
-            <h2 className="font-semibold text-16 text-gray-12 tracking-tight">
+            <h2 className="font-semibold text-16 text-fg tracking-tight">
               Import needs the Browser Extension
             </h2>
-            <p className="text-14 text-gray-11">
+            <p className="text-14 text-fg-muted">
               It reads your history on LeetCode and NeetCode. Install it, then reload this page.
             </p>
           </div>
@@ -532,7 +532,7 @@ export function ImportPage({
             className="mb-3"
           />
           <Card>
-            <div className="flex h-10 items-center gap-3 border-gray-6 border-b bg-gray-2 px-4 text-12 text-gray-11">
+            <div className="flex h-10 items-center gap-3 border-line border-b bg-surface px-4 text-12 text-fg-muted">
               <Checkbox
                 label="Select all"
                 checked={shown.length > 0 && shownChosen === shown.length}
@@ -562,7 +562,7 @@ export function ImportPage({
               ))}
               {done ? null : <SkeletonRows count={rows?.length ? 2 : 6} />}
               {done && shown.length === 0 ? (
-                <li className="px-4 py-8 text-13 text-gray-11">No problems match</li>
+                <li className="px-4 py-8 text-13 text-fg-muted">No problems match</li>
               ) : null}
             </ul>
           </Card>
@@ -575,7 +575,7 @@ export function ImportPage({
             type="button"
             onClick={() => setExistingOpen((value) => !value)}
             aria-expanded={existingOpen}
-            className="flex h-tap w-full items-center gap-2 px-4 text-13 text-gray-11"
+            className="flex h-tap w-full items-center gap-2 px-4 text-13 text-fg-muted"
           >
             {existingOpen ? (
               <ChevronDown className="size-4" strokeWidth={1.5} />
@@ -583,14 +583,14 @@ export function ImportPage({
               <ChevronRight className="size-4" strokeWidth={1.5} />
             )}
             Already in LeetLog
-            <span className="text-gray-10">· {plural(existing.length, "problem")}</span>
+            <span className="text-fg-subtle">· {plural(existing.length, "problem")}</span>
           </button>
           {existingOpen ? (
-            <ul className="border-gray-6 border-t">
+            <ul className="border-line border-t">
               {existing.map((row) => (
                 <li
                   key={row.key}
-                  className="flex h-10 items-center px-4 text-13 text-gray-10 sm:pl-12"
+                  className="flex h-10 items-center px-4 text-13 text-fg-subtle sm:pl-12"
                 >
                   <ProblemName
                     name={row.facts.name}
@@ -606,9 +606,9 @@ export function ImportPage({
       ) : null}
 
       {nothingNew ? null : (
-        <div className="sticky bottom-0 z-30 mt-4 border-gray-6 border-t bg-gray-1">
+        <div className="sticky bottom-0 z-30 mt-4 border-line border-t bg-canvas">
           <div className="flex min-h-16 w-full flex-wrap items-center justify-between gap-3 py-3">
-            <span className="flex flex-wrap items-center gap-x-6 gap-y-1 text-13 text-gray-11">
+            <span className="flex flex-wrap items-center gap-x-6 gap-y-1 text-13 text-fg-muted">
               {readError || importError ? (
                 <span className="text-danger">{readError ?? importError}</span>
               ) : (
