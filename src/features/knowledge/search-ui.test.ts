@@ -71,6 +71,6 @@ describe("Filter bar search field", () => {
 
   it("keeps the Filter button a separate, bordered control", () => {
     expect(html).toContain("data-filter-divider");
-    expect(html).toMatch(/<button[^>]*border border-gray-6[^>]*>.*Filter/);
+    expect(html).toMatch(/<button[^>]*border border-line[^>]*>.*Filter/);
   });
 });

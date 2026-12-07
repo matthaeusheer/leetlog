@@ -96,16 +96,17 @@ export function ProblemSheet({
           heading={attempt ? <span className="sr-only">{title}</span> : undefined}
           leading={
             attempt ? (
-              <button
+              <Button
                 ref={backRef}
-                type="button"
+                variant="ghost"
                 onClick={onBack}
-                className="-ml-2 inline-flex h-tap min-w-0 items-center gap-1 rounded-control px-2 font-medium text-14 text-gray-11 hover:bg-gray-4 hover:text-gray-12 sm:h-8"
+                // Shrinks and truncates the Problem's name; a 44px target on phones.
+                className="-ml-2 h-tap min-w-0 shrink justify-start gap-1 px-2 sm:h-8"
               >
-                <ChevronLeft className="size-4 shrink-0" strokeWidth={1.5} />
+                <ChevronLeft strokeWidth={1.5} />
                 <span className="sr-only">Back to </span>
                 <span className="truncate">{name}</span>
-              </button>
+              </Button>
             ) : undefined
           }
           // Esc in the Attempt view goes back to the Problem; again closes.

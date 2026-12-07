@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spotlight } from "@/components/ui/spotlight";
+import { TextButton } from "@/components/ui/text-button";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
 import type { LinkedEntity } from "@/features/links/queries";
 import { canCreateProblem, limitState } from "@/lib/billing/limit";
@@ -561,13 +562,9 @@ export function TrackerView({
             }
             action={
               filtering ? (
-                <button
-                  type="button"
-                  className="text-13 text-accent-text hover:underline"
-                  onClick={clearFilters}
-                >
+                <TextButton tone="accent" className="text-13" onClick={clearFilters}>
                   Clear filters
-                </button>
+                </TextButton>
               ) : undefined
             }
           />
