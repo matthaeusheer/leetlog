@@ -94,10 +94,13 @@ function Panels({
           ]}
         />
       </Card>
-      <Card className="xl:col-span-9">
+      <Card className="flex max-h-panel flex-col xl:col-span-9 xl:max-h-none">
         <CardHeader title="Redo" />
-        <div className="px-4 pb-2">
-          <DuePanel items={data.due} today={today} />
+        {/* Scrolls when longer than fits; from xl the Progress card sets the row's height. */}
+        <div className="relative min-h-0 flex-1">
+          <div className="h-full overflow-y-auto px-4 pb-2 xl:absolute xl:inset-0">
+            <DuePanel items={data.due} today={today} />
+          </div>
         </div>
       </Card>
       <Card className="p-4 xl:col-span-20">

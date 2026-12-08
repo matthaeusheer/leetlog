@@ -50,7 +50,8 @@ export type RecentAttempt = {
 export async function loadDashboard(supabase: ServerClient, today: string) {
   const [stats, due, recent, timings, problemCount] = await Promise.all([
     supabase.rpc("dashboard_stats"),
-    supabase.rpc("due_items", { today }),
+    // Every redo date, upcoming ones too: `due_items` lists those on or before `today`.
+    supabase.rpc("due_items", { today: "infinity" }),
     supabase
       .from("attempts")
       .select(
