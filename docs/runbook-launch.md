@@ -145,7 +145,7 @@ Payments are built and tested in test mode (see `docs/payments.md`). Do the whol
 
 ## 5. Google sign-in _Google OAuth out of testing mode_
 
-Sign-in goes through Supabase's Google provider (`provider: "google"`). Production uses Google's own button (ID token), so Google's dialog names `leetlog.dev`, not the Supabase project; flows in `docs/security/iam.md`.
+Sign-in: Supabase's Google provider (`provider: "google"`). Production: Google's own button (ID token), dialog names `leetlog.dev`. Flows: `docs/security/iam.md`.
 
 - [ ] Google Cloud Console, APIs and Services, OAuth consent screen: User type **External**.
 - [ ] App name `LeetLog`, support email `support@leetlog.dev`, app logo (120x120 PNG of the "L" mark; use `src/app/icon.svg` exported, or the generated icon once the icons PR is merged), app home page `https://leetlog.dev`, privacy policy `https://leetlog.dev/privacy`, terms `https://leetlog.dev/terms`.

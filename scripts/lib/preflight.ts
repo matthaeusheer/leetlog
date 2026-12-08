@@ -72,7 +72,6 @@ function checkSiteUrl(raw: string | undefined, target: Target): Result {
   return result("site-url", "pass", "NEXT_PUBLIC_SITE_URL is an https origin");
 }
 
-/** The persona switcher's two server-only variables (docs/security/secrets.md). */
 /**
  * Without it /login falls back to the redirect flow, whose Google dialog says
  * "Sign in to <ref>.supabase.co". Fine on Test, a warning on Production.
@@ -101,6 +100,7 @@ function checkGoogleClientId(raw: string | undefined, target: Target): Result {
       );
 }
 
+/** The persona switcher's two server-only variables (docs/security/secrets.md). */
 function checkPersonaSwitcher(env: Env): Result[] {
   const out: Result[] = [];
   for (const name of ["PERSONA_PASSWORD", "ADMIN_EMAILS"]) {

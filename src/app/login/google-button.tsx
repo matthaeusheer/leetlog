@@ -40,6 +40,7 @@ declare global {
   }
 }
 
+const NOT_LOADED = "Google Identity Services did not load";
 let scriptLoad: Promise<GoogleId> | null = null;
 
 /** Loads Google's script once per page; rejects if it fails or never arrives. */
@@ -48,14 +49,14 @@ function loadGoogleId(): Promise<GoogleId> {
     const ready = () => {
       const id = window.google?.accounts?.id;
       if (id) resolve(id);
-      else reject(new Error("Google Identity Services did not load"));
+      else reject(new Error(NOT_LOADED));
     };
     if (window.google?.accounts?.id) return ready();
     const script = document.createElement("script");
     script.src = GSI_SRC;
     script.async = true;
     script.onload = ready;
-    script.onerror = () => reject(new Error("Google Identity Services did not load"));
+    script.onerror = () => reject(new Error(NOT_LOADED));
     document.head.append(script);
     setTimeout(() => reject(new Error("Google Identity Services timed out")), LOAD_TIMEOUT_MS);
   }).catch((error) => {
