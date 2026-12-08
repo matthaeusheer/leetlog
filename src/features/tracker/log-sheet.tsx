@@ -426,6 +426,8 @@ function FormStep({
             <Label htmlFor="attempt-minutes">Minutes taken</Label>
             <input
               id="attempt-minutes"
+              // biome-ignore lint/a11y/noAutofocus: a new log goes on in Minutes, as the grid's draft row does
+              autoFocus={target.kind !== "edit"}
               inputMode="numeric"
               enterKeyHint="next"
               autoComplete="off"
@@ -466,7 +468,6 @@ function FormStep({
           <Label>Redo date</Label>
           <DatePicker
             ariaLabel="Redo date"
-            placeholder="(Optional)"
             className="h-10 px-3 text-16"
             value={form.redo}
             onChange={(value) => set({ redo: value })}
