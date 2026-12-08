@@ -7,6 +7,7 @@ import { Input, Label } from "@/components/ui/input";
 import { safeNext as toSafeNext } from "@/lib/auth/safe-next";
 import { DEV_PASSWORD, DEV_PERSONAS } from "@/lib/dev-personas";
 import { track } from "@/lib/telemetry";
+import { GoogleButton } from "./google-button";
 
 /**
  * The browser Supabase client is about 70 kB gzipped and only needed once someone signs in, so it
@@ -14,14 +15,20 @@ import { track } from "@/lib/telemetry";
  */
 const loadSupabase = () => import("@/lib/supabase/client").then((module) => module.createClient());
 
-/** The Google button and its error, then `children` (the mode switch link), then the dev login if enabled. */
+/**
+ * The Google button and its error, then `children` (the mode switch link), then the dev login if enabled.
+ * With `googleClientId`, Google's own button (its dialog names this site); without it, or when
+ * Google's script is blocked, the redirect flow (its dialog names the Supabase project).
+ */
 export function LoginForm({
   next,
   devLogin,
+  googleClientId,
   children,
 }: {
   next?: string;
   devLogin: boolean;
+  googleClientId?: string;
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -70,18 +77,39 @@ export function LoginForm({
     router.refresh();
   }
 
+  const redirectButton = (
+    <Button
+      variant="primary"
+      className="w-full"
+      onClick={signInWithGoogle}
+      onPointerEnter={() => void loadSupabase().catch(() => {})}
+      onFocus={() => void loadSupabase().catch(() => {})}
+      disabled={pending !== null}
+    >
+      <GoogleMark />
+      {pending === "google" ? "Redirecting…" : "Continue with Google"}
+    </Button>
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <Button
-        variant="primary"
-        onClick={signInWithGoogle}
-        onPointerEnter={() => void loadSupabase().catch(() => {})}
-        onFocus={() => void loadSupabase().catch(() => {})}
-        disabled={pending !== null}
-      >
-        <GoogleMark />
-        {pending === "google" ? "Redirecting…" : "Continue with Google"}
-      </Button>
+      {googleClientId ? (
+        <GoogleButton
+          clientId={googleClientId}
+          next={safeNext}
+          fallback={redirectButton}
+          onPending={() => {
+            setPending("google");
+            setError(null);
+          }}
+          onError={(message) => {
+            setError(message);
+            setPending(null);
+          }}
+        />
+      ) : (
+        redirectButton
+      )}
 
       {error ? (
         <p role="alert" className="text-13 text-danger">

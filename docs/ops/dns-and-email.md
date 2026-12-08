@@ -61,4 +61,5 @@ Resend's dashboard wins over this table: its records changed once already.
 | Redirect URL (production) | `https://leetlog.dev/auth/callback` |
 | Redirect URLs (previews and the Test project only) | `https://*-<vercel-team-slug>.vercel.app/auth/callback` |
 | Google OAuth redirect URI (Google Cloud, per Supabase project) | `https://<project-ref>.supabase.co/auth/v1/callback` |
+| Google Authorized JavaScript origin (ID-token button) | `https://leetlog.dev` |
 | SMTP sender | `noreply@leetlog.dev` |
