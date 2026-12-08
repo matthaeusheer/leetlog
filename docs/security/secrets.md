@@ -52,6 +52,7 @@ Not secret, but stored next to the secrets. The email lists are personal data: k
 | Name | Value | Stored in |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The Supabase project's URL and publishable key | Vercel Production and Preview |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | The Google OAuth client id (public; the secret stays in Supabase). Unset = redirect sign-in | Vercel Production |
 | `NEXT_PUBLIC_SITE_URL` | `https://leetlog.dev` / `https://test.leetlog.dev` | Vercel Production / Preview |
 | `ALLOWED_EMAILS` | Unset (open sign-ups); only an emergency stop | nowhere |
 | `ADMIN_EMAILS` | Owner | Vercel Production and Preview |

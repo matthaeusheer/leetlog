@@ -12,7 +12,7 @@ Raise the baseline before public sign-ups: browser security headers, automated g
    - `Content-Security-Policy-Report-Only` by default; `Content-Security-Policy` when `CSP_MODE=enforce`.
    - Always enforced: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb disabled).
    - HSTS (2 years, includeSubDomains, no preload) in production only.
-   - CSP: `default-src 'self'`; `script-src 'self' 'unsafe-inline'` (+ `'unsafe-eval'` in dev); `style-src 'self' 'unsafe-inline'`; `img-src 'self' data: blob:`; `font-src 'self'`; `media-src 'self'`; `connect-src 'self'` + the Supabase origin (http(s) and ws(s)); `form-action 'self' https://checkout.stripe.com https://billing.stripe.com`; `frame-ancestors 'none'`; `base-uri 'self'`; `object-src 'none'`.
+   - CSP: `default-src 'self'`; `script-src 'self' 'unsafe-inline'` (+ `'unsafe-eval'` in dev) + `https://accounts.google.com/gsi/client`; `style-src 'self' 'unsafe-inline'` + `https://accounts.google.com/gsi/style`; `frame-src https://accounts.google.com/gsi/`; `img-src 'self' data: blob:`; `font-src 'self'`; `media-src 'self'`; `connect-src 'self'` + the Supabase origin (http(s) and ws(s)) + `https://accounts.google.com/gsi/`; `form-action 'self' https://checkout.stripe.com https://billing.stripe.com`; `frame-ancestors 'none'`; `base-uri 'self'`; `object-src 'none'`.
 2. RLS audit test (`supabase/tests/rls-audit.test.ts`), dynamic over the catalog.
 3. Secret hygiene script `scripts/check-secrets.mjs` (rules in `scripts/lib/secret-rules.mjs`, unit tested), wired into `pnpm check` and CI.
 4. Webhook signature tests: fill gaps in `verify.test.ts`.

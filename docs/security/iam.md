@@ -59,6 +59,37 @@ gh api repos/matthaeusheer/leetlog/interaction-limits --jq .expires_at   # renew
 
 ## Sign-in
 
+Two flows, same session and checks (`src/lib/auth/finish-sign-in.ts`):
+
+| Flow | When | Google's dialog names |
+|---|---|---|
+| ID token (Google Identity Services) | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` set (Production) | `leetlog.dev` |
+| Redirect (PKCE) | not set (Test, previews, local), or Google's script blocked | `<ref>.supabase.co` |
+
+**ID token**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant N as LeetLog
+    participant S as Supabase Auth
+    participant G as Google
+
+    B->>B: raw nonce, SHA-256 → hashed nonce
+    B->>G: Google's button (popup / FedCM), hashed nonce
+    G-->>B: ID token (aud = client id, nonce = hashed)
+    B->>N: POST /auth/google {credential, raw nonce}, same origin only
+    N->>S: signInWithIdToken(google, token, raw nonce)
+    S-->>N: session (checks signature, aud, SHA-256(raw) = nonce)
+    N-->>B: session cookie, ALLOWED_EMAILS check, {redirect}
+```
+
+- `/auth/google` refuses another `Origin`: stops login CSRF (a site signing you into its account).
+- The nonce stops a token being replayed in another sign-in.
+
+**Redirect**
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -83,4 +114,5 @@ sequenceDiagram
 - The Google client secret stays in Supabase; it never reaches the browser or the app.
 - `src/proxy.ts` refreshes the session on every request with `getUser()` (never `getSession()`, which does not validate the token).
 - Google's redirect URIs must match exactly: `https://<ref>.supabase.co/auth/v1/callback` per project.
+- Google's Authorized JavaScript origins list where the ID-token button may run: `https://leetlog.dev` (no wildcards, so previews use the redirect flow).
 - Supabase's "OAuth Server" setting is on only because the dashboard required it for Google. It makes Supabase a provider for other apps; none are registered.

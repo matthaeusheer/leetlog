@@ -145,15 +145,17 @@ Payments are built and tested in test mode (see `docs/payments.md`). Do the whol
 
 ## 5. Google sign-in _Google OAuth out of testing mode_
 
-Sign-in goes through Supabase's Google provider (`provider: "google"`).
+Sign-in: Supabase's Google provider (`provider: "google"`). Production: Google's own button (ID token), dialog names `leetlog.dev`. Flows: `docs/security/iam.md`.
 
 - [ ] Google Cloud Console, APIs and Services, OAuth consent screen: User type **External**.
 - [ ] App name `LeetLog`, support email `support@leetlog.dev`, app logo (120x120 PNG of the "L" mark; use `src/app/icon.svg` exported, or the generated icon once the icons PR is merged), app home page `https://leetlog.dev`, privacy policy `https://leetlog.dev/privacy`, terms `https://leetlog.dev/terms`.
 - [ ] Authorized domains: `leetlog.dev` (verify it in Google Search Console first).
 - [ ] Scopes: only `openid`, `email`, `profile` (non-sensitive, so verification is quick).
 - [ ] Credentials: OAuth client (Web application). Authorized redirect URI: `https://<production-project-ref>.supabase.co/auth/v1/callback`. Put client id and secret into Supabase, Authentication, Providers, Google.
+- [ ] Same OAuth client, **Authorized JavaScript origins**: `https://leetlog.dev` (and `http://localhost:3000` to try it locally).
+- [ ] Vercel, Production only: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = that client id (`…apps.googleusercontent.com`; never the secret). Redeploy.
 - [ ] Click **Publish app** (move from Testing to In production) and submit for verification if Google asks. Until then, only test users can sign in.
-- [ ] Verify on production: signing in with a Google account that is not a test user works.
+- [ ] Verify on production: signing in with a Google account that is not a test user works, and Google's dialog says `leetlog.dev`.
 
 ## 6. Email _Transactional email_
 

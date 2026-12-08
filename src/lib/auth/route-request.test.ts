@@ -181,6 +181,7 @@ describe("routeRequest", () => {
     "/home",
     "/login",
     "/auth/callback",
+    "/auth/google",
     "/auth/callback/google",
     "/privacy",
     "/terms",

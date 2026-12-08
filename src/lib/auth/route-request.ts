@@ -14,6 +14,7 @@ const PUBLIC_PATHS = [
   "/robots.txt",
   "/sitemap.xml",
   "/auth/callback",
+  "/auth/google",
   "/auth/signout",
   "/api/stripe/webhook",
   "/api/telemetry",

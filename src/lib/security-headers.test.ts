@@ -13,7 +13,9 @@ function directive(csp: string, name: string) {
 describe("buildCsp", () => {
   it("allows the Supabase origin over http and websocket for connect-src", () => {
     const connect = directive(buildCsp(base), "connect-src");
-    expect(connect).toBe("connect-src 'self' https://abc.supabase.co wss://abc.supabase.co");
+    expect(connect).toBe(
+      "connect-src 'self' https://abc.supabase.co wss://abc.supabase.co https://accounts.google.com/gsi/",
+    );
   });
 
   it("maps a local http Supabase URL to http and ws", () => {
@@ -21,7 +23,9 @@ describe("buildCsp", () => {
       buildCsp({ ...base, supabaseUrl: "http://127.0.0.1:55321" }),
       "connect-src",
     );
-    expect(connect).toBe("connect-src 'self' http://127.0.0.1:55321 ws://127.0.0.1:55321");
+    expect(connect).toBe(
+      "connect-src 'self' http://127.0.0.1:55321 ws://127.0.0.1:55321 https://accounts.google.com/gsi/",
+    );
   });
 
   it("falls back to hosted Supabase when the URL is missing or invalid", () => {
@@ -38,6 +42,14 @@ describe("buildCsp", () => {
     expect(csp).toContain("base-uri 'self'");
     expect(directive(csp, "form-action")).toContain("https://checkout.stripe.com");
     expect(directive(csp, "form-action")).toContain("https://billing.stripe.com");
+  });
+
+  it("allows Google Identity Services: its script, button frame, styles and calls", () => {
+    const csp = buildCsp(base);
+    expect(directive(csp, "script-src")).toContain("https://accounts.google.com/gsi/client");
+    expect(directive(csp, "frame-src")).toBe("frame-src https://accounts.google.com/gsi/");
+    expect(directive(csp, "style-src")).toContain("https://accounts.google.com/gsi/style");
+    expect(directive(csp, "connect-src")).toContain("https://accounts.google.com/gsi/");
   });
 
   it("allows eval for scripts only outside production", () => {

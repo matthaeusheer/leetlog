@@ -41,7 +41,7 @@ Sent on every response (from `next.config.ts` via `src/lib/security-headers.ts`)
 - `Content-Security-Policy-Report-Only` (switch to enforcing with `CSP_MODE=enforce`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb off).
 - `Strict-Transport-Security: max-age=63072000; includeSubDomains` in production only.
 
-CSP allows: own origin; inline scripts and styles (Next's bootstrap and the theme script are inline); images and fonts from self plus `data:`/`blob:`; `connect-src` to the Supabase project URL (http/ws derived from `NEXT_PUBLIC_SUPABASE_URL` at build time); `form-action` to Stripe Checkout and the billing portal; no framing; no plugins.
+CSP allows: own origin; inline scripts and styles (Next's bootstrap and the theme script are inline); images and fonts from self plus `data:`/`blob:`; `connect-src` to the Supabase project URL (http/ws derived from `NEXT_PUBLIC_SUPABASE_URL` at build time); `form-action` to Stripe Checkout and the billing portal; Google Identity Services on `/login` (`https://accounts.google.com/gsi/`: `client` script, `style`, button `frame-src`, `connect-src`); not framable itself (`frame-ancestors 'none'`); no plugins.
 
 I ran a production build with `CSP_MODE=enforce` against the local stack and loaded the landing page, login, privacy page, demo entry and demo pages, and every signed-in page (dashboard, tracker, templates, patterns, graph, account) with a persona sign-in, in headless Chromium: no CSP violation events and no console errors or warnings. Stripe Checkout itself was not exercised (no Stripe keys here): it is a server redirect, so the CSP does not apply to the Stripe-hosted page.
 

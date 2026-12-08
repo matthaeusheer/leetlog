@@ -80,7 +80,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
             </p>
           ) : null}
 
-          <LoginForm next={next} devLogin={process.env.NEXT_PUBLIC_DEV_LOGIN === "true"}>
+          <LoginForm
+            next={next}
+            devLogin={process.env.NEXT_PUBLIC_DEV_LOGIN === "true"}
+            googleClientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || undefined}
+          >
             <p className="text-center text-13 text-fg-muted">
               {view.switchPrompt}{" "}
               <Link href={view.switchHref} className="text-fg underline underline-offset-2">

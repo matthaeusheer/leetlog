@@ -11,6 +11,9 @@ export type HeaderOptions = {
   enforce: boolean;
 };
 
+/** Google Identity Services (the "Sign in with Google" button on /login), per Google's CSP guide. */
+const GSI = "https://accounts.google.com/gsi/";
+
 const HOSTED_SUPABASE = ["https://*.supabase.co", "wss://*.supabase.co"];
 
 function supabaseOrigins(raw: string | undefined): string[] {
@@ -30,16 +33,18 @@ function supabaseOrigins(raw: string | undefined): string[] {
  * where the page may connect, post forms, embed, and be embedded.
  * Stripe Checkout and the billing portal are plain redirects (no Stripe.js);
  * `form-action` lists them because Chrome applies it to redirects after a post.
+ * Google Identity Services loads a script, styles and its button frame from `GSI`.
  */
 export function buildCsp({ supabaseUrl, production }: Omit<HeaderOptions, "enforce">): string {
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${production ? "" : " 'unsafe-eval'"}`,
-    "style-src 'self' 'unsafe-inline'",
+    `script-src 'self' 'unsafe-inline'${production ? "" : " 'unsafe-eval'"} ${GSI}client`,
+    `style-src 'self' 'unsafe-inline' ${GSI}style`,
+    `frame-src ${GSI}`,
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "media-src 'self'",
-    `connect-src 'self' ${supabaseOrigins(supabaseUrl).join(" ")}`,
+    `connect-src 'self' ${supabaseOrigins(supabaseUrl).join(" ")} ${GSI}`,
     "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
