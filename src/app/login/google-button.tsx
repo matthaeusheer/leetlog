@@ -147,7 +147,9 @@ export function GoogleButton({
       {button(ready)}
       <div
         ref={container}
-        className={ready ? "absolute inset-0 flex justify-center opacity-0" : "hidden"}
+        // Laid out (not `hidden`) from the start, so Google's button is measured at our
+        // button's full width; clipped to it, so no click outside our button reaches Google.
+        className={`absolute inset-0 flex items-center justify-center overflow-hidden opacity-0 ${ready ? "" : "pointer-events-none"}`}
       />
     </div>
   );
