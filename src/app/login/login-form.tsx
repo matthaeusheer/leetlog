@@ -17,7 +17,7 @@ const loadSupabase = () => import("@/lib/supabase/client").then((module) => modu
 
 /**
  * The Google button and its error, then `children` (the mode switch link), then the dev login if enabled.
- * With `googleClientId`, Google's own button (its dialog names this site); without it, or when
+ * With `googleClientId`, the same button signs in through Google's (invisible, on top), whose dialog names this site; without it, or when
  * Google's script is blocked, the redirect flow (its dialog names the Supabase project).
  */
 export function LoginForm({
@@ -77,17 +77,25 @@ export function LoginForm({
     router.refresh();
   }
 
-  const redirectButton = (
+  /** The redirect-flow button; `covered`: Google's invisible button lies on top (GoogleButton). */
+  const redirectButton = (covered = false) => (
     <Button
       variant="primary"
-      className="w-full"
+      className={
+        covered
+          ? "w-full group-hover:bg-inverse-hover group-focus-within:outline-2 group-focus-within:outline-accent group-focus-within:outline-offset-1"
+          : "w-full"
+      }
+      // Covered, Google's button is the one that is focused and read out.
+      tabIndex={covered ? -1 : undefined}
+      aria-hidden={covered || undefined}
       onClick={signInWithGoogle}
       onPointerEnter={() => void loadSupabase().catch(() => {})}
       onFocus={() => void loadSupabase().catch(() => {})}
       disabled={pending !== null}
     >
       <GoogleMark />
-      {pending === "google" ? "Redirecting…" : "Continue with Google"}
+      {pending === "google" ? "Logging in…" : "Continue with Google"}
     </Button>
   );
 
@@ -97,7 +105,7 @@ export function LoginForm({
         <GoogleButton
           clientId={googleClientId}
           next={safeNext}
-          fallback={redirectButton}
+          button={redirectButton}
           onPending={() => {
             setPending("google");
             setError(null);
@@ -108,7 +116,7 @@ export function LoginForm({
           }}
         />
       ) : (
-        redirectButton
+        redirectButton()
       )}
 
       {error ? (

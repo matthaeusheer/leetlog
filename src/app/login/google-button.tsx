@@ -5,7 +5,7 @@ import { createGoogleNonce } from "@/lib/auth/google-nonce";
 
 /** `hl=en`: the UI is English. Without it Google picks the language from the visitor's IP. */
 const GSI_SRC = "https://accounts.google.com/gsi/client?hl=en";
-/** Past this, Google's script counts as blocked (extension, network) and the redirect button shows. */
+/** Past this, Google's script counts as blocked (extension, network): the redirect button stays uncovered. */
 const LOAD_TIMEOUT_MS = 4000;
 /** Google's button takes a width in px between these. */
 const [MIN_WIDTH, MAX_WIDTH] = [200, 400];
@@ -87,20 +87,22 @@ async function signIn(credential: string, nonce: string, { next, onPending, onEr
 }
 
 /**
- * Google's own "Continue with Google" button (Google Identity Services). Its dialog names
- * this site, not the Supabase project: the ID token comes back here and `/auth/google`
- * turns it into a session. Shows `fallback` (the redirect flow) if Google's script can't load.
- * The space is kept while it loads, and whichever button wins fades in, so nothing jumps.
+ * "Continue with Google" through Google Identity Services, so Google's dialog names this
+ * site, not the Supabase project: the ID token comes back here and `/auth/google` turns it
+ * into a session. Looks like our own button: `button(covered)` is the redirect-flow button,
+ * always shown (it works on its own before Google's script is ready, or if it never loads).
+ * Once Google's button is ready it lies on top, invisible, and takes the click; `covered`
+ * then takes the button out of the tab order and hands it the hover and focus look.
  */
 export function GoogleButton({
   clientId,
   next,
-  fallback,
+  button,
   onPending,
   onError,
-}: Handlers & { clientId: string; fallback: ReactNode }) {
+}: Handlers & { clientId: string; button: (covered: boolean) => ReactNode }) {
   const container = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"loading" | "ready" | "fallback">("loading");
+  const [ready, setReady] = useState(false);
   // The latest handlers, so Google's callback (set once) never calls stale ones.
   const handlers = useRef<Handlers>({ next, onPending, onError });
   handlers.current = { next, onPending, onError };
@@ -131,24 +133,22 @@ export function GoogleButton({
         logo_alignment: "center",
         width: Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.floor(parent.offsetWidth))),
       });
-      setState("ready");
+      setReady(true);
     })().catch(() => {
-      if (!cancelled) setState("fallback");
+      // Google's script is blocked or failed: the redirect button stays, uncovered.
     });
     return () => {
       cancelled = true;
     };
   }, [clientId]);
 
-  if (state === "fallback") return <div className="animate-fade-in">{fallback}</div>;
   return (
-    <div
-      ref={container}
-      className={
-        state === "ready"
-          ? "flex h-8 justify-center animate-fade-in [color-scheme:normal]"
-          : "h-8 opacity-0"
-      }
-    />
+    <div className="group relative">
+      {button(ready)}
+      <div
+        ref={container}
+        className={ready ? "absolute inset-0 flex justify-center opacity-0" : "hidden"}
+      />
+    </div>
   );
 }
