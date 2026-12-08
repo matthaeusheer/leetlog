@@ -45,7 +45,7 @@ Bringing a user's past LeetCode and NeetCode history into LeetLog: the Extension
 _Avoid_: Sync, migration, backfill
 
 **Imported** (Solved?):
-The gray Solved? an Import gives a day with an Accepted Submission: solved on the site, with hints or a solution unknown. Never counted as solved on the Dashboard (a gray segment of its own); not offered when logging. The user may change it in the Tracker.
+The gray Solved? an Import gives a day with an Accepted Submission: solved on the site, with hints or a solution unknown. On the Dashboard it counts as solved with help ("With help or imported", the faded color). Not offered when logging. The user may change it in the Tracker.
 
 **Annotation**:
 A small, dismissible one-off offer card at the bottom right of a page, out of the way and never taking focus: an action, "Maybe later" (gone for the rest of the day), "Don't show again", and a link to where it is laid out in full. The choice is saved for every device. At most one at a time; never in the Demo. The first: the Import offer on the Dashboard for users with Problems who never imported.

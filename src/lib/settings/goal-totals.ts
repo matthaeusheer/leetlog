@@ -16,7 +16,6 @@ type Solved = {
   difficulty: Difficulty;
   clean: number;
   assisted: number;
-  imported?: number;
   total: number;
 };
 
@@ -33,7 +32,6 @@ export function applyGoalTotals<T extends Solved>(rows: T[], goal: ProgressGoal)
     return {
       clean: 0,
       assisted: 0,
-      imported: 0,
       ...row,
       difficulty,
       total: totals[difficulty],
