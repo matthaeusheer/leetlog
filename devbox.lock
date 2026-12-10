@@ -2,13 +2,13 @@
   "lockfile_version": "1",
   "packages": {
     "github:NixOS/nixpkgs/nixpkgs-unstable": {
-      "last_modified": "2026-11-04T21:12:09Z",
-      "resolved": "github:NixOS/nixpkgs/6dadaf4375be35033e1c84395adbd53ff5fded96?lastModified=1793826729&narHash=sha256-D5H7H%2BqMoTGI%2FjJtxKP4u7BdjkFnUyhOovTrf3pTOr0%3D"
+      "last_modified": "2026-12-08T14:15:20Z",
+      "resolved": "github:NixOS/nixpkgs/9215894a320ddc5c43b6bae70a5aee66b7fe061a?lastModified=1796739320&narHash=sha256-rBwpUr767wnbGsb%2F7X%2BEfDzkbY%2F%2FHPduw1gSK2M5jGI%3D"
     },
     "nodejs@22.23.5": {
-      "last_modified": "2026-11-22T18:15:35Z",
+      "last_modified": "2026-12-08T14:15:20Z",
       "plugin_version": "0.0.6",
-      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#nodejs_22",
+      "resolved": "github:NixOS/nixpkgs/9215894a320ddc5c43b6bae70a5aee66b7fe061a#nodejs_22",
       "source": "devbox-search",
       "version": "22.23.5",
       "systems": {
@@ -16,31 +16,31 @@
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/53zlm256jl6781j6grsy8kzs9ysy7hc5-nodejs-22.23.5",
+              "path": "/nix/store/q731jriax6gw8gmbji33s1m2jzivrh45-nodejs-22.23.5",
               "default": true
             }
           ],
-          "store_path": "/nix/store/53zlm256jl6781j6grsy8kzs9ysy7hc5-nodejs-22.23.5"
+          "store_path": "/nix/store/q731jriax6gw8gmbji33s1m2jzivrh45-nodejs-22.23.5"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/s6zi3nj2jwqz65xz4m6qrdj4p7qahxn0-nodejs-22.23.5",
+              "path": "/nix/store/0pfcmwaam8ji2xfa622d2cd01pv4vjvk-nodejs-22.23.5",
               "default": true
             }
           ],
-          "store_path": "/nix/store/s6zi3nj2jwqz65xz4m6qrdj4p7qahxn0-nodejs-22.23.5"
+          "store_path": "/nix/store/0pfcmwaam8ji2xfa622d2cd01pv4vjvk-nodejs-22.23.5"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/d8354ij82yyprha74a5r7y2rbj01cik9-nodejs-22.23.5",
+              "path": "/nix/store/zypldsi0cha9mv7bb66msp5rd1abag9c-nodejs-22.23.5",
               "default": true
             }
           ],
-          "store_path": "/nix/store/d8354ij82yyprha74a5r7y2rbj01cik9-nodejs-22.23.5"
+          "store_path": "/nix/store/zypldsi0cha9mv7bb66msp5rd1abag9c-nodejs-22.23.5"
         }
       }
     },
@@ -93,8 +93,8 @@
       }
     },
     "supabase-cli@2.111.0": {
-      "last_modified": "2026-11-22T18:15:35Z",
-      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#supabase-cli",
+      "last_modified": "2026-12-08T14:15:20Z",
+      "resolved": "github:NixOS/nixpkgs/9215894a320ddc5c43b6bae70a5aee66b7fe061a#supabase-cli",
       "source": "devbox-search",
       "version": "2.111.0",
       "systems": {
@@ -102,31 +102,31 @@
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/mm4a4q0b4qhyi74aqd62yns820bx1q42-supabase-cli-2.111.0",
+              "path": "/nix/store/vab2f53wkw8pc6fzg0l0dg65mcsfdrm3-supabase-cli-2.111.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/mm4a4q0b4qhyi74aqd62yns820bx1q42-supabase-cli-2.111.0"
+          "store_path": "/nix/store/vab2f53wkw8pc6fzg0l0dg65mcsfdrm3-supabase-cli-2.111.0"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/40rznf9zygxp2jqw6lqfg7nz3sb39w03-supabase-cli-2.111.0",
+              "path": "/nix/store/bq33rswpc54nz5870zmw5z28zxwjkrcw-supabase-cli-2.111.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/40rznf9zygxp2jqw6lqfg7nz3sb39w03-supabase-cli-2.111.0"
+          "store_path": "/nix/store/bq33rswpc54nz5870zmw5z28zxwjkrcw-supabase-cli-2.111.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/b8rq2ywk90g9kzk4r0ih05bmijc9dsgq-supabase-cli-2.111.0",
+              "path": "/nix/store/dyh7jl601ahlwqbd5307k5a4hq10ci94-supabase-cli-2.111.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/b8rq2ywk90g9kzk4r0ih05bmijc9dsgq-supabase-cli-2.111.0"
+          "store_path": "/nix/store/dyh7jl601ahlwqbd5307k5a4hq10ci94-supabase-cli-2.111.0"
         }
       }
     }
