@@ -42,7 +42,7 @@ permissions:
   contents: read
 
 env:
-  VERCEL_CLI: "66.6.0"
+  VERCEL_CLI: "68.9.0"
   SUPABASE_CLI: "2.122.1"
 
 jobs:
