@@ -5,7 +5,7 @@ title: Grid BFS
 topic: Graphs
 summary: Breadth-first search on a grid gives the fewest steps, from one start or from many at once.
 related: [200, 994, 695, 286]
-version: 1
+version: 2
 ---
 
 ## Signals
@@ -53,14 +53,21 @@ def shortest_path(grid, start, goal):
     seen = {start}                          # marked on push
     queue = deque([(start, 0)])
     while queue:
-        (r, c), dist = queue.popleft()
-        if (r, c) == goal:
+        cell, dist = queue.popleft()
+        if cell == goal:
             return dist
-        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nr, nc = r + dr, c + dc
-            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 0 and (nr, nc) not in seen:
-                seen.add((nr, nc))
-                queue.append(((nr, nc), dist + 1))
+        row, col = cell
+        for row_step, col_step in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            next_cell = (row + row_step, col + col_step)
+            next_row, next_col = next_cell
+            if (
+                0 <= next_row < rows
+                and 0 <= next_col < cols
+                and grid[next_row][next_col] == 0
+                and next_cell not in seen
+            ):
+                seen.add(next_cell)
+                queue.append((next_cell, dist + 1))
     return -1
 ```
 
@@ -71,18 +78,20 @@ from collections import deque
 
 def minutes_to_rot(grid):
     rows, cols = len(grid), len(grid[0])
-    queue = deque((r, c) for r in range(rows) for c in range(cols) if grid[r][c] == 2)
-    fresh = sum(row.count(1) for row in grid)
+    queue = deque(
+        (row, col) for row in range(rows) for col in range(cols) if grid[row][col] == 2
+    )
+    fresh = sum(line.count(1) for line in grid)
     minutes = 0
     while queue and fresh:
         for _ in range(len(queue)):         # one level of the queue is one minute
-            r, c = queue.popleft()
-            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nr, nc = r + dr, c + dc
-                if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 1:
-                    grid[nr][nc] = 2
+            row, col = queue.popleft()
+            for row_step, col_step in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                next_row, next_col = row + row_step, col + col_step
+                if 0 <= next_row < rows and 0 <= next_col < cols and grid[next_row][next_col] == 1:
+                    grid[next_row][next_col] = 2
                     fresh -= 1
-                    queue.append((nr, nc))
+                    queue.append((next_row, next_col))
         minutes += 1
     return minutes if fresh == 0 else -1
 ```

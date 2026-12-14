@@ -6,7 +6,7 @@
  * keeps a log fresh every day. See docs/adr/0003-generated-seed-sql.md.
  */
 
-import type { Difficulty, SolveStatus } from "../../../src/lib/enums";
+import type { Difficulty, LoggedSolveStatus } from "../../../src/lib/enums";
 import {
   type CatalogProblem,
   catalogProblem,
@@ -14,6 +14,7 @@ import {
 } from "../../../src/lib/knowledge/neetcode150";
 import { REFLECTIONS, TOPIC_NOTES } from "./reflections";
 import { createRng, hashSeed, type Rng } from "./rng";
+import { type GeneratedSubmission, generateSubmissions } from "./submissions";
 
 export type ProblemSpec = {
   /** LeetCode number, looked up in the NeetCode 150 catalog. */
@@ -45,6 +46,18 @@ export type Profile = {
   phases: Phase[];
   /** Redo dates on a problem's latest Attempt: `in` days from today (negative = overdue). */
   redos?: { problem: string; in: number }[];
+  /**
+   * Getting faster with practice: solve times are multiplied by `start` on the
+   * oldest phase's first day, by `end` today, and by a straight line between.
+   * Absent: no change. Draws nothing from the RNG, so the rest of the log stays.
+   */
+  pace?: { start: number; end: number };
+  /**
+   * How many of the most recent Attempts on problems with a hand-written
+   * solution get Submissions (./submissions.ts). Absent: none. Draws from its
+   * own RNG, so the rest of the log stays.
+   */
+  submissions?: number;
 };
 
 export type GeneratedProblem = {
@@ -53,7 +66,6 @@ export type GeneratedProblem = {
   url: string | null;
   difficulty: Difficulty;
   topic: string;
-  solvedBefore: boolean;
   /** Days ago the problem was first logged. */
   createdAgo: number;
 };
@@ -62,14 +74,18 @@ export type GeneratedAttempt = {
   problem: string;
   ago: number;
   minutes: number;
-  solved: SolveStatus;
+  solved: LoggedSolveStatus;
   redoIn: number | null;
   reflection: string | null;
 };
 
-export type GeneratedLog = { problems: GeneratedProblem[]; attempts: GeneratedAttempt[] };
+export type GeneratedLog = {
+  problems: GeneratedProblem[];
+  attempts: GeneratedAttempt[];
+  submissions: GeneratedSubmission[];
+};
 
-const FIRST_TRY: Record<Difficulty, Record<SolveStatus, number>> = {
+const FIRST_TRY: Record<Difficulty, Record<LoggedSolveStatus, number>> = {
   Easy: { Yes: 78, "With hints": 15, "With solutions": 5, No: 2 },
   Medium: { Yes: 40, "With hints": 30, "With solutions": 15, No: 15 },
   Hard: { Yes: 8, "With hints": 17, "With solutions": 35, No: 40 },
@@ -79,8 +95,8 @@ const MINUTES: Record<Difficulty, [number, number]> = {
   Medium: [16, 38],
   Hard: [32, 62],
 };
-const ORDER: SolveStatus[] = ["No", "With solutions", "With hints", "Yes"];
-const REFLECT_CHANCE: Record<SolveStatus, number> = {
+const ORDER: LoggedSolveStatus[] = ["No", "With solutions", "With hints", "Yes"];
+const REFLECT_CHANCE: Record<LoggedSolveStatus, number> = {
   Yes: 0.3,
   "With hints": 0.7,
   "With solutions": 0.85,
@@ -113,9 +129,9 @@ export function specName(spec: ProblemSpec): string {
   return resolve(spec).name;
 }
 
-function shift(status: SolveStatus, steps: number): SolveStatus {
+function shift(status: LoggedSolveStatus, steps: number): LoggedSolveStatus {
   const index = ORDER.indexOf(status);
-  return ORDER[Math.max(0, Math.min(ORDER.length - 1, index + steps))] as SolveStatus;
+  return ORDER[Math.max(0, Math.min(ORDER.length - 1, index + steps))] as LoggedSolveStatus;
 }
 
 export function generateLog(profile: Profile): GeneratedLog {
@@ -139,7 +155,7 @@ export function generateLog(profile: Profile): GeneratedLog {
   const attempts: GeneratedAttempt[] = [];
 
   const reflect = (
-    status: SolveStatus,
+    status: LoggedSolveStatus,
     topic: string,
     repeat: boolean,
     note?: string,
@@ -158,21 +174,33 @@ export function generateLog(profile: Profile): GeneratedLog {
     return null;
   };
 
-  const minutesFor = (difficulty: Difficulty, status: SolveStatus, repeat: boolean) => {
+  const oldest = Math.max(0, ...profile.phases.map((phase) => phase.from));
+  const paceAt = (ago: number) => {
+    const { pace } = profile;
+    if (!pace) return 1;
+    return oldest ? pace.end + ((pace.start - pace.end) * ago) / oldest : pace.end;
+  };
+
+  const minutesFor = (
+    difficulty: Difficulty,
+    status: LoggedSolveStatus,
+    repeat: boolean,
+    ago: number,
+  ) => {
     const [low, high] = MINUTES[difficulty];
     let minutes = rng.int(low, high);
     if (status === "With hints") minutes *= 1.2;
     if (status === "With solutions") minutes *= 1.4;
     if (status === "No") minutes = Math.min(minutes * 1.3, 50);
     if (repeat) minutes *= 0.7;
-    return Math.max(4, Math.round(minutes));
+    return Math.max(4, Math.round(minutes * paceAt(ago)));
   };
 
   // 2. Walk each phase's problems in order, spreading first Attempts over its days.
   const firsts: {
     name: string;
     ago: number;
-    status: SolveStatus;
+    status: LoggedSolveStatus;
     stuck: boolean;
     topic: string;
     difficulty: Difficulty;
@@ -193,18 +221,17 @@ export function generateLog(profile: Profile): GeneratedLog {
           url: info.url,
           difficulty: info.difficulty,
           topic: info.topic,
-          solvedBefore: false,
           createdAgo: ago,
         });
         return;
       }
-      let status: SolveStatus = stuck ? "No" : rng.weighted(FIRST_TRY[info.difficulty]);
+      let status: LoggedSolveStatus = stuck ? "No" : rng.weighted(FIRST_TRY[info.difficulty]);
       if (!stuck && rng.chance((1 - phase.skill) * 0.3)) status = shift(status, -1);
       if (!stuck && rng.chance(phase.skill * 0.15)) status = shift(status, 1);
       attempts.push({
         problem: info.name,
         ago,
-        minutes: minutesFor(info.difficulty, status, false),
+        minutes: minutesFor(info.difficulty, status, false, ago),
         solved: status,
         redoIn: null,
         reflection: reflect(status, info.topic, false, spec.note),
@@ -215,7 +242,6 @@ export function generateLog(profile: Profile): GeneratedLog {
         url: info.url,
         difficulty: info.difficulty,
         topic: info.topic,
-        solvedBefore: false,
         createdAgo: ago,
       });
       firsts.push({
@@ -233,7 +259,7 @@ export function generateLog(profile: Profile): GeneratedLog {
   for (const first of firsts) {
     let ago = first.ago;
     let status = first.status;
-    const wantsMore = (current: SolveStatus, round: number) =>
+    const wantsMore = (current: LoggedSolveStatus, round: number) =>
       first.stuck
         ? round === 0 && rng.chance(0.5)
         : current === "Yes"
@@ -255,7 +281,7 @@ export function generateLog(profile: Profile): GeneratedLog {
       attempts.push({
         problem: first.name,
         ago: next,
-        minutes: minutesFor(first.difficulty, status, true),
+        minutes: minutesFor(first.difficulty, status, true, next),
         solved: status,
         redoIn: null,
         reflection: reflect(status, first.topic, true),
@@ -264,17 +290,10 @@ export function generateLog(profile: Profile): GeneratedLog {
     }
   }
 
-  // 4. A few Problems were solved before LeetLog existed; mark some clean Easy ones.
-  for (const problem of problems) {
-    const own = attempts.filter((a) => a.problem === problem.name);
-    const clean = own.length > 0 && own.every((a) => a.solved === "Yes");
-    problem.solvedBefore = clean && problem.difficulty === "Easy" && rng.chance(0.25);
-  }
-
   attempts.sort((a, b) => b.ago - a.ago || a.problem.localeCompare(b.problem));
   problems.sort((a, b) => b.createdAgo - a.createdAgo || a.name.localeCompare(b.name));
 
-  // 5. Redo dates on the latest Attempt of the named problems.
+  // 4. Redo dates on the latest Attempt of the named problems.
   for (const redo of profile.redos ?? []) {
     const own = attempts.filter((a) => a.problem === redo.problem);
     const latest = own[own.length - 1];
@@ -282,7 +301,10 @@ export function generateLog(profile: Profile): GeneratedLog {
     latest.redoIn = redo.in;
   }
 
-  return { problems, attempts };
+  const submissions = profile.submissions
+    ? generateSubmissions(attempts, profile.seed, profile.submissions)
+    : [];
+  return { problems, attempts, submissions };
 }
 
 export type { Rng };

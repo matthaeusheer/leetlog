@@ -1,14 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { MarkdownEditor, preloadMarkdownEditor } from "@/components/ui/markdown-editor";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 
+/** The one focus and editing indicator of every Tracker cell: an inset accent ring. */
+export const cellRingClass = "outline-none ring-2 ring-accent ring-inset";
+
+/**
+ * Every cell's trigger: the ring on keyboard focus and while its picker or editor is open, whether
+ * it was opened by click or by key (the inline editors draw it on their input, `cellRingClass`).
+ */
 export const cellTriggerClass =
-  "flex h-full w-full min-w-0 items-center px-cell text-left text-13 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset";
+  "flex h-full w-full min-w-0 items-center px-cell text-left text-13 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset data-[state=open]:ring-2 data-[state=open]:ring-accent data-[state=open]:ring-inset";
 
 /**
  * Click (or Enter) to edit; Enter/blur saves, Escape cancels. An Escape that has nothing to cancel
@@ -98,7 +104,8 @@ export function InlineInputCell({
           if (!passOn) event.stopPropagation();
         }}
         className={cn(
-          "h-full w-full min-w-0 bg-gray-1 px-cell text-13 tabular-nums outline-none ring-2 ring-accent ring-inset",
+          "h-full w-full min-w-0 bg-canvas px-cell text-13 tabular-nums",
+          cellRingClass,
           className,
         )}
       />
@@ -121,7 +128,7 @@ export function InlineInputCell({
       className={cn(
         cellTriggerClass,
         "tabular-nums",
-        !value && "text-gray-9",
+        !value && "text-fg-faint",
         disabled && "cursor-not-allowed",
         className,
       )}
@@ -134,8 +141,9 @@ export function InlineInputCell({
 }
 
 /**
- * Truncated reflection; click opens one live Markdown box to write it in, which grows with the
- * text up to `max-h-reflection-max` and then scrolls.
+ * Truncated reflection; click opens the live Markdown box on the cell itself (top and right edge
+ * on the cell's, at least as wide), growing with the text up to `reflection-max`, then scrolling. Closing
+ * it saves: a click away, Escape or Ctrl/Cmd+Enter. No Save button.
  */
 export function ReflectionCell({
   value,
@@ -151,30 +159,47 @@ export function ReflectionCell({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
+  // The box opens over the cell: shifted up by the cell's height.
+  const [cellHeight, setCellHeight] = useState(0);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const handleOpenChange = (next: boolean) => {
-    if (next) setDraft(value ?? "");
-    else if (!readOnly && draft !== (value ?? "")) onSave(draft.trim() ? draft : null);
+    if (next) {
+      setDraft(value ?? "");
+      setCellHeight(triggerRef.current?.offsetHeight ?? 0);
+    } else if (!readOnly && draft !== (value ?? "")) onSave(draft.trim() ? draft : null);
     setOpen(next);
   };
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
+        ref={triggerRef}
         data-cell={cell}
         title={value ?? undefined}
-        className={cn(cellTriggerClass, value ? "text-gray-12" : "text-gray-9")}
+        // The open box covers the cell and carries the ring itself.
+        className={cn(
+          cellTriggerClass,
+          "data-[state=open]:ring-0",
+          value ? "text-fg" : "text-fg-faint",
+        )}
         onPointerEnter={preloadMarkdownEditor}
         onFocus={preloadMarkdownEditor}
       >
         <span className="sr-only">Reflection: </span>
         <span className="truncate">{value ?? ""}</span>
       </PopoverTrigger>
-      <PopoverContent className="flex w-sheet flex-col gap-2 p-3" align="end">
+      <PopoverContent
+        // One outline: an accent ring on the box itself, over the grey hairline of shadow-popover.
+        className="flex max-h-popover-room w-sheet min-w-(--radix-popover-trigger-width) flex-col gap-2 overflow-y-auto rounded-control ring-1 ring-accent"
+        align="end"
+        sideOffset={-cellHeight}
+        collisionPadding={8}
+      >
         <MarkdownEditor
           autoFocus={!readOnly}
           readOnly={readOnly}
           aria-label="Reflection"
-          className="min-h-24 max-h-reflection-max"
+          className="min-h-24 max-h-reflection-room border-0"
           value={draft}
           onChange={setDraft}
           onKeyDown={(event) => {
@@ -182,16 +207,7 @@ export function ReflectionCell({
           }}
           placeholder="What did you learn?"
         />
-        {readOnly ? (
-          <span className="text-12 text-gray-10">{DEMO_DISABLED_HINT}</span>
-        ) : (
-          <div className="flex items-center justify-between">
-            <span className="text-12 text-gray-10">⌘↵ to save</span>
-            <Button size="sm" variant="primary" onClick={() => handleOpenChange(false)}>
-              Save
-            </Button>
-          </div>
-        )}
+        {readOnly && <span className="px-3 pb-2 text-12 text-fg-subtle">{DEMO_DISABLED_HINT}</span>}
       </PopoverContent>
     </Popover>
   );

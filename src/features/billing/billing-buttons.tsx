@@ -60,7 +60,7 @@ export function BillingButtons({
         ) : null}
       </div>
       {canBuyLifetime && lifetimeNotice ? (
-        <p className="text-13 text-gray-11">
+        <p className="text-13 text-fg-muted">
           Buying Lifetime cancels your Pro subscription immediately. The remaining Pro time you have
           already paid for is not refunded.
         </p>

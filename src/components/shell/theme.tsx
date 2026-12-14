@@ -94,7 +94,7 @@ export function ThemeSwitch() {
     // The row is a div inside the fieldset: a fieldset's own box doesn't stretch its children.
     <fieldset className={cn("self-start", ready ? "animate-fade-in" : "invisible")}>
       <legend className="sr-only">Theme</legend>
-      <div className="flex h-8 gap-px rounded-control border border-gray-6 p-px">
+      <div className="flex h-8 gap-px rounded-control border border-line p-px">
         {ORDER.map((option) => (
           <button
             key={option}
@@ -104,8 +104,8 @@ export function ThemeSwitch() {
             className={cn(
               "flex items-center justify-center rounded-chip px-3 text-13 transition-colors duration-150 ease-out focus-visible:-outline-offset-2",
               pref === option
-                ? "bg-gray-5 font-medium text-gray-12"
-                : "text-gray-11 hover:bg-gray-3 hover:text-gray-12",
+                ? "bg-element-active font-medium text-fg"
+                : "text-fg-muted hover:bg-element hover:text-fg",
             )}
           >
             {LABEL[option]}

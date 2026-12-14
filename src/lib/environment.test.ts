@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isTestEnvironment } from "./environment";
 
 describe("isTestEnvironment", () => {
-  it("is true on Vercel preview deployments (Test and PR previews)", () => {
+  it("is true on Vercel preview deployments (Test)", () => {
     expect(isTestEnvironment({ VERCEL_ENV: "preview" })).toBe(true);
   });
 

@@ -10,7 +10,9 @@ import type { TopicCoverage as Topic } from "./queries";
 /** Below xl the card shows this many topics, then "Show all N". From xl it is height-matched with Recent. */
 const SHOWN = 6;
 
-/** One bar per topic (NeetCode order): solved alone | with help | remaining. No hover box. */
+/**
+ * One bar per topic (NeetCode order): solved alone | with help or imported | remaining. No hover box.
+ */
 export function TopicCoverage({ topics }: { topics: Topic[] }) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
@@ -29,7 +31,7 @@ export function TopicCoverage({ topics }: { topics: Topic[] }) {
               key={topic.id}
               href={`/tracker?topic=${topic.id}`}
               style={tintStyle(topic.hue)}
-              aria-label={`${topic.name} ${topic.clean + topic.assisted}/${topic.total}: ${topic.clean} alone, ${topic.assisted} with help, ${remaining} to go`}
+              aria-label={`${topic.name} ${topic.clean + topic.assisted}/${topic.total}: ${topic.clean} alone, ${topic.assisted} with help or imported, ${remaining} to go`}
               className={cn(
                 "grid grid-cols-1 items-center gap-1 rounded-control sm:grid-cols-3 sm:gap-4",
                 !expanded && index >= SHOWN && "max-xl:hidden",
@@ -52,12 +54,15 @@ export function TopicCoverage({ topics }: { topics: Topic[] }) {
           );
         })}
       </div>
-      <div className="flex items-center gap-4 text-12 text-gray-10" style={tintStyle(null)}>
+      <div
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 whitespace-nowrap text-12 text-gray-10"
+        style={tintStyle(null)}
+      >
         <span className="flex items-center gap-1">
           <span className="tint-solid h-2 w-3 rounded-full bg-gray-11" /> Alone
         </span>
         <span className="flex items-center gap-1">
-          <span className="h-2 w-3 rounded-full bg-gray-11 opacity-45" /> With help
+          <span className="h-2 w-3 rounded-full bg-gray-11 opacity-45" /> With help or imported
         </span>
         <span className="flex items-center gap-1">
           <span className="h-2 w-3 rounded-full bg-gray-5" /> Remaining

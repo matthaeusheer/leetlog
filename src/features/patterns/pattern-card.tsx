@@ -32,7 +32,7 @@ export function PatternCard({
   ).filter(([, body]) => body);
 
   return (
-    <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-3 rounded-card border border-gray-6 p-4">
+    <article className="mb-4 flex scroll-m-4 break-inside-avoid flex-col gap-3 rounded-card border border-line p-4">
       <header className="flex flex-col gap-2">
         <EntryTitle kind="pattern" id={pattern.id} title={pattern.title} onOpen={onOpen} />
         {topics.length || isUntouched(pattern) ? (
@@ -47,13 +47,13 @@ export function PatternCard({
         ) : null}
       </header>
 
-      <div className="rounded-control bg-gray-2 px-3 py-2">
+      <div className="rounded-control bg-surface px-3 py-2">
         <Markdown className="text-14">{pattern.rule}</Markdown>
       </div>
 
       {pattern.trap ? (
         <div className="flex flex-col gap-1">
-          <span className="font-medium text-12 text-gray-11">Trap</span>
+          <span className="font-medium text-12 text-fg-muted">Trap</span>
           <Markdown className="text-13">{pattern.trap}</Markdown>
         </div>
       ) : null}
@@ -62,7 +62,7 @@ export function PatternCard({
         <div id={bodyId} className="flex flex-col gap-3">
           {details.map(([label, body]) => (
             <div key={label} className="flex flex-col gap-1">
-              <span className="font-medium text-12 text-gray-11">{label}</span>
+              <span className="font-medium text-12 text-fg-muted">{label}</span>
               <Markdown className="text-13">{body as string}</Markdown>
             </div>
           ))}

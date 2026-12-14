@@ -14,13 +14,13 @@ rng = random.Random(5)
 for _ in range(300):
     temps = [rng.randint(1, 9) for _ in range(rng.randint(0, 9))]
     brute = [
-        next((j - i for j in range(i + 1, len(temps)) if temps[j] > temps[i]), 0)
-        for i in range(len(temps))
+        next((later - day for later in range(day + 1, len(temps)) if temps[later] > temps[day]), 0)
+        for day in range(len(temps))
     ]
     assert daily_temperatures(temps) == brute
     bars = [rng.randint(0, 9) for _ in range(rng.randint(0, 9))]
     best = 0
-    for i in range(len(bars)):
-        for j in range(i, len(bars)):
-            best = max(best, min(bars[i : j + 1]) * (j - i + 1))
+    for start in range(len(bars)):
+        for end in range(start, len(bars)):
+            best = max(best, min(bars[start : end + 1]) * (end - start + 1))
     assert largest_rectangle(bars) == best

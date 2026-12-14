@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  fit,
+  fit as fitView,
   MAX_ZOOM,
   MIN_ZOOM,
   pinch,
@@ -76,12 +76,12 @@ describe("fit", () => {
 
   it("keeps the desktop scale when the labels already fit", () => {
     const size = { width: 1150, height: 690 };
-    expect(fit(size, ring)).toEqual({ x: 575, y: 345, k: 690 / 860 });
+    expect(fitView(size, ring)).toEqual({ x: 575, y: 345, k: 690 / 860 });
   });
 
   it("shrinks the wheel on a phone until no label is clipped", () => {
     const size = { width: 337, height: 600 };
-    const view = fit(size, ring);
+    const view = fitView(size, ring);
     expect(view.k).toBeLessThan(337 / 860);
     for (const box of screenBoxes(view)) {
       expect(box.left).toBeGreaterThanOrEqual(0);
@@ -97,7 +97,7 @@ describe("fit", () => {
   it("shrinks below the desktop scale on a wide canvas only when long labels would clip", () => {
     const size = { width: 1150, height: 690 };
     const long = ring.map((label) => ({ ...label, width: 400 }));
-    const view = fit(size, long);
+    const view = fitView(size, long);
     expect(view.k).toBeLessThan(690 / 860);
     for (const box of screenBoxes(view, long)) {
       expect(box.left).toBeGreaterThanOrEqual(0);
@@ -105,15 +105,7 @@ describe("fit", () => {
     }
   });
 
-  it("keeps the top labels clear of the toolbar inset", () => {
-    const size = { width: 1400, height: 500 };
-    const inset = 52;
-    const view = fit(size, ring, inset);
-    expect(view.k).toBeLessThan(fit(size, ring).k);
-    for (const box of screenBoxes(view)) expect(box.top).toBeGreaterThanOrEqual(inset);
-  });
-
   it("never goes below the minimum zoom, even when nothing fits", () => {
-    expect(fit({ width: 40, height: 40 }, ring).k).toBe(MIN_ZOOM);
+    expect(fitView({ width: 40, height: 40 }, ring).k).toBe(MIN_ZOOM);
   });
 });

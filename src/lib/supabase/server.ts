@@ -111,7 +111,8 @@ export const sessionUserId = cache(async (): Promise<string | null> => {
 
 /** The viewer with the session verified by the Auth server. */
 export const getViewer = cache(() => resolveViewer(true));
-const getQuickViewer = cache(() => resolveViewer(false));
+/** The viewer read from the session's token (see `resolveViewer`); for reads only. */
+export const getQuickViewer = cache(() => resolveViewer(false));
 
 const SIGNED_OUT = Symbol("signed out");
 

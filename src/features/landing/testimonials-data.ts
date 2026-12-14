@@ -1,7 +1,7 @@
 /**
  * PLACEHOLDERS: every testimonial below is invented. The people, handles and
  * quotes are fictional and must be replaced with real ones before launch
- * (launch blocker, see docs/LAUNCH.md, "Content & marketing").
+ * (see docs/LAUNCH.md, "Left to do").
  *
  * This is the only place testimonial content lives, so swapping in real ones
  * is a change to this file alone.

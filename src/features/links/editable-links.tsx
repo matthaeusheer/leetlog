@@ -1,11 +1,12 @@
 "use client";
 
 import { Link2, Plus, X } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { Button } from "@/components/ui/button";
 import { LinkPicker, type PickerKind, type PickerOption } from "@/components/ui/link-picker";
 import { useToast } from "@/components/ui/toast";
+import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { ENTITY_KINDS } from "@/lib/entity-kinds";
 import type { EntityRef } from "@/lib/links";
@@ -38,10 +39,16 @@ export type LinksState = {
 /**
  * Links + backlinks of a stored entity, saved as they change (optimistically, rolled back on a
  * failure). Pass `initial` from the server, or omit it to fetch on mount. The action's response
- * already carries the refreshed page, so nothing is fetched again here.
+ * already carries the refreshed page, so nothing is fetched again here. `onChange` hears every
+ * change once the links are known (a summary elsewhere on the page, such as the Tracker's).
  */
-export function useStoredLinks(self: EntityRef, initial?: LinkedEntity[]): LinksState {
+export function useStoredLinks(
+  self: EntityRef,
+  initial?: LinkedEntity[],
+  onChange?: (links: LinkedEntity[]) => void,
+): LinksState {
   const [links, setLinks] = useState<LinkedEntity[]>(initial ?? []);
+  const [loaded, setLoaded] = useState(initial !== undefined);
   const { notify } = useToast();
 
   const { kind, id } = self;
@@ -49,11 +56,19 @@ export function useStoredLinks(self: EntityRef, initial?: LinkedEntity[]): Links
   useEffect(() => {
     if (hasInitial) return;
     getLinks({ kind, id })
-      .then((result) =>
-        result.ok ? setLinks(result.data) : notify(`Links: ${result.error}`, "danger"),
-      )
+      .then((result) => {
+        if (!result.ok) return notify(`Links: ${result.error}`, "danger");
+        setLinks(result.data);
+        setLoaded(true);
+      })
       .catch(() => notify("Links could not be loaded.", "danger"));
   }, [hasInitial, kind, id, notify]);
+
+  const report = useRef(onChange);
+  report.current = onChange;
+  useEffect(() => {
+    if (loaded) report.current?.(links);
+  }, [loaded, links]);
 
   return {
     links,
@@ -157,15 +172,21 @@ export function KindLinkRows({
   rows,
   topics,
   suggestions,
+  touch = false,
 }: {
   state: LinksState;
   rows: readonly RowKind[];
   topics?: string[];
   suggestions?: Suggestions;
+  /**
+   * In a phone form (the Log sheet): every chip, "+" and remove button a 44px tap target, and
+   * chips do not open their item (that would leave the form).
+   */
+  touch?: boolean;
 }) {
   if (!rows.length) return null;
   return (
-    <div className="flex flex-col gap-3">
+    <div className={cn("flex flex-col", touch ? "gap-4" : "gap-3")}>
       {rows.map((kind) => (
         <KindLinks
           key={kind}
@@ -173,6 +194,7 @@ export function KindLinkRows({
           kind={kind}
           topics={topics}
           suggested={suggestions?.[kind]}
+          touch={touch}
         />
       ))}
     </div>
@@ -183,17 +205,30 @@ const excludeKeys = ({ links, self }: LinksState) =>
   [...(self ? [self] : []), ...links].map((item) => `${item.kind}:${item.id}`);
 
 /** Removing a link; nothing while it is still being stored (that would race the add). */
-function RemoveButton({ state, link }: { state: LinksState; link: LinkedEntity }) {
+function RemoveButton({
+  state,
+  link,
+  touch = false,
+}: {
+  state: LinksState;
+  link: LinkedEntity;
+  touch?: boolean;
+}) {
   const demo = useDemo();
   if (demo || link.pending) return null;
   return (
     <button
       type="button"
       aria-label={`Remove link to ${link.title}`}
-      className="mr-1 inline-flex size-4 shrink-0 items-center justify-center rounded-chip text-gray-10 hover:bg-gray-4 hover:text-gray-12"
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center text-fg-subtle hover:text-fg",
+        touch
+          ? "-ml-2 h-full w-tap rounded-r-control focus-visible:-outline-offset-2 active:bg-element-hover"
+          : "mr-1 size-4 rounded-chip hover:bg-element-hover",
+      )}
       onClick={() => state.remove(link)}
     >
-      <X className="size-3" strokeWidth={1.5} />
+      <X className={touch ? "size-4" : "size-3"} strokeWidth={1.5} />
     </button>
   );
 }
@@ -211,11 +246,13 @@ function KindLinks({
   kind,
   topics = [],
   suggested = [],
+  touch = false,
 }: {
   state: LinksState;
   kind: RowKind;
   topics?: string[];
   suggested?: Suggestions[RowKind];
+  touch?: boolean;
 }) {
   const demo = useDemo();
   const exclude = excludeKeys(state);
@@ -242,7 +279,8 @@ function KindLinks({
   const picker = demo ? (
     <Button
       size="icon-sm"
-      variant="ghost"
+      variant={touch ? "secondary" : "ghost"}
+      className={touch ? "size-tap" : undefined}
       disabled
       aria-label={`Link ${singular}`}
       title={DEMO_DISABLED_HINT}
@@ -258,21 +296,28 @@ function KindLinks({
       exclude={exclude}
       onPick={state.add}
       suggested={open}
+      touch={touch}
     />
   );
   const suggestedChips = chips.map((option) => (
-    <SuggestedChip key={`${option.kind}:${option.id}`} option={option} onPick={state.add} />
+    <SuggestedChip
+      key={`${option.kind}:${option.id}`}
+      option={option}
+      onPick={state.add}
+      touch={touch}
+    />
   ));
 
   return (
     <section className="flex flex-col gap-1" aria-labelledby={labelId}>
-      <h3 id={labelId} className="font-medium text-12 text-gray-11">
+      <h3 id={labelId} className="font-medium text-12 text-fg-muted">
         {label}
       </h3>
       {group ? (
         <LinkGroupList
           group={group}
-          className="flex flex-wrap items-center gap-1"
+          className={cn("flex flex-wrap items-center", touch ? "gap-2" : "gap-1")}
+          touch={touch}
           trailing={
             <>
               <li className="flex items-center">{picker}</li>
@@ -285,13 +330,14 @@ function KindLinks({
               <LinkChip
                 key={`${link.kind}:${link.id}`}
                 link={link}
-                remove={<RemoveButton state={state} link={link} />}
+                touch={touch}
+                remove={<RemoveButton state={state} link={link} touch={touch} />}
               />
             ))
           }
         </LinkGroupList>
       ) : (
-        <ul className="flex flex-wrap items-center gap-1">
+        <ul className={cn("flex flex-wrap items-center", touch ? "gap-2" : "gap-1")}>
           <li className="flex items-center">{picker}</li>
           {suggestedChips}
         </ul>
@@ -304,9 +350,11 @@ function KindLinks({
 function SuggestedChip({
   option,
   onPick,
+  touch = false,
 }: {
   option: PickerOption;
   onPick: (option: PickerOption) => void;
+  touch?: boolean;
 }) {
   const number = option.detail?.replace(/^#/, "");
   return (
@@ -314,11 +362,14 @@ function SuggestedChip({
       <button
         type="button"
         aria-label={`Link suggested ${option.kind} ${option.title}`}
-        className="flex h-6 min-w-0 items-center gap-1 rounded-control border border-gray-7 border-dashed px-2 text-13 text-gray-11 outline-none hover:border-gray-9 hover:text-gray-12 focus-visible:ring-2 focus-visible:ring-accent"
+        className={cn(
+          "flex min-w-0 items-center gap-1 rounded-control border border-line-strong border-dashed text-fg-muted outline-none hover:border-gray-9 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent",
+          touch ? "h-tap px-3 text-14 active:bg-element" : "h-6 px-2 text-13",
+        )}
         onClick={() => onPick(option)}
       >
         {number ? (
-          <span className="font-mono text-12 text-gray-10 tabular-nums">{number}</span>
+          <span className="font-mono text-12 text-fg-subtle tabular-nums">{number}</span>
         ) : null}
         <span className="truncate">{option.title}</span>
       </button>

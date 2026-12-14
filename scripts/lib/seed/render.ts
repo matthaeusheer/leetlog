@@ -4,6 +4,11 @@ import { type KnowledgeSelection, knowledgeLinks, PATTERNS, TEMPLATES } from "./
 const text = (value: string | null) =>
   value === null ? "null::text" : `'${value.replaceAll("'", "''")}'`;
 const int = (value: number | null) => (value === null ? "null::int" : String(value));
+const num = (value: number | null) => (value === null ? "null::numeric" : value.toFixed(2));
+// Postgres escape-string literal: keeps real newlines readable in the TS source and exact in SQL.
+const e = (value: string) =>
+  `E'${value.replaceAll("\\", "\\\\").replaceAll("'", "''").replaceAll("\n", "\\n")}'`;
+const multiline = (value: string | null) => (value === null ? "null::text" : e(value));
 
 /**
  * SQL that inserts a generated log for the user in the plpgsql variable `uid`.
@@ -12,7 +17,7 @@ const int = (value: number | null) => (value === null ? "null::int" : String(val
 export function renderLogSql(log: GeneratedLog, indent = "  "): string {
   const problemRows = log.problems.map(
     (p) =>
-      `${indent}    (${text(p.name)}, ${int(p.leetcodeNumber)}, ${text(p.url)}, '${p.difficulty}', ${text(p.topic)}, ${p.solvedBefore}, ${p.createdAgo})`,
+      `${indent}    (${text(p.name)}, ${int(p.leetcodeNumber)}, ${text(p.url)}, '${p.difficulty}', ${text(p.topic)}, ${p.createdAgo})`,
   );
   const attemptRows = log.attempts.map(
     (a) =>
@@ -21,13 +26,13 @@ export function renderLogSql(log: GeneratedLog, indent = "  "): string {
   const lines = [
     `${indent}-- Problems (generated)`,
     `${indent}insert into public.problems`,
-    `${indent}  (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)`,
-    `${indent}select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id, v.before,`,
+    `${indent}  (user_id, name, leetcode_number, url, difficulty, topic_id, created_at, updated_at)`,
+    `${indent}select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id,`,
     `${indent}       (current_date - v.created)::timestamptz + interval '12 hours',`,
     `${indent}       (current_date - v.created)::timestamptz + interval '12 hours'`,
     `${indent}from (values`,
     problemRows.join(",\n"),
-    `${indent}) as v (name, num, url, diff, topic, before, created)`,
+    `${indent}) as v (name, num, url, diff, topic, created)`,
     `${indent}join public.topics t on t.user_id = uid and t.name = v.topic;`,
   ];
   if (log.attempts.length > 0) {
@@ -44,6 +49,41 @@ export function renderLogSql(log: GeneratedLog, indent = "  "): string {
       attemptRows.join(",\n"),
       `${indent}) as v (name, ago, minutes, solved, redo, reflection)`,
       `${indent}join public.problems p on p.user_id = uid and p.name = v.name;`,
+    );
+  }
+  if (log.submissions.length > 0) {
+    // Seconds from each submit to its day's last one: today's are moved back together so the
+    // last is before now(), keeping their order and gaps (the seed is applied at any hour).
+    const dayLast = new Map<number, number>();
+    for (const s of log.submissions) dayLast.set(s.ago, Math.max(dayLast.get(s.ago) ?? 0, s.at));
+    const rows = log.submissions.map(
+      (s) =>
+        `${indent}    (${text(s.problem)}, ${s.ago}, ${s.at}, ${(dayLast.get(s.ago) ?? s.at) - s.at}, ${text(s.externalId)}, '${s.status}', ${text(s.language)}, ${e(s.code)}, ${int(s.runtimeMs)}, ${int(s.memoryKb)}, ${num(s.runtimePercentile)}, ${num(s.memoryPercentile)}, ${s.passedTests}, ${s.totalTests}, ${multiline(s.failedInput)}, ${multiline(s.actualOutput)}, ${multiline(s.expectedOutput)}, ${multiline(s.errorMessage)})`,
+    );
+    lines.push(
+      "",
+      `${indent}-- Submissions (generated): problem, days ago, seconds after midnight, seconds until the day's last submit,`,
+      `${indent}-- LeetCode id, verdict, language, code, runtime ms, memory KB, "beats %" for both, tests passed/total,`,
+      `${indent}-- failing input, output, expected, error. Never in the future: a day whose last submit is not yet`,
+      `${indent}-- two minutes past moves back as a whole, order and gaps kept.`,
+      `${indent}insert into public.submissions`,
+      `${indent}  (user_id, attempt_id, submitted_at, site, external_id, status, language, code, runtime_ms, memory_kb,`,
+      `${indent}   runtime_percentile, memory_percentile, passed_tests, total_tests, failed_input, actual_output,`,
+      `${indent}   expected_output, error_message, created_at)`,
+      `${indent}select uid, a.id, t.at, 'leetcode',`,
+      `${indent}       v.ext, v.status, v.lang, v.code, v.runtime, v.memory, v.runtime_pct, v.memory_pct,`,
+      `${indent}       v.passed, v.total, v.input, v.output, v.expected, v.error, t.at`,
+      `${indent}from (values`,
+      rows.join(",\n"),
+      `${indent}) as v (name, ago, at, lead, ext, status, lang, code, runtime, memory, runtime_pct, memory_pct,`,
+      `${indent}        passed, total, input, output, expected, error)`,
+      `${indent}cross join lateral (`,
+      `${indent}  select least((current_date - v.ago)::timestamptz + make_interval(secs => v.at),`,
+      `${indent}             now() - make_interval(secs => v.lead + 120)) as at`,
+      `${indent}) t`,
+      `${indent}join public.problems p on p.user_id = uid and p.name = v.name`,
+      `${indent}join public.attempts a`,
+      `${indent}  on a.user_id = uid and a.problem_id = p.id and a.attempted_on = current_date - v.ago;`,
     );
   }
   return lines.join("\n");
@@ -64,9 +104,6 @@ export function replaceBlock(file: string, name: string, body: string): string {
   return `${file.slice(0, start)}${begin}\n${body}\n${file.slice(stop)}`;
 }
 
-// Postgres escape-string literal: keeps real newlines readable in the TS source and exact in SQL.
-const e = (value: string) =>
-  `E'${value.replaceAll("\\", "\\\\").replaceAll("'", "''").replaceAll("\n", "\\n")}'`;
 const lines = (items: string[]) => e(items.map((item) => `- ${item}`).join("\n"));
 
 /**

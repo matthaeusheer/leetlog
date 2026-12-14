@@ -31,7 +31,7 @@ export function Avatar({
         alt=""
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className={cn("shrink-0 rounded-full bg-gray-6 object-cover", className)}
+        className={cn("shrink-0 rounded-full bg-line object-cover", className)}
       />
     );
   const { from, to, initial } = generatedAvatar(seed, name);
@@ -39,7 +39,7 @@ export function Avatar({
     <span
       aria-hidden="true"
       className={cn(
-        "flex shrink-0 select-none items-center justify-center rounded-full font-medium text-gray-1",
+        "flex shrink-0 select-none items-center justify-center rounded-full font-medium text-fg-inverse",
         className,
       )}
       style={{

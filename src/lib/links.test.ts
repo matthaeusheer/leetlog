@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEntityRef, isEntityRefList, MAX_DRAFT_LINKS } from "./links";
+import { ATTEMPT_HREF, isEntityRef, isEntityRefList, MAX_DRAFT_LINKS } from "./links";
 
 const id = "0b6f4f7e-3c1a-4c7e-9a52-6a3c1b2d4e5f";
 
@@ -34,5 +34,11 @@ describe("isEntityRefList", () => {
     expect(isEntityRefList(Array(MAX_DRAFT_LINKS + 1).fill({ kind: "problem", id }))).toBe(false);
     expect(isEntityRefList([{ kind: "problem", id: "x" }])).toBe(false);
     expect(isEntityRefList("x")).toBe(false);
+  });
+});
+
+describe("ATTEMPT_HREF", () => {
+  it("opens the Attempt view over its Problem in the Tracker", () => {
+    expect(ATTEMPT_HREF("p1", "a1")).toBe("/tracker?problem=p1&attempt=a1");
   });
 });

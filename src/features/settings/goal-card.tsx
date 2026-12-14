@@ -59,7 +59,7 @@ export function GoalCard({ goal, readOnly = false }: { goal: ProgressGoal; readO
         {PROGRESS_GOALS.map((option) => (
           <label
             key={option}
-            className="flex cursor-pointer items-start gap-3 rounded-control px-2 py-2 hover:bg-gray-3 has-checked:bg-gray-3"
+            className="flex cursor-pointer items-start gap-3 rounded-control px-2 py-2 hover:bg-element has-checked:bg-element"
           >
             <input
               type="radio"
@@ -70,8 +70,8 @@ export function GoalCard({ goal, readOnly = false }: { goal: ProgressGoal; readO
               className="mt-1 size-4 accent-accent"
             />
             <span className="flex flex-col">
-              <span className="font-medium text-15 text-gray-12">{GOAL_LABEL[option]}</span>
-              <span className="text-13 text-gray-11">{GOAL_DESCRIPTION[option]}</span>
+              <span className="font-medium text-15 text-fg">{GOAL_LABEL[option]}</span>
+              <span className="text-13 text-fg-muted">{GOAL_DESCRIPTION[option]}</span>
             </span>
           </label>
         ))}

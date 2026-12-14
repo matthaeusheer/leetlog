@@ -8,6 +8,7 @@ import { ListPageHeader } from "@/components/shell/page-header";
 import { useSpotlight } from "@/components/shell/spotlight";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListRow } from "@/components/ui/list-row";
 import { Spotlight } from "@/components/ui/spotlight";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
@@ -291,21 +292,20 @@ export function Section<T>({
       className={cn("flex flex-col", open && "not-last:pb-10")}
     >
       <h2>
-        <button
-          type="button"
+        <ListRow
           aria-expanded={open}
           onClick={onToggle}
-          className="flex h-10 w-full items-center gap-2 rounded-control text-left hover:bg-gray-2"
+          className="flex h-10 items-center gap-2 rounded-control"
         >
           <ChevronDown
             className={cn(
-              "size-4 shrink-0 text-gray-10 transition-transform",
+              "size-4 shrink-0 text-fg-subtle transition-transform",
               !open && "-rotate-90",
             )}
             strokeWidth={1.5}
           />
-          <span className="font-semibold text-16 text-gray-12 tracking-tight">{name}</span>
-        </button>
+          <span className="font-semibold text-16 text-fg tracking-tight">{name}</span>
+        </ListRow>
       </h2>
       {open ? <div className="gap-4 pt-4 lg:columns-2 2xl:columns-3">{children}</div> : null}
     </section>

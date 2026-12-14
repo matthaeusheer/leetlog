@@ -12,10 +12,10 @@ export function CardLinks({ links, hide }: { links: LinkedEntity[]; hide?: Entit
   const groups = linkGroups(links, CARD_LINKS_SHOWN, hide);
   if (!groups.length) return null;
   return (
-    <div data-card-links className="flex flex-col gap-2 border-gray-4 border-t pt-3">
+    <div data-card-links className="flex flex-col gap-2 border-line-faint border-t pt-3">
       {groups.map((group) => (
         <div key={group.kind} className="flex items-start gap-2 text-13">
-          <span title={group.label} className="flex h-5 shrink-0 items-center text-gray-9">
+          <span title={group.label} className="flex h-5 shrink-0 items-center text-fg-faint">
             <group.icon className="size-3" strokeWidth={1.5} aria-hidden="true" />
           </span>
           <LinkGroupList group={group} className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
@@ -26,10 +26,10 @@ export function CardLinks({ links, hide }: { links: LinkedEntity[]; hide?: Entit
                     prefetch={false}
                     href={ENTITY_HREF[link.kind](link.id)}
                     title={link.title}
-                    className="truncate text-gray-12 hover:underline"
+                    className="truncate text-fg hover:underline"
                   >
                     {link.number ? (
-                      <span className="mr-1 font-mono text-12 text-gray-10 tabular-nums">
+                      <span className="mr-1 font-mono text-12 text-fg-subtle tabular-nums">
                         {link.number}
                       </span>
                     ) : null}

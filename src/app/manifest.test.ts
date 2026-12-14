@@ -1,12 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateImageMetadata } from "./icon";
 import manifest from "./manifest";
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("web manifest", () => {
   const m = manifest();
 
   it("names the app and starts at the root", () => {
     expect(m.name).toBe("LeetLog");
+    expect(m.short_name).toBe("LeetLog");
+    expect(m.id).toBe("/");
     expect(m.start_url).toBe("/");
     expect(m.display).toBe("standalone");
   });
@@ -25,5 +29,16 @@ describe("web manifest", () => {
     const sizes = (m.icons ?? []).filter((i) => i.purpose === "any").map((i) => i.sizes);
     expect(sizes).toEqual(expect.arrayContaining(["192x192", "512x512"]));
     expect((m.icons ?? []).filter((i) => i.purpose === "maskable")).toHaveLength(1);
+  });
+});
+
+describe("web manifest on the Test environment", () => {
+  it("names the app LeetLog Test and keeps id and start_url at the root", () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const m = manifest();
+    expect(m.name).toBe("LeetLog Test");
+    expect(m.short_name).toBe("LeetLog Test");
+    expect(m.id).toBe("/");
+    expect(m.start_url).toBe("/");
   });
 });

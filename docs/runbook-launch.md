@@ -1,6 +1,6 @@
 # Production launch runbook
 
-Everything only you can do, in the order it has to happen. Tick the boxes here as you go; `docs/LAUNCH.md` stays the overall checklist (the item name is given in _italics_ after each step so you can find it there). Terms follow [`GLOSSARY.md`](../GLOSSARY.md).
+Everything only you can do, in the order it has to happen. Tick the boxes here as you go; `docs/LAUNCH.md` lists what is still open. Terms follow [`GLOSSARY.md`](../GLOSSARY.md).
 
 Dashboards change their labels now and then: steps name the page and the setting, not exact click paths.
 
@@ -86,7 +86,7 @@ where user_id = (select id from auth.users where email = 'YOU@EXAMPLE.COM');
 **3.1 Domain and HTTPS** _Domain and DNS_
 
 - [ ] Add `leetlog.dev` and `www.leetlog.dev` in Vercel (Project, Settings, Domains). Mark `leetlog.dev` as primary; Vercel then redirects `www` to it (308).
-- [ ] Add `test.leetlog.dev` as well, assigned to no Git branch (the pipeline points it at each Test deployment with `vercel alias`). Add its DNS record the same way.
+- [ ] Do **not** add `test.leetlog.dev` to the project: a project domain without a branch is a Production domain, so every Release would take it over (and Vercel refuses `main`, the Production branch, for a Preview domain). The Test deploy points it at each Test deployment through the alias API; the deploy fails if it is a project domain. Add only its DNS record, the same way.
 - [ ] Add the DNS records Vercel shows at your registrar (typically `A 76.76.21.21` for the apex and `CNAME cname.vercel-dns.com` for `www`; use the values Vercel displays, they win). See `docs/ops/dns-and-email.md`.
 - [ ] Wait for the certificate (Vercel shows "Valid Configuration"). Vercel redirects http to https by itself.
 - [ ] `curl -sI http://leetlog.dev/home` answers a 308 to `https://leetlog.dev/home`; `curl -sI https://www.leetlog.dev/home` answers a redirect to the apex.
@@ -145,15 +145,17 @@ Payments are built and tested in test mode (see `docs/payments.md`). Do the whol
 
 ## 5. Google sign-in _Google OAuth out of testing mode_
 
-Sign-in goes through Supabase's Google provider (`provider: "google"`).
+Sign-in: Supabase's Google provider (`provider: "google"`). Production: Google's own button (ID token), dialog names `leetlog.dev`. Flows: `docs/security/iam.md`.
 
 - [ ] Google Cloud Console, APIs and Services, OAuth consent screen: User type **External**.
 - [ ] App name `LeetLog`, support email `support@leetlog.dev`, app logo (120x120 PNG of the "L" mark; use `src/app/icon.svg` exported, or the generated icon once the icons PR is merged), app home page `https://leetlog.dev`, privacy policy `https://leetlog.dev/privacy`, terms `https://leetlog.dev/terms`.
 - [ ] Authorized domains: `leetlog.dev` (verify it in Google Search Console first).
 - [ ] Scopes: only `openid`, `email`, `profile` (non-sensitive, so verification is quick).
 - [ ] Credentials: OAuth client (Web application). Authorized redirect URI: `https://<production-project-ref>.supabase.co/auth/v1/callback`. Put client id and secret into Supabase, Authentication, Providers, Google.
+- [ ] Same OAuth client, **Authorized JavaScript origins**: `https://leetlog.dev` (and `http://localhost:3000` to try it locally).
+- [ ] Vercel, Production only: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = that client id (`…apps.googleusercontent.com`; never the secret). Redeploy.
 - [ ] Click **Publish app** (move from Testing to In production) and submit for verification if Google asks. Until then, only test users can sign in.
-- [ ] Verify on production: signing in with a Google account that is not a test user works.
+- [ ] Verify on production: signing in with a Google account that is not a test user works, and Google's dialog says `leetlog.dev`.
 
 ## 6. Email _Transactional email_
 
@@ -176,8 +178,8 @@ Supabase's built-in mailer is rate-limited and meant for testing; configure your
 **8.1 Backups** _Backups_
 
 - [ ] Supabase, Database, Backups: on the Pro tier daily backups are on by default; consider the PITR add-on if you want point-in-time recovery.
-- [ ] Take a manual backup before each Release that carries a migration which drops or rewrites data (Dashboard backup, or `supabase db dump -f backup.sql` against the linked project).
-- [ ] The nightly export (`.github/workflows/export.yml`) writes Production's tables, without the Demo user and the Personas, to a 14-day workflow artifact (never to git). It runs only while `DEPLOY_ENABLED` is `true`. Add the `BACKUP_AGE_RECIPIENT` secret to the `production` Environment to encrypt it; see [`runbook-ops.md`](runbook-ops.md).
+- [ ] Take a manual backup before each Release that carries a migration which drops or rewrites data (Dashboard backup, or `supabase db dump -f ~/backups/leetlog-$(date +%F).sql` against the linked project: outside the repo).
+- [ ] No backup leaves Supabase through GitHub: any extra copy (planned, not built yet) is pulled by the agent VM ([`runbook-ops.md`](runbook-ops.md)).
 
 **8.2 Analytics** _Analytics_
 
@@ -220,7 +222,7 @@ A project-scoped Vercel token (`vcp_…`) is enough: the Test alias goes through
 | Environment | Deployment branches and tags | Secrets |
 |---|---|---|
 | `test` | selected branches: `main` | `SUPABASE_DB_URL` (test project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `VERCEL_AUTOMATION_BYPASS_SECRET` |
-| `production` | selected tags: `v*`, and the branch `main` (the nightly export and demo reset run on `main`; only a published Release ever deploys) | `SUPABASE_DB_URL` (production project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `PERSONA_PASSWORD` |
+| `production` | selected tags: `v*`, and the branch `main` (the demo reset runs on `main`; only a published Release ever deploys) | `SUPABASE_DB_URL` (production project), `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD`, `PERSONA_PASSWORD` |
 
 - Test Personas keep the repo's dev password (`leetlog-dev-password`); Production Personas get `PERSONA_PASSWORD` (a long random value). Never set a Persona password anywhere else.
 - Each environment has its own database, so give the Demo user an email and password per environment (`demo@leetlog.dev` is fine on both).

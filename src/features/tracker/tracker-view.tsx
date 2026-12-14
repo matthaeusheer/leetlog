@@ -5,12 +5,15 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDemo } from "@/components/shell/demo";
 import { ListPageHeader } from "@/components/shell/page-header";
+import { useFirstProblemSpotlight } from "@/components/shell/spotlight";
 import { Button } from "@/components/ui/button";
 import type { ChipOption } from "@/components/ui/chip-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spotlight } from "@/components/ui/spotlight";
+import { TextButton } from "@/components/ui/text-button";
 import { LimitBar, LimitDialog } from "@/features/billing/limit-notice";
-import { limitState } from "@/lib/billing/limit";
+import type { LinkedEntity } from "@/features/links/queries";
+import { canCreateProblem, limitState } from "@/lib/billing/limit";
 import { cn } from "@/lib/cn";
 import { DEMO_DISABLED_HINT } from "@/lib/demo/config";
 import { type LeetcodeProblem, leetcodeProblemUrl } from "@/lib/knowledge/leetcode-catalog";
@@ -27,11 +30,14 @@ import {
   type TrackerFilters,
   trackerGroups,
 } from "./grouping";
+import { highlightTarget } from "./highlight";
 import { LogAttemptButton } from "./log-attempt-button";
 import { LogSheet, type LogSheetState, type LogTarget } from "./log-sheet";
 import { isPhone, type PhoneView, phoneViewClasses } from "./phone-view";
+import { type ProblemLinks, rowLinks, sameLinks } from "./problem-links";
 import { PhoneViewToggle, ProblemList } from "./problem-list";
 import { ProblemSheet } from "./problem-sheet";
+import { sheetStage } from "./sheet-stage";
 import { formatSort, parseSort } from "./sort";
 import { SortControl } from "./sort-control";
 import { ownerOfProblem, unsavedRow } from "./tracker-state";
@@ -40,6 +46,7 @@ import { TrackerTable } from "./tracker-table";
 import { UnsavedBar } from "./unsaved-bar";
 import { useDraftRow } from "./use-draft-row";
 import { useGoToRow } from "./use-go-to-row";
+import { useSheetLinks } from "./use-sheet-links";
 import { useTrackerStore } from "./use-tracker-store";
 import { useUrlParam } from "./use-url-param";
 
@@ -47,6 +54,7 @@ export function TrackerView({
   topics,
   problems,
   attempts,
+  links: initialLinks,
   plan,
   userId,
 }: {
@@ -55,14 +63,29 @@ export function TrackerView({
   topics: Topic[];
   problems: Problem[];
   attempts: Attempt[];
+  links: ProblemLinks;
 }) {
   const [limitOpen, setLimitOpen] = useState(false);
+  // The Links column's, kept up to date by its popover and by Problem details.
+  const [links, setLinks] = useState(initialLinks);
+  const changeLinks = useCallback(
+    (problemId: string, next: LinkedEntity[]) =>
+      setLinks((current) => {
+        const own = rowLinks(next);
+        // Opening Problem details reports what is already known: no re-render of every row.
+        return sameLinks(current[problemId] ?? [], own)
+          ? current
+          : { ...current, [problemId]: own };
+      }),
+    [],
+  );
   const demo = useDemo();
   const store = useTrackerStore(
     { problems, attempts },
     { userId, onLimitReached: () => setLimitOpen(true), readOnly: demo },
   );
   const { draft, unsaved } = store;
+  const sheetLinks = useSheetLinks(store, links, changeLinks);
   // What is not saved counts nowhere.
   const unsavedIds = useMemo(() => new Set(unsaved.map((row) => row.attempt.id)), [unsaved]);
   const newProblems = unsaved.filter((row) => row.newProblem).length;
@@ -70,12 +93,12 @@ export function TrackerView({
   const limit = limitState(plan, savedProblems);
   // Spotlights Log attempt until the first Problem is saved (gone at once, in the same visit).
   const spotlight = spotlightsLogAttempt({ problemCount: savedProblems, demo });
+  useFirstProblemSpotlight(savedProblems, demo);
   const withValues = useMemo(
     () => new Set(unsaved.filter((row) => row.status !== "untouched").map((row) => row.attempt.id)),
     [unsaved],
   );
-  // Only creating a Problem is ever blocked; the database is the real gate.
-  const blocked = limit.kind === "at-limit" || limit.kind === "lapsed-over-limit";
+  const blocked = !canCreateProblem(limit);
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState<TrackerFilters>(() => ({
     ...EMPTY_FILTERS,
@@ -86,6 +109,9 @@ export function TrackerView({
   const [sortParam, setSortParam] = useUrlParam("sort");
   const sort = useMemo(() => parseSort(sortParam), [sortParam]);
   const [openProblemId, setOpenProblemId] = useUrlParam("problem");
+  // `attempt` with `problem`: the Attempt view; with `highlight`: the row to highlight.
+  const [attemptParam, setAttemptParam] = useUrlParam("attempt");
+  const [highlightParam, setHighlightParam] = useUrlParam("highlight");
   const [logParam, setLogParam] = useUrlParam("log");
   // A link to a Problem or to a new attempt decides where the focus goes.
   const [focusSearch] = useState(() => !openProblemId && !logParam && !searchParams.get("add"));
@@ -130,7 +156,20 @@ export function TrackerView({
     setFilters(EMPTY_FILTERS);
   }, []);
 
-  const openProblem = store.problems.find((problem) => problem.id === openProblemId) ?? null;
+  const stage = sheetStage(
+    { problem: openProblemId, attempt: attemptParam, highlight: highlightParam },
+    store,
+  );
+  const openProblem = stage.stage === "closed" ? null : stage.problem;
+  const openAttempt = stage.stage === "attempt" ? stage.attempt : null;
+  /** The Attempt view: from the problem sheet, the grid's date or a link. */
+  const showAttempt = useCallback(
+    (problemId: string, attemptId: string) => {
+      setOpenProblemId(problemId);
+      setAttemptParam(attemptId);
+    },
+    [setOpenProblemId, setAttemptParam],
+  );
   const { goTo, scrollTo } = useGoToRow({
     groups,
     scrollRef,
@@ -145,9 +184,10 @@ export function TrackerView({
       if (!attemptId) return;
       focusBefore.current = returnTo;
       setOpenProblemId(null);
+      setAttemptParam(null);
       goTo({ attemptId, log: true });
     },
-    [setOpenProblemId, goTo],
+    [setOpenProblemId, setAttemptParam, goTo],
   );
   const { logAttempt, logNewProblem, finishDraft, leaveDraft } = store;
   const log = useCallback(
@@ -166,6 +206,7 @@ export function TrackerView({
     },
     [store.problems, log],
   );
+  /** A row not saved yet is edited in the Log sheet on phones (saved ones in the Attempt view). */
   const editInSheet = (attempt: Attempt) => {
     const problem = store.problems.find((item) => item.id === attempt.problem_id);
     if (!problem) return;
@@ -197,32 +238,32 @@ export function TrackerView({
    * Save in the Log sheet: the same calls as the grid (docs/adr/0008). A new attempt is a draft
    * that is inserted with everything entered at once; a failed insert stays, marked, for Retry.
    */
-  const saveForm = (target: LogTarget, form: AttemptForm): boolean => {
+  const saveForm = (target: LogTarget, form: AttemptForm): string | null => {
     if (target.kind === "edit") {
       const { id } = target.attempt;
       const now = store.getState().attempts.find((attempt) => attempt.id === id);
-      if (!now) return true;
+      if (!now) return target.problem.id;
       const changes = attemptChanges(form, now);
       if (Object.keys(changes).length) store.patchAttempt(id, changes);
       else if (unsavedRow(store.getState(), id)) store.retryRow(id);
       markInList(target.problem.id);
-      return true;
+      return target.problem.id;
     }
     if (target.kind === "new" && blocked) {
       setLimitOpen(true);
-      return false;
+      return null;
     }
     const id =
       target.kind === "existing"
         ? logAttempt(target.problem.id)
         : logNewProblem(target.name, target.entry ? catalogFields(target.entry) : {});
     const row = id ? store.getState().attempts.find((attempt) => attempt.id === id) : undefined;
-    if (!id || !row) return false;
+    if (!id || !row) return null;
     const changes = attemptChanges(form, row);
     if (Object.keys(changes).length) store.patchAttempt(id, changes);
     finishDraft(id);
     markInList(row.problem_id);
-    return true;
+    return row.problem_id;
   };
 
   const finish = (attemptId: string) => {
@@ -259,13 +300,57 @@ export function TrackerView({
     startLog(logParam);
   }, [logParam, setLogParam, startLog]);
 
-  // `/tracker?problem=<problemId>`: the row is there when the sheet closes.
-  const [linkedRow] = useState(
-    () => groups.find((group) => group.problem.id === openProblemId)?.attempts[0].id,
+  // An `attempt` that names no Attempt view (unknown, gone, not saved) leaves the URL.
+  const staleAttempt = !highlightParam && attemptParam !== null && stage.stage !== "attempt";
+  useEffect(() => {
+    if (staleAttempt) setAttemptParam(null);
+  }, [staleAttempt, setAttemptParam]);
+
+  // `/tracker?problem=<problemId>` (`&attempt=<attemptId>`): the row is there when the sheet closes.
+  const [linkedRow] = useState(() =>
+    openAttempt
+      ? openAttempt.id
+      : groups.find((group) => group.problem.id === openProblemId)?.attempts[0].id,
   );
   useEffect(() => {
     if (linkedRow) scrollTo(linkedRow);
   }, [linkedRow, scrollTo]);
+
+  // `/tracker?highlight=<problemId>&attempt=<attemptId>` (the Extension's "Open in Tracker"): that
+  // Attempt's row (without `attempt`, the newest) is scrolled to and highlighted, no sheet. The
+  // params go from the URL once applied, so a reload shows nothing; Esc, logging an attempt or
+  // leaving the page clears the highlight.
+  const [highlighted, setHighlighted] = useState(() =>
+    highlightTarget(groups, highlightParam, attemptParam),
+  );
+  useEffect(() => {
+    if (!highlightParam) return;
+    const target = highlightTarget(groups, highlightParam, attemptParam);
+    if (target) {
+      setHighlighted(target);
+      scrollTo(target.attemptId);
+      document
+        .querySelector(`[data-list-problem="${target.problemId}"]`)
+        ?.scrollIntoView({ block: "center" });
+    }
+    // A frame later: on a fresh load the router writes its URL into history after this effect.
+    const frame = requestAnimationFrame(() => {
+      setHighlightParam(null);
+      setAttemptParam(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [highlightParam, setHighlightParam, attemptParam, setAttemptParam, groups, scrollTo]);
+  useEffect(() => {
+    if (draft) setHighlighted(null);
+  }, [draft]);
+  useEffect(() => {
+    if (!highlighted) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setHighlighted(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [highlighted]);
 
   // "+ Log attempt" (web): its picker, and what it starts with.
   // `seq` counts the requests to open, so `/` focuses the field when it is open already.
@@ -431,7 +516,13 @@ export function TrackerView({
       {groups.length ? (
         // `relative`: the rows' visually hidden text would otherwise stretch the page (as on the grid).
         <div className={cn("relative min-h-0 flex-1 overflow-auto", viewClasses.list)}>
-          <ProblemList groups={groups} topics={topicMap} marked={marked} onOpen={openFromList} />
+          <ProblemList
+            groups={groups}
+            topics={topicMap}
+            marked={marked}
+            highlightedProblemId={highlighted?.problemId ?? null}
+            onOpen={openFromList}
+          />
         </div>
       ) : null}
       {/* The scroll padding keeps a focused cell clear of the sticky header and columns; `relative`
@@ -449,12 +540,16 @@ export function TrackerView({
             topics={topics}
             store={store}
             sort={sort}
+            highlighted={highlighted}
             onSort={(next) => setSortParam(formatSort(next))}
             onOpenProblem={setOpenProblemId}
+            onOpenAttempt={showAttempt}
             onLog={log}
             onDone={finish}
             onDiscard={leaveByKey}
             scrollRef={scrollRef}
+            links={links}
+            onLinksChange={changeLinks}
           />
         ) : (
           <EmptyState
@@ -467,13 +562,9 @@ export function TrackerView({
             }
             action={
               filtering ? (
-                <button
-                  type="button"
-                  className="text-13 text-accent-text hover:underline"
-                  onClick={clearFilters}
-                >
+                <TextButton tone="accent" className="text-13" onClick={clearFilters}>
                   Clear filters
-                </button>
+                </TextButton>
               ) : undefined
             }
           />
@@ -481,17 +572,23 @@ export function TrackerView({
       </div>
       <ProblemSheet
         problem={openProblem}
+        attempt={openAttempt}
         attempts={store.attempts.filter(
           (attempt) => attempt.problem_id === openProblemId && !unsavedIds.has(attempt.id),
         )}
         topicOptions={topicOptions}
         store={store}
         onLog={startLog}
-        onEditAttempt={editInSheet}
+        onOpenAttempt={(attemptId) => openProblem && showAttempt(openProblem.id, attemptId)}
+        onBack={() => setAttemptParam(null)}
+        onLinksChange={changeLinks}
         onClose={() => {
           setOpenProblemId(null);
+          setAttemptParam(null);
           // Nothing else takes the focus back when the sheet was opened by a link.
-          const row = groups.find((group) => group.problem.id === openProblemId)?.attempts.at(-1);
+          const row =
+            openAttempt ??
+            groups.find((group) => group.problem.id === openProblemId)?.attempts.at(-1);
           if (row) goTo({ attemptId: row.id, log: false });
         }}
       />
@@ -506,6 +603,7 @@ export function TrackerView({
           if (blocked) setLimitOpen(true);
           return !blocked;
         }}
+        links={sheetLinks}
         onSave={saveForm}
       />
     </div>

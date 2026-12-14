@@ -9,6 +9,10 @@ import { type DashboardData, loadDashboard } from "@/features/dashboard/queries"
 import { Recent } from "@/features/dashboard/recent";
 import { SolveTimeChart } from "@/features/dashboard/solve-time-chart";
 import { TopicCoverage } from "@/features/dashboard/topic-coverage";
+import { ImportAnnotation } from "@/features/import/import-annotation";
+import { InvestmentCard } from "@/features/investment/investment-card";
+import { loadSkills, type SkillsData } from "@/features/investment/queries";
+import { annotationToShow, readAnnotations, readLastImports } from "@/lib/annotations";
 import { showGetStartedBanner } from "@/lib/spotlight";
 import { activeDaysInYear, currentStreak, longestStreak } from "@/lib/stats";
 import { requireUser } from "@/lib/supabase/server";
@@ -17,10 +21,25 @@ import { viewerToday } from "@/lib/timezone";
 const days = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
 
 export default async function DashboardPage() {
-  const { supabase, kind } = await requireUser();
+  const { supabase, user, kind } = await requireUser();
   const demo = kind === "demo";
   const today = await viewerToday();
-  const data = await loadDashboard(supabase, today);
+  const [data, skills, { data: profile }] = await Promise.all([
+    loadDashboard(supabase, today),
+    loadSkills(supabase, today),
+    supabase
+      .from("profiles")
+      .select("annotations, last_imports")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+  const annotation = annotationToShow({
+    problemCount: data.problemCount,
+    imported: Object.keys(readLastImports(profile?.last_imports)).length > 0,
+    annotations: readAnnotations(profile?.annotations),
+    today,
+    demo,
+  });
 
   return (
     <PageColumn>
@@ -37,13 +56,24 @@ export default async function DashboardPage() {
         {showGetStartedBanner({ problemCount: data.problemCount, demo }) ? (
           <GetStartedBanner />
         ) : null}
-        <Panels data={data} today={today} demo={demo} />
+        <Panels data={data} skills={skills} today={today} demo={demo} />
       </div>
+      {annotation === "import" ? <ImportAnnotation /> : null}
     </PageColumn>
   );
 }
 
-function Panels({ data, today, demo }: { data: DashboardData; today: string; demo: boolean }) {
+function Panels({
+  data,
+  skills,
+  today,
+  demo,
+}: {
+  data: DashboardData;
+  skills: SkillsData;
+  today: string;
+  demo: boolean;
+}) {
   const activeDays = data.daily.map((entry) => entry.day);
   const year = today.slice(0, 4);
   return (
@@ -64,10 +94,13 @@ function Panels({ data, today, demo }: { data: DashboardData; today: string; dem
           ]}
         />
       </Card>
-      <Card className="xl:col-span-9">
+      <Card className="flex max-h-panel flex-col xl:col-span-9 xl:max-h-none">
         <CardHeader title="Redo" />
-        <div className="px-4 pb-2">
-          <DuePanel items={data.due} today={today} />
+        {/* Scrolls when longer than fits; from xl the Progress card sets the row's height. */}
+        <div className="relative min-h-0 flex-1">
+          <div className="h-full overflow-y-auto px-4 pb-2 xl:absolute xl:inset-0">
+            <DuePanel items={data.due} today={today} />
+          </div>
         </div>
       </Card>
       <Card className="p-4 xl:col-span-20">
@@ -93,6 +126,11 @@ function Panels({ data, today, demo }: { data: DashboardData; today: string; dem
           ) : null}
         </div>
       </Card>
+      {data.problemCount ? (
+        <div className="xl:col-span-20">
+          <InvestmentCard data={skills} today={today} />
+        </div>
+      ) : null}
     </div>
   );
 }

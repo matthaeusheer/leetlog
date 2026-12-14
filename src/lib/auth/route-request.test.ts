@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { endsDemo, isServerActionRequest, routeRequest } from "./route-request";
+import {
+  endsDemo,
+  isServerActionRequest,
+  needsVerifiedSession,
+  routeRequest,
+} from "./route-request";
 
 describe("endsDemo", () => {
   it.each([
@@ -94,6 +99,26 @@ describe("routeRequest", () => {
     });
   });
 
+  it("signs out a token whose session has ended and sends it to log in, back to the same page", () => {
+    expect(
+      routeRequest({
+        path: "/oauth/consent",
+        search: "?authorization_id=abc",
+        ...allowed,
+        sessionEnded: true,
+      }),
+    ).toEqual({
+      kind: "signOutAndRedirect",
+      to: "/login?next=%2Foauth%2Fconsent%3Fauthorization_id%3Dabc",
+    });
+  });
+
+  it("checks with the Auth server only on pages that do so themselves", () => {
+    expect(needsVerifiedSession("/oauth/consent")).toBe(true);
+    expect(needsVerifiedSession("/tracker")).toBe(false);
+    expect(needsVerifiedSession("/oauth/authorize")).toBe(false);
+  });
+
   it("still signs out a user who is not on the allowlist, Server Action or not", () => {
     expect(
       routeRequest({
@@ -156,12 +181,21 @@ describe("routeRequest", () => {
     "/home",
     "/login",
     "/auth/callback",
+    "/auth/google",
     "/auth/callback/google",
     "/privacy",
     "/terms",
     "/auth/signout",
     "/api/stripe/webhook",
     "/api/telemetry",
+    "/api/extension/context",
+    "/api/extension/attempts",
+    "/api/mcp",
+    "/api/oauth/token",
+    "/api/oauth/register",
+    "/oauth/authorize",
+    "/.well-known/oauth-protected-resource/api/mcp",
+    "/.well-known/oauth-authorization-server",
   ])("lets signed-out visitors through to the public path %s", (path) => {
     expect(routeRequest({ path, search: "", ...signedOut })).toEqual({ kind: "continue" });
   });
@@ -171,6 +205,8 @@ describe("routeRequest", () => {
     ["/homework", "%2Fhomework"],
     ["/privacy-x", "%2Fprivacy-x"],
     ["/termsheet", "%2Ftermsheet"],
+    ["/api/extensions", "%2Fapi%2Fextensions"],
+    ["/oauth/consent", "%2Foauth%2Fconsent"],
   ])("does not treat the lookalike path %s as public", (path, next) => {
     expect(routeRequest({ path, search: "", ...signedOut })).toEqual({
       kind: "redirect",

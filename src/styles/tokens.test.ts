@@ -83,3 +83,50 @@ describe.each([
     expect(contrast("var(--danger)", "var(--danger-subtle)", vars)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+/** Role variables (ADR 0028) and the gray step each aliases; the table in docs/design.md. */
+const roles: Record<string, number> = {
+  fg: 12,
+  "fg-muted": 11,
+  "fg-subtle": 10,
+  "fg-faint": 9,
+  "fg-inverse": 1,
+  "bg-canvas": 1,
+  "bg-surface": 2,
+  "bg-element": 3,
+  "bg-element-hover": 4,
+  "bg-element-active": 5,
+  "bg-line": 6,
+  "bg-inverse": 12,
+  "bg-inverse-hover": 11,
+  "line-faint": 4,
+  "line-subtle": 5,
+  line: 6,
+  "line-strong": 7,
+  "line-stronger": 8,
+  "line-inverse": 12,
+};
+
+describe.each([
+  // Unmerged: a `class="dark"` subtree only gets what the dark block itself declares.
+  ["light", block(":root {")],
+  ["dark", block(".dark,\n:root:has")],
+])("%s role variables", (_name, vars) => {
+  it.each(Object.entries(roles))("--%s is gray %i", (role, step) => {
+    expect(vars[role]).toBe(`var(--gray-${step})`);
+    expect(vars[`gray-${step}`]).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+});
+
+describe.each([
+  ["light", light],
+  ["dark", dark],
+])("%s text roles reach 4.5:1", (_name, vars) => {
+  for (const text of ["fg", "fg-muted", "fg-subtle"]) {
+    for (const surface of ["bg-canvas", "bg-surface"]) {
+      it(`${text} on ${surface}`, () => {
+        expect(contrast(`var(--${text})`, `var(--${surface})`, vars)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+});

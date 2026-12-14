@@ -7,9 +7,7 @@ type Props = { children: string; className?: string };
 
 function PlainText({ children, className }: Props) {
   return (
-    <div className={cn("markdown whitespace-pre-wrap text-14 text-gray-12", className)}>
-      {children}
-    </div>
+    <div className={cn("markdown whitespace-pre-wrap text-14 text-fg", className)}>{children}</div>
   );
 }
 

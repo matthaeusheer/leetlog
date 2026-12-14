@@ -9,7 +9,7 @@ import { LandingContainer } from "./landing-container";
  */
 export function LandingNav({ signedIn, demo = false }: { signedIn: boolean; demo?: boolean }) {
   return (
-    <header className="sticky top-0 z-10 border-gray-6 border-b bg-gray-1">
+    <header className="sticky top-safe z-10 border-gray-6 border-b bg-gray-1">
       <LandingContainer className="flex h-16 items-center justify-between gap-4">
         <nav aria-label="Main" className="flex items-center gap-6">
           <Link

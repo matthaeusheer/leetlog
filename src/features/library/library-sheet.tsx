@@ -16,9 +16,8 @@ import {
 import type { Topic } from "@/lib/types";
 import type { LibraryDetail } from "./detail";
 import { AdoptPanel, CloseButton, ItemBodyView, RecallDoor, RelatedProblems } from "./item-panels";
+import { KIND_LABEL, KIND_LIST } from "./kind";
 import type { Teaser } from "./queries";
-
-const KIND = { template: "Template", pattern: "Pattern" } as const;
 
 /**
  * A Library item in the detail sheet over the Library list, read-only: the same shell, order and
@@ -38,15 +37,15 @@ export function LibrarySheet({
   onClose: () => void;
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
-  const noun = teaser.kind === "template" ? "templates" : "patterns";
+  const noun = KIND_LIST[teaser.kind];
 
   const head = (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1">
-        <Chip>{KIND[teaser.kind]}</Chip>
+        <Chip>{KIND_LABEL[teaser.kind]}</Chip>
         <Chip tint={topic?.hue ?? null}>{teaser.topic}</Chip>
       </div>
-      <p className="text-14 text-gray-11">{teaser.summary}</p>
+      <p className="text-14 text-fg-muted">{teaser.summary}</p>
     </div>
   );
 
@@ -73,7 +72,7 @@ export function LibrarySheet({
         {recallText ? (
           <section aria-label="Your answer" className="flex flex-col gap-1">
             <span className={SECTION_LABEL}>Your answer</span>
-            <p className="rounded-card bg-gray-3 px-3 py-2 text-14 text-gray-12 whitespace-pre-wrap">
+            <p className="rounded-card bg-element px-3 py-2 text-14 text-fg whitespace-pre-wrap">
               {recallText}
             </p>
           </section>
@@ -88,7 +87,7 @@ export function LibrarySheet({
         <div className={DETAIL_LAYOUT_CLASS}>
           <DetailSections>
             {head}
-            <p className="rounded-card border border-gray-6 px-4 py-3 text-14 text-gray-12">
+            <p className="rounded-card border border-line px-4 py-3 text-14 text-fg">
               {copy.version < item.version
                 ? `In your ${noun}. A newer version of this item exists; yours is unchanged.`
                 : `In your ${noun}.`}
@@ -140,7 +139,7 @@ export function LibrarySheet({
         side="right"
         className={DETAIL_SHEET_CLASS}
         title={teaser.title}
-        description={`${KIND[teaser.kind]} from the Library, read-only`}
+        description={`${KIND_LABEL[teaser.kind]} from the Library, read-only`}
         onOpenAutoFocus={(event) => {
           // Read first: no field is grabbed (and no on-screen keyboard opens).
           event.preventDefault();

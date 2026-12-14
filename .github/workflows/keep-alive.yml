@@ -1,0 +1,30 @@
+name: Keep Test Active
+
+# Pings the Test database nightly so the free-tier Supabase project is not paused.
+# Does nothing until the repository variable DEPLOY_ENABLED is "true".
+# Secret: SUPABASE_DB_URL in the GitHub Environment `test`.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keep-alive:
+    name: Keep the Test database active
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: test
+    steps:
+      - name: Keep the Test database active
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL}" ]; then echo "SUPABASE_DB_URL secret is not set"; exit 1; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "select 1;"

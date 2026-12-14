@@ -1,7 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthApiError, isAuthSessionMissingError } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
 import { isEmailAllowed, parseAllowlist } from "@/lib/auth/allowlist";
-import { endsDemo, isServerActionRequest, routeRequest } from "@/lib/auth/route-request";
+import {
+  endsDemo,
+  isServerActionRequest,
+  needsVerifiedSession,
+  routeRequest,
+} from "@/lib/auth/route-request";
 import { DEMO_COOKIE, DEMO_RESPONSE_HEADERS, isDemoEnabled } from "@/lib/demo/config";
 
 /**
@@ -40,6 +46,18 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims ? { email: data.claims.email } : null;
 
+  // Pages that ask the Auth server (consent) are checked the same way here, so a token whose
+  // session has ended is cleared instead of bouncing between the page and /login. Only a clear
+  // "no" from Auth counts (session gone, user deleted or banned, bad token): a network error must
+  // not sign anyone out.
+  let sessionEnded = false;
+  if (user && needsVerifiedSession(request.nextUrl.pathname)) {
+    const { error } = await supabase.auth.getUser();
+    sessionEnded =
+      isAuthSessionMissingError(error) ||
+      (isAuthApiError(error) && (error.status === 401 || error.status === 403));
+  }
+
   // Signing in ends the demo, however it happened (Google callback, password, a refresh after
   // one), and so does merely entering an auth page (login, signup, OAuth callback): the flag
   // cookie is dropped. Prefetches are exempt: they must not end a demo the visitor still sits in.
@@ -66,6 +84,7 @@ export async function proxy(request: NextRequest) {
       method: request.method,
       hasActionHeader: request.headers.has("next-action"),
     }),
+    sessionEnded,
   });
 
   if (decision.kind === "continue") {

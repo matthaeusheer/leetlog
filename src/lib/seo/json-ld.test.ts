@@ -5,7 +5,7 @@ import { jsonLdString, softwareApplicationJsonLd } from "./json-ld";
 describe("softwareApplicationJsonLd", () => {
   it("derives one USD offer per Plan from the pricing data", () => {
     const ld = softwareApplicationJsonLd({
-      url: "https://leetlog.io/home",
+      url: "https://leetlog.dev/home",
       description: "d",
       plans: PLANS,
     });

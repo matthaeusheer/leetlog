@@ -20,7 +20,7 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 animate-pop-in rounded-card bg-gray-1 text-gray-12 shadow-popover outline-none",
+          "z-50 animate-pop-in rounded-card bg-canvas text-fg shadow-popover outline-none",
           className,
         )}
         {...props}

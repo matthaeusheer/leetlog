@@ -5,13 +5,14 @@ import { SIGNED_OUT_MESSAGE } from "@/lib/auth/messages";
 import {
   type EntityRef,
   isEntityRef,
+  isEntityRefList,
   isUuidList,
   MAX_DRAFT_LINKS,
   normalizeLink,
 } from "@/lib/links";
 import { readableUser, requireWritableUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
-import { refsExist } from "./insert";
+import { insertLinks, refsExist } from "./insert";
 import { type LinkedEntity, loadLinks } from "./queries";
 import { type EntityOption, likePattern, ROW_KINDS, type RowKind, searchKind } from "./search";
 import {
@@ -63,6 +64,26 @@ export async function addLink(from: EntityRef, to: EntityRef): Promise<ActionRes
     ignoreDuplicates: true,
   });
   if (error) return { ok: false, error: error.message };
+  revalidateLinks();
+  return { ok: true, data: null };
+}
+
+/**
+ * Links an item just stored to everything picked before it was (the phone Log sheet's new
+ * Problem, whose insert is the Tracker's own).
+ */
+export async function addLinks(from: EntityRef, to: EntityRef[]): Promise<ActionResult> {
+  const writable = await requireWritableUser({ redirectIfSignedOut: false });
+  if (!writable.ok) return writable;
+  if (!isEntityRef(from) || !isEntityRefList(to)) return INVALID;
+  if (to.some((ref) => ref.kind === from.kind && ref.id === from.id)) {
+    return { ok: false, error: "An entry can't link to itself." };
+  }
+  if (!(await refsExist(writable.supabase, [from]))) {
+    return { ok: false, error: "That item no longer exists." };
+  }
+  const error = await insertLinks(writable.supabase, from, to);
+  if (error) return { ok: false, error };
   revalidateLinks();
   return { ok: true, data: null };
 }

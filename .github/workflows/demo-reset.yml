@@ -10,7 +10,7 @@ name: Demo Reset
 
 on:
   schedule:
-    - cron: "43 2 * * *" # a quiet hour, before the nightly export (03:17)
+    - cron: "43 2 * * *" # a quiet hour
   push:
     branches: [main]
     paths: [supabase/demo-seed.sql]

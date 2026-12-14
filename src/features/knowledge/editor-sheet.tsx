@@ -227,6 +227,11 @@ export function EditorSheet({
           const first = contentRef.current?.querySelector<HTMLElement>("[data-autofocus]");
           (id || !first ? contentRef.current : first)?.focus();
         }}
+        onEscapeKeyDown={(event) => {
+          // A code editor takes the first Esc (Tab then leaves it); the next one closes.
+          if ((event.target as Element | null)?.closest?.('[data-escape="editor"]'))
+            event.preventDefault();
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           const names = [...document.querySelectorAll<HTMLElement>("a[data-entry]")];

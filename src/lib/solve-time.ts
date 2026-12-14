@@ -38,13 +38,22 @@ export function percentile(values: number[], fraction: number): number {
   return sorted[below] + (sorted[above] - sorted[below]) * (position - below);
 }
 
+/**
+ * Whether an Attempt counts as a solve with a time. 0 minutes means the time
+ * was not entered, not a solve in no time.
+ */
+export function isTimedSolve<T extends Pick<SolveTimeRow, "minutes" | "solved" | "difficulty">>(
+  row: T,
+): row is T & { minutes: number; difficulty: Difficulty } {
+  return Boolean(row.difficulty && row.minutes && row.solved !== "No");
+}
+
 /** `null` when nothing was solved in the window. */
 export function solveTimeTrend(rows: SolveTimeRow[], today: string): SolveTimeTrend | null {
   const start = trendStart(today);
   const minutes = new Map<Difficulty, number[][]>();
   for (const row of rows) {
-    // 0 minutes means the time was not entered, not a solve in no time.
-    if (!row.difficulty || !row.minutes || row.solved === "No") continue;
+    if (!isTimedSolve(row)) continue;
     const bucket = Math.floor(daysBetween(start, row.date) / BUCKET_DAYS);
     if (bucket < 0 || bucket >= BUCKET_COUNT) continue;
     const buckets = minutes.get(row.difficulty) ?? Array.from({ length: BUCKET_COUNT }, () => []);
@@ -78,9 +87,12 @@ function toPoint(values: number[]): TrendPoint | null {
  * The first day of every month as a share (0 to 1) of the x axis, which runs
  * from the middle of the first bucket to the middle of the last one.
  */
-export function monthTicks(buckets: TrendBucket[]): { label: string; at: number }[] {
+export function monthTicks(
+  buckets: TrendBucket[],
+  bucketDays = BUCKET_DAYS,
+): { label: string; at: number }[] {
   if (buckets.length < 2) return [];
-  const middle = (BUCKET_DAYS - 1) / 2;
+  const middle = (bucketDays - 1) / 2;
   const axis = daysBetween(buckets[0].from, buckets[buckets.length - 1].from);
   const ticks: { label: string; at: number }[] = [];
   const month = parseIsoDate(buckets[0].from);
@@ -158,17 +170,24 @@ const at = ({ x, y }: Position) => `${Math.round(x * 100) / 100} ${Math.round(y 
 const forward = ({ c1, c2, to }: Curve) => `C${at(c1)} ${at(c2)} ${at(to)}`;
 const backward = ({ from, c1, c2 }: Curve) => `C${at(c2)} ${at(c1)} ${at(from)}`;
 
-/** A stretch of a line: over neighbouring buckets, or across empty ones (`gap`). */
-type Stretch = { gap: boolean; line: string; band: string };
+/** An SVG path through two or more points as one monotone curve (see `curves`). */
+export function monotonePath(points: Position[]): string {
+  const through = curves(points);
+  return `M${at(through[0].from)}${through.map(forward).join("")}`;
+}
+
 type TrendShape = {
-  stretches: Stretch[];
-  /** Buckets that need a marker: the last one, and any with empty ones on both sides. */
-  markers: number[];
+  /** The median line, unbroken from the first filled bucket to the last; `null` below two. */
+  line: string | null;
+  /** The 10th to 90th percentile band around it, closed; `null` below two filled buckets. */
+  band: string | null;
+  /** The one filled bucket of a series that has only one, which has no line to show it. */
+  dot: number | null;
 };
 
 /**
- * One smooth line and band through every filled bucket, cut into stretches so
- * that the parts across empty buckets can be drawn fainter.
+ * One smooth line and band through every filled bucket. Empty buckets are
+ * bridged: the curve joins the solves on either side, so the trend never breaks.
  */
 export function trendShape(
   points: TrendSeries["points"],
@@ -176,34 +195,15 @@ export function trendShape(
   y: (minutes: number) => number,
 ): TrendShape {
   const filled = points.flatMap((point, index) => (point ? [{ index, point }] : []));
+  if (filled.length < 2) return { line: null, band: null, dot: filled[0]?.index ?? null };
   const through = (key: "median" | "low" | "high") =>
     curves(filled.map(({ index, point }) => ({ x: x(index), y: y(point[key]) })));
   const median = through("median");
-  const low = through("low");
   const high = through("high");
-
-  const isGap = (curve: number) => filled[curve + 1].index - filled[curve].index > 1;
-  const stretches: Stretch[] = [];
-  for (let start = 0; start < median.length; ) {
-    const gap = isGap(start);
-    let end = start + 1;
-    while (end < median.length && isGap(end) === gap) end++;
-    const part = (line: Curve[]) => line.slice(start, end);
-    const back = part(low).reverse();
-    stretches.push({
-      gap,
-      line: `M${at(median[start].from)}${part(median).map(forward).join("")}`,
-      band: `M${at(high[start].from)}${part(high).map(forward).join("")}L${at(back[0].to)}${back.map(backward).join("")}Z`,
-    });
-    start = end;
-  }
-
+  const back = through("low").reverse();
   return {
-    stretches,
-    markers: filled.flatMap(({ index }, position) => {
-      const last = position === filled.length - 1;
-      const alone = !points[index - 1] && !points[index + 1];
-      return last || alone ? [index] : [];
-    }),
+    line: `M${at(median[0].from)}${median.map(forward).join("")}`,
+    band: `M${at(high[0].from)}${high.map(forward).join("")}L${at(back[0].to)}${back.map(backward).join("")}Z`,
+    dot: null,
   };
 }

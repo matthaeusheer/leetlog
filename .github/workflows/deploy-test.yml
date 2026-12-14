@@ -44,4 +44,5 @@ jobs:
       production: false
       # TEST_URL (repository variable) overrides the host until leetlog.dev is live.
       url: ${{ vars.TEST_URL || 'https://test.leetlog.dev' }}
+      test_url: ${{ vars.TEST_URL || 'https://test.leetlog.dev' }}
       preflight: ${{ format('--target test --url {0}', vars.TEST_URL || 'https://test.leetlog.dev') }}

@@ -5,6 +5,7 @@ import { LAMP_GRID, lampGridCells } from "./lamp-grid";
 import { cellsPath, LampStatic } from "./lamp-static";
 import { LandingFooter } from "./landing-footer";
 import { PLANS } from "./plans";
+import { PriceFeedbackForm } from "./price-feedback-form";
 import { PlanCard } from "./pricing";
 
 vi.mock("server-only", () => ({}));
@@ -45,5 +46,15 @@ describe("plan card", () => {
       createElement(PlanCard, { plan: PLANS[1], action: "cta", href }),
     );
     expect(html).toContain(`href="${href}"`);
+  });
+});
+
+describe("price feedback", () => {
+  it("starts as one quiet button; the dialog's fields are not on the page yet", () => {
+    const html = renderToStaticMarkup(createElement(PriceFeedbackForm));
+    expect(html).toMatch(
+      /<button[^>]*aria-haspopup="dialog"[^>]*>Too pricey\? Tell us what you&#x27;d pay\.<\/button>/,
+    );
+    expect(html).not.toContain("<form");
   });
 });

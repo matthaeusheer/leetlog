@@ -5,7 +5,7 @@ title: Sliding Window
 topic: Sliding Window
 summary: Keep a window over a contiguous range and move both ends forward, never back.
 related: [3, 424, 567, 121, 76]
-version: 1
+version: 2
 ---
 
 ## Signals
@@ -48,7 +48,7 @@ def max_sum_k(nums, k):
     window = sum(nums[:k])
     best = window
     for right in range(k, len(nums)):
-        window += nums[right] - nums[right - k]    # one in, one out
+        window += nums[right] - nums[right - k]     # one in, one out
         best = max(best, window)
     return best
 ```
@@ -56,15 +56,15 @@ def max_sum_k(nums, k):
 ## Code: Longest substring with at most K distinct characters
 
 ```python
-def longest_at_most_k_distinct(s, k):
+def longest_at_most_k_distinct(text, k):
     counts = {}
     left = best = 0
-    for right, ch in enumerate(s):
-        counts[ch] = counts.get(ch, 0) + 1
-        while len(counts) > k:             # invalid: shrink from the left
-            counts[s[left]] -= 1
-            if counts[s[left]] == 0:
-                del counts[s[left]]
+    for right, char in enumerate(text):
+        counts[char] = counts.get(char, 0) + 1
+        while len(counts) > k:              # invalid: shrink from the left
+            counts[text[left]] -= 1
+            if counts[text[left]] == 0:
+                del counts[text[left]]
             left += 1
         best = max(best, right - left + 1)  # valid here: record after shrinking
     return best

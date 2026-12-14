@@ -1,6 +1,6 @@
 # Installed by ops/insights/install.sh to /etc/systemd/system/.
 # Probes LeetLog's Test and Production /login and pulls Supabase metrics into
-# VictoriaMetrics (127.0.0.1:8428) every minute. See ops/insights/README.md.
+# VictoriaMetrics (127.0.0.1:8428) every minute (Site probes every 10 minutes). See ops/insights/README.md.
 [Unit]
 Description=LeetLog Insights collector (probes and Supabase metrics into VictoriaMetrics)
 Documentation=https://github.com/matthaeusheer/leetlog/tree/main/ops/insights

@@ -164,16 +164,16 @@ describe("allowedOrigin", () => {
 
   it("accepts the site's own origin", () => {
     expect(
-      allowedOrigin("https://leetlog.io", {
+      allowedOrigin("https://leetlog.dev", {
         requestUrl: request,
-        siteUrl: "https://leetlog.io",
+        siteUrl: "https://leetlog.dev",
         production: true,
       }),
     ).toBe(true);
   });
 
   it("rejects other origins and a missing Origin header", () => {
-    const env = { requestUrl: request, siteUrl: "https://leetlog.io", production: true };
+    const env = { requestUrl: request, siteUrl: "https://leetlog.dev", production: true };
     expect(allowedOrigin("https://evil.example", env)).toBe(false);
     expect(allowedOrigin(null, env)).toBe(false);
     expect(allowedOrigin("null", env)).toBe(false);

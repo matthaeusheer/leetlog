@@ -11,15 +11,18 @@ const twMerge = extendTailwindMerge({
         "nav-collapsed",
         "popover",
         "sheet",
+        "sheet-wide",
         "drawer",
         "tap",
         "mascot",
         "table-min",
         "cell",
         "reflection-max",
+        "row-done",
         "section",
         "hero",
         { hero: ["mark", "mark-sm"] },
+        { num: ["1", "2", "3", "4"] },
         {
           col: [
             "xs",

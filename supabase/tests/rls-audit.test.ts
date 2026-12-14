@@ -41,6 +41,9 @@ describe("RLS audit: every table in public", () => {
         "payments",
         "stripe_events",
         "telemetry_events",
+        "assessments",
+        "assessment_users",
+        "price_feedback",
       ]),
     );
   });
@@ -90,6 +93,21 @@ describe("RLS audit: every table in public", () => {
       const text = `${row.qual ?? ""} ${row.with_check ?? ""}`;
       expect(text, `${row.tablename} policy is not scoped to the owner`).toMatch(/auth\.uid\(\)/);
     }
+  });
+
+  it("keeps every reference between user tables within one user", async () => {
+    // Foreign-key checks run without RLS: a key on the id alone accepts another user's row.
+    // Between two tables with a user_id, the key must be (user_id, <ref>) on both sides.
+    const rows = await sql<{ name: string }>(`
+      select con.conrelid::regclass || '.' || con.conname as name
+      from pg_constraint con
+      join pg_attribute own on own.attrelid = con.conrelid and own.attname = 'user_id'
+      join pg_attribute ref on ref.attrelid = con.confrelid and ref.attname = 'user_id'
+      where con.contype = 'f' and con.connamespace = 'public'::regnamespace
+        and con.confrelid::regclass::text not like 'auth.%'
+        and not (own.attnum = any (con.conkey) and ref.attnum = any (con.confkey))
+      order by 1`);
+    expect(rows.map((r) => r.name)).toEqual([]);
   });
 
   it("makes the demo user read-only on every table users can write", async () => {
@@ -152,6 +170,35 @@ describe("RLS audit: the insights schema", () => {
     expect(rows).toEqual([]);
     const all = await sql(`select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'insights'`);
+    expect(all.length, "the audit is not vacuous").toBeGreaterThan(0);
+  });
+});
+
+describe("RLS audit: the assessment schema", () => {
+  // The worker's functions (ADR 0023): only assessment_worker may execute them.
+  it("is not usable by anon, authenticated or public", async () => {
+    const rows = await sql<{ role: string }>(`
+      select r as role from unnest(array['anon', 'authenticated']) r
+      where has_schema_privilege(r, 'assessment', 'usage')
+      union all
+      select 'public' from pg_namespace n, aclexplode(n.nspacl) a
+      where n.nspname = 'assessment' and a.grantee = 0`);
+    expect(rows).toEqual([]);
+  });
+
+  it("lets anon, authenticated and public execute none of its functions", async () => {
+    const rows = await sql<{ name: string }>(`
+      select p.oid::regprocedure::text as name
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'assessment' and (
+        has_function_privilege('anon', p.oid, 'execute')
+        or has_function_privilege('authenticated', p.oid, 'execute')
+        or exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0 and a.privilege_type = 'EXECUTE')
+        or p.proacl is null)
+      order by 1`);
+    expect(rows).toEqual([]);
+    const all = await sql(`select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'assessment'`);
     expect(all.length, "the audit is not vacuous").toBeGreaterThan(0);
   });
 });

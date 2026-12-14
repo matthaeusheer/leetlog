@@ -6,7 +6,7 @@ The idea, in the owner's words: "number of logins, number of customers, money ma
 
 ## Facts found before the panel
 
-- The agent VM already runs Grafana 13.3 (`100.92.170.15:3900`, Tailscale only, anonymous Viewer), VictoriaMetrics (`127.0.0.1:8428`, push via `/api/v1/import/prometheus`) and node-exporter, installed from `agent-vm` (PR #5, still open). Grafana ships the PostgreSQL data source built in. About 4.3 GB RAM is available.
+- The agent VM already runs Grafana 13.3 (`<vm-tailscale-ip>:3900`, Tailscale only, anonymous Viewer), VictoriaMetrics (`127.0.0.1:8428`, push via `/api/v1/import/prometheus`) and node-exporter, installed from `agent-vm` (PR #5, still open). Grafana ships the PostgreSQL data source built in. About 4.3 GB RAM is available.
 - The VM is reachable only through Tailscale: Vercel, Supabase and Stripe **cannot push** to it. Everything the VM shows it must **pull**.
 - The app already has a telemetry seam (`src/lib/telemetry`, spec P-09): typed events `sign_up`, `checkout_started`, `plan_upgraded`, `web_vital`, and `captureError` from `onRequestError`, the error boundaries and the webhook. The provider is a no-op: nothing is collected yet.
 - Out of the box:

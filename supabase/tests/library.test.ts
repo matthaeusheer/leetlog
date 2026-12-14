@@ -12,6 +12,12 @@ import { admin, createUser, type TestUser } from "./helpers";
 const RECALL = "I would use it when the input is sorted and I look for a pair.";
 const WHY = "I keep forgetting the pointer rule.";
 
+/** The current version of a Library item: a copy made now carries it. */
+async function currentVersion(slug: string) {
+  const { data } = await admin.from("library_items").select("version").eq("slug", slug).single();
+  return data?.version as number;
+}
+
 /** A Problem with an Attempt, so the item related to its LeetCode number is unlocked. */
 async function attempted(user: TestUser, leetcodeNumber: number, name = `P${leetcodeNumber}`) {
   const { data } = await admin
@@ -348,7 +354,7 @@ describe("the default knowledge", () => {
       .single();
     expect(template).toMatchObject({
       name: "Hash Map",
-      library_version: 1,
+      library_version: await currentVersion("hash-map"),
       why_note: null,
       touched_at: null,
     });
@@ -525,7 +531,10 @@ describe("older accounts' default copies", () => {
     });
     const a = await linked(plain);
     expect(a.template?.library_item_id).not.toBeNull();
-    expect(a.template).toMatchObject({ library_version: 1, touched_at: null });
+    expect(a.template).toMatchObject({
+      library_version: await currentVersion("hash-map"),
+      touched_at: null,
+    });
     expect(a.pattern?.library_item_id).not.toBeNull();
     const b = await linked(edited);
     expect(b.template?.library_item_id).toBeNull(); // the user changed it: theirs, left alone

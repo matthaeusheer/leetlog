@@ -3,8 +3,13 @@ import { describe, expect, it } from "vitest";
 import { keyIndex, nextIndex, SHOWCASE_QUOTE, SHOWCASE_VIEWS } from "./showcase-data";
 
 describe("showcase", () => {
-  it("shows the Dashboard and the Graph, same aspect ratio so nothing shifts", () => {
-    expect(SHOWCASE_VIEWS.map((view) => view.id)).toEqual(["dashboard", "graph"]);
+  it("shows the Dashboard, Tracker, Graph and Goal, same aspect ratio so nothing shifts", () => {
+    expect(SHOWCASE_VIEWS.map((view) => view.id)).toEqual([
+      "dashboard",
+      "tracker",
+      "graph",
+      "goal",
+    ]);
     const [first, ...rest] = SHOWCASE_VIEWS;
     for (const view of rest) expect(view.width / view.height).toBe(first.width / first.height);
   });
@@ -18,6 +23,13 @@ describe("showcase", () => {
       expect(view.width).toBe(Math.round(Number(viewport?.[1]) * Number(scale?.[1])));
       expect(view.height).toBe(Math.round(Number(viewport?.[2]) * Number(scale?.[1])));
     }
+  });
+
+  it("is 3:2, the ratio the frame's height-capped width (tokens.css) is built on", () => {
+    const tokens = readFileSync("src/styles/tokens.css", "utf8");
+    const ratio = tokens.match(/--container-showcase: calc\(\(100dvh - [\d.]+rem\) \* ([\d.]+)\)/);
+    expect(ratio).toBeTruthy();
+    for (const view of SHOWCASE_VIEWS) expect(view.width / view.height).toBe(Number(ratio?.[1]));
   });
 
   it("wraps around when turning", () => {

@@ -10,8 +10,8 @@ export default function DemoUnavailablePage() {
   return (
     <LandingShell>
       <LandingContainer className="flex flex-col items-start gap-4 py-24">
-        <h1 className="font-semibold text-24 text-gray-12 tracking-tight">Demo unavailable</h1>
-        <p className="max-w-prose text-14 text-gray-11">
+        <h1 className="font-semibold text-24 text-fg tracking-tight">Demo unavailable</h1>
+        <p className="max-w-prose text-14 text-fg-muted">
           The demo is taking a break right now. Please try again in a few minutes, or create a free
           account to start your own log.
         </p>

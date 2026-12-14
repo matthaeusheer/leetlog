@@ -45,7 +45,7 @@ export function NavMenuButton() {
         drawer.trigger.current = event.currentTarget;
         drawer.setOpen(true);
       }}
-      className="-my-2 -ml-3 inline-flex size-tap shrink-0 items-center justify-center rounded-control text-gray-11 transition-colors duration-150 ease-out hover:bg-gray-4 hover:text-gray-12 sm:hidden"
+      className="-my-2 -ml-3 inline-flex size-tap shrink-0 items-center justify-center rounded-control text-fg-muted transition-colors duration-150 ease-out hover:bg-element-hover hover:text-fg sm:hidden"
     >
       <Menu className="size-5" strokeWidth={1.5} />
       {/* After a Get-started banner action; the drawer's item takes over once it is open. */}

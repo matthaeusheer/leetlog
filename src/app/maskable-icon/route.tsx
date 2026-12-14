@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
-import { BRAND, Mark } from "../_brand/mark";
+import { appBrand } from "@/lib/app-brand";
+import { Mark } from "../_brand/mark";
 
 export const dynamic = "force-static";
 
@@ -9,6 +10,7 @@ export const dynamic = "force-static";
  * `icon.tsx`, which would also put it in every page's `<link rel="icon">`.
  */
 export function GET() {
+  const { tile } = appBrand();
   return new ImageResponse(
     <div
       style={{
@@ -17,10 +19,10 @@ export function GET() {
         justifyContent: "center",
         width: "100%",
         height: "100%",
-        background: BRAND.tile,
+        background: tile,
       }}
     >
-      <Mark size={310} bleed />
+      <Mark size={310} bleed tile={tile} />
     </div>,
     { width: 512, height: 512 },
   );

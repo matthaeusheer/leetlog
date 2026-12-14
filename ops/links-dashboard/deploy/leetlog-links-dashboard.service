@@ -9,7 +9,7 @@ Wants=tailscaled.service network-online.target
 [Service]
 Type=exec
 WorkingDirectory=/opt/leetlog-links-dashboard
-Environment=BIND_HOST=100.92.170.15 PORT=3910
+Environment=PORT=3910
 EnvironmentFile=-/opt/leetlog-links-dashboard/.env
 # A throwaway user in the docker group instead of root. Docker socket access is
 # still root-equivalent; this only keeps the compose CLI itself off root.

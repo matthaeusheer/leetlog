@@ -41,4 +41,11 @@ describe("TopicCoverage", () => {
     expect(html).not.toContain("<button");
     expect(html).not.toContain("max-xl:hidden");
   });
+
+  it("has two fills: alone, and with help or imported", () => {
+    const html = render(2);
+    expect(html).toContain("With help or imported");
+    expect(html).not.toContain(">Imported<");
+    expect(html).not.toContain("bg-gray-8");
+  });
 });

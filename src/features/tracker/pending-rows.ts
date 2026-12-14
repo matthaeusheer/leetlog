@@ -62,7 +62,6 @@ function isProblem(value: unknown): value is Problem {
     isNullable(isString)(problem.url) &&
     isNullable(isString)(problem.topic_id) &&
     isNullable(oneOf(DIFFICULTIES))(problem.difficulty) &&
-    isNullable((v): v is boolean => typeof v === "boolean")(problem.solved_before) &&
     isNullable(isNumber)(problem.catalog_position) &&
     isString(problem.created_at) &&
     isString(problem.updated_at)

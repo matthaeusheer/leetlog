@@ -1,13 +1,17 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { HighlighterCore } from "shiki/core";
 import { cn } from "@/lib/cn";
 
 let highlighterPromise: Promise<HighlighterCore> | null = null;
+/** Set once loaded: a block mounted after that is highlighted from its first frame. */
+let loadedHighlighter: HighlighterCore | null = null;
 
 const LANGS = ["python", "typescript", "javascript", "bash", "sql", "json", "java", "cpp", "go"];
+/** Shiki's own plain grammar: nothing to load. */
+const PLAIN = "text";
 
 function getHighlighter() {
   highlighterPromise ??= (async () => {
@@ -15,7 +19,7 @@ function getHighlighter() {
       import("shiki/core"),
       import("shiki/engine/javascript"),
     ]);
-    return createHighlighterCore({
+    const highlighter = await createHighlighterCore({
       themes: [
         import("shiki/themes/github-light-high-contrast.mjs"),
         import("shiki/themes/github-dark-high-contrast.mjs"),
@@ -33,49 +37,75 @@ function getHighlighter() {
       ],
       engine: createJavaScriptRegexEngine(),
     });
+    loadedHighlighter = highlighter;
+    return highlighter;
   })();
   return highlighterPromise;
 }
 
-/** Shiki-highlighted code (dual light/dark theme) with a copy button. */
+/** Loads the highlighter ahead, so code shown once it is ready never flashes plain. */
+export function preloadHighlighter(): Promise<unknown> {
+  return getHighlighter();
+}
+
+function highlight(highlighter: HighlighterCore, code: string, language: string): string {
+  const lang = language === PLAIN || LANGS.includes(language) ? language : "python";
+  return highlighter.codeToHtml(code, {
+    lang,
+    themes: { light: "github-light-high-contrast", dark: "github-dark-high-contrast" },
+    defaultColor: "light",
+  });
+}
+
+/**
+ * Shiki-highlighted code (dual light/dark theme) with a copy button. `language`: a grammar, or
+ * `text` for none. `lineNumbers`: numbered in a gutter that selecting and copying leave out.
+ */
 export function CodeBlock({
   code,
   language = "python",
   title,
+  lineNumbers = false,
   className,
 }: {
   code: string;
   language?: string;
   title?: string;
+  lineNumbers?: boolean;
   className?: string;
 }) {
-  const [html, setHtml] = useState<string | null>(null);
+  const [html, setHtml] = useState<string | null>(() =>
+    loadedHighlighter ? highlight(loadedHighlighter, code, language) : null,
+  );
   const [copied, setCopied] = useState(false);
+  // What `html` shows, so a block highlighted at its first frame is not highlighted twice.
+  const shown = useRef(html === null ? null : `${language}\n${code}`);
 
   useEffect(() => {
+    const key = `${language}\n${code}`;
+    if (shown.current === key) return;
     let cancelled = false;
-    const lang = LANGS.includes(language) ? language : "python";
     getHighlighter().then((highlighter) => {
       if (cancelled) return;
-      setHtml(
-        highlighter.codeToHtml(code, {
-          lang,
-          themes: { light: "github-light-high-contrast", dark: "github-dark-high-contrast" },
-          defaultColor: "light",
-        }),
-      );
+      shown.current = key;
+      setHtml(highlight(highlighter, code, language));
     });
     return () => {
       cancelled = true;
     };
   }, [code, language]);
 
+  const lines = code.split("\n");
+  const body = cn("code-block overflow-x-auto font-mono text-13", lineNumbers && "line-numbers");
+  // The gutter is as wide as the last line's number.
+  const gutter = lineNumbers
+    ? ({ "--gutter": `${String(lines.length).length}ch` } as React.CSSProperties)
+    : undefined;
+
   return (
-    <figure
-      className={cn("overflow-hidden rounded-card border border-gray-6 bg-gray-2", className)}
-    >
-      <figcaption className="flex h-8 items-center justify-between gap-2 border-gray-6 border-b pr-1 pl-3">
-        <span className="truncate font-medium text-12 text-gray-11">{title ?? language}</span>
+    <figure className={cn("overflow-hidden rounded-card border border-line bg-surface", className)}>
+      <figcaption className="flex h-8 items-center justify-between gap-2 border-line border-b pr-1 pl-3">
+        <span className="truncate font-medium text-12 text-fg-muted">{title ?? language}</span>
         <button
           type="button"
           onClick={async () => {
@@ -83,7 +113,7 @@ export function CodeBlock({
             setCopied(true);
             setTimeout(() => setCopied(false), 1200);
           }}
-          className="inline-flex h-6 items-center gap-1 rounded-control px-2 text-12 text-gray-11 hover:bg-gray-4 hover:text-gray-12"
+          className="inline-flex h-6 items-center gap-1 rounded-control px-2 text-12 text-fg-muted hover:bg-element-hover hover:text-fg"
           aria-label={copied ? "Copied" : "Copy code"}
         >
           {copied ? (
@@ -96,13 +126,23 @@ export function CodeBlock({
       </figcaption>
       {html ? (
         <div
-          className="code-block overflow-x-auto font-mono text-13"
+          className={body}
+          style={gutter}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: Shiki output is escaped HTML
           dangerouslySetInnerHTML={{ __html: html }}
         />
       ) : (
-        <pre className="code-block overflow-x-auto font-mono text-13">
-          <code>{code}</code>
+        <pre className={body} style={gutter}>
+          <code>
+            {/* Lines as Shiki writes them, so the numbers already stand where they stay. */}
+            {lines.map((line, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a line has no identity but its place
+              <Fragment key={index}>
+                {index > 0 ? "\n" : null}
+                <span className="line">{line}</span>
+              </Fragment>
+            ))}
+          </code>
         </pre>
       )}
     </figure>

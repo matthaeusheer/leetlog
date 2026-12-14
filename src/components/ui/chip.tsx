@@ -25,7 +25,7 @@ export function Chip({
         "inline-flex h-5 max-w-full items-center gap-1 truncate whitespace-nowrap text-12",
         appearance === "chip" && "tint-chip rounded-chip px-2 font-medium",
         appearance === "text" && "tint-text font-medium",
-        appearance === "dot" && "text-gray-12",
+        appearance === "dot" && "text-fg",
         className,
       )}
       {...props}

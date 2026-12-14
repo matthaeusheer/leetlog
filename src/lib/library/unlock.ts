@@ -67,7 +67,7 @@ export function adoptionsLeft(
   const recent = adoptedAt
     .map((time) => new Date(time).getTime())
     .filter((time) => time > since)
-    .sort((a, b) => a - b);
+    .sort((earlier, later) => earlier - later);
   const left = Math.max(0, ADOPT_LIMIT - recent.length);
   // The oldest of the counted ones leaves the window first; it frees a slot once the limit is hit.
   const freeAt =

@@ -4,7 +4,7 @@ Status: ready for tickets. Source of decisions: [`demo-mode-decisions.md`](demo-
 
 ## Problem
 
-A visitor to leetlog.io cannot judge the product without signing up, and sign-up is gated (private beta, Google OAuth). The landing page only shows static screenshots. We want visitors to click through the real app, with realistic data, before creating an account, without any risk to real users' data and without building a parallel data layer.
+A visitor to leetlog.dev cannot judge the product without signing up, and sign-up is gated (private beta, Google OAuth). The landing page only shows static screenshots. We want visitors to click through the real app, with realistic data, before creating an account, without any risk to real users' data and without building a parallel data layer.
 
 ## Goals
 
@@ -75,9 +75,8 @@ One rule: hide account, billing and destructive affordances; disable editing wit
 - `supabase/demo-seed.sql` defines `reset_demo()`: in one transaction, delete the demo user's rows and reinsert about 30 hand-curated Problems across topics, with multiple Attempts, reflections, 3-4 templates, patterns and links for a dense graph. Never the owner's data and not the dev personas.
 - Dates are relative to `current_date`. Due items sit at `current_date - 1`, `+0` and `+3` and Attempts are spread over the past weeks, so any viewer timezone within a day still sees a believable dashboard.
 - The demo user's id never changes, so cached tokens survive a reset.
-- Re-applied nightly by a GitHub Action modelled on `export.yml` (`SUPABASE_DB_URL`) at a quiet hour, and on each deploy.
+- Re-applied nightly by a GitHub Action (`demo-reset.yml`, `SUPABASE_DB_URL`) at a quiet hour, and on each deploy.
 - Same Supabase project in production. `scripts/seed-demo.sh` (not a migration) creates the auth user with the random env password and runs `reset_demo()`; `scripts/seed-local.sh` also runs the demo seed locally. `seed.sql` stays dev-only.
-- The nightly `export.yml` excludes the demo user (`where user_id <> <demo id>` or a join on `profiles.is_demo`).
 - Callable functions: only `search`, `dashboard_stats` and `due_items` are executable by `authenticated`, and they only read.
 
 ### Cache and indexing (Q14, Q17)
@@ -131,7 +130,7 @@ Also: unit tests for `getViewer()` precedence and the demo-client cache (expiry,
 | `DEMO_ENABLED` | server env | Off by default. `/demo` returns 404 and the landing button is hidden when off. |
 | `DEMO_USER_EMAIL` | server env | Added to `.env.example`. |
 | `DEMO_USER_PASSWORD` | server env | Added to `.env.example`. Random in production. Never `NEXT_PUBLIC_`. |
-| `SUPABASE_DB_URL` | GitHub secret | Already used by `export.yml`; reused for the nightly reset. |
+| `SUPABASE_DB_URL` | GitHub secret | Used by the nightly reset. |
 
 Steps:
 

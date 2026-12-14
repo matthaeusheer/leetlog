@@ -88,6 +88,17 @@ describe("checkEnv", () => {
     expect(level(checkEnv(good, "production"), "allowlist")).toBe("pass");
   });
 
+  it("warns on production without the Google client id (Google's dialog then names Supabase)", () => {
+    const id = "google-client-id";
+    expect(level(checkEnv(good, "production"), id)).toBe("warn");
+    expect(level(checkEnv(good, "test"), id)).toBe("pass");
+    const withId = (value: string) => ({ ...good, NEXT_PUBLIC_GOOGLE_CLIENT_ID: value });
+    expect(level(checkEnv(withId("123-abc.apps.googleusercontent.com"), "production"), id)).toBe(
+      "pass",
+    );
+    expect(level(checkEnv(withId("GOCSPX-secret"), "production"), id)).toBe("fail");
+  });
+
   it("fails when ADMIN_EMAILS is set without PERSONA_PASSWORD", () => {
     expect(failed(checkEnv({ ...good, ADMIN_EMAILS: "a@b.c" }, "production"))).toContain(
       "persona-switcher",

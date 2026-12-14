@@ -4,9 +4,9 @@
  * the idea rather than the code. Generic per outcome, plus a few per topic.
  * Each string is used at most once per profile.
  */
-import type { SolveStatus } from "../../../src/lib/enums";
+import type { LoggedSolveStatus } from "../../../src/lib/enums";
 
-export const REFLECTIONS: Record<SolveStatus | "repeat", string[]> = {
+export const REFLECTIONS: Record<LoggedSolveStatus | "repeat", string[]> = {
   Yes: [
     "Clean on the first pass. Wrote the brute force in my head, saw the cost, fixed it.",
     "Knew the pattern as soon as I read the constraints.",

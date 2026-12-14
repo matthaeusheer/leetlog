@@ -2,7 +2,7 @@ import type * as React from "react";
 import { cn } from "@/lib/cn";
 
 export const fieldClass =
-  "w-full rounded-control border border-gray-6 bg-gray-1 px-3 text-16 text-gray-12 transition-colors duration-150 ease-out placeholder:text-gray-9 hover:border-gray-7 focus:border-accent focus:outline-none focus-visible:outline-none disabled:opacity-50 sm:text-14";
+  "w-full rounded-control border border-line bg-canvas px-3 text-16 text-fg transition-colors duration-150 ease-out placeholder:text-fg-faint hover:border-line-strong focus:border-accent focus:outline-none focus-visible:outline-none disabled:opacity-50 sm:text-14";
 
 export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(fieldClass, "h-8", className)} {...props} />;
@@ -43,5 +43,5 @@ export function Textarea({ className, tabIndents, mono, onKeyDown, ...props }: T
 
 export function Label({ className, ...props }: React.ComponentProps<"label">) {
   // biome-ignore lint/a11y/noLabelWithoutControl: generic primitive; callers pass htmlFor or nest the control
-  return <label className={cn("font-medium text-12 text-gray-11", className)} {...props} />;
+  return <label className={cn("font-medium text-12 text-fg-muted", className)} {...props} />;
 }

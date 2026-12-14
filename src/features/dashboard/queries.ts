@@ -7,10 +7,12 @@ import type { DailyCount } from "@/lib/stats";
 import { readAllPages } from "@/lib/supabase/pages";
 import type { ServerClient } from "@/lib/supabase/server";
 import { type Tint, toTint } from "@/lib/tints";
+import { foldImported } from "./with-help";
 
 export type SolvedByDifficulty = {
   difficulty: Difficulty;
   clean: number;
+  /** Solved with hints or a solution, or Imported (solved on the site, how is unknown). */
   assisted: number;
   total: number;
 };
@@ -20,6 +22,7 @@ export type TopicCoverage = {
   hue: Tint;
   position: number;
   clean: number;
+  /** Solved with help, or Imported. */
   assisted: number;
   total: number;
 };
@@ -47,7 +50,8 @@ export type RecentAttempt = {
 export async function loadDashboard(supabase: ServerClient, today: string) {
   const [stats, due, recent, timings, problemCount] = await Promise.all([
     supabase.rpc("dashboard_stats"),
-    supabase.rpc("due_items", { today }),
+    // Every redo date, upcoming ones too: `due_items` lists those on or before `today`.
+    supabase.rpc("due_items", { today: "infinity" }),
     supabase
       .from("attempts")
       .select(
@@ -77,8 +81,8 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
 
   const raw = stats.data as {
     daily: DailyCount[];
-    solved: SolvedByDifficulty[];
-    topics: (Omit<TopicCoverage, "hue"> & { hue: number | null })[];
+    solved: (SolvedByDifficulty & { imported: number })[];
+    topics: (Omit<TopicCoverage, "hue"> & { hue: number | null; imported: number })[];
     total_attempts: number;
     catalog: boolean;
     goal?: string;
@@ -87,10 +91,10 @@ export async function loadDashboard(supabase: ServerClient, today: string) {
 
   return {
     daily: raw.daily,
-    solved: applyGoalTotals(raw.solved, goal),
+    solved: applyGoalTotals(raw.solved.map(foldImported), goal),
     goal,
     topics: applyTopicTotals(
-      raw.topics.map((topic) => ({ ...topic, hue: toTint(topic.hue) })),
+      raw.topics.map((topic) => ({ ...foldImported(topic), hue: toTint(topic.hue) })),
       goal,
     ),
     totalAttempts: raw.total_attempts,

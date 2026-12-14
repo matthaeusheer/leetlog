@@ -20,7 +20,7 @@ export const DEV_PERSONAS = [
     email: "peter@leetlog.test",
     plan: "Pro",
     problems: 38,
-    displayName: "Peter Pro",
+    displayName: "Peter",
   },
   {
     name: "Lulu Lifetime",

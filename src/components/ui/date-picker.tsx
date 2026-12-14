@@ -34,6 +34,8 @@ type DatePickerProps = {
   format?: (iso: string) => string;
   /** Visible but not editable (read-only demo). */
   disabled?: boolean;
+  /** The trigger's tooltip, e.g. the whole date when `format` shortens it. */
+  title?: string;
 };
 
 /** Compact date picker. Values are ISO `YYYY-MM-DD` strings; display is `DD.MM.YYYY`. */
@@ -50,6 +52,7 @@ export function DatePicker({
   cell,
   format = formatDate,
   disabled = false,
+  title,
 }: DatePickerProps) {
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -57,11 +60,7 @@ export function DatePicker({
     setOpenState(next);
     onOpenChange?.(next);
   };
-  const initial = parseIsoDate(value ?? todayIso());
-  const [view, setView] = useState({
-    year: initial.getUTCFullYear(),
-    month: initial.getUTCMonth(),
-  });
+  const [view, setView] = useState(() => calendarViewOf(value));
   const today = todayIso();
   const isDue = dueHighlight && value !== null && value <= today;
 
@@ -69,10 +68,7 @@ export function DatePicker({
     <Popover
       open={open}
       onOpenChange={(next) => {
-        if (next) {
-          const date = parseIsoDate(value ?? todayIso());
-          setView({ year: date.getUTCFullYear(), month: date.getUTCMonth() });
-        }
+        if (next) setView(calendarViewOf(value));
         setOpen(next);
       }}
     >
@@ -80,14 +76,14 @@ export function DatePicker({
         data-cell={cell}
         disabled={disabled}
         aria-disabled={disabled || undefined}
-        title={disabled ? DEMO_DISABLED_HINT : undefined}
+        title={disabled ? DEMO_DISABLED_HINT : title}
         className={cn(
           disabled && "cursor-not-allowed",
           "flex min-w-0 items-center text-left text-13 tabular-nums outline-none",
           variant === "field" &&
-            "h-8 w-full rounded-control border border-gray-6 bg-gray-1 px-2 hover:border-gray-7 focus-visible:border-accent",
+            "h-8 w-full rounded-control border border-line bg-canvas px-2 hover:border-line-strong focus-visible:border-accent",
           variant === "cell" && "h-full w-full px-2",
-          value ? "text-gray-12" : "text-gray-9",
+          value ? "text-fg" : "text-fg-faint",
           isDue && "font-medium text-warning",
           className,
         )}
@@ -96,93 +92,115 @@ export function DatePicker({
         {value ? format(value) : placeholder}
       </PopoverTrigger>
       <PopoverContent className="w-popover p-2">
-        <div className="flex items-center justify-between pb-2">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Previous month"
-            onClick={() =>
-              setView(({ year, month }) =>
-                month === 0 ? { year: year - 1, month: 11 } : { year, month: month - 1 },
-              )
-            }
-          >
-            <ChevronLeft strokeWidth={1.5} />
-          </Button>
-          <span className="font-medium text-13">
-            {new Date(Date.UTC(view.year, view.month, 1)).toLocaleDateString("en-GB", {
-              month: "long",
-              year: "numeric",
-              timeZone: "UTC",
-            })}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Next month"
-            onClick={() =>
-              setView(({ year, month }) =>
-                month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 },
-              )
-            }
-          >
-            <ChevronRight strokeWidth={1.5} />
-          </Button>
-        </div>
-        <div className="grid grid-cols-7 gap-px text-center">
-          {WEEKDAYS.map((day) => (
-            <span key={day} className="py-1 text-12 text-gray-10">
-              {day}
-            </span>
-          ))}
-          {monthGrid(view.year, view.month).map((date) => {
-            const iso = toIsoDate(date);
-            const inMonth = date.getUTCMonth() === view.month;
-            return (
-              <button
-                key={iso}
-                type="button"
-                onClick={() => {
-                  onChange(iso);
-                  setOpen(false);
-                }}
-                className={cn(
-                  "h-8 rounded-control text-13 tabular-nums hover:bg-gray-4",
-                  inMonth ? "text-gray-12" : "text-gray-9",
-                  iso === today && "font-semibold text-accent-text",
-                  iso === value && "bg-accent text-accent-contrast hover:bg-accent",
-                )}
-              >
-                {date.getUTCDate()}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex justify-between pt-2">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              onChange(today);
-              setOpen(false);
-            }}
-          >
-            Today
-          </Button>
-          {value ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                onChange(null);
-                setOpen(false);
-              }}
-            >
-              Clear
-            </Button>
-          ) : null}
-        </div>
+        <Calendar
+          value={value}
+          view={view}
+          onView={setView}
+          onPick={(next) => {
+            onChange(next);
+            setOpen(false);
+          }}
+        />
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** The month a Calendar shows. */
+export type CalendarView = { year: number; month: number };
+
+export const calendarViewOf = (value: string | null): CalendarView => {
+  const date = parseIsoDate(value ?? todayIso());
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() };
+};
+
+/**
+ * The month grid with Today and Clear: the DatePicker's popover, or inline where a popover has no
+ * room (the Extension's Log panel). `onPick`: a day, Today, or null for Clear.
+ */
+export function Calendar({
+  value,
+  view,
+  onView,
+  onPick,
+}: {
+  value: string | null;
+  view: CalendarView;
+  onView: (update: (view: CalendarView) => CalendarView) => void;
+  onPick: (value: string | null) => void;
+}) {
+  const today = todayIso();
+  return (
+    <>
+      <div className="flex items-center justify-between pb-2">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Previous month"
+          onClick={() =>
+            onView(({ year, month }) =>
+              month === 0 ? { year: year - 1, month: 11 } : { year, month: month - 1 },
+            )
+          }
+        >
+          <ChevronLeft strokeWidth={1.5} />
+        </Button>
+        <span className="font-medium text-13">
+          {new Date(Date.UTC(view.year, view.month, 1)).toLocaleDateString("en-GB", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          })}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Next month"
+          onClick={() =>
+            onView(({ year, month }) =>
+              month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 },
+            )
+          }
+        >
+          <ChevronRight strokeWidth={1.5} />
+        </Button>
+      </div>
+      <div className="grid grid-cols-7 gap-px text-center">
+        {WEEKDAYS.map((day) => (
+          <span key={day} className="py-1 text-12 text-fg-subtle">
+            {day}
+          </span>
+        ))}
+        {monthGrid(view.year, view.month).map((date) => {
+          const iso = toIsoDate(date);
+          const inMonth = date.getUTCMonth() === view.month;
+          return (
+            <button
+              key={iso}
+              type="button"
+              onClick={() => onPick(iso)}
+              className={cn(
+                "h-8 rounded-control text-13 tabular-nums hover:bg-element-hover",
+                inMonth ? "text-fg" : "text-fg-faint",
+                iso === today && "font-semibold text-accent-text",
+                iso === value && "bg-accent text-accent-contrast hover:bg-accent",
+              )}
+            >
+              {date.getUTCDate()}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex justify-between pt-2">
+        <Button size="sm" variant="ghost" onClick={() => onPick(today)}>
+          Today
+        </Button>
+        {value ? (
+          <Button size="sm" variant="ghost" onClick={() => onPick(null)}>
+            Clear
+          </Button>
+        ) : null}
+      </div>
+    </>
   );
 }

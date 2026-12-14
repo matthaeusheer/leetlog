@@ -14,6 +14,10 @@ if (!url || !publishableKey || !secretKey) {
 }
 
 export const admin = createClient<Database>(url, secretKey, { auth: { persistSession: false } });
+/** Signed out: what any visitor's browser can do with the publishable key. */
+export const anon = createClient<Database>(url, publishableKey, {
+  auth: { persistSession: false },
+});
 export const password = "test-password-123";
 const createdUserIds: string[] = [];
 

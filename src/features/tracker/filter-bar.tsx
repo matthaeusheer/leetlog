@@ -14,22 +14,16 @@ import {
   SOLVE_STATUSES,
   solveTint,
 } from "@/lib/enums";
-import {
-  type BeforeFilter,
-  EMPTY_FILTERS,
-  type SolvedFilter,
-  type TrackerFilters,
-} from "./grouping";
+import { EMPTY_FILTERS, type SolvedFilter, type TrackerFilters } from "./grouping";
 
 export const SEARCH_LABEL = "Search problems";
 
-export type FilterField = "topics" | "difficulties" | "solved" | "solvedBefore" | "date";
+export type FilterField = "topics" | "difficulties" | "solved" | "date";
 
 export const FILTER_LABELS: Record<FilterField, string> = {
   topics: "Topic",
   difficulties: "Difficulty",
   solved: "Solved?",
-  solvedBefore: "Solved before?",
   date: "Date",
 };
 
@@ -41,11 +35,6 @@ const DIFFICULTY_OPTIONS: ChipOption<Difficulty>[] = DIFFICULTIES.map((value) =>
 const SOLVED_OPTIONS: ChipOption<SolvedFilter>[] = [
   ...SOLVE_STATUSES.map((value) => ({ value, label: value, tint: solveTint[value] })),
   { value: "none", label: "Not set", tint: null },
-];
-const BEFORE_OPTIONS: ChipOption<BeforeFilter>[] = [
-  { value: "yes", label: "Yes", tint: null },
-  { value: "no", label: "No", tint: null },
-  { value: "unset", label: "Not set", tint: null },
 ];
 
 export function isFieldActive(filters: TrackerFilters, field: FilterField) {
@@ -81,7 +70,7 @@ export function FilterBar({
   focusSearchOnOpen,
   sortControl,
 }: Props) {
-  const toggle = <K extends "topics" | "difficulties" | "solved" | "solvedBefore">(
+  const toggle = <K extends "topics" | "difficulties" | "solved">(
     key: K,
     value: TrackerFilters[K][number],
   ) => {
@@ -108,9 +97,7 @@ export function FilterBar({
         ? topicOptions
         : field === "difficulties"
           ? DIFFICULTY_OPTIONS
-          : field === "solved"
-            ? SOLVED_OPTIONS
-            : BEFORE_OPTIONS;
+          : SOLVED_OPTIONS;
     const values = filters[field] as string[];
     if (!values.length) return "…";
     const labels = values.map(
@@ -148,15 +135,6 @@ export function FilterBar({
             onToggle={(value) => toggle("solved", value)}
           />
         );
-      case "solvedBefore":
-        return (
-          <MultiSelectList
-            options={BEFORE_OPTIONS}
-            selected={filters.solvedBefore}
-            appearance="text"
-            onToggle={(value) => toggle("solvedBefore", value)}
-          />
-        );
       case "date": {
         const today = todayIso();
         const presets = [
@@ -176,21 +154,21 @@ export function FilterBar({
                   onEditingChange(null);
                 }}
                 className={cn(
-                  "flex h-8 items-center rounded-control px-2 text-left text-13 hover:bg-gray-4",
-                  filters.from === preset.from && !filters.to && "bg-gray-4",
+                  "flex h-8 items-center rounded-control px-2 text-left text-13 hover:bg-element-hover",
+                  filters.from === preset.from && !filters.to && "bg-element-hover",
                 )}
               >
                 {preset.label}
               </button>
             ))}
-            <div className="flex items-center gap-1 border-gray-6 border-t px-1 pt-2 pb-1">
+            <div className="flex items-center gap-1 border-line border-t px-1 pt-2 pb-1">
               <DatePicker
                 ariaLabel="From"
                 placeholder="From"
                 value={filters.from}
                 onChange={(value) => onChange({ ...filters, from: value })}
               />
-              <span className="text-gray-9">–</span>
+              <span className="text-fg-faint">–</span>
               <DatePicker
                 ariaLabel="To"
                 placeholder="To"

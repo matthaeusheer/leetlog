@@ -9,7 +9,7 @@ Skeptic (S) and product owner/architect (A), played by one agent: no human was a
 3. **S:** The origin is computed in `layout.tsx` (`siteUrl()`); the sitemap needs it too. Duplicate it?
    **A:** No. Move it to `src/lib/seo/site.ts` and import it in the layout (a 1-line import swap, the only layout change besides the Twitter card default). P-04 does not edit the layout, so conflicts stay tiny.
 4. **S:** `VERCEL_URL` is a per-deployment hostname. A sitemap or canonical built from it points search engines at `xyz-abc.vercel.app`.
-   **A:** Real risk on production if `NEXT_PUBLIC_SITE_URL` is unset. Keep the fallback chain (already used for OG) but document in the PR that `NEXT_PUBLIC_SITE_URL=https://leetlog.io` must be set in Vercel Production. Preview deployments get `noindex` via the same chain being non-production? Out of scope; Vercel already sends `X-Robots-Tag: noindex` on preview URLs.
+   **A:** Real risk on production if `NEXT_PUBLIC_SITE_URL` is unset. Keep the fallback chain (already used for OG) but document in the PR that `NEXT_PUBLIC_SITE_URL=https://leetlog.dev` must be set in Vercel Production. Preview deployments get `noindex` via the same chain being non-production? Out of scope; Vercel already sends `X-Robots-Tag: noindex` on preview URLs.
 5. **S:** `/login` is in the package's robots "allow" list and also "noindex". Contradiction?
    **A:** Intentional and the correct pairing: crawlers must be allowed to fetch the page to see the `noindex`. A robots.txt block would let it be indexed by link alone. `/login` stays out of the sitemap.
 6. **S:** Why allow-list in robots (`Disallow: /` plus `Allow` for four paths) instead of listing the app routes?

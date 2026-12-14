@@ -8,7 +8,7 @@ import { CodeBlock } from "./code-block";
 /** GitHub-flavoured Markdown with Shiki code blocks, styled on the tokens. */
 export function Markdown({ children, className }: { children: string; className?: string }) {
   return (
-    <div className={cn("markdown text-14 text-gray-12", className)}>
+    <div className={cn("markdown text-14 text-fg", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -20,7 +20,7 @@ export function Markdown({ children, className }: { children: string; className?
               return <CodeBlock code={text.replace(/\n$/, "")} language={match?.[1] ?? "python"} />;
             }
             return (
-              <code className="rounded-chip bg-gray-3 px-1 font-mono text-13">{codeChildren}</code>
+              <code className="rounded-chip bg-element px-1 font-mono text-13">{codeChildren}</code>
             );
           },
           a: ({ href, children: linkChildren }) => (

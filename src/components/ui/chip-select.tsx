@@ -15,6 +15,7 @@ import {
   CommandList,
 } from "./command";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { CLEAR_VALUE, chipFilter, typeAheadKey } from "./type-ahead";
 
 export type ChipOption<V extends string = string> = { value: V; label: string; tint: Tint };
 
@@ -41,7 +42,8 @@ type ChipSelectProps<V extends string> = {
 
 /**
  * Searchable popover of colored chips with a check on the selected one,
- * modelled on the Google Sheets dropdown chip.
+ * modelled on the Google Sheets dropdown chip. A letter typed on the focused trigger opens it
+ * with that letter searched, so `y` + Enter picks Yes.
  */
 export function ChipSelect<V extends string>({
   value,
@@ -60,51 +62,66 @@ export function ChipSelect<V extends string>({
   disabledHint = DEMO_DISABLED_HINT,
 }: ChipSelectProps<V>) {
   const [openState, setOpenState] = useState(false);
+  const [search, setSearch] = useState("");
   const open = openProp ?? openState;
-  const setOpen = (next: boolean) => {
+  const setOpen = (next: boolean, typed = "") => {
+    setSearch(typed);
     setOpenState(next);
     onOpenChange?.(next);
   };
   const selected = options.find((option) => option.value === value) ?? null;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => setOpen(next)}>
       <PopoverTrigger
         data-cell={cell}
         disabled={disabled}
         aria-disabled={disabled || undefined}
         title={disabled ? disabledHint : undefined}
+        onKeyDown={(event) => {
+          const typed = typeAheadKey(event);
+          if (disabled || open || typed === null) return;
+          // Not also a shortcut of the page (`g` + key).
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(true, typed);
+        }}
         className={cn(
           disabled && "cursor-not-allowed",
           "group flex min-w-0 items-center gap-1 text-left outline-none",
           variant === "field" &&
-            "h-8 w-full rounded-control border border-gray-6 bg-gray-1 px-2 hover:border-gray-7 focus-visible:border-accent",
+            "h-8 w-full rounded-control border border-line bg-canvas px-2 hover:border-line-strong focus-visible:border-accent",
           variant === "cell" && "relative h-full w-full px-2",
           className,
         )}
       >
         {ariaLabel ? <span className="sr-only">{ariaLabel}: </span> : null}
         {selected ? (
-          <Chip tint={selected.tint} appearance={appearance}>
+          <Chip
+            tint={selected.tint}
+            appearance={appearance}
+            // Compact in a table cell: the Topic column fits "Arrays & Hashing".
+            className={variant === "cell" && appearance === "chip" ? "px-1" : undefined}
+          >
             {selected.label}
           </Chip>
         ) : (
-          <span className="truncate text-13 text-gray-9">{placeholder}</span>
+          <span className="truncate text-13 text-fg-faint">{placeholder}</span>
         )}
         <ChevronDown
           className={cn(
-            "ml-auto size-4 shrink-0 text-gray-9",
+            "ml-auto size-4 shrink-0 text-fg-faint",
             disabled && "hidden",
             // In table cells the chevron overlays the value, so it costs no width.
             variant === "cell" &&
-              "absolute right-1 rounded-chip bg-gray-2 opacity-0 group-hover:opacity-100",
+              "absolute right-1 rounded-chip bg-surface opacity-0 group-hover:opacity-100",
           )}
           strokeWidth={1.5}
         />
       </PopoverTrigger>
       <PopoverContent className="w-popover p-0" onOpenAutoFocus={(event) => event.preventDefault()}>
-        <Command loop>
-          <CommandInput placeholder="Search" autoFocus />
+        <Command loop filter={chipFilter}>
+          <CommandInput placeholder="Search" autoFocus value={search} onValueChange={setSearch} />
           <CommandList>
             <CommandEmpty>No match</CommandEmpty>
             <CommandGroup>
@@ -121,20 +138,20 @@ export function ChipSelect<V extends string>({
                     {option.label}
                   </Chip>
                   {option.value === value ? (
-                    <Check className="ml-auto text-gray-12" strokeWidth={1.5} />
+                    <Check className="ml-auto text-fg" strokeWidth={1.5} />
                   ) : null}
                 </CommandItem>
               ))}
               {clearable && value !== null ? (
                 <CommandItem
-                  value="__clear"
+                  value={CLEAR_VALUE}
                   keywords={["clear", "none"]}
                   onSelect={() => {
                     onChange(null);
                     setOpen(false);
                   }}
                 >
-                  <span className="text-gray-11">Clear</span>
+                  <span className="text-fg-muted">Clear</span>
                 </CommandItem>
               ) : null}
             </CommandGroup>

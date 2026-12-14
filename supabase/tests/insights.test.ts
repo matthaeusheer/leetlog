@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { admin, createUser } from "./helpers";
+import { admin, anon, createUser } from "./helpers";
 
 // The `insights` schema (ADR 0013): Grafana's login role, a member of
 // insights_reader, may read the views and nothing else. The API roles get nothing.
@@ -223,6 +223,70 @@ describe("insights.payments", () => {
       );
     } finally {
       await asPostgres(`delete from public.payments where stripe_object_id = '${tag}'`);
+    }
+  });
+});
+
+describe("insights.price_feedback", () => {
+  it("exposes no ids: time, Plan, price, sender kind and note", async () => {
+    const rows = await asPostgres<{ column_name: string }>(`
+      select column_name from information_schema.columns
+      where table_schema = 'insights' and table_name = 'price_feedback' order by ordinal_position`);
+    expect(rows.map((r) => r.column_name)).toEqual([
+      "created_at",
+      "plan",
+      "price_cents",
+      "viewer",
+      "note",
+    ]);
+  });
+
+  it("shows what the service role wrote, while the table stays closed to the reader", async () => {
+    const tag = `dbtest ${randomBytes(4).toString("hex")}`;
+    const { error } = await admin
+      .from("price_feedback")
+      .insert({ plan: "lifetime", price_cents: 4000, viewer: "visitor", note: tag });
+    expect(error).toBeNull();
+    try {
+      const { rows } = await reader.query(
+        "select plan, price_cents, viewer from insights.price_feedback where note = $1",
+        [tag],
+      );
+      expect(rows).toEqual([{ plan: "lifetime", price_cents: 4000, viewer: "visitor" }]);
+      expect(await readerError("select 1 from public.price_feedback limit 1")).toMatch(
+        /permission denied/,
+      );
+    } finally {
+      await asPostgres(`delete from public.price_feedback where note = '${tag}'`);
+    }
+  });
+
+  it.each([
+    ["an unknown Plan", { plan: "free", price_cents: 100, viewer: "visitor" }],
+    ["a negative price", { plan: "pro", price_cents: -1, viewer: "visitor" }],
+    ["a price over $1,000", { plan: "pro", price_cents: 100_001, viewer: "visitor" }],
+    ["an unknown sender kind", { plan: "pro", price_cents: 100, viewer: "admin" }],
+    [
+      "a note over 500 characters",
+      { plan: "pro", price_cents: 100, viewer: "free", note: "x".repeat(501) },
+    ],
+    ["an empty note", { plan: "pro", price_cents: 100, viewer: "free", note: "" }],
+  ])("the table rejects %s", async (_label, row) => {
+    const { error } = await admin.from("price_feedback").insert(row);
+    expect(error).not.toBeNull();
+  });
+
+  it("the table is closed to visitors and signed-in users: no read, no insert", async () => {
+    const user = await createUser();
+    const row = { plan: "pro", price_cents: 100, viewer: "visitor" };
+    for (const [who, client] of [
+      ["anon", anon],
+      ["authenticated", user.client],
+    ] as const) {
+      const read = await client.from("price_feedback").select("*");
+      expect(read.error, `${who} read`).not.toBeNull();
+      const write = await client.from("price_feedback").insert(row);
+      expect(write.error, `${who} insert`).not.toBeNull();
     }
   });
 });

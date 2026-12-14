@@ -34,7 +34,7 @@ export async function renderOgCard() {
       >
         {SLOGAN}
       </div>
-      <div style={{ display: "flex", fontSize: 32, color: BRAND.muted }}>leetlog.io</div>
+      <div style={{ display: "flex", fontSize: 32, color: BRAND.muted }}>leetlog.dev</div>
     </div>,
     { width: 1200, height: 630, fonts },
   );

@@ -164,6 +164,25 @@ describe("reset_demo()", () => {
     expect(count).toBeGreaterThanOrEqual(5);
   });
 
+  it("seeds Submissions on recent Attempts, none in the future, in order within their Attempt's day", async () => {
+    const user = await demoUser();
+    await reset(user.id);
+    const rows = await sql<{ attempt: string; at: Date; future: boolean }>(
+      `select s.attempt_id as attempt, s.submitted_at as at, s.submitted_at > now() as future
+         from public.submissions s join public.attempts a on a.id = s.attempt_id
+        where s.user_id = $1 order by s.attempt_id, s.external_id`,
+      [user.id],
+    );
+    expect(rows.length).toBeGreaterThanOrEqual(10);
+    expect(rows.filter((r) => r.future)).toEqual([]);
+    // LeetCode ids grow with time, so ordered by id the times must ascend too.
+    for (let i = 1; i < rows.length; i++) {
+      const [prev, row] = [rows[i - 1], rows[i]];
+      if (prev?.attempt === row?.attempt)
+        expect(row?.at.getTime()).toBeGreaterThan(prev?.at.getTime() ?? 0);
+    }
+  });
+
   it("leaves other users' data alone", async () => {
     const demo = await demoUser();
     const other = await createUser();

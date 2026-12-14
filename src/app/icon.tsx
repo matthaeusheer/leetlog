@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { appBrand } from "@/lib/app-brand";
 import { Mark } from "./_brand/mark";
 
 export const contentType = "image/png";
@@ -20,7 +21,7 @@ export default async function Icon({ id }: { id: Promise<string> }) {
   const px = which === "192" ? 192 : 512;
   return new ImageResponse(
     <div style={{ display: "flex", width: "100%", height: "100%" }}>
-      <Mark size={px} />
+      <Mark size={px} tile={appBrand().tile} />
     </div>,
     { width: px, height: px },
   );

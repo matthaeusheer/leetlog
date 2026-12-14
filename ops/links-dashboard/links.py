@@ -15,8 +15,12 @@ The Ops links are deep links on purpose: Hetzner opens the agent VM's own server
 and the Grafana links open dashboards on the agent VM (VM).
 """
 
+import os
+
 REPO = "https://github.com/matthaeusheer/leetlog"
-VM = "http://100.92.170.15:3900"
+# Grafana on the agent VM: same host the dashboard binds to (BIND_HOST, set by compose).
+# Loopback when unset, e.g. a plain `docker run` on a laptop.
+VM = f"http://{os.environ.get('BIND_HOST') or '127.0.0.1'}:3900"
 
 TILES = [
     {
@@ -63,7 +67,8 @@ TILES = [
             # The Grafana links keep the dashboards' default time range; only the
             # Environment variable (`env`) is set. Its values differ per dashboard:
             # Business's `env` is a data source variable (uids leetlog-test /
-            # leetlog-prod), Technical's a custom variable (test / prod).
+            # leetlog-prod), Technical's a custom variable (test / prod). Code
+            # Insights has no variables.
             {
                 "name": "Business Dashboard",
                 "url": f"{VM}/d/leetlog-business/leetlog-business?var-env=leetlog-prod",
@@ -80,6 +85,11 @@ TILES = [
                 "icon": "grafana.svg",
             },
             {
+                "name": "Code Insights",
+                "url": f"{VM}/d/leetlog-code/leetlog-code-insights",
+                "icon": "grafana.svg",
+            },
+            {
                 "name": "Agent VM",
                 "url": f"{VM}/d/agent-vm/agent-vm?from=now-6h&to=now&timezone=browser&refresh=30s",
                 "icon": "grafana.svg",
@@ -89,6 +99,13 @@ TILES = [
                 "url": "https://developer.mend.io/github/matthaeusheer/leetlog",
                 "icon": "renovate.svg",
             },
+            {
+                "name": "GoDaddy",
+                "url": "https://dcc.godaddy.com/control/portfolio/leetlog.dev/settings?tab=dns",
+                "icon": "godaddy.svg",
+            },
+            {"name": "ImprovMX", "url": "https://app.improvmx.com/", "icon": "improvmx.svg"},
+            {"name": "Resend", "url": "https://resend.com/domains", "icon": "resend.svg"},
         ],
     },
     {

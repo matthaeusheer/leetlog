@@ -42,7 +42,7 @@ export function EntryTitle({
         <span className="sr-only">{demo ? "Open " : "Edit "}</span>
         {title}
         <Pencil
-          className="ml-2 inline size-3 align-baseline text-gray-9 group-hover/title:text-gray-12"
+          className="ml-2 inline size-3 align-baseline text-fg-faint group-hover/title:text-fg"
           strokeWidth={1.5}
           aria-hidden="true"
         />

@@ -1,3 +1,4 @@
+import { DEFAULT_LANGUAGE } from "@/lib/code-languages";
 import { newId } from "@/lib/id";
 
 export type ExampleInput = { id?: string; title: string; language: string; code: string };
@@ -10,7 +11,7 @@ export function exampleRows(templateId: string, examples: ExampleInput[], makeId
     id: example.id ?? makeId(),
     template_id: templateId,
     title: example.title.trim() || `Example ${position + 1}`,
-    language: example.language || "python",
+    language: example.language || DEFAULT_LANGUAGE,
     code: example.code,
     position,
   }));

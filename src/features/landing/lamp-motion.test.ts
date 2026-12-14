@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lampClock, lampTarget } from "./lamp-motion";
-
-describe("lampClock", () => {
-  it("runs the lamp one and a half times as fast as the wall clock", () => {
-    expect(lampClock(0)).toBe(0);
-    expect(lampClock(2000)).toBeCloseTo(3, 9);
-  });
-});
+import { lampTarget } from "./lamp-motion";
 
 const still = { pointer: null, scroll: 0, reducedMotion: false };
 

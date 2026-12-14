@@ -43,6 +43,13 @@ do_install() {
     log "Creating $TARGET/.env from .env.example"
     sudo install -m 0644 "$TARGET/.env.example" "$TARGET/.env"
   fi
+  if sudo grep -qx 'BIND_HOST=' "$TARGET/.env"; then
+    local ip
+    ip=$(tailscale ip -4 | head -n1 || true)
+    [[ -n $ip ]] || { log "No Tailscale IP: start Tailscale, then rerun"; exit 1; }
+    log "Binding to the Tailscale IP $ip"
+    sudo sed -i "s/^BIND_HOST=.*/BIND_HOST=$ip/" "$TARGET/.env"
+  fi
 
   log "Building $IMAGE"
   (cd "$TARGET" && docker compose build)
@@ -54,12 +61,12 @@ do_install() {
   # restart also starts a stopped service and picks up a new image or .env.
   sudo systemctl restart "$NAME"
 
-  # The address the service binds: .env with the compose defaults as fallback.
+  # The address the service binds: BIND_HOST from .env, PORT with the compose default.
   local url
   # shellcheck disable=SC1091
   url=$(
     . "$TARGET/.env"
-    echo "http://${BIND_HOST:-100.92.170.15}:${PORT:-3910}"
+    echo "http://${BIND_HOST:?BIND_HOST is not set in $TARGET/.env}:${PORT:-3910}"
   )
   # 90 s covers the unit's 60 s wait for the Tailscale IP plus startup.
   log "Waiting for $url/health"

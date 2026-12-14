@@ -22,6 +22,7 @@ const empty = (): ExportData => ({
   topics: [],
   problems: [],
   attempts: [],
+  submissions: [],
   templates: [],
   code_examples: [],
   patterns: [],
@@ -60,6 +61,20 @@ describe("loadExportData", () => {
     expect(seen.sort()).toEqual(Object.keys(EXPORT_TABLES).sort());
   });
 
+  it("includes the Submissions with their code and results", () => {
+    const columns = EXPORT_TABLES.submissions.split(", ");
+    expect(columns).toEqual(
+      expect.arrayContaining([
+        "id",
+        "attempt_id",
+        "submitted_at",
+        "status",
+        "code",
+        "failed_input",
+      ]),
+    );
+  });
+
   it("never selects user_id or search vectors", () => {
     for (const columns of Object.values(EXPORT_TABLES)) {
       expect(columns).not.toMatch(/user_id|fts/);
@@ -93,7 +108,6 @@ describe("attemptsCsv", () => {
           name: "Two Sum",
           topic_id: "t1",
           difficulty: "Easy",
-          solved_before: false,
           leetcode_number: 1,
         },
       ],
@@ -114,7 +128,7 @@ describe("attemptsCsv", () => {
     expect(lines[0]).toMatch(/^Name,Date,Topic/);
     expect(lines).toHaveLength(2);
     expect(lines[1]).toBe(
-      'Two Sum,04.11.2026,Arrays & Hashing,Easy,15,09.11.2026,,No,Yes,"\'=HYPERLINK(x), ""quoted""",1',
+      'Two Sum,04.11.2026,Arrays & Hashing,Easy,15,09.11.2026,,Yes,"\'=HYPERLINK(x), ""quoted""",1',
     );
   });
 });

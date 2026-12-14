@@ -71,8 +71,8 @@ export function TopicPicker({
       <Label htmlFor={id}>{label}</Label>
       <div
         className={cn(
-          "flex min-h-8 w-full flex-wrap items-center gap-1 rounded-control border border-gray-6 bg-gray-1 px-2 py-1 focus-within:border-accent",
-          disabled ? "cursor-not-allowed" : "hover:border-gray-7",
+          "flex min-h-8 w-full flex-wrap items-center gap-1 rounded-control border border-line bg-canvas px-2 py-1 focus-within:border-accent",
+          disabled ? "cursor-not-allowed" : "hover:border-line-strong",
         )}
       >
         <Popover open={open} onOpenChange={setOpen}>
@@ -94,10 +94,10 @@ export function TopicPicker({
                 </Chip>
               ))
             ) : (
-              <span className="truncate text-13 text-gray-9">No topic</span>
+              <span className="truncate text-13 text-fg-faint">No topic</span>
             )}
             <ChevronDown
-              className={cn("ml-auto size-4 shrink-0 text-gray-9", disabled && "hidden")}
+              className={cn("ml-auto size-4 shrink-0 text-fg-faint", disabled && "hidden")}
               strokeWidth={1.5}
             />
           </PopoverTrigger>
@@ -128,7 +128,7 @@ export function TopicPicker({
                       >
                         <Chip tint={option.tint}>{option.label}</Chip>
                         {value.includes(option.value) ? (
-                          <Check className="ml-auto text-gray-12" strokeWidth={1.5} />
+                          <Check className="ml-auto text-fg" strokeWidth={1.5} />
                         ) : null}
                       </CommandItem>
                     ))}
@@ -141,7 +141,7 @@ export function TopicPicker({
                           setOpen(false);
                         }}
                       >
-                        <span className="text-gray-11">Clear</span>
+                        <span className="text-fg-muted">Clear</span>
                       </CommandItem>
                     ) : null}
                   </CommandGroup>

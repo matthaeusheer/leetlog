@@ -1,9 +1,10 @@
 "use client";
 
 import { Search, X } from "lucide-react";
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect } from "react";
 import { cn } from "@/lib/cn";
 import { Kbd } from "./kbd";
+import { useModKey } from "./use-mod-key";
 
 /**
  * Cmd/Ctrl+K focuses (and selects) the page's search field. The browser binding for the same
@@ -44,13 +45,8 @@ export function useFocusOnOpen(inputRef: RefObject<HTMLInputElement | null>, ena
   }, [inputRef, enabled]);
 }
 
-/** Shown after mount only: the server cannot know the platform. */
 function useShortcutLabel() {
-  const [label, setLabel] = useState<string[]>(["Ctrl", "K"]);
-  useEffect(() => {
-    if (/mac|iphone|ipad/i.test(navigator.platform)) setLabel(["⌘", "K"]);
-  }, []);
-  return label;
+  return [useModKey(), "K"];
 }
 
 /**
@@ -77,7 +73,7 @@ export function PageSearch({
   return (
     <label
       className={cn(
-        "flex h-8 w-full items-center gap-2 rounded-control border border-gray-6 bg-gray-1 px-2 text-gray-9 transition-colors duration-150 ease-out focus-within:border-accent hover:border-gray-7 sm:w-search",
+        "flex h-8 w-full items-center gap-2 rounded-control border border-line bg-canvas px-2 text-fg-faint transition-colors duration-150 ease-out focus-within:border-accent hover:border-line-strong sm:w-search",
         className,
       )}
     >
@@ -96,7 +92,7 @@ export function PageSearch({
         aria-keyshortcuts="Control+K Meta+K"
         autoComplete="off"
         spellCheck={false}
-        className="h-full min-w-0 flex-1 bg-transparent text-16 text-gray-12 outline-none placeholder:text-gray-9 sm:text-13"
+        className="h-full min-w-0 flex-1 bg-transparent text-16 text-fg outline-none placeholder:text-fg-faint sm:text-13"
       />
       {value ? (
         <button
@@ -106,7 +102,7 @@ export function PageSearch({
             onChange("");
             inputRef.current?.focus();
           }}
-          className="flex size-4 shrink-0 items-center justify-center text-gray-10 hover:text-gray-12"
+          className="flex size-4 shrink-0 items-center justify-center text-fg-subtle hover:text-fg"
         >
           <X className="size-3" strokeWidth={1.5} />
         </button>

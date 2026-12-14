@@ -12,13 +12,20 @@ assert longest_at_most_k_distinct("abc", 0) == 0
 # Against brute force on random inputs.
 rng = random.Random(11)
 for _ in range(300):
-    s = "".join(rng.choice("abcd") for _ in range(rng.randint(0, 10)))
+    text = "".join(rng.choice("abcd") for _ in range(rng.randint(0, 10)))
     k = rng.randint(0, 3)
     brute = max(
-        (j - i for i in range(len(s)) for j in range(i, len(s) + 1) if len(set(s[i:j])) <= k),
+        (
+            end - start
+            for start in range(len(text))
+            for end in range(start, len(text) + 1)
+            if len(set(text[start:end])) <= k
+        ),
         default=0,
     )
-    assert longest_at_most_k_distinct(s, k) == brute, (s, k)
+    assert longest_at_most_k_distinct(text, k) == brute, (text, k)
     nums = [rng.randint(-5, 9) for _ in range(rng.randint(1, 9))]
-    w = rng.randint(1, len(nums))
-    assert max_sum_k(nums, w) == max(sum(nums[i : i + w]) for i in range(len(nums) - w + 1))
+    width = rng.randint(1, len(nums))
+    assert max_sum_k(nums, width) == max(
+        sum(nums[start : start + width]) for start in range(len(nums) - width + 1)
+    )

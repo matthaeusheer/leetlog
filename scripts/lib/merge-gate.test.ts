@@ -64,6 +64,11 @@ describe("decideMerge", () => {
       author: { login: "matthaeusheer-bot" },
       labels: [{ name: "agent-revert" }],
     };
+    const fix: Partial<PullRequest> = {
+      headRefName: "renovate-fix/test-after-all-minor-patch",
+      author: { login: "matthaeusheer-bot" },
+      labels: [{ name: "agent-fix" }],
+    };
 
     it("refuses a renovate/* branch that Renovate did not open", () => {
       expect(reason({ author: { login: "someone" } })).toMatch(/opened by someone/);
@@ -89,6 +94,25 @@ describe("decideMerge", () => {
       expect(reason({ labels: [{ name: "dependencies" }, { name: "major" }] })).toMatch(/major/);
     });
 
+    it("merges a Renovate major that Renovate labelled low-risk-major", () => {
+      expect(
+        decideMerge({
+          ...renovatePr,
+          headRefName: "renovate/renovate-45.x",
+          labels: [{ name: "dependencies" }, { name: "major" }, { name: "low-risk-major" }],
+        }),
+      ).toEqual({ merge: true });
+    });
+
+    it("refuses low-risk-major on a fix branch: fix-forwards stay non-major only", () => {
+      expect(
+        reason({
+          ...fix,
+          labels: [{ name: "agent-fix" }, { name: "major" }, { name: "low-risk-major" }],
+        }),
+      ).toMatch(/major/);
+    });
+
     it("refuses a branch that is not Renovate's", () => {
       expect(reason({ headRefName: "feat/something" })).toMatch(/feat\/something/);
       expect(reason({ headRefName: "my-renovate/x" })).toMatch(/my-renovate\/x/);
@@ -107,12 +131,6 @@ describe("decideMerge", () => {
         /revert-301-renovate\/x/,
       );
     });
-
-    const fix: Partial<PullRequest> = {
-      headRefName: "renovate-fix/test-after-all-minor-patch",
-      author: { login: "matthaeusheer-bot" },
-      labels: [{ name: "agent-fix" }],
-    };
 
     it("merges the fix agent's fix-forward branch", () => {
       expect(decideMerge({ ...renovatePr, ...fix })).toEqual({ merge: true });
@@ -189,6 +207,60 @@ describe("decideMerge", () => {
 
     it("refuses when no check ran at all", () => {
       expect(refused(withChecks())).toMatch(/no checks/);
+    });
+  });
+});
+
+describe("improvement-feedback record PRs (ADR 0025)", () => {
+  const record: PullRequest = {
+    ...renovatePr,
+    number: 460,
+    headRefName: "improvement-feedback/451",
+    author: { login: "matthaeusheer-bot" },
+    labels: [{ name: "improvement-feedback" }],
+    files: [{ path: "docs/improvements/log.md" }, { path: "docs/improvements/lessons.md" }],
+  };
+  const reason = (pr: Partial<PullRequest>) => {
+    const d = decideMerge({ ...record, ...pr });
+    return d.merge ? null : d.reason;
+  };
+
+  it("merges a green record PR that changes only docs/improvements", () => {
+    expect(decideMerge(record)).toEqual({ merge: true });
+  });
+
+  it("refuses one opened by someone else", () => {
+    expect(reason({ author: { login: "matthaeusheer" } })).toMatch(
+      /opened by matthaeusheer, not matthaeusheer-bot/,
+    );
+  });
+
+  it("refuses one without the improvement-feedback label", () => {
+    expect(reason({ labels: [] })).toMatch(/not labelled improvement-feedback/);
+  });
+
+  it("refuses one that changes a file outside docs/improvements", () => {
+    expect(
+      reason({ files: [{ path: "docs/improvements/log.md" }, { path: "src/app/page.tsx" }] }),
+    ).toBe("src/app/page.tsx is outside docs/improvements/, the only place a record PR may change");
+  });
+
+  it("refuses a path that only starts like the folder", () => {
+    expect(reason({ files: [{ path: "docs/improvements-evil.md" }] })).toMatch(/outside/);
+  });
+
+  it("refuses one whose files are unknown or empty", () => {
+    expect(reason({ files: undefined })).toBe("the PR's changed files are unknown or empty");
+    expect(reason({ files: [] })).toBe("the PR's changed files are unknown or empty");
+  });
+
+  it("still requires green checks", () => {
+    expect(reason({ statusCheckRollup: [] })).toBe("no checks ran on the head commit");
+  });
+
+  it("does not restrict files on Renovate PRs", () => {
+    expect(decideMerge({ ...renovatePr, files: [{ path: "package.json" }] })).toEqual({
+      merge: true,
     });
   });
 });

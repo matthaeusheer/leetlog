@@ -6,7 +6,7 @@ topic: Arrays & Hashing
 section: Choosing a technique
 summary: When the brute force keeps searching for "the other element", store what you have seen.
 related: [1, 49, 347]
-version: 1
+version: 2
 default: true
 ---
 
@@ -20,7 +20,7 @@ A lookup is O(1) on average, so a nested loop (O(n^2)) collapses into a single p
 
 ## Example
 
-Two Sum: store `value -> index`, then look up `target - x`. Group Anagrams: key = sorted letters.
+Two Sum: store `value -> index`, then look up `target - value`. Group Anagrams: key = sorted letters.
 
 ## Trap
 

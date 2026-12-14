@@ -2,6 +2,7 @@
 
 import { List, Table2 } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
+import { ListRow } from "@/components/ui/list-row";
 import { ProblemName } from "@/components/ui/problem-name";
 import { cn } from "@/lib/cn";
 import { formatDateCompact } from "@/lib/dates";
@@ -15,6 +16,7 @@ export function ProblemList({
   groups,
   topics,
   marked = null,
+  highlightedProblemId = null,
   onOpen,
   className,
 }: {
@@ -22,11 +24,16 @@ export function ProblemList({
   topics: Map<string, Topic>;
   /** The Problem just logged: highlighted for a moment. */
   marked?: string | null;
+  /** The Problem a `?highlight=` link points at: the Draft attempt's yellow until cleared. */
+  highlightedProblemId?: string | null;
   onOpen: (group: ProblemGroup) => void;
   className?: string;
 }) {
+  // Just logged wins over a `?highlight=` link.
+  const rowTone = (id: string) =>
+    marked === id ? "selected" : highlightedProblemId === id ? "highlight" : undefined;
   return (
-    <ul className={cn("divide-y divide-gray-6 border-gray-6 border-b", className)}>
+    <ul className={cn("divide-y divide-line border-line border-b", className)}>
       {groups.map((group) => {
         const { problem } = group;
         const { last, count } = groupSummary(group);
@@ -34,13 +41,10 @@ export function ProblemList({
         return (
           <li key={problem.id} data-list-problem={problem.id}>
             {/* Two 20px lines, a 4px gap and 8px padding: 60px, over the 56px a tap needs. */}
-            <button
-              type="button"
+            <ListRow
               onClick={() => onOpen(group)}
-              className={cn(
-                "flex w-full flex-col justify-center gap-1 px-4 py-2 text-left transition-colors duration-150 ease-out hover:bg-gray-2 focus-visible:-outline-offset-2 active:bg-gray-3",
-                marked === problem.id && "bg-accent-subtle hover:bg-accent-subtle",
-              )}
+              tone={rowTone(problem.id)}
+              className="flex flex-col justify-center gap-1 px-4 py-2"
             >
               <span className="flex w-full items-baseline gap-2 text-13">
                 <ProblemName
@@ -49,7 +53,7 @@ export function ProblemList({
                   align={false}
                   className="flex-1 font-medium"
                 />
-                <span className="shrink-0 text-12 text-gray-10 tabular-nums">
+                <span className="shrink-0 text-12 text-fg-subtle tabular-nums">
                   {formatDateCompact(last.attempted_on)}
                 </span>
               </span>
@@ -68,13 +72,13 @@ export function ProblemList({
                   ) : null}
                   {/* Only repeats: "1×" on every row would be noise. */}
                   {count > 1 ? (
-                    <span className="text-12 text-gray-10 tabular-nums">
+                    <span className="text-12 text-fg-subtle tabular-nums">
                       {count}×<span className="sr-only"> attempts</span>
                     </span>
                   ) : null}
                 </span>
               </span>
-            </button>
+            </ListRow>
           </li>
         );
       })}
@@ -96,7 +100,7 @@ export function PhoneViewToggle({
   onChange: (view: PhoneView) => void;
 }) {
   return (
-    <div className="flex h-6 items-stretch overflow-hidden rounded-control border border-gray-6 sm:hidden">
+    <div className="flex h-6 items-stretch overflow-hidden rounded-control border border-line sm:hidden">
       {VIEWS.map(({ value, label, Icon }) => (
         <button
           key={value}
@@ -105,10 +109,10 @@ export function PhoneViewToggle({
           aria-pressed={view === value}
           onClick={() => onChange(value)}
           className={cn(
-            "flex items-center px-2 transition-colors duration-150 ease-out not-first:border-gray-6 not-first:border-l focus-visible:-outline-offset-2",
+            "flex items-center px-2 transition-colors duration-150 ease-out not-first:border-line not-first:border-l focus-visible:-outline-offset-2",
             view === value
-              ? "bg-gray-4 text-gray-12"
-              : "text-gray-10 hover:bg-gray-3 hover:text-gray-12",
+              ? "bg-element-hover text-fg"
+              : "text-fg-subtle hover:bg-element hover:text-fg",
           )}
         >
           <Icon aria-hidden="true" className="size-4" strokeWidth={1.5} />

@@ -1,7 +1,7 @@
 {
   "title": "LeetLog Business",
   "uid": "leetlog-business",
-  "description": "Users, Sign-ups, Logins, the checkout funnel and Revenue of LeetLog, read from the insights views of the selected Environment. Seeded accounts are left out of every user number. Source: leetlog ops/insights.",
+  "description": "Users, Sign-ups, Logins, the checkout funnel, Revenue and Price feedback of LeetLog, read from the insights views of the selected Environment. Seeded accounts are left out of every user number. Source: leetlog ops/insights.",
   "tags": ["leetlog", "insights"],
   "editable": false,
   "graphTooltip": 0,
@@ -1318,6 +1318,189 @@
           "format": "table",
           "rawQuery": true,
           "rawSql": "select paid_at as \"Time\",\n  case plan when 'pro' then 'Pro' else 'Lifetime' end as \"Plan\",\n  case kind when 'first' then 'First payment' else 'Renewal' end as \"Kind\",\n  to_char(amount::numeric / case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 1 when currency in ('bhd', 'jod', 'kwd', 'omr', 'tnd') then 1000 else 100 end, case case when currency in ('bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf') then 0 when currency in ('bhd', 'jod', 'kwd', 'omr', 'tnd') then 3 else 2 end when 0 then 'FM999,999,990' when 3 then 'FM999,999,990.000' else 'FM999,999,990.00' end)\n    || ' ' || upper(currency) as \"Amount\",\n  case when seeded then 'yes' else 'no' end as \"Seeded account\"\nfrom insights.payments\nwhere $__timeFilter(paid_at) and (not seeded or ${seeded:raw})\norder by paid_at desc\nlimit 20",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "row",
+      "title": "Price Feedback",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 43
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Price Feedback in Range",
+      "description": "Price feedback sent in the selected time range: answers to \"Too pricey? Tell us what you'd pay.\" below the pricing cards, from visitors and signed-in users. Anonymous; submissions caught by the form's hidden bot field are not stored.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 44
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select count(*) as \"Price feedback\"\nfrom insights.price_feedback\nwhere $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Latest Price Feedback",
+      "description": "The 50 most recent Price feedback answers in the selected time range: when, the Plan asked about, the price the sender would pay (USD; Pro per month, Lifetime once; 0 = would not pay), who sent it (Visitor = not signed in, else the sender's Plan when sending) and the optional note (inspect a cell to read a long one). No user is stored or shown.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 48
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Plan"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Price"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Viewer"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${env}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select created_at as \"Time\",\n  case plan when 'pro' then 'Pro' when 'lifetime' then 'Lifetime' else plan end as \"Plan\",\n  price_cents / 100.0 as \"Price\",\n  case viewer when 'visitor' then 'Visitor' when 'free' then 'Free' when 'pro' then 'Pro' when 'lifetime' then 'Lifetime' else viewer end as \"Viewer\",\n  note as \"Note\"\nfrom insights.price_feedback\nwhere $__timeFilter(created_at)\norder by created_at desc\nlimit 50",
           "refId": "A"
         }
       ]

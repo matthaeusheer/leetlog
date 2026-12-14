@@ -7,7 +7,6 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-TAILSCALE_IP = "100.92.170.15"
 
 
 @pytest.fixture
@@ -32,12 +31,21 @@ def env_example():
     return dict(pairs)
 
 
-def test_port_binds_to_the_tailscale_ip_on_3910_by_default(service):
-    assert service["ports"] == [f"${{BIND_HOST:-{TAILSCALE_IP}}}:${{PORT:-3910}}:8080"]
+def test_port_requires_bind_host_and_defaults_to_3910(service):
+    assert service["ports"] == ["${BIND_HOST:?set BIND_HOST in .env}:${PORT:-3910}:8080"]
 
 
-def test_env_example_binds_to_the_tailscale_ip_on_3910(env_example):
-    assert env_example == {"BIND_HOST": TAILSCALE_IP, "PORT": "3910"}
+def test_container_gets_bind_host_for_the_grafana_links(service):
+    assert service["environment"] == {"BIND_HOST": "${BIND_HOST:?set BIND_HOST in .env}"}
+
+
+def test_env_example_leaves_bind_host_to_the_installer(env_example):
+    assert env_example == {"BIND_HOST": "", "PORT": "3910"}
+
+
+def test_installer_fills_bind_host_from_tailscale():
+    script = (ROOT / "deploy" / "install.sh").read_text()
+    assert "tailscale ip -4" in script
 
 
 @pytest.mark.parametrize(

@@ -7,7 +7,7 @@ Link previews show a branded 1200x630 card with the slogan "The right way to Lee
 
 ## Files (all in `src/app/`)
 - `_brand/mark.tsx`: shared brand constants (colors from tokens gray-1/gray-7/gray-12, `#202020` tile as in `icon.svg`) and `Mark` (the "L" tile as inline SVG for satori), `loadBrandFont()`.
-- `opengraph-image.tsx`, `twitter-image.tsx`: 1200x630 PNG, dark, mark + wordmark top-left, slogan large, `leetlog.io` bottom. `alt` exported.
+- `opengraph-image.tsx`, `twitter-image.tsx`: 1200x630 PNG, dark, mark + wordmark top-left, slogan large, `leetlog.dev` bottom. `alt` exported.
 - `apple-icon.tsx`: 180x180 PNG, full-bleed tile (iOS rounds it).
 - `icon.tsx`: PNG icons 192 and 512 (`any`) and a 512 maskable via `generateImageMetadata`. `icon.svg` stays for the tab.
 - `manifest.ts`: name LeetLog, short_name LeetLog, description, `start_url: "/"`, `display: "standalone"`, colors `#111111`, icons pointing at the generated PNG routes.

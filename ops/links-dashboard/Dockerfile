@@ -2,7 +2,7 @@
 # LeetLog Links. Build: docker build -t leetlog-links-dashboard .
 # Tests:  docker build --target test .
 
-ARG PYTHON_IMAGE=python:3.15.1-slim@sha256:533b0b2f9b5d46fd097091cf826f27902f1d6c3bca714b6dc74551356aa97a51
+ARG PYTHON_IMAGE=python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d
 
 FROM ${UV_IMAGE} AS uv

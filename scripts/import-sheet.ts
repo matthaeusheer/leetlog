@@ -103,7 +103,7 @@ for (const sheetProblem of problems) {
   if (match && match.title !== sheetProblem.name) {
     console.log(`  “${sheetProblem.name}” → ${match.number}. ${match.title}`);
   }
-  const columns = "id, topic_id, difficulty, solved_before, leetcode_number, url";
+  const columns = "id, topic_id, difficulty, leetcode_number, url";
   const byNumberRow = match
     ? (
         await supabase
@@ -129,7 +129,6 @@ for (const sheetProblem of problems) {
   const fields = {
     topic_id: await topicId(sheetProblem.topic ?? match?.topic ?? null),
     difficulty: sheetProblem.difficulty ?? match?.difficulty ?? null,
-    solved_before: sheetProblem.solvedBefore,
     leetcode_number: match?.number ?? null,
     url: match?.url ?? null,
   };

@@ -32,7 +32,7 @@ export function PersonaSwitcher({ personas }: { personas: PersonaOption[] }) {
             onClick={() => choose(persona.email)}
           >
             {persona.name}
-            <span className="text-12 text-gray-11">
+            <span className="text-12 text-fg-muted">
               {target === persona.email ? "…" : persona.plan}
             </span>
           </Button>

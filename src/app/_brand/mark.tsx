@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { DARK_TILE } from "@/lib/app-brand";
 
 /**
  * Brand pieces shared by the generated image routes (Open Graph, Twitter, app
@@ -9,7 +10,7 @@ import { join } from "node:path";
  */
 export const BRAND = {
   bg: "#111111", // gray-1
-  tile: "#202020",
+  tile: DARK_TILE,
   tileBorder: "#484848", // gray-7
   fg: "#eeeeee", // gray-12
   muted: "#b4b4b4", // gray-11
@@ -18,19 +19,28 @@ export const BRAND = {
 export const SLOGAN = "The right way to LeetCode";
 
 /**
- * The "L" tile. `bleed` fills the whole square (iOS and maskable icons crop
- * their own corners); otherwise it is a rounded tile as in `icon.svg`.
+ * The "L" on a `tile` (brand tile by default). `bleed` fills the whole square
+ * (iOS and maskable icons crop their own corners); otherwise it is a rounded
+ * tile as in `icon.svg`.
  */
-export function Mark({ size, bleed = false }: { size: number; bleed?: boolean }) {
+export function Mark({
+  size,
+  bleed = false,
+  tile = BRAND.tile,
+}: {
+  size: number;
+  bleed?: boolean;
+  tile?: string;
+}) {
   return (
     // No <title>: satori draws it as visible text. Image output, so no a11y tree anyway.
     // biome-ignore lint/a11y/noSvgWithoutTitle: rendered to a PNG by satori
     <svg width={size} height={size} viewBox="0 0 32 32">
       {bleed ? (
-        <rect width="32" height="32" fill={BRAND.tile} />
+        <rect width="32" height="32" fill={tile} />
       ) : (
         <>
-          <rect x="1" y="1" width="30" height="30" rx="7" fill={BRAND.tile} />
+          <rect x="1" y="1" width="30" height="30" rx="7" fill={tile} />
           <rect
             x="1.5"
             y="1.5"

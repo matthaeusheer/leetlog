@@ -7,11 +7,11 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("sitemap", () => {
   it("lists the public marketing pages as absolute URLs, not login or the app", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://leetlog.io");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://leetlog.dev");
     expect(sitemap().map((e) => e.url)).toEqual([
-      "https://leetlog.io/home",
-      "https://leetlog.io/privacy",
-      "https://leetlog.io/terms",
+      "https://leetlog.dev/home",
+      "https://leetlog.dev/privacy",
+      "https://leetlog.dev/terms",
     ]);
   });
 });
@@ -22,7 +22,7 @@ describe("siteUrl", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     vi.stubEnv("VERCEL_URL", "leetlog-abc.vercel.app");
     vi.stubEnv("VERCEL_ENV", "production");
-    expect(siteUrl().origin).toBe("https://leetlog.io");
+    expect(siteUrl().origin).toBe("https://leetlog.dev");
     vi.stubEnv("VERCEL_ENV", "preview");
     expect(siteUrl().origin).toBe("https://leetlog-abc.vercel.app");
   });
@@ -30,7 +30,7 @@ describe("siteUrl", () => {
 
 describe("robots", () => {
   it("is private by default with an allow list and points at the sitemap", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://leetlog.io");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://leetlog.dev");
     const r = robots();
     expect(r.rules).toEqual({
       userAgent: "*",
@@ -46,7 +46,7 @@ describe("robots", () => {
       ],
       disallow: "/",
     });
-    expect(r.sitemap).toBe("https://leetlog.io/sitemap.xml");
+    expect(r.sitemap).toBe("https://leetlog.dev/sitemap.xml");
   });
 });
 

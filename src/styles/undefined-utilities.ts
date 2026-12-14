@@ -12,7 +12,7 @@ import { compile } from "tailwindcss";
 
 const require = createRequire(import.meta.url);
 
-async function compiler(css: string) {
+export async function compiler(css: string) {
   return compile(css, {
     base: process.cwd(),
     loadStylesheet: async (id, base) => {

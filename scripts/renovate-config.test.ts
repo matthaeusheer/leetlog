@@ -11,6 +11,7 @@ type Update = {
   updateType: "major" | "minor" | "patch" | "digest" | "pin" | "pinDigest";
   currentVersion?: string;
   fileName?: string;
+  manager?: string;
 };
 
 /** Renovate's string matchers: "*", exact names, "/regex/" and "!" negation. */
@@ -29,6 +30,7 @@ const matchers: Record<string, (value: unknown, u: Update) => boolean> = {
   matchUpdateTypes: (v, u) => (v as string[]).includes(u.updateType),
   matchDepNames: (v, u) => matchesName(v as string[], u.depName),
   matchPackageNames: (v, u) => matchesName(v as string[], u.depName),
+  matchManagers: (v, u) => u.manager !== undefined && (v as string[]).includes(u.manager),
   matchFileNames: (v, u) => u.fileName !== undefined && (v as string[]).includes(u.fileName),
   matchCurrentVersion: (v, u) => {
     const re = (v as string).match(/^\/(.*)\/$/);
@@ -119,6 +121,42 @@ describe("Renovate config", () => {
     expect(major.automerge).toBe(false);
     expect(major.groupName ?? null).toBeNull();
     expect(major.labels).toEqual(["dependencies", "major"]);
+  });
+
+  it("automerges low-risk majors: dev tooling, types and GitHub Actions, still labelled major", () => {
+    const lowRisk: Update[] = [
+      { depName: "renovate", updateType: "major", manager: "custom.regex" },
+      { depName: "@biomejs/biome", updateType: "major", manager: "npm" },
+      { depName: "@commitlint/cli", updateType: "major", manager: "npm" },
+      { depName: "vitest", updateType: "major", manager: "npm" },
+      { depName: "@types/pg", updateType: "major", manager: "npm" },
+      { depName: "actions/checkout", updateType: "major", manager: "github-actions" },
+      { depName: "pnpm/action-setup", updateType: "major", manager: "github-actions" },
+    ];
+    for (const u of lowRisk) {
+      const r = resolve(u);
+      expect(r.automerge, u.depName).toBe(true);
+      expect(r.groupName ?? null, u.depName).toBeNull();
+      expect(r.labels, u.depName).toEqual(["dependencies", "major", "low-risk-major"]);
+    }
+  });
+
+  it("keeps majors that change the build, runtime or deploy for the owner", () => {
+    const humanOnly: Update[] = [
+      { depName: "typescript", updateType: "major", manager: "npm" },
+      { depName: "pnpm", updateType: "major", manager: "npm" },
+      { depName: "@tanstack/react-table", updateType: "major", manager: "npm" },
+      { depName: "supabase-cli", updateType: "major", manager: "devbox" },
+      { depName: "vercel", updateType: "major", manager: "custom.regex" },
+      { depName: "@types/node", updateType: "major", manager: "npm" },
+      { depName: "@types/react", updateType: "major", manager: "npm" },
+      { depName: "node", updateType: "major", manager: "github-actions" },
+    ];
+    for (const u of humanOnly) {
+      const r = resolve(u);
+      expect(r.automerge, u.depName).toBe(false);
+      expect(r.labels, u.depName).toEqual(["dependencies", "major"]);
+    }
   });
 
   it("treats 0.x minors as majors, while 0.x patches stay in the non-major group", () => {

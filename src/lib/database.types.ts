@@ -34,6 +34,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      assessment_users: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      assessments: {
+        Row: {
+          error: string | null
+          finished_at: string | null
+          goal: string | null
+          id: string
+          model: string | null
+          report: Json | null
+          requested_at: string
+          started_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          error?: string | null
+          finished_at?: string | null
+          goal?: string | null
+          id?: string
+          model?: string | null
+          report?: Json | null
+          requested_at?: string
+          started_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          error?: string | null
+          finished_at?: string | null
+          goal?: string | null
+          id?: string
+          model?: string | null
+          report?: Json | null
+          requested_at?: string
+          started_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       attempts: {
         Row: {
           attempted_on: string
@@ -130,6 +184,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      feedback: {
+        Row: {
+          created_at: string
+          id: string
+          issue_number: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          issue_number: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          issue_number?: number
+          user_id?: string
+        }
+        Relationships: []
       }
       library_adoptions: {
         Row: {
@@ -389,6 +464,33 @@ export type Database = {
         }
         Relationships: []
       }
+      price_feedback: {
+        Row: {
+          created_at: string
+          id: number
+          note: string | null
+          plan: string
+          price_cents: number
+          viewer: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          note?: string | null
+          plan: string
+          price_cents: number
+          viewer: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          note?: string | null
+          plan?: string
+          price_cents?: number
+          viewer?: string
+        }
+        Relationships: []
+      }
       problems: {
         Row: {
           catalog_position: number | null
@@ -450,6 +552,9 @@ export type Database = {
           created_at: string
           current_period_end: string | null
           is_demo: boolean
+          interview_goal: string | null
+          annotations: Json
+          last_imports: Json
           plan: string
           progress_goal: string
           stripe_customer_id: string | null
@@ -465,6 +570,9 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           is_demo?: boolean
+          interview_goal?: string | null
+          annotations?: Json
+          last_imports?: Json
           plan?: string
           progress_goal?: string
           stripe_customer_id?: string | null
@@ -480,6 +588,9 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           is_demo?: boolean
+          interview_goal?: string | null
+          annotations?: Json
+          last_imports?: Json
           plan?: string
           progress_goal?: string
           stripe_customer_id?: string | null
@@ -507,6 +618,83 @@ export type Database = {
           type?: string
         }
         Relationships: []
+      }
+      submissions: {
+        Row: {
+          actual_output: string | null
+          attempt_id: string
+          code: string | null
+          created_at: string
+          error_message: string | null
+          expected_output: string | null
+          external_id: string | null
+          failed_input: string | null
+          id: string
+          language: string | null
+          memory_kb: number | null
+          memory_percentile: number | null
+          passed_tests: number | null
+          runtime_ms: number | null
+          runtime_percentile: number | null
+          site: string
+          status: string
+          submitted_at: string
+          total_tests: number | null
+          user_id: string
+        }
+        Insert: {
+          actual_output?: string | null
+          attempt_id: string
+          code?: string | null
+          created_at?: string
+          error_message?: string | null
+          expected_output?: string | null
+          external_id?: string | null
+          failed_input?: string | null
+          id?: string
+          language?: string | null
+          memory_kb?: number | null
+          memory_percentile?: number | null
+          passed_tests?: number | null
+          runtime_ms?: number | null
+          runtime_percentile?: number | null
+          site: string
+          status: string
+          submitted_at: string
+          total_tests?: number | null
+          user_id?: string
+        }
+        Update: {
+          actual_output?: string | null
+          attempt_id?: string
+          code?: string | null
+          created_at?: string
+          error_message?: string | null
+          expected_output?: string | null
+          external_id?: string | null
+          failed_input?: string | null
+          id?: string
+          language?: string | null
+          memory_kb?: number | null
+          memory_percentile?: number | null
+          passed_tests?: number | null
+          runtime_ms?: number | null
+          runtime_percentile?: number | null
+          site?: string
+          status?: string
+          submitted_at?: string
+          total_tests?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submissions_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "attempts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       telemetry_events: {
         Row: {
@@ -649,6 +837,33 @@ export type Database = {
         }
         Relationships: []
       }
+      user_activity_days: {
+        Row: {
+          active_minutes: number
+          day: string
+          first_seen_at: string
+          last_seen_at: string
+          user_id: string
+          visits: number
+        }
+        Insert: {
+          active_minutes?: number
+          day: string
+          first_seen_at?: string
+          last_seen_at?: string
+          user_id: string
+          visits?: number
+        }
+        Update: {
+          active_minutes?: number
+          day?: string
+          first_seen_at?: string
+          last_seen_at?: string
+          user_id?: string
+          visits?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -677,7 +892,19 @@ export type Database = {
           topic_id: string
         }[]
       }
+      feedback_allowed: { Args: { p_user: string }; Returns: boolean }
       headline_text: { Args: { value: string }; Returns: string }
+      is_assessment_user: { Args: never; Returns: boolean }
+      import_history: {
+        Args: {
+          p_attempts: Json
+          p_problems: Json
+          p_sites: string[]
+          p_submissions: Json
+          p_user: string
+        }
+        Returns: undefined
+      }
       is_demo: { Args: never; Returns: boolean }
       library_copy_item: {
         Args: { item_id: string; p_why: string; target_user: string }
@@ -690,6 +917,8 @@ export type Database = {
       }
       library_unlock_via: { Args: { item: string }; Returns: string }
       neetcode150_numbers: { Args: never; Returns: number[] }
+      record_activity: { Args: { p_tz?: string }; Returns: undefined }
+      request_assessment: { Args: never; Returns: string }
       reset_demo: { Args: { demo_user?: string }; Returns: undefined }
       search: {
         Args: { max_results?: number; q: string }
@@ -720,7 +949,7 @@ export type Database = {
     Enums: {
       difficulty: "Easy" | "Medium" | "Hard"
       entity_kind: "problem" | "template" | "pattern" | "topic"
-      solve_status: "Yes" | "With hints" | "With solutions" | "No"
+      solve_status: "Yes" | "With hints" | "With solutions" | "Imported" | "No"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -853,7 +1082,7 @@ export const Constants = {
     Enums: {
       difficulty: ["Easy", "Medium", "Hard"],
       entity_kind: ["problem", "template", "pattern", "topic"],
-      solve_status: ["Yes", "With hints", "With solutions", "No"],
+      solve_status: ["Yes", "With hints", "With solutions", "Imported", "No"],
     },
   },
 } as const

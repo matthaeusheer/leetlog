@@ -34,7 +34,7 @@ describe("safeNext", () => {
 
   it("never leaves the site, whatever a browser makes of it", () => {
     for (const next of ["/\t/evil.com", "/%09/evil.com", "/a/../\\evil.com"]) {
-      expect(new URL(safeNext(next), "https://leetlog.io").origin).toBe("https://leetlog.io");
+      expect(new URL(safeNext(next), "https://leetlog.dev").origin).toBe("https://leetlog.dev");
     }
   });
 

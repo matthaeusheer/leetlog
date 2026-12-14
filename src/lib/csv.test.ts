@@ -63,7 +63,6 @@ describe("parseSheet", () => {
     expect(duplicate).toMatchObject({
       topic: "Arrays & Hashing",
       difficulty: "Easy",
-      solvedBefore: true,
     });
   });
 
@@ -79,6 +78,19 @@ describe("parseSheet", () => {
       date: "2026-11-07",
       reviewOn: "2026-11-09",
       redoOn: "2026-11-09", // a Review date counts as redo when Redo is empty
+    });
+  });
+
+  it("reads the export's shape, without the old Solved before? column", () => {
+    const exported = parseSheet(
+      [
+        "Name,Date,Topic,Difficulty,Time taken [min],Redo [Date],Review [Date],Solved?,Reflection,LeetCode number",
+        "Two Sum,04.11.2026,Arrays & Hashing,Easy,15,09.11.2026,,With hints,Hash map,1",
+      ].join("\n"),
+    );
+    expect(exported.problems[0]?.attempts[0]).toMatchObject({
+      solved: "With hints",
+      reflection: "Hash map",
     });
   });
 

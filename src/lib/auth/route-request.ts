@@ -2,6 +2,10 @@ import { safeNext } from "./safe-next";
 
 // /api/stripe/webhook is called by Stripe, never by a signed-in user; it authenticates by signature.
 // /api/telemetry takes beacons from any page, signed in or out; it checks the Origin instead.
+// /api/extension answers the Extension with JSON: signed out it says 401 itself (ADR 0018).
+// The MCP endpoint and the OAuth front (ADR 0019) are called by Agent clients without cookies:
+// /api/mcp checks the Bearer token itself, the rest are Supabase Auth's. The consent page is not
+// public: it needs the signed-in user.
 const PUBLIC_PATHS = [
   "/home",
   "/privacy",
@@ -10,9 +14,15 @@ const PUBLIC_PATHS = [
   "/robots.txt",
   "/sitemap.xml",
   "/auth/callback",
+  "/auth/google",
   "/auth/signout",
   "/api/stripe/webhook",
   "/api/telemetry",
+  "/api/extension",
+  "/api/mcp",
+  "/api/oauth",
+  "/oauth/authorize",
+  "/.well-known",
   // Demo entry, exit and "unavailable" page. `/demo` itself answers 404 while the flag is off.
   "/demo",
 ];
@@ -21,6 +31,17 @@ export type RouteDecision =
   | { kind: "continue" }
   | { kind: "redirect"; to: string }
   | { kind: "signOutAndRedirect"; to: string };
+
+/**
+ * Pages that ask the Auth server who is signed in (`getViewer`), not only the token. The proxy
+ * checks there too: a token still valid for a session that ended on the server would otherwise
+ * pass here, be refused by the page and bounce between it and /login until the token expires.
+ */
+const VERIFIED_SESSION_PATHS = ["/oauth/consent"];
+
+export function needsVerifiedSession(path: string): boolean {
+  return VERIFIED_SESSION_PATHS.includes(path);
+}
 
 /** Pages Supabase can send an OAuth `code` to when it ignores our `redirectTo` and uses the Site URL. */
 const STRAY_CODE_PATHS = ["/", "/home", "/login"];
@@ -79,6 +100,7 @@ export function routeRequest({
   emailAllowed,
   demo = false,
   serverAction = false,
+  sessionEnded = false,
 }: {
   path: string;
   search: string;
@@ -91,6 +113,8 @@ export function routeRequest({
    * and an answer instead of a redirect lets an open form keep its text.
    */
   serverAction?: boolean;
+  /** Signed in by the token, but the Auth server says the session has ended (`needsVerifiedSession`). */
+  sessionEnded?: boolean;
 }): RouteDecision {
   if (!signedIn && serverAction) return { kind: "continue" };
   if (!signedIn && STRAY_CODE_PATHS.includes(path)) {
@@ -115,6 +139,9 @@ export function routeRequest({
     if (path === "/") return { kind: "redirect", to: "/home" };
     if (isPublic(path)) return { kind: "continue" };
     return { kind: "redirect", to: `/login?next=${encodeURIComponent(path + search)}` };
+  }
+  if (sessionEnded) {
+    return { kind: "signOutAndRedirect", to: `/login?next=${encodeURIComponent(path + search)}` };
   }
   if (!emailAllowed) return { kind: "signOutAndRedirect", to: "/login?error=not_allowed" };
   if (path === "/login") {

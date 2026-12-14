@@ -1,6 +1,6 @@
 # LeetLog Links
 
-One page with every leetlog console: the Test and Prod sites, Supabase, Vercel, Stripe, Google Auth Platform, the agent VM in the Hetzner console, LeetLog Business (Production), LeetLog Technical (Test and Production) and the Agent VM dashboard in Grafana, Renovate (its Mend dashboard for this repo), and GitHub. Rebuilt from the earlier `bcp-links-dashboard` project.
+One page with every leetlog console: the Test and Prod sites, Supabase, Vercel, Stripe, Google Auth Platform, the agent VM in the Hetzner console, LeetLog Business (Production), LeetLog Technical (Test and Production), LeetLog Code Insights and the Agent VM dashboard in Grafana, Renovate (its Mend dashboard for this repo), GoDaddy (DNS for leetlog.dev), ImprovMX (email forwarding for leetlog.dev), Resend (transactional email for leetlog.dev), and GitHub. Rebuilt from the earlier `bcp-links-dashboard` project.
 
 ![LeetLog Links](docs/screenshot.png)
 
@@ -48,7 +48,7 @@ Then raise the minimum versions in `pyproject.toml` if you want them recorded th
 
 ## Deploy on the agent VM (systemd)
 
-The service runs at **http://100.92.170.15:3910**, bound to the VM's Tailscale IP only.
+The service runs at **http://<vm-tailscale-ip>:3910**, bound to the VM's Tailscale IP only.
 
 Install or update from a checkout of up-to-date `main` (as a user in the `docker` group with sudo):
 

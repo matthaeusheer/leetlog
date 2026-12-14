@@ -8,10 +8,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-gray-12 text-gray-1 hover:bg-gray-11",
-        secondary:
-          "border border-gray-6 bg-gray-1 text-gray-12 hover:border-gray-7 hover:bg-gray-3",
-        ghost: "text-gray-11 hover:bg-gray-4 hover:text-gray-12",
+        primary: "bg-inverse text-fg-inverse hover:bg-inverse-hover",
+        secondary: "border border-line bg-canvas text-fg hover:border-line-strong hover:bg-element",
+        ghost: "text-fg-muted hover:bg-element-hover hover:text-fg",
         danger: "text-danger hover:bg-danger-subtle",
       },
       size: {
@@ -19,6 +18,8 @@ const buttonVariants = cva(
         md: "h-8 px-3 text-14",
         icon: "size-8",
         "icon-sm": "size-6",
+        // A 44px phone tap target: a 20px icon, the focus ring inside (sheet edges clip it).
+        "icon-tap": "size-tap focus-visible:-outline-offset-2 [&_svg]:size-5",
       },
     },
     defaultVariants: { variant: "secondary", size: "md" },

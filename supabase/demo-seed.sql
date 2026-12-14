@@ -48,73 +48,73 @@ begin
 -- BEGIN GENERATED demo (pnpm seed:generate; do not edit by hand)
   -- Problems (generated)
   insert into public.problems
-    (user_id, name, leetcode_number, url, difficulty, topic_id, solved_before, created_at, updated_at)
-  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id, v.before,
+    (user_id, name, leetcode_number, url, difficulty, topic_id, created_at, updated_at)
+  select uid, v.name, v.num, v.url, v.diff::public.difficulty, t.id,
          (current_date - v.created)::timestamptz + interval '12 hours',
          (current_date - v.created)::timestamptz + interval '12 hours'
   from (values
-      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', false, 142),
-      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', false, 142),
-      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', false, 139),
-      ('Dedupe leads by email and domain', null::int, null::text, 'Easy', 'Arrays & Hashing', false, 135),
-      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', false, 135),
-      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', false, 134),
-      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', false, 133),
-      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', false, 133),
-      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', false, 129),
-      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', true, 128),
-      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', false, 127),
-      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', false, 127),
-      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', false, 126),
-      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', false, 123),
-      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', false, 123),
-      ('Longest Repeating Character Replacement', 424, 'https://leetcode.com/problems/longest-repeating-character-replacement/', 'Medium', 'Sliding Window', false, 122),
-      ('Product of Array Except Self', 238, 'https://leetcode.com/problems/product-of-array-except-self/', 'Medium', 'Arrays & Hashing', false, 118),
-      ('Daily Temperatures', 739, 'https://leetcode.com/problems/daily-temperatures/', 'Medium', 'Stack', false, 117),
-      ('Minimum Window Substring', 76, 'https://leetcode.com/problems/minimum-window-substring/', 'Hard', 'Sliding Window', false, 117),
-      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', false, 114),
-      ('Find Minimum in Rotated Sorted Array', 153, 'https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/', 'Medium', 'Binary Search', false, 110),
-      ('Koko Eating Bananas', 875, 'https://leetcode.com/problems/koko-eating-bananas/', 'Medium', 'Binary Search', false, 110),
-      ('Longest Consecutive Sequence', 128, 'https://leetcode.com/problems/longest-consecutive-sequence/', 'Medium', 'Arrays & Hashing', false, 109),
-      ('Rank churn reasons by frequency', null::int, null::text, 'Medium', 'Arrays & Hashing', false, 108),
-      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', false, 92),
-      ('Linked List Cycle', 141, 'https://leetcode.com/problems/linked-list-cycle/', 'Easy', 'Linked List', false, 84),
-      ('Merge Two Sorted Lists', 21, 'https://leetcode.com/problems/merge-two-sorted-lists/', 'Easy', 'Linked List', false, 76),
-      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', false, 44),
-      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', false, 44),
-      ('Binary Tree Level Order Traversal', 102, 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'Medium', 'Trees', false, 42),
-      ('Diameter of Binary Tree', 543, 'https://leetcode.com/problems/diameter-of-binary-tree/', 'Easy', 'Trees', false, 41),
-      ('Validate Binary Search Tree', 98, 'https://leetcode.com/problems/validate-binary-search-tree/', 'Medium', 'Trees', false, 41),
-      ('Balanced Binary Tree', 110, 'https://leetcode.com/problems/balanced-binary-tree/', 'Easy', 'Trees', false, 39),
-      ('Binary Tree Right Side View', 199, 'https://leetcode.com/problems/binary-tree-right-side-view/', 'Medium', 'Trees', false, 38),
-      ('Top 5 features by weekly active users', null::int, null::text, 'Easy', 'Heap / Prio Queue', false, 38),
-      ('Kth Largest Element in a Stream', 703, 'https://leetcode.com/problems/kth-largest-element-in-a-stream/', 'Easy', 'Heap / Prio Queue', false, 37),
-      ('Kth Largest Element in an Array', 215, 'https://leetcode.com/problems/kth-largest-element-in-an-array/', 'Medium', 'Heap / Prio Queue', false, 36),
-      ('K Closest Points to Origin', 973, 'https://leetcode.com/problems/k-closest-points-to-origin/', 'Medium', 'Heap / Prio Queue', false, 33),
-      ('Subsets', 78, 'https://leetcode.com/problems/subsets/', 'Medium', 'Backtracking', false, 33),
-      ('Permutations', 46, 'https://leetcode.com/problems/permutations/', 'Medium', 'Backtracking', false, 32),
-      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', false, 30),
-      ('Rate limiter for the invite API', null::int, null::text, 'Medium', 'Sliding Window', false, 30),
-      ('Rotting Oranges', 994, 'https://leetcode.com/problems/rotting-oranges/', 'Medium', 'Graphs', false, 25),
-      ('Course Schedule', 207, 'https://leetcode.com/problems/course-schedule/', 'Medium', 'Graphs', false, 23),
-      ('Pacific Atlantic Water Flow', 417, 'https://leetcode.com/problems/pacific-atlantic-water-flow/', 'Medium', 'Graphs', false, 19),
-      ('Word Ladder', 127, 'https://leetcode.com/problems/word-ladder/', 'Hard', 'Graphs', false, 19),
-      ('Resolve feature-flag dependencies', null::int, null::text, 'Medium', 'Graphs', false, 18),
-      ('Climbing Stairs', 70, 'https://leetcode.com/problems/climbing-stairs/', 'Easy', '1-D DP', false, 17),
-      ('House Robber', 198, 'https://leetcode.com/problems/house-robber/', 'Medium', '1-D DP', false, 17),
-      ('Coin Change', 322, 'https://leetcode.com/problems/coin-change/', 'Medium', '1-D DP', false, 15),
-      ('Longest Increasing Subsequence', 300, 'https://leetcode.com/problems/longest-increasing-subsequence/', 'Medium', '1-D DP', false, 12),
-      ('Meeting Rooms', 252, 'https://leetcode.com/problems/meeting-rooms/', 'Easy', 'Intervals', false, 12),
-      ('Merge Intervals', 56, 'https://leetcode.com/problems/merge-intervals/', 'Medium', 'Intervals', false, 11),
-      ('Merge overlapping experiment windows', null::int, null::text, 'Medium', 'Intervals', false, 8),
-      ('Jump Game', 55, 'https://leetcode.com/problems/jump-game/', 'Medium', 'Greedy', false, 5),
-      ('Maximum Subarray', 53, 'https://leetcode.com/problems/maximum-subarray/', 'Medium', 'Greedy', false, 5),
-      ('Cohort retention in a rolling 7-day window', null::int, null::text, 'Medium', 'Sliding Window', false, 3),
-      ('Longest daily activity streak', null::int, null::text, 'Easy', 'Arrays & Hashing', false, 2),
-      ('Merge k Sorted Lists', 23, 'https://leetcode.com/problems/merge-k-sorted-lists/', 'Hard', 'Linked List', false, 2),
-      ('Find Median from Data Stream', 295, 'https://leetcode.com/problems/find-median-from-data-stream/', 'Hard', 'Heap / Prio Queue', false, 1),
-      ('Binary Tree Maximum Path Sum', 124, 'https://leetcode.com/problems/binary-tree-maximum-path-sum/', 'Hard', 'Trees', false, 0)
-  ) as v (name, num, url, diff, topic, before, created)
+      ('Contains Duplicate', 217, 'https://leetcode.com/problems/contains-duplicate/', 'Easy', 'Arrays & Hashing', 142),
+      ('Valid Anagram', 242, 'https://leetcode.com/problems/valid-anagram/', 'Easy', 'Arrays & Hashing', 142),
+      ('Two Sum', 1, 'https://leetcode.com/problems/two-sum/', 'Easy', 'Arrays & Hashing', 139),
+      ('Dedupe leads by email and domain', null::int, null::text, 'Easy', 'Arrays & Hashing', 135),
+      ('Valid Palindrome', 125, 'https://leetcode.com/problems/valid-palindrome/', 'Easy', 'Two Pointers', 135),
+      ('Group Anagrams', 49, 'https://leetcode.com/problems/group-anagrams/', 'Medium', 'Arrays & Hashing', 134),
+      ('Top K Frequent Elements', 347, 'https://leetcode.com/problems/top-k-frequent-elements/', 'Medium', 'Arrays & Hashing', 133),
+      ('Two Sum II - Input Array Is Sorted', 167, 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/', 'Medium', 'Two Pointers', 133),
+      ('Best Time to Buy and Sell Stock', 121, 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/', 'Easy', 'Sliding Window', 129),
+      ('Valid Parentheses', 20, 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', 128),
+      ('3Sum', 15, 'https://leetcode.com/problems/3sum/', 'Medium', 'Two Pointers', 127),
+      ('Longest Substring Without Repeating Characters', 3, 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', 127),
+      ('Container With Most Water', 11, 'https://leetcode.com/problems/container-with-most-water/', 'Medium', 'Two Pointers', 126),
+      ('Binary Search', 704, 'https://leetcode.com/problems/binary-search/', 'Easy', 'Binary Search', 123),
+      ('Min Stack', 155, 'https://leetcode.com/problems/min-stack/', 'Medium', 'Stack', 123),
+      ('Longest Repeating Character Replacement', 424, 'https://leetcode.com/problems/longest-repeating-character-replacement/', 'Medium', 'Sliding Window', 122),
+      ('Product of Array Except Self', 238, 'https://leetcode.com/problems/product-of-array-except-self/', 'Medium', 'Arrays & Hashing', 118),
+      ('Daily Temperatures', 739, 'https://leetcode.com/problems/daily-temperatures/', 'Medium', 'Stack', 117),
+      ('Minimum Window Substring', 76, 'https://leetcode.com/problems/minimum-window-substring/', 'Hard', 'Sliding Window', 117),
+      ('Search a 2D Matrix', 74, 'https://leetcode.com/problems/search-a-2d-matrix/', 'Medium', 'Binary Search', 114),
+      ('Find Minimum in Rotated Sorted Array', 153, 'https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/', 'Medium', 'Binary Search', 110),
+      ('Koko Eating Bananas', 875, 'https://leetcode.com/problems/koko-eating-bananas/', 'Medium', 'Binary Search', 110),
+      ('Longest Consecutive Sequence', 128, 'https://leetcode.com/problems/longest-consecutive-sequence/', 'Medium', 'Arrays & Hashing', 109),
+      ('Rank churn reasons by frequency', null::int, null::text, 'Medium', 'Arrays & Hashing', 108),
+      ('Reverse Linked List', 206, 'https://leetcode.com/problems/reverse-linked-list/', 'Easy', 'Linked List', 92),
+      ('Linked List Cycle', 141, 'https://leetcode.com/problems/linked-list-cycle/', 'Easy', 'Linked List', 84),
+      ('Merge Two Sorted Lists', 21, 'https://leetcode.com/problems/merge-two-sorted-lists/', 'Easy', 'Linked List', 76),
+      ('Invert Binary Tree', 226, 'https://leetcode.com/problems/invert-binary-tree/', 'Easy', 'Trees', 44),
+      ('Maximum Depth of Binary Tree', 104, 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', 'Easy', 'Trees', 44),
+      ('Binary Tree Level Order Traversal', 102, 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'Medium', 'Trees', 42),
+      ('Diameter of Binary Tree', 543, 'https://leetcode.com/problems/diameter-of-binary-tree/', 'Easy', 'Trees', 41),
+      ('Validate Binary Search Tree', 98, 'https://leetcode.com/problems/validate-binary-search-tree/', 'Medium', 'Trees', 41),
+      ('Balanced Binary Tree', 110, 'https://leetcode.com/problems/balanced-binary-tree/', 'Easy', 'Trees', 39),
+      ('Binary Tree Right Side View', 199, 'https://leetcode.com/problems/binary-tree-right-side-view/', 'Medium', 'Trees', 38),
+      ('Top 5 features by weekly active users', null::int, null::text, 'Easy', 'Heap / Prio Queue', 38),
+      ('Kth Largest Element in a Stream', 703, 'https://leetcode.com/problems/kth-largest-element-in-a-stream/', 'Easy', 'Heap / Prio Queue', 37),
+      ('Kth Largest Element in an Array', 215, 'https://leetcode.com/problems/kth-largest-element-in-an-array/', 'Medium', 'Heap / Prio Queue', 36),
+      ('K Closest Points to Origin', 973, 'https://leetcode.com/problems/k-closest-points-to-origin/', 'Medium', 'Heap / Prio Queue', 33),
+      ('Subsets', 78, 'https://leetcode.com/problems/subsets/', 'Medium', 'Backtracking', 33),
+      ('Permutations', 46, 'https://leetcode.com/problems/permutations/', 'Medium', 'Backtracking', 32),
+      ('Number of Islands', 200, 'https://leetcode.com/problems/number-of-islands/', 'Medium', 'Graphs', 30),
+      ('Rate limiter for the invite API', null::int, null::text, 'Medium', 'Sliding Window', 30),
+      ('Rotting Oranges', 994, 'https://leetcode.com/problems/rotting-oranges/', 'Medium', 'Graphs', 25),
+      ('Course Schedule', 207, 'https://leetcode.com/problems/course-schedule/', 'Medium', 'Graphs', 23),
+      ('Pacific Atlantic Water Flow', 417, 'https://leetcode.com/problems/pacific-atlantic-water-flow/', 'Medium', 'Graphs', 19),
+      ('Word Ladder', 127, 'https://leetcode.com/problems/word-ladder/', 'Hard', 'Graphs', 19),
+      ('Resolve feature-flag dependencies', null::int, null::text, 'Medium', 'Graphs', 18),
+      ('Climbing Stairs', 70, 'https://leetcode.com/problems/climbing-stairs/', 'Easy', '1-D DP', 17),
+      ('House Robber', 198, 'https://leetcode.com/problems/house-robber/', 'Medium', '1-D DP', 17),
+      ('Coin Change', 322, 'https://leetcode.com/problems/coin-change/', 'Medium', '1-D DP', 15),
+      ('Longest Increasing Subsequence', 300, 'https://leetcode.com/problems/longest-increasing-subsequence/', 'Medium', '1-D DP', 12),
+      ('Meeting Rooms', 252, 'https://leetcode.com/problems/meeting-rooms/', 'Easy', 'Intervals', 12),
+      ('Merge Intervals', 56, 'https://leetcode.com/problems/merge-intervals/', 'Medium', 'Intervals', 11),
+      ('Merge overlapping experiment windows', null::int, null::text, 'Medium', 'Intervals', 8),
+      ('Jump Game', 55, 'https://leetcode.com/problems/jump-game/', 'Medium', 'Greedy', 5),
+      ('Maximum Subarray', 53, 'https://leetcode.com/problems/maximum-subarray/', 'Medium', 'Greedy', 5),
+      ('Cohort retention in a rolling 7-day window', null::int, null::text, 'Medium', 'Sliding Window', 3),
+      ('Longest daily activity streak', null::int, null::text, 'Easy', 'Arrays & Hashing', 2),
+      ('Merge k Sorted Lists', 23, 'https://leetcode.com/problems/merge-k-sorted-lists/', 'Hard', 'Linked List', 2),
+      ('Find Median from Data Stream', 295, 'https://leetcode.com/problems/find-median-from-data-stream/', 'Hard', 'Heap / Prio Queue', 1),
+      ('Binary Tree Maximum Path Sum', 124, 'https://leetcode.com/problems/binary-tree-maximum-path-sum/', 'Hard', 'Trees', 0)
+  ) as v (name, num, url, diff, topic, created)
   join public.topics t on t.user_id = uid and t.name = v.topic;
 
   -- Attempts (generated): problem, days ago, minutes, outcome, redo in N days, reflection
@@ -216,6 +216,50 @@ begin
       ('Merge overlapping experiment windows', 0, 16, 'With hints', null::int, 'Peeked at the first line of the hint, then it clicked.')
   ) as v (name, ago, minutes, solved, redo, reflection)
   join public.problems p on p.user_id = uid and p.name = v.name;
+
+  -- Submissions (generated): problem, days ago, seconds after midnight, seconds until the day's last submit,
+  -- LeetCode id, verdict, language, code, runtime ms, memory KB, "beats %" for both, tests passed/total,
+  -- failing input, output, expected, error. Never in the future: a day whose last submit is not yet
+  -- two minutes past moves back as a whole, order and gaps kept.
+  insert into public.submissions
+    (user_id, attempt_id, submitted_at, site, external_id, status, language, code, runtime_ms, memory_kb,
+     runtime_percentile, memory_percentile, passed_tests, total_tests, failed_input, actual_output,
+     expected_output, error_message, created_at)
+  select uid, a.id, t.at, 'leetcode',
+         v.ext, v.status, v.lang, v.code, v.runtime, v.memory, v.runtime_pct, v.memory_pct,
+         v.passed, v.total, v.input, v.output, v.expected, v.error, t.at
+  from (values
+      ('Number of Islands', 30, 40101, 681, '1820441114', 'runtime_error', 'python3', E'class Solution:\n    def numIslands(self, grid: List[List[str]]) -> int:\n        rows, cols = len(grid), len(grid[0])\n\n        def sink(r: int, c: int) -> None:\n            if r < 0 or c < 0 or r >= rows or c >= cols or grid[r][c] != "1":\n                return\n            sink(r + 1, c)\n            sink(r - 1, c)\n            sink(r, c + 1)\n            sink(r, c - 1)\n\n        islands = 0\n        for r in range(rows):\n            for c in range(cols):\n                if grid[r][c] == "1":\n                    islands += 1\n                    sink(r, c)\n        return islands', null::int, null::int, null::numeric, null::numeric, 0, 49, E'[["1","1","1","1","0"],["1","1","0","1","0"],["1","1","0","0","0"],["0","0","0","0","0"]]', null::text, null::text, E'RecursionError: maximum recursion depth exceeded\n    if r < 0 or c < 0 or r >= rows or c >= cols or grid[r][c] != "1":\nLine 6 in sink (Solution.py)\n    sink(r + 1, c)\nLine 8 in sink (Solution.py)\n    sink(r - 1, c)\nLine 9 in sink (Solution.py)\n  [Previous line repeated 995 more times]\n    sink(r, c)\nLine 18 in numIslands (Solution.py)'),
+      ('Number of Islands', 30, 40782, 0, '1820448602', 'accepted', 'python3', E'class Solution:\n    def numIslands(self, grid: List[List[str]]) -> int:\n        rows, cols = len(grid), len(grid[0])\n\n        def sink(r: int, c: int) -> None:\n            if r < 0 or c < 0 or r >= rows or c >= cols or grid[r][c] != "1":\n                return\n            grid[r][c] = "0"\n            sink(r + 1, c)\n            sink(r - 1, c)\n            sink(r, c + 1)\n            sink(r, c - 1)\n\n        islands = 0\n        for r in range(rows):\n            for c in range(cols):\n                if grid[r][c] == "1":\n                    islands += 1\n                    sink(r, c)\n        return islands', 197, 19219, 80.42, 92.00, 49, 49, null::text, null::text, null::text, null::text),
+      ('Course Schedule', 23, 48501, 0, '1827533513', 'wrong_answer', 'python3', E'class Solution:\n    def canFinish(self, numCourses: int, prerequisites: List[List[int]]) -> bool:\n        graph = defaultdict(list)\n        for course, pre in prerequisites:\n            graph[course].append(pre)\n        visited = set()\n\n        def dfs(course: int) -> bool:\n            if course in visited:\n                return True\n            visited.add(course)\n            return all(dfs(pre) for pre in graph[course])\n\n        return all(dfs(c) for c in range(numCourses))', null::int, null::int, null::numeric, null::numeric, 1, 54, E'2\n[[1,0],[0,1]]', E'true', E'false', null::text),
+      ('Binary Tree Level Order Traversal', 18, 45949, 687, '1832505443', 'runtime_error', 'python3', E'# Definition for a binary tree node.\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def levelOrder(self, root: Optional[TreeNode]) -> List[List[int]]:\n        levels = []\n        queue = deque([root])\n        while queue:\n            level = []\n            for _ in range(len(queue)):\n                node = queue.popleft()\n                level.append(node.val)\n                if node.left:\n                    queue.append(node.left)\n                if node.right:\n                    queue.append(node.right)\n            levels.append(level)\n        return levels', null::int, null::int, null::numeric, null::numeric, 2, 35, E'[]', null::text, null::text, E'AttributeError: ''NoneType'' object has no attribute ''val''\n    level.append(node.val)\n                 ^^^^^^^^\nLine 15 in levelOrder (Solution.py)\n    ret = Solution().levelOrder(param_1)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nLine 50 in _driver (Solution.py)\n    _driver()\nLine 61 in <module> (Solution.py)'),
+      ('Binary Tree Level Order Traversal', 18, 46636, 0, '1832512999', 'accepted', 'python3', E'# Definition for a binary tree node.\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def levelOrder(self, root: Optional[TreeNode]) -> List[List[int]]:\n        if not root:\n            return []\n        levels = []\n        queue = deque([root])\n        while queue:\n            level = []\n            for _ in range(len(queue)):\n                node = queue.popleft()\n                level.append(node.val)\n                if node.left:\n                    queue.append(node.left)\n                if node.right:\n                    queue.append(node.right)\n            levels.append(level)\n        return levels', 0, 18078, 100.00, 82.38, 35, 35, null::text, null::text, null::text, null::text),
+      ('Climbing Stairs', 17, 70111, 2796, '1833771228', 'time_limit_exceeded', 'python3', E'class Solution:\n    def climbStairs(self, n: int) -> int:\n        if n <= 2:\n            return n\n        return self.climbStairs(n - 1) + self.climbStairs(n - 2)', null::int, null::int, null::numeric, null::numeric, 21, 45, E'38', null::text, null::text, null::text),
+      ('Climbing Stairs', 17, 70382, 2525, '1833774204', 'accepted', 'python3', E'class Solution:\n    def climbStairs(self, n: int) -> int:\n        one, two = 1, 1\n        for _ in range(n - 1):\n            one, two = one + two, one\n        return one', 1, 17748, 70.61, 50.26, 45, 45, null::text, null::text, null::text, null::text),
+      ('House Robber', 17, 72135, 772, '1833793486', 'wrong_answer', 'python3', E'class Solution:\n    def rob(self, nums: List[int]) -> int:\n        return max(sum(nums[::2]), sum(nums[1::2]))', null::int, null::int, null::numeric, null::numeric, 49, 70, E'[2,1,1,2]', E'3', E'4', null::text),
+      ('House Robber', 17, 72508, 399, '1833797589', 'accepted', 'python3', E'class Solution:\n    def rob(self, nums: List[int]) -> int:\n        prev = curr = 0\n        for x in nums:\n            prev, curr = curr, max(curr, prev + x)\n        return curr', 1, 17880, 72.53, 28.28, 70, 70, null::text, null::text, null::text, null::text),
+      ('House Robber', 17, 72907, 0, '1833801977', 'accepted', 'python3', E'class Solution:\n    def rob(self, nums: List[int]) -> int:\n        prev = curr = 0\n        for x in nums:\n            prev, curr = curr, max(curr, prev + x)\n        return curr', 0, 17841, 100.00, 34.18, 70, 70, null::text, null::text, null::text, null::text),
+      ('Coin Change', 15, 66728, 789, '1835734014', 'wrong_answer', 'python3', E'class Solution:\n    def coinChange(self, coins: List[int], amount: int) -> int:\n        coins.sort(reverse=True)\n        used = 0\n        for coin in coins:\n            used += amount // coin\n            amount %= coin\n        return used if amount == 0 else -1', null::int, null::int, null::numeric, null::numeric, 33, 189, E'[186,419,83,408]\n6249', E'-1', E'20', null::text),
+      ('Coin Change', 15, 67517, 0, '1835742688', 'accepted', 'python3', E'class Solution:\n    def coinChange(self, coins: List[int], amount: int) -> int:\n        fewest = [0] + [amount + 1] * amount\n        for total in range(1, amount + 1):\n            for coin in coins:\n                if coin <= total:\n                    fewest[total] = min(fewest[total], fewest[total - coin] + 1)\n        return fewest[amount] if fewest[amount] <= amount else -1', 725, 18035, 51.93, 73.78, 189, 189, null::text, null::text, null::text, null::text),
+      ('Longest Increasing Subsequence', 12, 48882, 0, '1838537703', 'time_limit_exceeded', 'python3', E'class Solution:\n    def lengthOfLIS(self, nums: List[int]) -> int:\n        def best(i: int, prev: int) -> int:\n            if i == len(nums):\n                return 0\n            skip = best(i + 1, prev)\n            if prev == -1 or nums[i] > nums[prev]:\n                return max(skip, 1 + best(i + 1, i))\n            return skip\n\n        return best(0, -1)', null::int, null::int, null::numeric, null::numeric, 22, 55, E'[1,3,6,7,9,4,10,5,6,11,15,12,18,13,21,17,24,20,26,23,29,27,31,28,35,30,36,33,40,38,42,39,45,41,47,44,50,46,52,49,55,51,57,54,60,56,62,58,64,61]', null::text, null::text, null::text),
+      ('Merge Intervals', 11, 63140, 472, '1839694542', 'accepted', 'python3', E'class Solution:\n    def merge(self, intervals: List[List[int]]) -> List[List[int]]:\n        intervals.sort(key=lambda iv: iv[0])\n        merged = [intervals[0]]\n        for start, end in intervals[1:]:\n            if start <= merged[-1][1]:\n                merged[-1][1] = max(merged[-1][1], end)\n            else:\n                merged.append([start, end])\n        return merged', 8, 20056, 62.29, 90.63, 172, 172, null::text, null::text, null::text, null::text),
+      ('Merge Intervals', 11, 63612, 0, '1839699735', 'accepted', 'python3', E'class Solution:\n    def merge(self, intervals: List[List[int]]) -> List[List[int]]:\n        intervals.sort(key=lambda iv: iv[0])\n        merged = [intervals[0]]\n        for start, end in intervals[1:]:\n            if start <= merged[-1][1]:\n                merged[-1][1] = max(merged[-1][1], end)\n            else:\n                merged.append([start, end])\n        return merged', 4, 20742, 97.14, 28.23, 172, 172, null::text, null::text, null::text, null::text),
+      ('Course Schedule', 5, 64231, 2424, '1845706550', 'wrong_answer', 'python3', E'class Solution:\n    def canFinish(self, numCourses: int, prerequisites: List[List[int]]) -> bool:\n        graph = defaultdict(list)\n        for course, pre in prerequisites:\n            graph[course].append(pre)\n        visited = set()\n\n        def dfs(course: int) -> bool:\n            if course in visited:\n                return True\n            visited.add(course)\n            return all(dfs(pre) for pre in graph[course])\n\n        return all(dfs(c) for c in range(numCourses))', null::int, null::int, null::numeric, null::numeric, 1, 54, E'2\n[[1,0],[0,1]]', E'true', E'false', null::text),
+      ('Course Schedule', 5, 64528, 2127, '1845709809', 'accepted', 'python3', E'class Solution:\n    def canFinish(self, numCourses: int, prerequisites: List[List[int]]) -> bool:\n        graph = [[] for _ in range(numCourses)]\n        indegree = [0] * numCourses\n        for course, pre in prerequisites:\n            graph[pre].append(course)\n            indegree[course] += 1\n\n        queue = deque(c for c in range(numCourses) if indegree[c] == 0)\n        taken = 0\n        while queue:\n            course = queue.popleft()\n            taken += 1\n            for nxt in graph[course]:\n                indegree[nxt] -= 1\n                if indegree[nxt] == 0:\n                    queue.append(nxt)\n        return taken == numCourses', 11, 19069, 26.25, 31.60, 54, 54, null::text, null::text, null::text, null::text),
+      ('K Closest Points to Origin', 5, 66655, 0, '1845733214', 'accepted', 'python3', E'class Solution:\n    def kClosest(self, points: List[List[int]], k: int) -> List[List[int]]:\n        heap = []\n        for x, y in points:\n            dist = -(x * x + y * y)\n            if len(heap) < k:\n                heapq.heappush(heap, (dist, x, y))\n            elif dist > heap[0][0]:\n                heapq.heapreplace(heap, (dist, x, y))\n        return [[x, y] for _, x, y in heap]', 34, 21507, 83.05, 89.07, 87, 87, null::text, null::text, null::text, null::text),
+      ('Binary Tree Maximum Path Sum', 0, 58137, 3025, '1850639508', 'wrong_answer', 'python3', E'# Definition for a binary tree node.\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def maxPathSum(self, root: Optional[TreeNode]) -> int:\n        best = root.val\n\n        def gain(node: Optional[TreeNode]) -> int:\n            nonlocal best\n            if not node:\n                return 0\n            left = max(gain(node.left), 0)\n            right = max(gain(node.right), 0)\n            best = max(best, node.val + left + right)\n            return node.val + left + right\n\n        gain(root)\n        return best', null::int, null::int, null::numeric, null::numeric, 2, 96, E'[1,2,3,4,5]', E'15', E'11', null::text),
+      ('Binary Tree Maximum Path Sum', 0, 59436, 1726, '1850653801', 'wrong_answer', 'python3', E'# Definition for a binary tree node.\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def maxPathSum(self, root: Optional[TreeNode]) -> int:\n        best = 0\n\n        def gain(node: Optional[TreeNode]) -> int:\n            nonlocal best\n            if not node:\n                return 0\n            left = max(gain(node.left), 0)\n            right = max(gain(node.right), 0)\n            best = max(best, node.val + left + right)\n            return node.val + max(left, right)\n\n        gain(root)\n        return best', null::int, null::int, null::numeric, null::numeric, 62, 96, E'[-3]', E'0', E'-3', null::text),
+      ('Longest Increasing Subsequence', 0, 60838, 324, '1850669218', 'time_limit_exceeded', 'python3', E'class Solution:\n    def lengthOfLIS(self, nums: List[int]) -> int:\n        def best(i: int, prev: int) -> int:\n            if i == len(nums):\n                return 0\n            skip = best(i + 1, prev)\n            if prev == -1 or nums[i] > nums[prev]:\n                return max(skip, 1 + best(i + 1, i))\n            return skip\n\n        return best(0, -1)', null::int, null::int, null::numeric, null::numeric, 22, 55, E'[1,3,6,7,9,4,10,5,6,11,15,12,18,13,21,17,24,20,26,23,29,27,31,28,35,30,36,33,40,38,42,39,45,41,47,44,50,46,52,49,55,51,57,54,60,56,62,58,64,61]', null::text, null::text, null::text),
+      ('Longest Increasing Subsequence', 0, 61162, 0, '1850672791', 'wrong_answer', 'python3', E'class Solution:\n    def lengthOfLIS(self, nums: List[int]) -> int:\n        tails = []\n        for x in nums:\n            i = bisect_right(tails, x)\n            if i == len(tails):\n                tails.append(x)\n            else:\n                tails[i] = x\n        return len(tails)', null::int, null::int, null::numeric, null::numeric, 2, 55, E'[7,7,7,7,7,7,7]', E'7', E'1', null::text)
+  ) as v (name, ago, at, lead, ext, status, lang, code, runtime, memory, runtime_pct, memory_pct,
+          passed, total, input, output, expected, error)
+  cross join lateral (
+    select least((current_date - v.ago)::timestamptz + make_interval(secs => v.at),
+               now() - make_interval(secs => v.lead + 120)) as at
+  ) t
+  join public.problems p on p.user_id = uid and p.name = v.name
+  join public.attempts a
+    on a.user_id = uid and a.problem_id = p.id and a.attempted_on = current_date - v.ago;
 -- END GENERATED demo (pnpm seed:generate; do not edit by hand)
 
   -- The default Hash Map Template and Pattern every user gets (see migration 20261202000000).

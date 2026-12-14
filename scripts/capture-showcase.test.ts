@@ -13,7 +13,7 @@ describe("capture-showcase arguments", () => {
   it("accepts this machine only", () => {
     expect(parseArgs(["http://127.0.0.1:3411"]).base).toBe("http://127.0.0.1:3411");
     expect(parseArgs(["http://localhost:3411/"]).base).toBe("http://localhost:3411");
-    expect(() => parseArgs(["https://leetlog.io"])).toThrow(/only 127.0.0.1/);
+    expect(() => parseArgs(["https://leetlog.dev"])).toThrow(/only 127.0.0.1/);
     expect(() => parseArgs(["http://192.168.1.5:3411"])).toThrow(/only 127.0.0.1/);
     expect(() => parseArgs(["ftp://127.0.0.1"])).toThrow(/http/);
   });
@@ -25,16 +25,16 @@ describe("capture-showcase arguments", () => {
     );
   });
 
-  it("reads the options and defaults to Lulu", () => {
-    expect(parseArgs(["http://127.0.0.1:1"]).persona).toBe("lulu@leetlog.test");
+  it("reads the options and defaults to Peter", () => {
+    expect(parseArgs(["http://127.0.0.1:1"]).persona).toBe("peter@leetlog.test");
     const options = parseArgs([
       "--persona",
-      "peter@leetlog.test",
+      "lulu@leetlog.test",
       "http://127.0.0.1:1",
       "--shots",
       "x",
     ]);
-    expect([options.persona, options.shotDir]).toEqual(["peter@leetlog.test", "x"]);
+    expect([options.persona, options.shotDir]).toEqual(["lulu@leetlog.test", "x"]);
     expect(() => parseArgs(["http://127.0.0.1:1", "--nope"])).toThrow(/unknown/);
   });
 });

@@ -1,5 +1,6 @@
 /**
- * Merge gate: the only way the Renovate fix agent merges (docs/adr/0014). Reads the PR with `gh`,
+ * Merge gate: the only way the Renovate fix agent (docs/adr/0014) and the Improvement loop's
+ * Owner feedback records (docs/adr/0025) merge. Reads the PR with `gh`,
  * asks the pure decision in scripts/lib/merge-gate.ts, and merges with a merge commit.
  *
  *   pnpm renovate:merge-gate <pr-number> [--dry-run]
@@ -15,7 +16,7 @@ import { parseArgs } from "node:util";
 import { decideMerge, type PullRequest } from "./lib/merge-gate";
 
 const FIELDS =
-  "number,state,isDraft,baseRefName,headRefName,headRefOid,author,labels,mergeable,statusCheckRollup";
+  "number,state,isDraft,baseRefName,headRefName,headRefOid,author,labels,mergeable,statusCheckRollup,files";
 
 function infra(message: string): never {
   console.error(message);
@@ -66,6 +67,7 @@ if (values["dry-run"]) {
   process.exit(0);
 }
 // Renovate recreates its own branches when needed, and the fix agent's renovate-fix/* and
-// renovate-revert/* branches are single-use, so deleting the merged branch is safe.
+// renovate-revert/* branches and the improvement-feedback/* records are single-use, so deleting the
+// merged branch is safe.
 gh(["pr", "merge", number, "--merge", "--delete-branch", "--match-head-commit", pr.headRefOid]);
 console.log(`MERGED ${subject} with a merge commit`);

@@ -94,10 +94,10 @@ export function FilterBar<F extends string>({
       {shown.map((field) => (
         <div
           key={field.id}
-          className="flex h-6 items-stretch overflow-hidden rounded-control border border-gray-6 text-12"
+          className="flex h-6 items-stretch overflow-hidden rounded-control border border-line text-12"
         >
-          <span className="flex items-center bg-gray-2 px-2 text-gray-11">{field.label}</span>
-          <span className="flex items-center border-gray-6 border-l px-2 text-gray-10">
+          <span className="flex items-center bg-surface px-2 text-fg-muted">{field.label}</span>
+          <span className="flex items-center border-line border-l px-2 text-fg-subtle">
             {field.connector}
           </span>
           <Popover
@@ -107,7 +107,7 @@ export function FilterBar<F extends string>({
               if (!open && !field.active) onRemove(field.id);
             }}
           >
-            <PopoverTrigger className="flex max-w-col-lg items-center truncate border-gray-6 border-l px-2 font-medium text-gray-12 hover:bg-gray-3">
+            <PopoverTrigger className="flex max-w-col-lg items-center truncate border-line border-l px-2 font-medium text-fg hover:bg-element">
               {field.summary}
             </PopoverTrigger>
             <PopoverContent className="w-popover p-0">{field.editor}</PopoverContent>
@@ -116,7 +116,7 @@ export function FilterBar<F extends string>({
             type="button"
             aria-label={`Remove ${field.label} filter`}
             onClick={() => onRemove(field.id)}
-            className="flex items-center border-gray-6 border-l px-1 text-gray-10 hover:bg-gray-3 hover:text-gray-12"
+            className="flex items-center border-line border-l px-1 text-fg-subtle hover:bg-element hover:text-fg"
           >
             <X className="size-3" strokeWidth={1.5} />
           </button>
@@ -128,7 +128,7 @@ export function FilterBar<F extends string>({
         <span
           aria-hidden="true"
           data-filter-divider
-          className="mx-1 hidden h-4 w-px bg-gray-6 sm:block"
+          className="mx-1 hidden h-4 w-px bg-line sm:block"
         />
       ) : null}
 
@@ -172,7 +172,7 @@ export function FilterBar<F extends string>({
       ) : null}
 
       {summary ? (
-        <span className="ml-auto text-12 text-gray-10 tabular-nums">{summary}</span>
+        <span className="ml-auto text-12 text-fg-subtle tabular-nums">{summary}</span>
       ) : null}
     </div>
   );

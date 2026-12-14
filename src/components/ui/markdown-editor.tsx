@@ -17,7 +17,7 @@ export type MarkdownEditorProps = {
   placeholder?: string;
   id?: string;
   autoFocus?: boolean;
-  /** On the field box: height limits, e.g. `max-h-reflection-max`. */
+  /** On the field box: height limits, e.g. `max-h-reflection-room`. */
   className?: string;
   /** Bubbles from the text: hosts read ⌘↵ here. */
   onKeyDown?: React.KeyboardEventHandler<HTMLElement>;
@@ -42,7 +42,7 @@ export function MarkdownEditorFallback({
       {value.trim() ? (
         <LazyMarkdown className="text-16 sm:text-14">{value}</LazyMarkdown>
       ) : (
-        <span className="text-gray-9">{placeholder}</span>
+        <span className="text-fg-faint">{placeholder}</span>
       )}
     </div>
   );

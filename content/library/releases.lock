@@ -1,3 +1,4 @@
 # SHA-256 of every Library release migration, written by `pnpm library:generate`.
 # A release is frozen once merged: add a new one with --new. Never edit by hand.
 20261226000001_library_content.sql 049a5a5a256d2d97638743772a2da371a9468ea6ba45a63a983acd3990fc5457
+20270106000000_library_content.sql 066a25848ad5f5624fd4868c4a3ab42f9a7311166761c455e675006423e8b1a0
